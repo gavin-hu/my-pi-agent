@@ -265,6 +265,29 @@ const liveTemplate = String.raw`(function () {
     return view;
   }
   /**
+   * The server's initial snapshot, when the page carried one.
+   *
+   * It paints before the skeletons and the stream so a loaded tab shows the board at once; the
+   * stream still opens and replaces it when news arrives. This is an initial read, not a frame,
+   * so it does not increment board.frames.
+   */
+  function paintIsland() {
+    var node = document.getElementById("board-data");
+    if (!node) return false;
+    var view;
+    try {
+      view = JSON.parse(node.textContent || "");
+    } catch (error) {
+      return false;
+    }
+    if (!view || !view.lanes) return false;
+    board.lastFrame = Date.now();
+    board.shown = board.shown || laneWithWork(view);
+    board.render(hydrate(view));
+    return true;
+  }
+
+  /**
    * One frame: paint and record when it arrived.
    *
    * board.frames is the suite's count of applied frames, beside board.ticks and for the same reason: a
@@ -402,8 +425,10 @@ const liveTemplate = String.raw`(function () {
     showView(board.viewName());
     if (asked === "roster" && window.bfRosterSheet) window.bfRosterSheet.open();
     wireChrome();
-    skeletons();
-    teamSkeleton();
+    if (!paintIsland()) {
+      skeletons();
+      teamSkeleton();
+    }
     board.bindKeys(document);
     stream();
   };

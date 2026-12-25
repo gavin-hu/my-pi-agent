@@ -83,6 +83,21 @@ describe("the served page", () => {
 		});
 	});
 
+	test("paints the initial snapshot from its island before a stream frame", async () => {
+		await session.close();
+		session = await openTeamBoard({
+			now: clock.now,
+			seed: seedWorkingBoard,
+			display: { repo: REPO, root: ROOT, where: WHERE },
+			deferInitialFrame: true,
+		});
+		const board = session.page;
+		await expect(board.page.locator("#board-data")).toHaveCount(1);
+		await expect(board.rowTitles("backlog")).toHaveCount(2);
+		const frames = await board.page.evaluate(() => (window as unknown as { bfBoard?: { frames?: number } }).bfBoard?.frames);
+		expect(frames).toBeUndefined();
+	});
+
 	test("draws each lane with the rows the store holds", async () => {
 		const board = session.page;
 		await expect(board.rowTitles("backlog")).toHaveCount(2);
