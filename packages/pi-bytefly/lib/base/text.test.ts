@@ -16,6 +16,7 @@ import {
 	sanitizeLine,
 	sanitizeUntrustedLine,
 	sanitizeUntrustedText,
+	SHORTEN_PATH_JS,
 	shortenPath,
 	stripControlChars,
 } from "./text.ts";
@@ -207,5 +208,10 @@ describe("shortenPath", () => {
 
 	test("normalizes separators so a Windows home matches a forward-slash path", () => {
 		expect(shortenPath("C:\\Users\\u\\repo\\x", "C:\\Users\\u")).toBe("~/repo/x");
+	});
+
+	test("splices only the home-fed body, never the host's homedir lookup", () => {
+		expect(SHORTEN_PATH_JS).not.toContain("homedir");
+		expect(SHORTEN_PATH_JS).toContain("function shortenAgainst");
 	});
 });
