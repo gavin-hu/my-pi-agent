@@ -82,6 +82,11 @@ export interface ToolBlockOptions {
 	 */
 	maxLines?: number;
 	/**
+	 * The rows the result actually holds, when the inner body itself capped its output. The
+	 * cap's note counts from this total rather than from the rows it can see.
+	 */
+	totalLines?: number;
+	/**
 	 * The path the call names, when it names one. It is drawn the short way — relative
 	 * to `cwd`, `~`-shortened under home — because the row already sits in that
 	 * repository, and the prefix says nothing a reader does not know.
@@ -97,11 +102,12 @@ const SHELL_PROMPT = /^\s*[$>] /;
 const SHELL_PROMPT_SPAN = /[$>] /;
 
 /**
- * The roles a call line may spend before its subject. The shipped themes point
- * `toolTitle` at the accent, so Pi's own renderers paint the name one way and the
- * subject another; the shell renderers paint both in `toolTitle`.
+ * The roles Pi's own renderers paint a call line's subject in: `accent` for a
+ * pattern or path, `toolTitle` for a shell command, and `toolOutput` for the
+ * ` in <path>`, glob and limit options of the list tools. The frame demotes all
+ * of them after the name to the subject role, so the call line never mixes roles.
  */
-const CALL_ACCENTS: readonly TuiRole[] = ["accent", "toolTitle"];
+const CALL_ACCENTS: readonly TuiRole[] = ["accent", "toolTitle", "toolOutput"];
 
 /** The role everything after the name spends, from the block's tuning. */
 const SUBJECT_ROLE: TuiRole = BLOCK_CONFIG.call.subjectRole;
@@ -281,16 +287,43 @@ function moreNote(hidden: number, width: number, theme: Theme | undefined): stri
  * key: a trailing blank line draws nothing and is not counted, while an interior blank — a
  * group's spacer — does draw and is. Leading blanks cost no budget because the frame trims
  * them anyway, and a body that hid nothing comes back whole rather than ending in
- * "… 0 more lines".
+ * "… 0 more lines". A trailing host `[Truncated: …]` warning is kept whole below the note,
+ * so the pack's cap cannot swallow the host's own truncation report.
  */
-function capBody(body: readonly string[], maxLines: number, width: number, theme: Theme | undefined): string[] {
+function capBody(
+	body: readonly string[],
+	maxLines: number,
+	width: number,
+	theme: Theme | undefined,
+	totalLines?: number,
+): string[] {
 	const start = body.findIndex((line) => !isBlank(line));
 	if (start === -1) return [...body];
-	const hidden = body.slice(start + maxLines);
-	let drawn = hidden.length;
-	while (drawn > 0 && isBlank(hidden[drawn - 1] ?? "")) drawn--;
-	if (drawn === 0) return [...body];
-	return [...body.slice(0, start + maxLines), moreNote(drawn, width, theme)];
+	// The host appends its warning after its own more row; once the warning starts it runs to
+	// the end, including any continuation rows a narrow width wrapped it onto.
+	let warningAt = -1;
+	for (let index = start; index < body.length; index++) {
+		if (
+			stripTerminalSequences(body[index] ?? "")
+				.trimStart()
+				.startsWith("[Truncated:")
+		) {
+			warningAt = index;
+			break;
+		}
+	}
+	const warning = warningAt === -1 ? [] : body.slice(warningAt);
+	while (warning.length > 0 && isBlank(warning[warning.length - 1] ?? "")) warning.pop();
+	const contentEnd = warningAt === -1 ? body.length : warningAt;
+	let contentLast = contentEnd;
+	while (contentLast > start && isBlank(body[contentLast - 1] ?? "")) contentLast--;
+	const content = body.slice(start, contentLast);
+	const hidden = totalLines === undefined ? content.length - maxLines : totalLines - maxLines;
+	if (hidden <= 0) {
+		if (warningAt === -1 && contentLast === body.length) return [...body];
+		return [...body.slice(0, start), ...content, ...warning];
+	}
+	return [...body.slice(0, start), ...content.slice(0, maxLines), moreNote(hidden, width, theme), ...warning];
 }
 
 /**
@@ -308,7 +341,10 @@ function frameLines(
 	const indent = outputPad + BODY_INDENT;
 	// The cap runs first, on what the base drew: a hidden row costs the retype nothing, and
 	// the note is a body row like any other, so it is retyped, spelled and railed with them.
-	const shown = options.maxLines === undefined ? body : capBody(body, options.maxLines, w - indent, options.theme);
+	const shown =
+		options.maxLines === undefined
+			? body
+			: capBody(body, options.maxLines, w - indent, options.theme, options.totalLines);
 	// The call is retyped before it is placed, so the frame edits the base's own
 	// strings and the indent, the rail, and the clip are applied to a line whose
 	// escapes are already final. The call's own wrapped tail goes with the headline:
