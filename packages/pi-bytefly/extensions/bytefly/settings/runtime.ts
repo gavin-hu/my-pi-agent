@@ -15,6 +15,7 @@ import { CONFIG_DIR_NAME, type QuietStartup } from "@earendil-works/pi-coding-ag
 import { readJson } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { writeFileLabel, type PendingWrite } from "../resources/pending.ts";
 import { createPendingStore } from "../resources/pending-store.ts";
+import { landStore } from "../resources/store-write.ts";
 import {
 	configSection,
 	configValueAt,
@@ -156,20 +157,11 @@ export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntim
 	 */
 	const write = async (scope: WriteScope, row: SettingDescriptor, raw: string): Promise<void> => {
 		if (row.source === "app") {
-			// The store is re-read first: Pi takes a write in memory and then drops it on
-			// the way to a file it cannot parse, and it records a failed write instead of
-			// rejecting, so both are checked rather than awaited. Re-reading afterwards
-			// undoes a setter that ran before the queued write failed.
-			const unreadable = (await deps.stores.global.reload())[0];
-			if (unreadable) throw unreadable.error;
-			applyAppSetting(deps.stores.global, row, raw);
-			await deps.stores.global.flush();
-			const first = deps.stores.global.drainErrors()[0];
-			if (first) {
-				await deps.stores.global.reload();
-				throw first.error;
-			}
-			return;
+			// One store write through the shared protocol: the store reports a failure
+			// instead of rejecting, so only its answer says whether the write landed.
+			const failure = await landStore(deps.stores.global, () => applyAppSetting(deps.stores.global, row, raw));
+			if (failure === undefined) return;
+			throw failure.kind === "thrown" ? failure.error : failure.failure.error;
 		}
 		const config = row.config;
 		if (!config) throw new Error(`Setting ${row.id} has no config section`);

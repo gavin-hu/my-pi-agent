@@ -12,6 +12,7 @@ import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import { join } from "node:path";
 import { writeFileLabel, type PendingWrite } from "./pending.ts";
 import { createPendingStore } from "./pending-store.ts";
+import { landStore, type StoreWriteFailure } from "./store-write.ts";
 import { getDisplayName, getPackageResourcePattern, getResourcePattern, resourceKey } from "./catalog.ts";
 import {
 	clearProjectPackages,
@@ -21,15 +22,7 @@ import {
 	nextProjectTopLevelList,
 	nextTopLevelList,
 } from "./toggle.ts";
-import type {
-	Discovery,
-	ResourceItem,
-	ResourceKind,
-	Settings,
-	SettingsFailure,
-	SettingsStore,
-	WriteScope,
-} from "./types.ts";
+import type { Discovery, ResourceItem, ResourceKind, Settings, SettingsStore, WriteScope } from "./types.ts";
 
 export interface RuntimeDeps {
 	discovery: Discovery;
@@ -96,8 +89,12 @@ function packagesIn(store: SettingsStore, scope: WriteScope): PackageSource[] {
 	return settings.packages ?? [];
 }
 
-/** A store failure as one line, naming the file it was about when the store knows it. */
-function describeFailure(failure: SettingsFailure): string {
+/** A failed write as one line, naming the file it was about when the store knows it. */
+function describeWriteFailure(result: StoreWriteFailure): string {
+	if (result.kind === "thrown") {
+		return result.error instanceof Error ? result.error.message : String(result.error);
+	}
+	const { failure } = result;
 	return failure.path ? `${failure.path}: ${failure.error.message}` : failure.error.message;
 }
 
@@ -193,32 +190,6 @@ export function createPickerRuntime(deps: RuntimeDeps): PickerRuntime {
 		return next === packages ? undefined : () => store.setProjectPackages(next);
 	};
 
-	/**
-	 * Write through `store`, and say why the write did not land.
-	 *
-	 * `flush()` never rejects — Pi records a failed write on `drainErrors()` — so the
-	 * only proof a write landed is that nothing comes back from it. The store is
-	 * re-read first, because a file it cannot read now would take the write in memory
-	 * and then drop it on the way to the file; and re-read after a failure, because a
-	 * setter changes the document before the queued write runs, so the store would
-	 * otherwise hand the next read a value the file never took.
-	 */
-	const land = async (store: SettingsStore, write: () => void): Promise<string | undefined> => {
-		const unreadable = (await store.reload())[0];
-		if (unreadable !== undefined) return describeFailure(unreadable);
-		try {
-			write();
-			await store.flush();
-		} catch (error) {
-			await store.reload();
-			return error instanceof Error ? error.message : String(error);
-		}
-		const rejected = store.drainErrors()[0];
-		if (rejected === undefined) return undefined;
-		await store.reload();
-		return describeFailure(rejected);
-	};
-
 	return {
 		scope: () => scope,
 		setScope: (next) => {
@@ -239,12 +210,12 @@ export function createPickerRuntime(deps: RuntimeDeps): PickerRuntime {
 		toggle: async (kind, item) => {
 			const enabled = !item.enabled;
 			const store = storeFor(discovery, scope);
-			const failure = await land(store, () => {
+			const failure = await landStore(store, () => {
 				if (scope === "global") persistGlobal(kind, item, enabled);
 				else persistProject(kind, item, enabled);
 			});
 			if (failure !== undefined) {
-				deps.onError?.(failure);
+				deps.onError?.(describeWriteFailure(failure));
 				return;
 			}
 
@@ -270,9 +241,9 @@ export function createPickerRuntime(deps: RuntimeDeps): PickerRuntime {
 				deps.onError?.(`No project override for ${getDisplayName(item, kind)}.`);
 				return;
 			}
-			const failure = await land(store, write);
+			const failure = await landStore(store, write);
 			if (failure !== undefined) {
-				deps.onError?.(failure);
+				deps.onError?.(describeWriteFailure(failure));
 				return;
 			}
 			// With the override gone the row shows the inherited state again; a
