@@ -1,0 +1,78 @@
+import { describe, expect, test } from "bun:test";
+import type { BoardWire } from "../card/view.ts";
+import { type BoardRouterContext, handleBoardRequest } from "./router.ts";
+import type { PageView } from "../view/page.ts";
+
+const SNAPSHOT = { sig: "s1", repo: "</script>", lanes: [] } as unknown as BoardWire;
+
+function context(overrides: Partial<BoardRouterContext> = {}): BoardRouterContext {
+	return {
+		read: () => true,
+		hosts: () => ["localhost"],
+		page: async (view) => `page:${view}`,
+		script: "client",
+		view: async () => SNAPSHOT,
+		...overrides,
+	};
+}
+
+const PAGE_HEADERS = { host: "localhost" };
+
+describe("the board page request", () => {
+	test("hands the initial snapshot to the page for an island", async () => {
+		const seen: Array<{ view: PageView; snapshot: BoardWire | undefined }> = [];
+		const response = await handleBoardRequest(
+			context({
+				page: async (view, snapshot) => {
+					seen.push({ view, snapshot });
+					return "shell";
+				},
+			}),
+			"GET",
+			"/?view=mails&token=t",
+			PAGE_HEADERS,
+		);
+		expect(response.status).toBe(200);
+		expect(response.body).toBe("shell");
+		expect(seen).toEqual([{ view: "mails", snapshot: SNAPSHOT }]);
+	});
+
+	test("serves the shell without an island when the snapshot cannot be read", async () => {
+		const seen: Array<BoardWire | undefined> = [];
+		const response = await handleBoardRequest(
+			context({
+				view: async () => {
+					throw new Error("unreadable board");
+				},
+				page: async (_view, snapshot) => {
+					seen.push(snapshot);
+					return "shell";
+				},
+			}),
+			"GET",
+			"/",
+			PAGE_HEADERS,
+		);
+		expect(response.status).toBe(200);
+		expect(response.body).toBe("shell");
+		expect(seen).toEqual([undefined]);
+	});
+
+	test("still refuses the page without this page's token", async () => {
+		let called = false;
+		const response = await handleBoardRequest(
+			context({
+				read: () => false,
+				page: async () => {
+					called = true;
+					return "shell";
+				},
+			}),
+			"GET",
+			"/",
+			PAGE_HEADERS,
+		);
+		expect(response.status).toBe(403);
+		expect(called).toBe(false);
+	});
+});
