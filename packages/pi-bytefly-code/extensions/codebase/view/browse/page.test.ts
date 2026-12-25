@@ -183,7 +183,7 @@ describe("page chrome", () => {
 
 	test("keeps the listing and the Markdown column inside their panes", () => {
 		const listingHtml = directoryPage();
-		expect(listingHtml).toContain("table-layout:fixed");
+		expect(BROWSE_CSS).toContain("table-layout:fixed");
 		// A listing brings no card, so the page's own gutter is what keeps it off the rail's rule.
 		expect(listingHtml).toContain('<main class="bf-app__main bf-pane browse-page" id="main"');
 		// The rail's pinning and its scroll box are the shell's: this page names neither.

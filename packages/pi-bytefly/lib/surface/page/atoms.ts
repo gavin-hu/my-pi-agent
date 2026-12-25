@@ -15,7 +15,7 @@ import { THEME_JS_PATH } from "./theme.ts";
 import { SIDEBAR_COLLAPSE_MAX } from "../web/shell.ts";
 import { defaultWebTokens } from "../web/tokens.ts";
 
-/** Where a page's one stylesheet answers inside its mount, beside `/theme.js`. */
+/** Where a page's one stylesheet answers inside its mount, beside the theme bootstrap. */
 export const PAGE_CSS_PATH = "/app.css";
 
 /** Options for {@link docHead}. */

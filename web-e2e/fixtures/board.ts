@@ -23,6 +23,7 @@ import { type BoardWire, boardWire, buildView } from "@gavin-hu/pi-bytefly-team/
 import { createBoardServer } from "@gavin-hu/pi-bytefly-team/extensions/team/transport/server.ts";
 import { boardClientJs } from "@gavin-hu/pi-bytefly-team/extensions/team/view/client.ts";
 import { renderBoardPage } from "@gavin-hu/pi-bytefly-team/extensions/team/view/page.ts";
+import { BOARD_CSS } from "@gavin-hu/pi-bytefly-team/extensions/team/view/styles.ts";
 import { BoardPage } from "../pages/board.page.ts";
 import { VIEWPORT } from "../playwright.config.ts";
 import { CORE, LEAD, seedWorkingBoard } from "./board-fixture.ts";
@@ -194,6 +195,7 @@ async function boardSlot(): Promise<BoardSlot> {
 				});
 			},
 			script: boardClientJs(),
+			css: BOARD_CSS,
 			view: async () => {
 				const current = slot.active;
 				if (current === undefined) throw new Error("no active board test");
