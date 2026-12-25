@@ -14,6 +14,7 @@ import {
 	getKeybindings,
 	KeybindingsManager,
 	setKeybindings,
+	stripTerminalSequences,
 	Text,
 	TUI_KEYBINDINGS,
 	visibleWidth,
@@ -473,7 +474,7 @@ const GAPS: Record<RuleId, readonly ToolName[]> = {
 	compact: [],
 	expand: [],
 	streaming: [],
-	width: ["goal", "memory", "open_path", "question", "read_doc", "todo", "web_fetch"],
+	width: [],
 	sanitize: ["memory", "open_path", "plan", "subagent", "todo"],
 	error: [],
 	artifact: [],
@@ -695,11 +696,9 @@ const CHECKS: Record<RuleId, RuleCheck> = {
 		const notBareText = !(collapsed80.component instanceof Text) && !(expanded80.component instanceof Text);
 		const fitAll = fits(call40) && fits(collapsed80) && fits(expanded80) && fits(collapsed40) && fits(expanded40);
 		const longPath = sample.longPath;
+		const callText = stripTerminalSequences(call40.lines[0] ?? "");
 		const pathClipped =
-			longPath === undefined ||
-			(call40.lines.length === 1 &&
-				!(call40.lines[0] ?? "").includes(longPath) &&
-				(call40.lines[0] ?? "").includes("…"));
+			longPath === undefined || (call40.lines.length === 1 && !callText.includes(longPath) && callText.includes("…"));
 		return notBareText && fitAll && pathClipped;
 	},
 	sanitize: ({ tool, sample }) => {
@@ -895,6 +894,90 @@ describe("first-party tool surface", () => {
 
 	test("pins collapsed heights at 80 columns", () => {
 		expect(analysis.heights).toEqual(COLLAPSED_ROWS);
+	});
+
+	const WIDTH_BUILT = [
+		"goal",
+		"memory",
+		"open_path",
+		"question",
+		"read_doc",
+		"todo",
+		"web_fetch",
+		"web_search",
+	] as const satisfies readonly ToolName[];
+
+	test("builds converted results at 20 and 40 columns with the width kit", () => {
+		for (const name of WIDTH_BUILT) {
+			const tool = byName.get(name);
+			if (tool === undefined) throw new Error(`${name} was not captured`);
+			for (const width of [20, 40]) {
+				for (const expanded of [false, true]) {
+					const draw = renderToolResult(tool, SAMPLES[name], width, { expanded });
+					expect(draw.component instanceof Text, `${name}/${width}/${expanded}`).toBe(false);
+					expect(fits(draw), `${name}/${width}/${expanded}: ${draw.lines.join(" | ")}`).toBe(true);
+				}
+			}
+		}
+	});
+
+	test("clips rows with … and wraps prose at narrow columns", () => {
+		const openPath = byName.get("open_path");
+		if (openPath === undefined) throw new Error("open_path was not captured");
+		const row = renderToolResult(openPath, SAMPLES.open_path, 20, { expanded: false });
+		expect(row.lines.join("\n")).toContain("…");
+		expect(row.lines.join("\n")).toContain("index.ts");
+
+		const memory = byName.get("memory");
+		if (memory === undefined) throw new Error("memory was not captured");
+		const narrow = renderToolResult(memory, SAMPLES.memory, 20, { expanded: false });
+		const wide = renderToolResult(memory, SAMPLES.memory, 80, { expanded: false });
+		expect(narrow.lines.length).toBeGreaterThan(wide.lines.length);
+		expect(narrow.lines.join("\n")).not.toContain("…");
+
+		const readDoc = byName.get("read_doc");
+		if (readDoc === undefined) throw new Error("read_doc was not captured");
+		const previewWide = renderToolResult(readDoc, SAMPLES.read_doc, 80, { expanded: true });
+		const previewNarrow = renderToolResult(readDoc, SAMPLES.read_doc, 20, { expanded: true });
+		expect(previewNarrow.lines.length).toBeGreaterThan(previewWide.lines.length);
+		expect(fits(previewNarrow)).toBe(true);
+	});
+
+	test("memory add duplicate omits the stored note", () => {
+		const memory = byName.get("memory");
+		if (memory === undefined) throw new Error("memory was not captured");
+		const stored = "Run the check from the repo root with bun.";
+		const duplicate: Sample = {
+			...SAMPLES.memory,
+			args: { action: "add", note: stored },
+			details: {
+				action: "add",
+				scope: "project",
+				project: [],
+				global: [],
+				changed: false,
+				entry: stored,
+				existing: stored,
+			},
+			text: `Already in project memory: ${stored}`,
+		};
+		const duplicateDraw = renderToolResult(memory, duplicate, 80, { expanded: false });
+		const duplicateText = duplicateDraw.lines.join("\n");
+		expect(duplicateDraw.component instanceof Text).toBe(false);
+		expect(duplicateText).toContain("Already in project memory");
+		expect(duplicateText).not.toContain(stored);
+
+		const near: Sample = {
+			...duplicate,
+			details: {
+				...(duplicate.details as Record<string, unknown>),
+				entry: "Run the check from the repo root",
+				existing: `[gavin] ${stored}`,
+			},
+		};
+		const nearDraw = renderToolResult(memory, near, 80, { expanded: false });
+		expect(nearDraw.lines.join("\n")).toContain("Already in project memory (near-duplicate)");
+		expect(nearDraw.lines.join("\n")).not.toContain(stored);
 	});
 
 	test("keeps a streaming marker's escapes under a painted theme", () => {

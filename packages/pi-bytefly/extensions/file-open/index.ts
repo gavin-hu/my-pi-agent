@@ -18,11 +18,18 @@ import {
 	callLine,
 	messageText,
 	rejectionLine,
-	reuseText,
+	reuseLines,
 	toolDetails,
+	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import type { OpenMode } from "./open.ts";
 import { OpenPathParams, OpenPathToolOutput, TOOL_NAME, type OpenPathArgs, type OpenPathResult } from "./schema.ts";
+
+/** One row per line of a multi-line string, split before the width kit clips it. */
+function textRows(text: string): WidthLine[] {
+	if (text === "") return [];
+	return text.split("\n").map((line) => ({ text: line }));
+}
 
 /** The path a call asked for, when its arguments carry one. */
 function pathOf(args: unknown): string {
@@ -129,20 +136,19 @@ export default function fileOpen(pi: ExtensionAPI, deps: FileOpenDeps = {}): voi
 		},
 
 		renderResult(result, options, theme, context) {
-			const text = reuseText(context.lastComponent);
 			if (result.isError) {
-				text.setText(rejectionLine(theme, result, options.expanded));
-				return text;
+				return reuseLines(context.lastComponent, textRows(rejectionLine(theme, result, options.expanded)));
 			}
 			const details = toolDetails<OpenPathResult>(result.details);
 			// A rejection whose reason is the message, or a result from a build that wrote no details:
 			// the sentence is the whole record, drawn the way the fallback drew it.
 			if (details === undefined) {
-				text.setText(paint(theme, "toolOutput", sanitizeLine(messageText(result))));
-				return text;
+				const line = paint(theme, "toolOutput", sanitizeLine(messageText(result)));
+				return reuseLines(context.lastComponent, line === "" ? [] : [{ text: line }]);
 			}
-			text.setText(verdictRow(theme, details, context.args));
-			return text;
+			const row = verdictRow(theme, details, context.args);
+			// `middle`: a long target's tail (the filename) is its identity.
+			return reuseLines(context.lastComponent, row === "" ? [] : [{ text: row, clip: "middle" }]);
 		},
 	});
 
