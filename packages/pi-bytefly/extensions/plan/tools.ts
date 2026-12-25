@@ -37,7 +37,9 @@ import {
 	messageText,
 	reuseLines,
 	reuseText,
+	streamingCallText,
 	toolDetails,
+	type ToolCallText,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { contractSentence, promiseFieldRefusal } from "./doc/contract.ts";
 import { PLAN_WRITE_INPUTS } from "./doc/verbs.ts";
@@ -267,25 +269,30 @@ export function registerTools(pi: ExtensionAPI, runtime: PlanRuntime, options: P
 
 		renderCall(args, theme, context) {
 			const last = context?.lastComponent;
+			const complete = context?.argsComplete ?? true;
 			// A verb whose module did not load draws what a call this tool cannot name draws: one
 			// plain line, which is also the pre-fold answer at the bottom of this switch.
-			const plain = callLine(theme, last, PLAN_TOOL, "");
+			const plain = callLine(theme, last, PLAN_TOOL, "", "end", complete);
+			const drawn = (component: ToolCallText): ToolCallText => {
+				if (!complete) component.setText(streamingCallText(theme, component.text, complete));
+				return component;
+			};
 			switch (planActionOf(args.action)) {
 				case "enter": {
 					const module = actions.enter;
-					return module.ok ? module.module.callEnter(theme, last) : plain;
+					return module.ok ? drawn(module.module.callEnter(theme, last)) : plain;
 				}
 				case "write": {
 					const module = actions.write;
-					return module.ok ? module.module.callWrite(args, theme, last) : plain;
+					return module.ok ? drawn(module.module.callWrite(args, theme, last)) : plain;
 				}
 				case "present": {
 					const module = actions.present;
-					return module.ok ? module.module.callPresent(args, theme, last) : plain;
+					return module.ok ? drawn(module.module.callPresent(args, theme, last)) : plain;
 				}
 				case "exit": {
 					const module = actions.exit;
-					return module.ok ? module.module.callExit(theme, last) : plain;
+					return module.ok ? drawn(module.module.callExit(theme, last)) : plain;
 				}
 				case undefined:
 					return plain;

@@ -105,14 +105,12 @@ export function previewObjective(objective: string, max = CALL_PREVIEW_WIDTH): s
 /**
  * One-line body for the transcript call renderer.
  *
- * The renderer owns the styled `goal ` title, so this returns only the body.
- * `objective` is `undefined` while the call's arguments are still streaming,
- * which is distinct from an empty objective (a real clear). `argsComplete`
- * disambiguates the tail end of the stream.
+ * The renderer owns the styled `goal ` title and the streaming marker, so this
+ * returns only the complete body. An empty or missing objective is the clear
+ * signal; a call still streaming that much draws no subject at all.
  */
-export function formatCallText(objective: string | undefined, argsComplete = true, status?: GoalStatus): string {
-	if (objective === undefined) return argsComplete ? `${ARROW} clear` : `${ARROW} …`;
-	const text = objective.trim();
+export function formatCallText(objective: string | undefined, status?: GoalStatus): string {
+	const text = objective?.trim() ?? "";
 	if (!text) return status === "done" ? `${ARROW} done` : `${ARROW} clear`;
 	const verb = status === "done" ? "done" : "set";
 	return `${ARROW} ${verb}: ${previewObjective(text)}`;

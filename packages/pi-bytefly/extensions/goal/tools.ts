@@ -96,12 +96,12 @@ export function registerTools(pi: ExtensionAPI, runtime: GoalRuntime): void {
 		},
 
 		renderCall(args, theme, context) {
-			return callLine(
-				theme,
-				context.lastComponent,
-				TOOL_NAME,
-				formatCallText(args.objective, context.argsComplete, args.status),
-			);
+			const streaming = context.argsComplete === false;
+			const subject =
+				streaming && (args.objective === undefined || args.objective.trim() === "")
+					? ""
+					: formatCallText(args.objective, args.status);
+			return callLine(theme, context.lastComponent, TOOL_NAME, subject, "end", context.argsComplete);
 		},
 
 		renderResult(result, options, theme, context) {

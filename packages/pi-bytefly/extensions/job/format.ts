@@ -233,17 +233,16 @@ export function waitState(details: Pick<JobDetails, "timedOut" | "cancelled" | "
 	return cap ? `still running; asked ${cap.askedMs} ms, capped at ${cap.usedMs} ms` : "still running after the timeout";
 }
 
-/** Transcript call text for the `job` tool. */
-export function formatCallText(action: string, args: Record<string, unknown>, argsComplete = true): string {
+/** Transcript call text for the `job` tool; the renderer owns the streaming marker. */
+export function formatCallText(action: string, args: Record<string, unknown>): string {
 	const target = typeof args.id === "string" && args.id ? sanitizeUntrustedLine(args.id) : undefined;
 	switch (action) {
 		case "start": {
 			const command = typeof args.command === "string" ? sanitizeUntrustedLine(args.command.trim()) : "";
-			if (!command) return argsComplete ? "start" : "start …";
 			// The command goes over whole: the call line is fitted to the terminal it is drawn at, and a
 			// preview clipped here would spend a fixed budget the reader never chose — and lose the
 			// tail, which is where a pipe or a flag usually is.
-			return `start${SEPARATORS.arrow}${command}`;
+			return command ? `start${SEPARATORS.arrow}${command}` : "start";
 		}
 		case "kill":
 			return `kill ${target ?? ""}`.trim();

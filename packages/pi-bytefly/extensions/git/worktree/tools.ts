@@ -375,7 +375,14 @@ export function registerTools(pi: ExtensionAPI): void {
 		},
 
 		renderCall(args, theme, context) {
-			return callLine(theme, context.lastComponent, WORKTREE_TOOL, worktreeSubject(args), "middle");
+			return callLine(
+				theme,
+				context.lastComponent,
+				WORKTREE_TOOL,
+				worktreeSubject(args),
+				"middle",
+				context.argsComplete,
+			);
 		},
 
 		renderResult(result, options, theme, context) {

@@ -18,7 +18,7 @@ import {
 	TUI_KEYBINDINGS,
 	visibleWidth,
 } from "@earendil-works/pi-tui";
-import { expandHint, expandKey } from "../lib/surface/tui/glyphs.ts";
+import { expandHint } from "../lib/surface/tui/glyphs.ts";
 import { registerReadTool } from "./file-read/tool.ts";
 import fileOpen from "./file-open/index.ts";
 import { registerGitTool } from "./git/tool.ts";
@@ -471,20 +471,8 @@ const GAPS: Record<RuleId, readonly ToolName[]> = {
 	"call-line": [],
 	outcome: [],
 	compact: [],
-	expand: ["memory", "question", "todo"],
-	streaming: [
-		"goal",
-		"job",
-		"memory",
-		"plan",
-		"question",
-		"read_doc",
-		"subagent",
-		"todo",
-		"web_fetch",
-		"web_search",
-		"worktree",
-	],
+	expand: [],
+	streaming: [],
 	width: ["goal", "memory", "open_path", "question", "read_doc", "todo", "web_fetch"],
 	sanitize: ["memory", "open_path", "plan", "subagent", "todo"],
 	error: [],
@@ -518,7 +506,6 @@ const plainTheme = {
 	bg: (_token: string, text: string) => text,
 } as unknown as Theme;
 const EXPAND_HINT = expandHint(plainTheme);
-const EXPAND_KEY = expandKey(plainTheme);
 
 interface Draw {
 	component: Component;
@@ -655,7 +642,7 @@ function firstNonEmpty(lines: readonly string[]): string | undefined {
 }
 
 function hasExpandHint(text: string): boolean {
-	return text.includes(EXPAND_HINT) || (EXPAND_KEY !== "" && text.includes(EXPAND_KEY));
+	return text.includes(EXPAND_HINT);
 }
 
 type RuleCheck = (draws: Draws) => boolean;
@@ -908,5 +895,37 @@ describe("first-party tool surface", () => {
 
 	test("pins collapsed heights at 80 columns", () => {
 		expect(analysis.heights).toEqual(COLLAPSED_ROWS);
+	});
+
+	test("keeps a streaming marker's escapes under a painted theme", () => {
+		const sentinel = (code: string) => `\u001b[${code}m`;
+		const theme = {
+			fg: (token: string, text: string) => `${sentinel(token === "dim" ? "2" : "90")}${text}${sentinel("0")}`,
+			bold: (text: string) => `${sentinel("1")}${text}${sentinel("0")}`,
+			bg: (_token: string, text: string) => text,
+		} as unknown as Theme;
+		const tool = byName.get("goal");
+		if (tool === undefined) throw new Error("goal was not captured");
+		const context = { lastComponent: undefined, argsComplete: false, cwd: CWD, state: undefined, invalidate: () => {} };
+		const lines = (tool.renderCall as CallRenderer)({ objective: "Ship the gate" }, theme, context).render(80);
+		const line = lines[0] ?? "";
+		expect(line.trimEnd().endsWith(`${sentinel("2")}…${sentinel("0")}`)).toBe(true);
+		expect(line.replace(/\u001b\[[0-9;]*m/g, "")).not.toContain("[2m");
+	});
+
+	test("puts an incomplete workflow call's marker on its headline", () => {
+		const tool = byName.get("subagent");
+		if (tool === undefined) throw new Error("subagent was not captured");
+		const args = {
+			steps: [
+				{ id: "scan", agent: "worker" },
+				{ id: "fix", agent: "worker", from: "scan" },
+			],
+		};
+		const context = { lastComponent: undefined, argsComplete: false, cwd: CWD, state: undefined, invalidate: () => {} };
+		const lines = (tool.renderCall as CallRenderer)(args, plainTheme, context).render(80);
+		expect(lines.length).toBeGreaterThan(1);
+		expect(lines[0]?.trimEnd().endsWith("…")).toBe(true);
+		expect(lines.at(-1)?.trimEnd().endsWith("…")).toBe(false);
 	});
 });

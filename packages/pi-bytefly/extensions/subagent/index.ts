@@ -251,6 +251,7 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 		renderCall(args, theme, context) {
 			return renderSubagentCall(args, theme, {
 				cwd: context.cwd,
+				argsComplete: context.argsComplete,
 				lastComponent: context.lastComponent,
 			});
 		},
