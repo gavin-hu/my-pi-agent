@@ -5,7 +5,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { Text, visibleWidth } from "@earendil-works/pi-tui";
+import type { ExtensionAPI, Theme } from "@earendil-works/pi-coding-agent";
 import { registerTools } from "./tools.ts";
 
 interface CapturedTool {
@@ -36,17 +37,61 @@ interface CapturedTool {
 	}>;
 }
 
-function capture(): CapturedTool {
+function capture(bridge?: {
+	sendToOwner: (message: unknown) => Promise<{ ok: boolean; error?: string }>;
+}): CapturedTool {
 	const tools: CapturedTool[] = [];
 	const pi = {
 		registerTool: (tool: CapturedTool) => {
 			tools.push(tool);
 		},
 	} as unknown as ExtensionAPI;
-	registerTools(pi, { getBridge: () => undefined });
+	registerTools(pi, { getBridge: () => bridge as never });
 	const tool = tools[0];
 	if (tool === undefined) throw new Error("send_wechat was not registered");
 	return tool;
+}
+
+const THEME = {
+	fg: (_token: string, text: string) => text,
+	bold: (text: string) => text,
+} as unknown as Theme;
+
+type Rendered = { render(width: number): string[] };
+
+function renderCall(
+	tool: CapturedTool,
+	args: Record<string, unknown>,
+	options: { cwd: string; argsComplete?: boolean },
+): Rendered {
+	const render = tool.renderCall as (args: unknown, theme: Theme, context: Record<string, unknown>) => Rendered;
+	return render(args, THEME, {
+		lastComponent: undefined,
+		cwd: options.cwd,
+		argsComplete: options.argsComplete ?? true,
+	});
+}
+
+function renderResult(
+	tool: CapturedTool,
+	args: Record<string, unknown>,
+	result: { content: Array<{ type: string; text?: string }>; details?: Record<string, unknown>; isError?: boolean },
+	options: { expanded: boolean; isPartial?: boolean },
+	lastComponent?: unknown,
+): Rendered {
+	const render = tool.renderResult as (
+		result: unknown,
+		options: unknown,
+		theme: Theme,
+		context: Record<string, unknown>,
+	) => Rendered;
+	return render(result, options, THEME, {
+		lastComponent,
+		args,
+		state: undefined,
+		invalidate: () => {},
+		cwd: "/repo",
+	});
 }
 
 describe("the send_wechat tool surface", () => {
@@ -78,5 +123,73 @@ describe("the send_wechat tool surface", () => {
 			sent: false,
 			error: "Give exactly one of text, image, or file.",
 		});
+	});
+
+	test("names media by a path that distinguishes sibling directories and clips at width", () => {
+		const tool = capture();
+		const first = renderCall(tool, { image: "/repo/a/plot.png" }, { cwd: "/repo" }).render(80);
+		const second = renderCall(tool, { image: "/repo/b/plot.png" }, { cwd: "/repo" }).render(80);
+		expect(first).toHaveLength(1);
+		expect(second).toHaveLength(1);
+		expect(first[0]).toContain("a/plot.png");
+		expect(second[0]).toContain("b/plot.png");
+		expect(first[0]).not.toBe(second[0]);
+
+		const narrow = renderCall(tool, { file: "/repo/reports/deep/weekly-report-2026.pdf" }, { cwd: "/repo" }).render(30);
+		expect(narrow).toHaveLength(1);
+		expect(visibleWidth(narrow[0] ?? "")).toBeLessThanOrEqual(30);
+		expect(narrow[0]).toContain("…");
+
+		const streaming = renderCall(tool, { text: "hel" }, { cwd: "/repo", argsComplete: false }).render(80);
+		expect(streaming).toHaveLength(1);
+		expect(streaming[0]?.endsWith("…")).toBe(true);
+	});
+
+	test("carries send detail on a successful send", async () => {
+		const tool = capture({ sendToOwner: async () => ({ ok: true }) });
+		const args = { file: "/repo/reports/weekly.pdf" };
+		const result = await tool.execute("call-1", args, undefined, undefined, { cwd: "/repo" });
+		expect(result.isError).toBeUndefined();
+		expect(result.details).toMatchObject({ sent: true, detail: "file reports/weekly.pdf" });
+		expect(result.structuredContent).toMatchObject({ sent: true, detail: "file reports/weekly.pdf" });
+
+		const component = renderResult(tool, args, result, { expanded: false });
+		expect(component).not.toBeInstanceOf(Text);
+		const lines = component.render(80);
+		expect(lines).toHaveLength(1);
+		expect(lines[0]).toContain("Sent to WeChat owner");
+		expect(lines[0]).toContain("file reports/weekly.pdf");
+		expect(visibleWidth(lines[0] ?? "")).toBeLessThanOrEqual(80);
+	});
+
+	test("keeps error and rejection detail expandable", () => {
+		const tool = capture();
+		const error = {
+			content: [{ type: "text", text: "Error: WeChat send failed: The bridge rejected the message." }],
+			details: { sent: false, error: "The bridge rejected the message. More detail here.\nSecond line." },
+		};
+		const collapsed = renderResult(tool, { file: "/repo/a/plot.png" }, error, { expanded: false }).render(80);
+		expect(collapsed.join("\n")).toContain("The bridge rejected the message.");
+		expect(collapsed.join("\n")).not.toContain("More detail here.");
+		expect(collapsed.join("\n")).not.toContain("Second line.");
+		const expanded = renderResult(tool, { file: "/repo/a/plot.png" }, error, { expanded: true }).render(80);
+		expect(expanded.join("\n")).toContain("More detail here.");
+		expect(expanded.join("\n")).toContain("Second line.");
+
+		const rejection = {
+			content: [{ type: "text", text: "The call was refused. Extra reason on line two.\nThird line." }],
+			details: {},
+			isError: true,
+		};
+		const collapsedRejection = renderResult(tool, { file: "/repo/a/plot.png" }, rejection, { expanded: false }).render(
+			80,
+		);
+		expect(collapsedRejection.join("\n")).toContain("The call was refused.");
+		expect(collapsedRejection.join("\n")).not.toContain("Extra reason");
+		const expandedRejection = renderResult(tool, { file: "/repo/a/plot.png" }, rejection, { expanded: true }).render(
+			80,
+		);
+		expect(expandedRejection.join("\n")).toContain("Extra reason");
+		expect(expandedRejection.join("\n")).toContain("Third line.");
 	});
 });
