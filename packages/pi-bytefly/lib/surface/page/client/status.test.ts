@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { CLIENT_RUNTIME_JS } from "../client-script.ts";
+import { RUNTIME_MODULE_JS } from "../client-script.ts";
 import type { ClientNode } from "./dom.ts";
 import type { liveBind as LiveBind } from "./status.ts";
 
@@ -79,7 +79,9 @@ function page(options: { chip?: boolean; reload?: boolean } = {}): Page {
 	return { doc: { getElementById: (id) => nodes[id] ?? null }, chip, label, reload };
 }
 
-/** The spliced runtime under a stand-in global, with one counter for the reload it triggers. */
+const RUNTIME_BODY = RUNTIME_MODULE_JS.replace(/^export /gm, "");
+
+/** The module runtime under a stand-in global, with one counter for the reload it triggers. */
 function boot(): { liveBind: typeof LiveBind; reloads: () => number } {
 	let count = 0;
 	const globals = {
@@ -89,7 +91,7 @@ function boot(): { liveBind: typeof LiveBind; reloads: () => number } {
 			},
 		},
 	};
-	const spliced = new Function("globalThis", `${CLIENT_RUNTIME_JS}\nreturn { liveBind: liveBind };`)(globals) as {
+	const spliced = new Function("globalThis", `${RUNTIME_BODY}\nreturn { liveBind: liveBind };`)(globals) as {
 		liveBind: typeof LiveBind;
 	};
 	return { liveBind: spliced.liveBind, reloads: () => count };

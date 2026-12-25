@@ -489,7 +489,7 @@ ${dialog({
 })}
 
 <script type="application/json" id="rv-data">${island}</script>
-<script src="${escapeHtml(clientHref(REVIEW, pageBase))}" defer></script>`;
+<script type="module" src="${escapeHtml(clientHref(REVIEW, pageBase))}"></script>`;
 	// The diff's page, as the frame consumes it: what it is about, and the regions it fills. The
 	// locals above are built once and read here, so the view costs no second pass over the diff.
 	const view: PageView<ReviewPageInput> = {

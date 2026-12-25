@@ -10,9 +10,11 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { CLIENT_RUNTIME_JS } from "../page/client-script.ts";
+import { RUNTIME_MODULE_JS } from "../page/client-script.ts";
 import { paintLiveState } from "../page/client/status.ts";
 import { next, type LiveState, liveStream, type LiveStreamOptions, type StreamEvent } from "./client.ts";
+
+const RUNTIME_BODY = RUNTIME_MODULE_JS.replace(/^export /gm, "");
 
 /** One stand-in for the browser's event source: every listener, and every way to drive it. */
 class FakeStream {
@@ -82,7 +84,7 @@ function boot(options: Partial<LiveStreamOptions> = {}, Source: unknown = FakeSt
 			if (type === "pagehide") teardown.push(listener);
 		},
 	};
-	const bundle = new Function("globalThis", `${CLIENT_RUNTIME_JS}\nreturn { liveStream: liveStream };`)(globals) as {
+	const bundle = new Function("globalThis", `${RUNTIME_BODY}\nreturn { liveStream: liveStream };`)(globals) as {
 		liveStream: typeof liveStream;
 	};
 	const states: LiveState[] = [];
@@ -105,10 +107,10 @@ describe("the shared live state table", () => {
 	test("is one body in the runtime a page carries, safe to splice", () => {
 		// A page calls it by name, so a body the assembler dropped would be a first paint that
 		// throws with every suite green — the failure #548 fixed.
-		expect(CLIENT_RUNTIME_JS.split(String(paintLiveState)).length).toBe(2);
+		expect(RUNTIME_BODY.split(String(paintLiveState)).length).toBe(2);
 	});
 
-	const table = new Function(`${CLIENT_RUNTIME_JS}\nreturn { paintLiveState: paintLiveState };`)() as {
+	const table = new Function(`${RUNTIME_BODY}\nreturn { paintLiveState: paintLiveState };`)() as {
 		paintLiveState: typeof paintLiveState;
 	};
 
@@ -298,7 +300,7 @@ describe("the live-stream client", () => {
 	});
 
 	test("carries one body, safe to splice", () => {
-		expect(CLIENT_RUNTIME_JS.split(String(liveStream)).length).toBe(2);
+		expect(RUNTIME_BODY.split(String(liveStream)).length).toBe(2);
 	});
 });
 

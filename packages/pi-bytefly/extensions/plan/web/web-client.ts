@@ -26,6 +26,9 @@ import { BASE_MODULE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/client/bas
 import { RUNTIME_MODULE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/client-script.ts";
 import { MARKDOWN_VIEW_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/markdown-view.ts";
 import { MARKDOWN_SHAPE_MODULE_JS } from "@gavin-hu/pi-bytefly/lib/surface/web/markdown.ts";
+import { NOTE_COMPOSER_MODULE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/note/composer.ts";
+import { NOTE_DRAFT_MODULE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/note/draft.ts";
+import { NOTE_KEYS_MODULE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/note/keys.ts";
 import { WEB_BAND_JS } from "./web-band.ts";
 import { WEB_BLOCKS_JS } from "./web-blocks.ts";
 import { WEB_BOOT_JS } from "./web-boot.ts";
@@ -66,6 +69,9 @@ export const REVIEW_MODULE_FILES: Readonly<Record<string, string>> = {
 	[`${KIT_JS_PREFIX}runtime.js`]: RUNTIME_MODULE_JS,
 	[`${KIT_JS_PREFIX}inline.js`]: INLINE_MODULE_JS,
 	[`${KIT_JS_PREFIX}shape.js`]: MARKDOWN_SHAPE_MODULE_JS,
+	[`${KIT_JS_PREFIX}note/draft.js`]: NOTE_DRAFT_MODULE_JS,
+	[`${KIT_JS_PREFIX}note/composer.js`]: NOTE_COMPOSER_MODULE_JS,
+	[`${KIT_JS_PREFIX}note/keys.js`]: NOTE_KEYS_MODULE_JS,
 };
 
 /**
@@ -81,6 +87,9 @@ const KIT_IMPORTS = [
 	'import { el, liveBind, paintLive, paintLiveState, paintStatus, postJson, liveStream, typing } from "./kit/runtime.js";',
 	'import { renderInline } from "./kit/inline.js";',
 	'import { shape } from "./kit/shape.js";',
+	'import { checkComposerText, clipQuote, submitOnModEnter } from "./kit/note/composer.js";',
+	'import { clearStoredDraft, readStoredDraft, writeStoredDraft } from "./kit/note/draft.js";',
+	'import { keyRoute, peelEscape } from "./kit/note/keys.js";',
 ].join("\n");
 
 const reviewSource = String.raw`${KIT_IMPORTS}
