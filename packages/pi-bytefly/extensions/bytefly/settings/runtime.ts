@@ -13,7 +13,9 @@
 import { join } from "node:path";
 import { CONFIG_DIR_NAME, type QuietStartup } from "@earendil-works/pi-coding-agent";
 import { readJson } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import { withPending, writeFileLabel, type PendingWrite } from "../resources/pending.ts";
+import { writeFileLabel, type PendingWrite } from "../resources/pending.ts";
+import { createPendingStore } from "../resources/pending-store.ts";
+import { landStore } from "../resources/store-write.ts";
 import {
 	configSection,
 	configValueAt,
@@ -146,13 +148,7 @@ function settingsRefusal(row: SettingDescriptor, scope: WriteScope, trusted: boo
 /** Create the Settings runtime for one screen invocation. */
 export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntime {
 	let snapshot = readSnapshot(deps);
-	/** The writes waiting for a reload, oldest first: the set of unapplied changes, not a log. */
-	let pending: PendingWrite[] = [];
-	const listeners = new Set<() => void>();
-
-	const emit = (): void => {
-		for (const listener of listeners) listener();
-	};
+	const writes = createPendingStore();
 
 	/**
 	 * Write one row's value, including the extra leaves the row declares. Throws
@@ -161,20 +157,11 @@ export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntim
 	 */
 	const write = async (scope: WriteScope, row: SettingDescriptor, raw: string): Promise<void> => {
 		if (row.source === "app") {
-			// The store is re-read first: Pi takes a write in memory and then drops it on
-			// the way to a file it cannot parse, and it records a failed write instead of
-			// rejecting, so both are checked rather than awaited. Re-reading afterwards
-			// undoes a setter that ran before the queued write failed.
-			const unreadable = (await deps.stores.global.reload())[0];
-			if (unreadable) throw unreadable.error;
-			applyAppSetting(deps.stores.global, row, raw);
-			await deps.stores.global.flush();
-			const first = deps.stores.global.drainErrors()[0];
-			if (first) {
-				await deps.stores.global.reload();
-				throw first.error;
-			}
-			return;
+			// One store write through the shared protocol: the store reports a failure
+			// instead of rejecting, so only its answer says whether the write landed.
+			const failure = await landStore(deps.stores.global, () => applyAppSetting(deps.stores.global, row, raw));
+			if (failure === undefined) return;
+			throw failure.kind === "thrown" ? failure.error : failure.failure.error;
 		}
 		const config = row.config;
 		if (!config) throw new Error(`Setting ${row.id} has no config section`);
@@ -195,7 +182,7 @@ export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntim
 		snapshot = readSnapshot(deps);
 		const row = SETTING_ROWS.find((entry) => entry.id === id);
 		const view = settingViews(snapshot, scope).find((entry) => entry.id === id);
-		pending = withPending(pending, {
+		writes.record({
 			key: id,
 			section: "settings",
 			label: view?.label ?? row?.label ?? id,
@@ -204,79 +191,96 @@ export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntim
 			from,
 			to: view?.valueLabel ?? from,
 		});
-		emit();
+	};
+
+	/**
+	 * The row a write names, its current view, and the refusals every verb reports:
+	 * an unknown id where the verb names it, the text row a cycle must refuse before
+	 * the scope check, the app row a reset cannot unset, and the scope itself. Returns
+	 * `undefined` after reporting the reason.
+	 */
+	const target = (
+		scope: WriteScope,
+		id: string,
+		options: {
+			missing?: string;
+			cycle?: boolean;
+			beforeRefusal?: (row: SettingDescriptor) => boolean;
+		} = {},
+	): { row: SettingDescriptor; current: SettingView } | undefined => {
+		const row = SETTING_ROWS.find((entry) => entry.id === id);
+		if (!row) {
+			if (options.missing !== undefined) deps.onError?.(options.missing);
+			return undefined;
+		}
+		// Only a boolean or an enum cycles; a text row is stored from its editor,
+		// so refusing here keeps `nextValue`'s cycle contract honest.
+		if (options.cycle === true && row.kind === "text") {
+			deps.onError?.(`${row.label} is edited as text, not cycled.`);
+			return undefined;
+		}
+		if (options.beforeRefusal !== undefined && !options.beforeRefusal(row)) return undefined;
+		const refused = settingsRefusal(row, scope, deps.trusted);
+		if (refused !== undefined) {
+			deps.onError?.(refused);
+			return undefined;
+		}
+		const current = settingViews(snapshot, scope).find((entry) => entry.id === id);
+		if (current === undefined) return undefined;
+		return { row, current };
+	};
+
+	/** Report a failed save or reset with the row's name in front. */
+	const failWrite = (verb: "save" | "reset", row: SettingDescriptor, error: unknown): void => {
+		deps.onError?.(`Could not ${verb} ${row.label}: ${error instanceof Error ? error.message : String(error)}`);
 	};
 
 	return {
 		views: (scope) => settingViews(snapshot, scope),
 		change: async (scope, id) => {
-			const row = SETTING_ROWS.find((entry) => entry.id === id);
-			if (!row) return;
-			// Only a boolean or an enum cycles; a text row is stored from its editor,
-			// so refusing here keeps `nextValue`'s cycle contract honest.
-			if (row.kind === "text") {
-				deps.onError?.(`${row.label} is edited as text, not cycled.`);
-				return;
-			}
-			const refused = settingsRefusal(row, scope, deps.trusted);
-			if (refused !== undefined) {
-				deps.onError?.(refused);
-				return;
-			}
-			const current = settingViews(snapshot, scope).find((entry) => entry.id === id);
-			if (!current) return;
+			const found = target(scope, id, { cycle: true });
+			if (found === undefined) return;
+			const { row, current } = found;
 			// Use the view's options: the Theme row's list comes from the host, not
 			// from the static descriptor.
 			const next = nextValue(current, current.value);
 			try {
 				await write(scope, row, next.value);
 			} catch (error) {
-				deps.onError?.(`Could not save ${row.label}: ${error instanceof Error ? error.message : String(error)}`);
+				failWrite("save", row, error);
 				return;
 			}
 			await committed(scope, id, current.valueLabel);
 		},
 		async setValue(scope, id, raw) {
-			const row = SETTING_ROWS.find((entry) => entry.id === id);
-			if (!row) {
-				deps.onError?.(`${id} is not a setting.`);
-				return false;
-			}
-			const refused = settingsRefusal(row, scope, deps.trusted);
-			if (refused !== undefined) {
-				deps.onError?.(refused);
-				return false;
-			}
+			const found = target(scope, id, { missing: `${id} is not a setting.` });
+			if (found === undefined) return false;
+			const { row, current } = found;
 			const invalid = textError(row, raw);
 			if (invalid !== undefined) {
 				deps.onError?.(invalid);
 				return false;
 			}
-			const before = settingViews(snapshot, scope).find((entry) => entry.id === id);
 			try {
 				await write(scope, row, raw);
 			} catch (error) {
-				deps.onError?.(`Could not save ${row.label}: ${error instanceof Error ? error.message : String(error)}`);
+				failWrite("save", row, error);
 				return false;
 			}
-			await committed(scope, id, before?.valueLabel ?? raw);
+			await committed(scope, id, current.valueLabel);
 			return true;
 		},
 		async reset(scope, id) {
-			const row = SETTING_ROWS.find((entry) => entry.id === id);
-			if (!row) {
-				deps.onError?.(`${id} is not a setting.`);
-				return false;
-			}
-			if (row.source === "app") {
-				deps.onError?.(`${row.label} is a Pi setting; Pi has no unset, so set the value instead.`);
-				return false;
-			}
-			const refused = settingsRefusal(row, scope, deps.trusted);
-			if (refused !== undefined) {
-				deps.onError?.(refused);
-				return false;
-			}
+			const found = target(scope, id, {
+				missing: `${id} is not a setting.`,
+				beforeRefusal: (row) => {
+					if (row.source !== "app") return true;
+					deps.onError?.(`${row.label} is a Pi setting; Pi has no unset, so set the value instead.`);
+					return false;
+				},
+			});
+			if (found === undefined) return false;
+			const { row, current } = found;
 			const config = row.config;
 			if (!config) return false;
 			const document = scope === "global" ? snapshot.global : snapshot.project;
@@ -291,27 +295,20 @@ export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntim
 				);
 				return false;
 			}
-			const before = settingViews(snapshot, scope).find((entry) => entry.id === id);
 			try {
 				unsetConfigValueAt(configPath(scope, deps.cwd, deps.agentDir, projectRoot(deps)), config.section, config.path);
 			} catch (error) {
-				deps.onError?.(`Could not reset ${row.label}: ${error instanceof Error ? error.message : String(error)}`);
+				failWrite("reset", row, error);
 				return false;
 			}
-			await committed(scope, id, before?.valueLabel ?? "");
+			await committed(scope, id, current.valueLabel);
 			return true;
 		},
 		sectionDocument: (scope, section) =>
 			configSection(scope === "global" ? snapshot.global : snapshot.project, section),
-		isDirty: () => pending.length > 0,
-		pending: () => pending,
-		markApplied: () => {
-			pending = [];
-			emit();
-		},
-		onChange: (listener) => {
-			listeners.add(listener);
-			return () => listeners.delete(listener);
-		},
+		isDirty: () => writes.isDirty(),
+		pending: () => writes.pending(),
+		markApplied: () => writes.markApplied(),
+		onChange: (listener) => writes.onChange(listener),
 	};
 }
