@@ -17,7 +17,7 @@
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
-import { notesTally } from "./web-band.ts";
+import type { NotesTally } from "./web-band.ts";
 import { type PageWords, type ProofCounts, type ReviewPageData } from "./web-payload.ts";
 import type { ReviewRole } from "../types.ts";
 
@@ -291,6 +291,7 @@ export interface AnchoredComment {
  */
 export function renderFacts(
 	notes: readonly AnchoredComment[],
+	tally: NotesTally,
 	counters: Record<number, ClientNode>,
 	entries: readonly OutlineEntry[],
 	proof?: ProofCounts,
@@ -317,8 +318,8 @@ export function renderFacts(
 		size.textContent = `${entries.length} sections \u00b7 ${doc.querySelectorAll("#plan .bf-block").length} blocks`;
 	const total = doc.getElementById("comment-total");
 	// The rail's fact answers what is left, open first: "3 open · 2 resolved" says what is still the
-	// reader's to answer, and the resolved half stays because the file keeps it.
-	const tally = notesTally(notes);
+	// reader's to answer, and the resolved half stays because the file keeps it. The tally comes from
+	// the page's one arithmetic rather than an import this spliced body may not carry.
 	if (total)
 		total.textContent =
 			tally.resolved === 0 ? String(tally.open) : `${tally.open} open \u00b7 ${tally.resolved} resolved`;
