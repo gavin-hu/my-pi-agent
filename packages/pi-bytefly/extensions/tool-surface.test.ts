@@ -1000,7 +1000,7 @@ describe("first-party tool surface", () => {
 		expect(nearDraw.lines.join("\n")).not.toContain(stored);
 	});
 
-	test("web_fetch expands its body with a hint and a row budget", () => {
+	test("web_fetch and read_doc expansions show every returned line", () => {
 		const fetch = byName.get("web_fetch");
 		if (fetch === undefined) throw new Error("web_fetch was not captured");
 		const collapsed = renderToolResult(fetch, SAMPLES.web_fetch, 80, { expanded: false });
@@ -1015,12 +1015,26 @@ describe("first-party tool surface", () => {
 			...SAMPLES.web_fetch,
 			details: { ...(SAMPLES.web_fetch.details as Record<string, unknown>), text },
 		};
-		const capped = renderToolResult(fetch, long, 80, { expanded: true });
-		const drawn = capped.lines.join("\n");
+		const full = renderToolResult(fetch, long, 80, { expanded: true });
+		const drawn = full.lines.join("\n");
 		expect(drawn).toContain("Body line 20");
-		expect(drawn).not.toContain("Body line 21");
-		expect(drawn).toContain("10 more lines");
-		expect(fits(capped)).toBe(true);
+		expect(drawn).toContain("Body line 30");
+		expect(drawn).not.toContain("more lines");
+		expect(fits(full)).toBe(true);
+
+		const truncated: Sample = {
+			...long,
+			details: { ...(long.details as Record<string, unknown>), totalChars: 3000, nextIndex: 800, truncated: true },
+		};
+		expect(renderToolResult(fetch, truncated, 80, { expanded: false }).lines.join("\n")).toContain("next at 800");
+
+		const readDoc = byName.get("read_doc");
+		if (readDoc === undefined) throw new Error("read_doc was not captured");
+		const readCollapsed = renderToolResult(readDoc, SAMPLES.read_doc, 80, { expanded: false });
+		const readExpanded = renderToolResult(readDoc, SAMPLES.read_doc, 80, { expanded: true });
+		expect(readCollapsed.lines.join("\n")).not.toContain("Line 1 of the report");
+		expect(readExpanded.lines.join("\n")).toContain("Line 25 of the report");
+		expect(readExpanded.lines.join("\n")).not.toContain("more lines");
 	});
 
 	test("web_fetch expands find matches as numbered rows", () => {
