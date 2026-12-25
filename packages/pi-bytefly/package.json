@@ -1,6 +1,6 @@
 {
   "name": "@gavin-hu/pi-bytefly",
-  "version": "0.37.1",
+  "version": "0.38.0",
   "description": "bytefly's base pack: the core loop — plan, delegate, worktree, memory, web and files — and the shared library every facet builds on.",
   "keywords": [
     "pi-package",
