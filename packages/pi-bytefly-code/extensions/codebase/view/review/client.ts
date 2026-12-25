@@ -21,14 +21,8 @@
  * A write always carries the page's `rev`, never a record's — the server draws the line or not.
  */
 
-import { PATH_REF_JS, PLURAL_JS } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { bundle, type Fragment } from "@gavin-hu/pi-bytefly/lib/surface/page/bundle.ts";
-import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "@gavin-hu/pi-bytefly/lib/surface/page/client-script.ts";
-import { CLIENT_BASE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/client/base.ts";
 import { dialogScript, keysDialogScript } from "@gavin-hu/pi-bytefly/lib/surface/page/dialog.ts";
-import { SIDE_FOLD_JS } from "../../shell/side.ts";
 import { THEME_TOGGLE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
-import { CODE_WRAP_JS } from "../wrap.ts";
 import { VIEW_STORE_KEY } from "../../shell/views.ts";
 import { REVIEW_COMMENTS_JS } from "./client-comments.ts";
 import { REVIEW_COMPOSER_JS } from "./client-composer.ts";
@@ -41,68 +35,17 @@ import { REVIEW_REVEAL_JS } from "./client-reveal.ts";
 import { REVIEW_STATE_JS } from "./client-state.ts";
 import { REVIEW_VIEWFILE_JS } from "./client-viewfile.ts";
 
-/**
- * The page's fragments: its own body, and the kit pieces spliced into that closure.
- *
- * It is one closure and not a namespace because the fragments share state — `cursor`, `anchor`,
- * `currentFile` — and a second copy of any of it is what a page split across `window.*` objects
- * drifts into. So the kit's bodies are spliced *inside* the page's IIFE, which is what `into`
- * declares, and `bundle()` refuses a page that needs `liveStream` with no runtime to bind it.
- */
-export function reviewFragments(): Fragment[] {
-	return [
-		{ name: "base", provides: ["pageBase"], source: CLIENT_BASE_JS, into: { host: "review", at: "__CLIENT_BASE__" } },
-		{
-			name: "runtime",
-			provides: RUNTIME_PROVIDES,
-			source: CLIENT_RUNTIME_JS,
-			into: { host: "review", at: "__CLIENT_RUNTIME__" },
-		},
-		{
-			name: "codeWrap",
-			provides: ["codeWrap"],
-			source: CODE_WRAP_JS,
-			into: { host: "review", at: "__CODE_WRAP__" },
-		},
-		{
-			name: "syncSide",
-			provides: ["syncSide"],
-			source: SIDE_FOLD_JS,
-			into: { host: "review", at: "__SIDE_FOLD__" },
-		},
-		{ name: "plural", provides: ["plural"], source: PLURAL_JS, into: { host: "review", at: "__PLURAL__" } },
-		{ name: "pathRef", provides: ["pathRef"], source: PATH_REF_JS, into: { host: "review", at: "__PATH_REF__" } },
-		{ name: "theme", provides: [], source: THEME_TOGGLE_JS, into: { host: "review", at: "__THEME_TOGGLE__" } },
-		{
-			name: "sendDialog",
-			provides: [],
-			source: dialogScript({ dialogId: "rv-send-dialog", closeId: "rv-send-close", globalName: "rvSend" }),
-			into: { host: "review", at: "__SEND_DIALOG__" },
-		},
-		{
-			name: "keysDialog",
-			provides: [],
-			source: keysDialogScript("keys-open"),
-			into: { host: "review", at: "__KEYS_DIALOG__" },
-		},
-		{
-			name: "review",
-			provides: [],
-			needs: ["pageBase", "codeWrap", "plural", "pathRef", "syncSide", ...RUNTIME_PROVIDES],
-			source: reviewSource,
-		},
-	];
-}
-
-const reviewSource = String.raw`(function () {
-  "use strict";
-__CLIENT_BASE__
-__CLIENT_RUNTIME__
-__CODE_WRAP__
-__SIDE_FOLD__
+const reviewSource = String.raw`import { pageBase } from "./kit/base.js";
+import { el, getJson, liveBind, liveStream, postJson, typing } from "./kit/runtime.js";
+import { codeWrap } from "./kit/code.js";
+import { syncSide } from "./kit/side.js";
+import { pathRef, plural } from "./kit/text.js";
+import { checkComposerText, clipQuote, submitOnModEnter } from "./kit/note/composer.js";
+import { clearStoredDraft, mintDraftId, readStoredDraft, writeStoredDraft } from "./kit/note/draft.js";
+import { keyRoute, peelEscape } from "./kit/note/keys.js";
 
   var root = document.getElementById("rv-data");
-  if (!root) return;
+  if (!root) throw new Error("review: missing #rv-data island");
   var data = JSON.parse(root.textContent || "{}");
   var base = data.base || pageBase();
   var token = data.token || "";
@@ -137,13 +80,6 @@ __SIDE_FOLD__
   });
   var PAGE_KEYS = ${JSON.stringify(REVIEW_KEY_ROWS)};
   var BROWSE_HREF = ${JSON.stringify(BROWSE_HREF)};
-
-  // The counted noun is lib/format.ts's body, spliced by the module that carries it to a page — board
-  // reads the same constant — so the page cannot count differently from the notice it sends.
-__PLURAL__
-  // A comment's reference is lib/format.ts's own body, spliced rather than copied, so the bar, the
-  // send dialog and a thread label print what the notice and the comments tool print.
-__PATH_REF__
 
 ${REVIEW_STATE_JS}
 ${REVIEW_DRAFTS_JS}
@@ -392,10 +328,10 @@ ${REVIEW_LIVE_JS}
   // A hash-only navigation does not reload, and the fragment names no element: without this the
   // browser has nothing to scroll to and the reader stays where they were.
   window.addEventListener("hashchange", function () { restorePlace(placeDeps()); });
-__THEME_TOGGLE__
-__SEND_DIALOG__
-__KEYS_DIALOG__
-})();`;
+${THEME_TOGGLE_JS}
+${dialogScript({ dialogId: "rv-send-dialog", closeId: "rv-send-close", globalName: "rvSend" })}
+${keysDialogScript("keys-open")}
+`;
 
 /** The page's script, as the browser receives it. */
-export const REVIEW_CLIENT_JS = bundle(reviewFragments());
+export const REVIEW_CLIENT_JS = reviewSource;

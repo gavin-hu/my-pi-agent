@@ -12,43 +12,6 @@ import { homedir } from "node:os";
 import { isAbsolute, posix, relative, win32 } from "node:path";
 
 /**
- * A call through a module namespace, the shape the host's transpiler writes: `(0, _mod.member)`.
- *
- * The `(0, …)` wrapper is the transpiler's alone — nothing a body is written with produces one —
- * so this form is safe to rewrite wherever it appears.
- */
-const NAMESPACE_CALL = /\(0, _[A-Za-z$][\w$]*\.([A-Za-z$][\w$]*)\)/g;
-
-/**
- * The same namespace read as a value rather than called: `_mod.member`.
- *
- * This one cannot be told from the body's own name: a `_cache.value` written by the body reads
- * exactly the same, and the rewrite would leave `value` behind. So a spliced body names nothing
- * of its own with a leading underscore, and no body may write the `_x.member` form this eats —
- * a page reading the wrong value is the failure, not a ReferenceError, so nothing else would say so.
- *
- * The guard reads the whole source, a string literal included, because this rewrite does: a body
- * that needs to print such text builds it (`"_x" + ".member"`) rather than relying on a scan that
- * skipped quotes, which would bless the one form this still breaks.
- */
-const NAMESPACE_READ = /(?<![\w$.])(_[A-Za-z$][\w$]*)\.([A-Za-z$][\w$]*)/g;
-
-/** Names the transpiler declared inside a spliced body: never an import namespace. */
-function localNames(source: string): ReadonlySet<string> {
-	const names = new Set<string>();
-	for (const match of source.matchAll(/\b(?:var|let|const)\s+([^;]+);/g)) {
-		for (const part of (match[1] ?? "").split(",")) {
-			const name = /^\s*(_[A-Za-z$][\w$]*)\s*(?:=|$)/.exec(part)?.[1];
-			if (name !== undefined) names.add(name);
-		}
-	}
-	return names;
-}
-
-/** A default import through one, whose local name the transpiler did not keep. */
-const NAMESPACE_DEFAULT = /(?<![\w$.])_[A-Za-z$][\w$]*\.default\b/;
-
-/**
  * A page's hole: a name wrapped in double underscores, which is the one shape a body must never
  * spell. (Said that way round because this module splices, so the tree's own scan reads it as a
  * builder and would report a spelled-out token here as a hole.)
@@ -68,44 +31,22 @@ export function holeIn(source: string): string | undefined {
 }
 
 /**
- * A function's source as a page's bundle receives it.
+ * A function's source as a page receives it, unchanged.
  *
- * The body is JavaScript on its own there: a fragment splices the helper's *body*, under its
- * own name, because a page has no import graph. The host loads an extension through a
- * transpiler, though, and it rewrites a call to an *imported* binding into a member of that
- * module's namespace — `sameWord(a, b)` arrives as `(0, _sessionLabel.sameWord)(a, b)` — so
- * a body written in one module and spliced from another called a name the page never has:
- * `_sessionLabel is not defined`, on the first paint, with every static check green, because
- * `bun`'s transpiler leaves the call site alone.
- *
- * So the member is written back to the name it exports, in both forms a body can use. A
- * default import cannot be named back — the transpiler keeps only `_mod.default` — and a body
- * that needs one belongs with it, so that is refused at load rather than served as a page that
- * throws on the first click.
- *
- * And a body may not spell a page's hole (`holeIn`): the host fills its own tokens, and a
- * token that arrives inside a body is text, which nothing fills again.
- *
- * A transpiler that downlevels an optional chain declares a temp like `var _ref;` and then reads
- * `_ref.call(...)` or `_ref.key` — a shape this rewrite would otherwise eat, leaving a bare
- * `call(...)` or `key` and a ReferenceError in the page. A body may not declare a leading-underscore
- * name, so any `_x` the body itself declares is the transpiler's temp and is left alone.
+ * Bodies are written to reference only their own declarations and the names their page scope
+ * provides; no namespace rewriting happens here. A body that spells a page's hole (`holeIn`) is
+ * refused: the host fills its own tokens, and a token that arrives inside a body is text nothing
+ * fills again.
  */
 export function pageSource(fn: (...args: never[]) => unknown): string {
 	const source = String(fn);
-	if (NAMESPACE_DEFAULT.test(source)) {
-		throw new Error("a spliced body may not call a default import: declare the helper in the body's own module");
-	}
 	const hole = holeIn(source);
 	if (hole !== undefined) {
 		throw new Error(
 			`a spliced body may not spell \`${hole}\`: the page's template fills that token, a body is not one`,
 		);
 	}
-	const locals = localNames(source);
-	return source
-		.replace(NAMESPACE_CALL, "$1")
-		.replace(NAMESPACE_READ, (whole, ident: string, member: string) => (locals.has(ident) ? whole : member));
+	return source;
 }
 
 /**
@@ -271,6 +212,9 @@ export function plural(count: number, noun: string): string {
 /** {@link plural} as a page's bundle receives it: one wording for `1 card`, not two. */
 export const PLURAL_JS = pageSource(plural);
 
+/** {@link plural} as a served module export. */
+export const PLURAL_MODULE_JS = moduleSource(plural);
+
 /**
  * A body bounded to `limit` characters, the ellipsis included, so the answer never exceeds what the
  * caller allowed — a cap is a cap, whether it is a 200-character preview or a 4,000-character
@@ -297,6 +241,9 @@ export function pathRef(rel: string, line: number, endLine?: number, side?: "new
 
 /** {@link pathRef} as the review page's bundle receives it. */
 export const PATH_REF_JS = pageSource(pathRef);
+
+/** {@link pathRef} as a served module export. */
+export const PATH_REF_MODULE_JS = moduleSource(pathRef);
 
 /**
  * A tail bounded to `maxChars`: the end of the joined lines, with the truncation

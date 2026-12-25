@@ -13,44 +13,7 @@
  * twice, and the row no longer exists.
  */
 
-import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-
-/** What a field's keydown carries, as the submit chord reads it. */
-interface ModEnterEvent {
-	key: string;
-	ctrlKey?: boolean;
-	metaKey?: boolean;
-	altKey?: boolean;
-	isComposing?: boolean;
-	preventDefault(): void;
-}
-
-/** A field that can listen for the submit chord. */
-interface KeydownTarget {
-	addEventListener(type: string, listener: (event: ModEnterEvent) => void): void;
-}
-
-/**
- * Submit a composing field on Ctrl+Enter (Cmd+Enter on a Mac), leaving Enter to the field's newline.
- *
- * One binding for every field a reader writes in — the composer, a note's editor, and the refine
- * dialog — so the chord means one thing wherever they are typing. An IME uses Enter to commit a
- * composition, so it never counts as the chord; the plain key is left to the browser.
- */
-export function submitOnModEnter(area: KeydownTarget, submit: () => void): void {
-	area.addEventListener("keydown", function (event) {
-		// An IME uses Enter to commit a composition; submitting then would send a half-typed note.
-		if (event.key !== "Enter" || event.isComposing) return;
-		if (!event.ctrlKey && !event.metaKey) return;
-		if (event.altKey) return;
-		event.preventDefault();
-		submit();
-	});
-}
-
-export const WEB_COMMENTS_JS = [
-	pageSource(submitOnModEnter),
-	String.raw`  function commentsBoxAfter(wrap) {
+export const WEB_COMMENTS_JS = String.raw`  function commentsBoxAfter(wrap) {
     var next = wrap.nextElementSibling;
     if (next && next.classList && next.classList.contains("bf-comments")) return next;
     var box = el("div", "bf-comments");
@@ -89,17 +52,13 @@ export const WEB_COMMENTS_JS = [
     var mine = notes.slice();
     var typing = captureComposer(planEl);
     if (mine.length === 0 && !typing) { clearDraft(); return; }
-    try {
-      var record = { rev: String(data.rev || ""), notes: mine };
-      if (typing) record.typing = typing;
-      var text = JSON.stringify(record);
-      if (text.length > DRAFT_LIMIT) return;
-      window.sessionStorage.setItem(DRAFT_KEY, text);
-    } catch (error) {}
+    var record = { rev: String(data.rev || ""), notes: mine };
+    if (typing) record.typing = typing;
+    writeStoredDraft(window.sessionStorage, DRAFT_KEY, record, { limit: DRAFT_LIMIT });
   }
 
   function clearDraft() {
-    try { window.sessionStorage.removeItem(DRAFT_KEY); } catch (error) {}
+    clearStoredDraft(window.sessionStorage, DRAFT_KEY);
   }
 
   /**
@@ -111,11 +70,8 @@ export const WEB_COMMENTS_JS = [
    * Returns the composer text to reopen, which needs the blocks to have rendered.
    */
   function restoreDraft() {
-    var raw = null;
-    try { raw = window.sessionStorage.getItem(DRAFT_KEY); } catch (error) { raw = null; }
-    if (!raw) return null;
-    var draft = null;
-    try { draft = JSON.parse(raw); } catch (error) { draft = null; }
+    var draft = readStoredDraft(window.sessionStorage, DRAFT_KEY);
+    if (!draft) return null;
     var mine = draft && Array.isArray(draft.notes) ? draft.notes : [];
     var stored = draft && draft.typing && typeof draft.typing.text === "string" ? draft.typing : null;
     // Rebuilt field by field: storage is hand-editable, and a card rendered from a non-string
@@ -222,8 +178,13 @@ export const WEB_COMMENTS_JS = [
       // A settled review takes no new note: it could never reach the plan, so adding it would
       // report "Note added" about something nobody will read.
       if (saved || approved || closed) { setStatus("This review has ended; the note was not added.", "error"); return; }
-      var text = area.value.trim();
-      if (!text) { area.focus(); return; }
+      var checked = checkComposerText(area.value, limits.note);
+      if (!checked.ok) {
+        if (checked.reason === "empty") area.focus();
+        else setStatus("A note holds at most " + limits.note + " characters.", "error");
+        return;
+      }
+      var text = checked.text;
       if (notes.length >= limits.notes) { setStatus("Note limit reached (" + limits.notes + ").", "error"); return; }
       var note = { at: new Date().toISOString(), section: block.section || "", text: text, line: block.start, intent: intents.state.intent };
       if (quote) note.quote = quote;
@@ -318,9 +279,13 @@ export const WEB_COMMENTS_JS = [
     cancel.addEventListener("click", close);
     var apply = el("button"); apply.type = "button"; apply.className = "bf-btn bf-btn--primary"; apply.textContent = "Save";
     apply.addEventListener("click", function () {
-      var text = area.value.trim();
-      if (!text) { area.focus(); return; }
-      note.text = text;
+      var checked = checkComposerText(area.value, limits.note);
+      if (!checked.ok) {
+        if (checked.reason === "empty") area.focus();
+        else setStatus("A note holds at most " + limits.note + " characters.", "error");
+        return;
+      }
+      note.text = checked.text;
       note.intent = intents.state.intent;
       if (intents.state.intent === "refine") note.scope = intents.state.scope;
       openEdit = null;
@@ -558,5 +523,4 @@ export const WEB_COMMENTS_JS = [
     box.appendChild(head);
     renderCommentCards(box, list);
     container.appendChild(box);
-  }`,
-].join("\n\n");
+  }`;

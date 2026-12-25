@@ -9,6 +9,7 @@
 
 import { pageSource, pathRef } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { typing } from "@gavin-hu/pi-bytefly/lib/surface/page/client/keys.ts";
+import { keyRoute, peelEscape } from "@gavin-hu/pi-bytefly/lib/surface/page/note/keys.ts";
 import { keysFor } from "../../shell/keys.ts";
 import { BROWSE, switchHref } from "../../shell/views.ts";
 import { pressView } from "./client-filter.ts";
@@ -210,43 +211,58 @@ export function followMode(deps: Pick<KeysDeps, "doc" | "win" | "cursor" | "curr
 }
 
 export function keydown(deps: KeysDeps, event: ReviewEvent): void {
-	if (event.key === "Escape") {
+	const route = keyRoute(event, {
+		typing: (target) => !!(target && typing(target as { tagName?: string; isContentEditable?: boolean })),
+		modalOpen: () => {
+			const send = deps.win.rvSend;
+			return !!(send && send.isOpen());
+		},
+		sheetOpen: () => {
+			const keys = deps.win.bfKeys;
+			return !!(keys && keys.isOpen());
+		},
+	});
+	if (route === "escape") {
 		// The kit's dialog script owns Escape while the send dialog is open: its capture listener
 		// closes, restores the opener and stops propagation, so this handler never sees that layer.
-		// The composer Escape closes is the one the focus is in: with one per line, closing them all
-		// would take text the reviewer was not done writing. The textarea itself stops the event, so
-		// this branch is the Save and Cancel buttons' own.
-		const active = deps.doc.activeElement;
-		const inComposer = active && active.closest ? active.closest(".rv-compose") : null;
-		if (inComposer) {
-			deps.cancelComposer(inComposer);
-			return;
-		}
-		const filter = byId(deps.doc, "cb-filter");
-		if (filter && (active === filter || filter.value !== "")) {
-			filter.value = "";
-			pressView(deps.doc, false);
-			deps.filtered();
-			filter.blur();
-			return;
-		}
-		deps.clearSelection();
+		peelEscape(
+			[
+				() => {
+					// The composer Escape closes is the one the focus is in: with one per line, closing them all
+					// would take text the reviewer was not done writing. The textarea itself stops the event, so
+					// this branch is the Save and Cancel buttons' own.
+					const active = deps.doc.activeElement;
+					const inComposer = active && active.closest ? active.closest(".rv-compose") : null;
+					if (!inComposer) return false;
+					deps.cancelComposer(inComposer);
+					return true;
+				},
+				() => {
+					const active = deps.doc.activeElement;
+					const filter = byId(deps.doc, "cb-filter");
+					if (!filter || !(active === filter || filter.value !== "")) return false;
+					filter.value = "";
+					pressView(deps.doc, false);
+					deps.filtered();
+					filter.blur();
+					return true;
+				},
+				() => {
+					deps.clearSelection();
+					return true;
+				},
+			],
+			event,
+		);
 		return;
 	}
-	if ((event.target && typing(event.target)) || event.metaKey || event.ctrlKey || event.altKey) return;
-	// A dialog owns the keyboard. The send dialog's own Escape and Tab are the kit's, and no
-	// content key acts behind its scrim — the sheet is the layer under it, so "?" is its toggle
-	// and every other key waits for it to close.
-	const rvSend = deps.win.rvSend;
-	if (rvSend && rvSend.isOpen()) return;
-	if (event.key === "?") {
+	if (route === "blocked") return;
+	if (route === "toggle-sheet") {
 		event.preventDefault();
 		const bfKeys = deps.win.bfKeys;
 		if (bfKeys) bfKeys.toggle();
 		return;
 	}
-	const bfKeys = deps.win.bfKeys;
-	if (bfKeys && bfKeys.isOpen()) return;
 	// The map, and where the switch leads: the one vocabulary this handler reads. A key that is
 	// not in the map is a key the page does not have.
 	const action = pageKeyAction(deps.keyRows, event);

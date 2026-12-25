@@ -5,6 +5,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { THEME_JS, WEB_THEME_STORAGE_KEY } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
+import { CODEBASE_KIT_MODULES } from "../kit.ts";
 import { CLIENT_JS } from "./client.ts";
 import { DEFAULT_CONFIG } from "../../config/browse.ts";
 import { LIVE_CLIENT_JS } from "./live-client.ts";
@@ -14,9 +15,26 @@ import { handleRequest } from "../../transport/browse/router.ts";
 import { BROWSE } from "../../shell/views.ts";
 
 describe("browser script", () => {
-	test("ships two scripts that parse", () => {
-		expect(() => new Function(CLIENT_JS)).not.toThrow();
+	test("ships two scripts that parse, as a module entry and its live fragment", () => {
+		expect(() => new Function(CLIENT_JS.replace(/^import .*$/gm, ""))).not.toThrow();
 		expect(() => new Function(LIVE_CLIENT_JS)).not.toThrow();
+	});
+
+	test("imports only same-origin kit modules", () => {
+		expect(CLIENT_JS).toMatch(/^import \{ pageBase \} from "\.\/kit\/base\.js";/m);
+		expect(CLIENT_JS).toContain('from "./kit/runtime.js"');
+		expect(CLIENT_JS).toContain('from "./kit/code.js"');
+		expect(CLIENT_JS).toContain('from "./kit/side.js"');
+		expect(CLIENT_JS).toContain('from "./kit/text.js"');
+		expect(CLIENT_JS).not.toContain('from "/kit/');
+	});
+
+	test("ships no transpiled namespace reference in the entry or kit", () => {
+		const namespace = /(?:^|[^\w$.])_[A-Za-z$][\w$]*\.[A-Za-z$][\w$]*/m;
+		expect(CLIENT_JS).not.toMatch(namespace);
+		for (const [name, source] of Object.entries(CODEBASE_KIT_MODULES)) {
+			expect(source, name).not.toMatch(namespace);
+		}
 	});
 
 	test("builds every request URL from the base the page was served under", () => {

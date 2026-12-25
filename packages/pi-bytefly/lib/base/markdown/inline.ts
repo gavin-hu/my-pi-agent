@@ -21,7 +21,7 @@
  * may appear in one. `base` is the page's own URL at call time, which is what makes a
  * target that only looks relative land as text.
  */
-export const INLINE_MARKDOWN_JS = String.raw`  // A link is rendered only for an http(s) or mailto target. Resolving against
+const INLINE_MARKDOWN_BODY = String.raw`  // A link is rendered only for an http(s) or mailto target. Resolving against
   // the review origin is what catches a target that only looks relative: the
   // URL parser strips a tab or newline, so "/\t/evil.com" is cross-origin once
   // it is parsed, and a disguised target must stay text.
@@ -84,10 +84,9 @@ export const INLINE_MARKDOWN_JS = String.raw`  // A link is rendered only for an
   }`;
 
 /**
- * {@link INLINE_MARKDOWN_JS} as a served module exports it, for a page that imports its kit.
+ * The inline renderer as a served module, for a page that imports its kit.
  *
- * Two differences from the spliced body, both because a module has a scope of its own: it imports
- * `el` from the runtime beside it instead of reading the page's closure, and it exports the one
- * name a page calls. `safeHref` stays private: it is this renderer's policy, not a page's tool.
+ * The module imports `el` from the runtime beside it and exports the one name a page calls.
+ * `safeHref` stays private: it is this renderer's policy, not a page's tool.
  */
-export const INLINE_MODULE_JS = `import { el } from "./runtime.js";\n\n${INLINE_MARKDOWN_JS}\n\nexport { renderInline };\n`;
+export const INLINE_MODULE_JS = `import { el } from "./runtime.js";\n\n${INLINE_MARKDOWN_BODY}\n\nexport { renderInline };\n`;

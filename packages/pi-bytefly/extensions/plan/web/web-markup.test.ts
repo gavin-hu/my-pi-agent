@@ -8,7 +8,8 @@ import { describe, expect, test } from "bun:test";
 import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
 import { MARKDOWN_SHAPE } from "@gavin-hu/pi-bytefly/lib/surface/web/markdown.ts";
 import { MARKDOWN_VIEW_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/markdown-view.ts";
-import { submitOnModEnter, WEB_COMMENTS_JS } from "./web-comments.ts";
+import { submitOnModEnter } from "@gavin-hu/pi-bytefly/lib/surface/page/note/composer.ts";
+import { WEB_COMMENTS_JS } from "./web-comments.ts";
 import { WEB_COMPOSER_JS } from "./web-composer.ts";
 import { VIEW_NOTES, reviewNote as viewNote } from "./web-note.ts";
 import { renderFacts, WEB_OUTLINE_JS } from "./web-outline.ts";
@@ -163,6 +164,7 @@ describe("the page's header and live state", () => {
 		);
 		expect(REVIEW_CLIENT_JS).not.toContain('if (parked) return { tone: "accent", label: "working \\u00b7 with Pi" }');
 		expect(REVIEW_CLIENT_JS).toContain('var working = parkedNow && liveBadge.state() === "live";');
+		expect(REVIEW_CLIENT_JS).not.toMatch(/(?:^|[^\w$.])_[A-Za-z$][\w$]*\.[A-Za-z$][\w$]*/m);
 	});
 });
 

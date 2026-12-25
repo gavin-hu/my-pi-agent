@@ -81,6 +81,6 @@ const teamTemplate = String.raw`(function () {
     // The desk is its own surface with its own columns: one frame paints the thread list and then the
     // thread it opened — which is why a mail landing cannot repaint the band behind it, and a thread the
     // reader pressed does not rebuild the text beside it.
-    board.renderDesk(view);
+    if (board.renderDesk) board.renderDesk(view);
   };
 })();`;

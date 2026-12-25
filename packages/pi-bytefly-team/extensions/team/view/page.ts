@@ -1,9 +1,12 @@
 /**
- * The board page's document: an inert shell the client fills from the snapshot.
+ * The board page's document: an inert shell the client fills from the snapshot, with an optional
+ * initial snapshot island.
  *
- * The page carries no card text in its markup — not even escaped — so there is no
- * path from a card file to the document's HTML. Every field the client shows is set
- * as `textContent` from the JSON frame, which is the one property a page with a
+ * The page carries no card text in its markup — not even escaped — so there is no path from a card
+ * file to the document's HTML. The optional `#board-data` island is a JSON data block, not markup:
+ * every `<` is written as `\u003c` so it cannot close the block, and the client reads it through
+ * `textContent` + `JSON.parse` and paints every field as `textContent`. Every field the client shows
+ * is set as `textContent` from the JSON frame, which is the one property a page with a
  * model-writable store should have.
  *
  * The shell is complete before the script runs: the toolbar, both panels, the four kit
@@ -25,6 +28,7 @@ import {
 import { raw } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
 import { dialog } from "@gavin-hu/pi-bytefly/lib/surface/page/dialog.ts";
 import { tabStrip } from "@gavin-hu/pi-bytefly/lib/surface/page/tabs.ts";
+import type { BoardWire } from "../card/view.ts";
 import { boardKeysSheet } from "./keys.ts";
 import { BOARD_CLASS as N } from "./names.ts";
 import { BOARD_CSS } from "./styles.ts";
@@ -63,16 +67,19 @@ const PAGE_CSS = BOARD_CSS;
  * shared link opens the tab it names. The document has no form and no write affordance:
  * a page that cannot change a card cannot offer a button the server would refuse.
  */
-export function renderBoardPage(input: {
-	view: PageView;
-	base?: string;
-	/** The repository this page is a board of, which its header names. */
-	repo: string;
-	/** The repository root, which is the header name's hover: a name alone cannot tell two clones apart. */
-	root: string;
-	/** The store these cards are filed under, which its footer names before a frame arrives. */
-	where: string;
-}): string {
+export function renderBoardPage(
+	input: {
+		view: PageView;
+		base?: string;
+		/** The repository this page is a board of, which its header names. */
+		repo: string;
+		/** The repository root, which is the header name's hover: a name alone cannot tell two clones apart. */
+		root: string;
+		/** The store these cards are filed under, which its footer names before a frame arrives. */
+		where: string;
+	},
+	snapshot?: BoardWire,
+): string {
 	const view = input.view;
 	// The page answers under the session's mount, so its own script and theme are named
 	// from that prefix rather than from the origin's root.
@@ -225,7 +232,7 @@ ${dialog({
 })}
 
 ${boardKeysSheet("In a dialog, /, t and ? wait; Esc closes it, and j and k still walk the cards inside it.")}
-<script src="${base}/app.js" defer></script>
+${snapshot === undefined ? "" : `<script type="application/json" id="board-data">${JSON.stringify(snapshot).replace(/</g, "\\u003c")}</script>\n`}<script type="module" src="${base}/app.js"></script>
 </body>
 </html>
 `;
