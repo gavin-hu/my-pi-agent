@@ -22,8 +22,8 @@ order, and what the first wave is.
 ## Start here
 
 ```text
-board({ action: "read", round: true })   # the census: lanes, owners, the tallies, and the cards in each
-board({ action: "state" })               # the seat's own lines: standing, owed, decide, more
+card({ action: "list", round: true })    # the census: lanes, owners, the tallies, and the cards in each
+team({ action: "state" })                # the seat's own lines: standing, owed, decide, more
 ```
 
 The tallies are the census: a card's class comes from the one it is counted in, never from its
@@ -132,9 +132,9 @@ Then:
 
 ## 4. Hand off
 
-The triage is read-only. When the user picks a row, stop applying this skill and use `board`
-and `card` one call at a time, reporting each result; re-read a card before a write the report
-may have made stale. `card take` puts it in `plan`, `card resume` opens the lane its facts allow —
+The triage is read-only. When the user picks a row, stop applying this skill and use `team` and
+`card` one call at a time, reporting each result; re-read a card before a write the report may
+have made stale. `card take` puts it in `plan`, `card resume` opens the lane its facts allow —
 off a park or the shelf, or `plan` to `execute` — `card close` ends it in `done`, `card park` out of
 the lane with its `why`, and `card resume` brings it back. Contract and
 approval stay the board's gates: this skill never signs, never moves a card, and never
@@ -162,7 +162,7 @@ instead of folding it into this session's sequence.
 ## Stop conditions
 
 - No board, or no open cards: say so and hand to `next`; there is no wave to plan.
-- `board` or `card` is not loaded: say so; this skill reads `card list`, `team state` and `card show`.
+- `team` or `card` is not loaded: say so; this skill reads `card list`, `team state` and `card show`.
 - The request is one card: answer for that card and skip the wave plan.
 - The request is code structure — what to refactor, where the code is tangled: hand to `refactor`.
 - Every open card is either in flight or waiting on a person: say so, name the gate each holds
