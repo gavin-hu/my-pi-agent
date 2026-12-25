@@ -28,7 +28,7 @@ import { HIGHLIGHT_PLAIN_NOTE } from "@gavin-hu/pi-bytefly/lib/base/highlight-sc
 import { FOLDER_ICON, iconHref, languageOf, SPRITE, type IconSpec } from "./icons.ts";
 import { renderMarkdownDocument } from "./markdown.ts";
 import { encodePath } from "../../tree/paths.ts";
-import { BROWSE_CSS } from "./styles.ts";
+import { BROWSE_NOJS_CSS_PATH } from "./styles.ts";
 import { wrapButton } from "../wrap.ts";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -138,9 +138,9 @@ const BROWSE_PAGE: PageView<Layout> = {
     <button type="button" class="bf-field bf-field--button" id="quick-open" aria-haspopup="dialog" aria-expanded="false"><span>quick open</span><kbd class="bf-kbd">/</kbd></button>
   </div>${layout.controlsRight ?? ""}`),
 	// The icon sprite, the copy status and the no-script rules must precede the shell.
-	before: () =>
+	before: (layout) =>
 		raw(`<p class="sr-only" id="copy-status" role="status" aria-live="polite"></p>
-<noscript><style>.bf-field{display:none}.browse-bar{display:none}.bf-tree__tw--toggle{visibility:hidden}.bf-btn{display:none}th .bf-sort{pointer-events:none;cursor:default}</style></noscript>
+<noscript><link rel="stylesheet" href="${escapeHtml(layout.base)}${BROWSE_NOJS_CSS_PATH}"></noscript>
 ${SPRITE}`),
 	rail: (layout) => ({
 		label: "File tree",
@@ -163,7 +163,7 @@ ${SPRITE}`),
 	// The footer is text, not markup: the frame escapes it once, so a view that escaped it too would
 	// print `&amp;lt;` where it meant `<`.
 	footer: (layout) => raw(`served from ${layout.rootLabel} · ${layout.footerNote}`),
-	tail: (layout) => raw(`<script src="${escapeHtml(layout.base)}${BROWSE.client}" defer></script>`),
+	tail: (layout) => raw(`<script type="module" src="${escapeHtml(layout.base)}${BROWSE.client}"></script>`),
 };
 
 /** A full page: one rail, one pane, and the page's own lead and tail. */
@@ -172,7 +172,6 @@ function renderLayout(layout: Layout): string {
 		renderPage(BROWSE_PAGE, layout, {
 			title: layout.title,
 			base: layout.base,
-			css: BROWSE_CSS,
 			keys: layout.keys ?? sheetFor(BROWSE.id),
 			...(layout.summary === undefined ? {} : { changed: layout.summary.count }),
 			...(layout.switchTo === undefined ? {} : { switchTo: layout.switchTo }),

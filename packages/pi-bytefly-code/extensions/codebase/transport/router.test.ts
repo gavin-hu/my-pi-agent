@@ -9,6 +9,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { LoopbackRequest } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { PAGE_CSS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { REVIEW } from "../shell/views.ts";
 import { createPageHandler, EVENTS_PATH } from "./router.ts";
 
@@ -28,7 +29,7 @@ function page() {
 	const handler = createPageHandler({
 		browse: async (_method, url) => {
 			seen.tree.push(url);
-			return { status: 200, headers: {}, body: "tree" };
+			return { status: url.startsWith("/kit/") ? 404 : 200, headers: {}, body: "tree" };
 		},
 		review: async (asked) => {
 			seen.review.push(asked.url);
@@ -65,6 +66,20 @@ describe("the page's handler", () => {
 		expect(seen.tree).toEqual([]);
 	});
 
+	test("serves the shared kit modules before both views", async () => {
+		const { handler, seen } = page();
+		for (const name of ["base.js", "runtime.js", "inline.js", "shape.js", "code.js", "side.js", "text.js"]) {
+			const reply = await handler(asked("GET", `/kit/${name}`));
+			expect(reply.result.status, name).toBe(200);
+			expect(reply.result.headers?.["Content-Type"], name).toContain("javascript");
+			expect(reply.result.body, name).toContain("export");
+		}
+		expect((await handler(asked("GET", "/kit/missing.js"))).result.status).toBe(404);
+		expect((await handler(asked("POST", "/kit/base.js"))).result.status).toBe(405);
+		expect(seen.tree).toEqual(["/kit/missing.js"]);
+		expect(seen.review).toEqual([]);
+	});
+
 	test("serves the landing script itself and delegates the review client script", async () => {
 		const { handler, seen } = page();
 		const landing = await handler(asked("GET", "/landing.js"));
@@ -75,6 +90,14 @@ describe("the page's handler", () => {
 		expect(client.result.status).toBe(200);
 		expect(seen.tree).toEqual([]);
 		expect(seen.review).toEqual([REVIEW.client]);
+	});
+
+	test("forwards the diff's stylesheet and keeps the tree's at the root", async () => {
+		const { handler, seen } = page();
+		await handler(asked("GET", `/review${PAGE_CSS_PATH}`));
+		expect(seen.review).toEqual([PAGE_CSS_PATH]);
+		await handler(asked("GET", PAGE_CSS_PATH));
+		expect(seen.tree).toEqual([PAGE_CSS_PATH]);
 	});
 
 	test("owns the one stream, so neither view answers it", async () => {

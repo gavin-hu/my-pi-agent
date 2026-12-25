@@ -5,10 +5,9 @@
  * registries, two ways to end. They are one page now: `/code` is the address, the tree owns the
  * root and the diff owns `review`, and a single registry carries both views' frames on one stream.
  *
- * **The lifetime is the page's, not a view's.** A static page had no abandonment signal, which is
- * why the tree used to stop after a mount-level idle grace; with a stream per page, the registry's
- * grace is that signal, and it is the one the diff already used. A reload fits inside it and a
- * closed tab ends the page.
+ * **The lifetime is the page's, not a view's, and the mount owns it.** Streams and in-flight
+ * requests both count as a reader, so a view switch or reload has the navigation grace to parse
+ * its HTML and attach its module before the last tab counts as gone; a closed tab ends the page.
  *
  * **One address, and no alias.** The page mounts `CODEBASE.prefix` and nothing else, so the prefixes
  * it used to answer on — `/codebase`, `/files`, `/review` — are unclaimed paths now, answered by
@@ -16,7 +15,7 @@
  */
 
 import { realpathSync } from "node:fs";
-import { type ArmTimer, defaultTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
+import type { ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import type { PageHolder } from "./doors/browse.ts";
 import {
 	eventHeaders,
@@ -45,8 +44,8 @@ import { createLiveStatus } from "./transport/browse/live.ts";
 import { createPageHandler, type BrowseRoute } from "./transport/router.ts";
 import type { ServeConfig } from "./config/browse.ts";
 
-/** How long the page may be gone before it ends; the diff's grace, which the tree now shares. */
-export const PAGE_GRACE_MS = 1500;
+/** How long the page may be gone before it ends: long enough to parse a view switch and its module. */
+export const PAGE_GRACE_MS = 10_000;
 
 /** Largest request body the page accepts: the diff's writes are the only ones. */
 const MAX_BODY_BYTES = 256 * 1024;
@@ -134,9 +133,9 @@ export interface PageOptions {
 	 * serve a review later, and one page serving both is the whole point of the address.
 	 */
 	review?: ReviewSeam;
-	/** The page is over because its last tab went; the session ends it through this. */
+	/** The page is over because its last reader went; the session ends it through this. */
 	onAbandoned?: () => void;
-	/** The timer the grace is armed on. */
+	/** The timer the mount's idle grace is armed on. */
 	schedule?: ArmTimer;
 	/** How long the page may be gone before it ends; `PAGE_GRACE_MS` by default. */
 	dropGraceMs?: number;
@@ -179,14 +178,9 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 			})
 		: undefined;
 	let closed = false;
-	// One registry for the page: both views' frames ride it, so the grace and the cadence are one
-	// answer to "is anybody reading", and the last tab leaving ends the page and not a view of it.
+	// One registry for the page: both views' frames ride it, so the cadence is one answer to
+	// "is anybody reading", and the mount's idle grace ends the page and not a view of it.
 	const streams: StreamRegistry = createStreams({
-		lifetime: () => true,
-		graceMs: options.dropGraceMs ?? PAGE_GRACE_MS,
-		schedule: options.schedule ?? defaultTimer,
-		settled: () => closed,
-		...(options.onAbandoned === undefined ? {} : { onAbandoned: options.onAbandoned }),
 		...(status === undefined
 			? {}
 			: {
@@ -311,6 +305,17 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 		prefix: CODEBASE.prefix,
 		handler: counted,
 		maxBodyBytes: MAX_BODY_BYTES,
+		// The mount owns the page's lifetime: streams and in-flight requests both count as a
+		// reader, and a view switch has the navigation grace to parse and attach its own.
+		...(options.onAbandoned === undefined
+			? {}
+			: {
+					idle: {
+						ms: options.dropGraceMs ?? PAGE_GRACE_MS,
+						onIdle: () => options.onAbandoned?.(),
+					},
+				}),
+		...(options.schedule === undefined ? {} : { timer: options.schedule }),
 	});
 	if (mounted.kind === "refused") return { kind: "refused", reason: mounted.reason };
 	const origin = mounted.mount.origin;
@@ -318,7 +323,6 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 	const closeAll = async (): Promise<void> => {
 		if (closed) return;
 		closed = true;
-		streams.cancelDrop();
 		// A page serving a review is told why it stopped, because its client paints that word; a
 		// tree page has nothing to paint and is simply ended, which is what its own stop always did.
 		if (reviewPart() === undefined) streams.end();

@@ -26,25 +26,29 @@
  */
 
 /**
- * The dialog as a fragment: its three holes are bodies the assembler splices into it, and
- * `bundle()` refuses a hole nothing fills, the failure `pages.test` used to hold alone.
- *
- * The source crosses the boundary as text, because `lib/base/markdown/inline.ts` and
- * `lib/record/workflow/round-text.ts` are not importable from a page's bundle; `__INLINE_MARKDOWN__`,
- * `__SHORTEN_PATH__` and `__RAN_CLAUSE__` are rules a served script must never carry twice, and
- * `__MARKDOWN_SHAPE__`, `__MARKDOWN_VIEW__` and `__NOTE_POLICY__` are the document's walk, whose own
- * three holes are filled the same way.
+ * The dialog source: the rules that arrive as bodies are filled into the template once, inside the
+ * dialog's own closure. `renderInline` and `shape` come from the page module's kit imports;
+ * `renderProse`, `notePolicy`, `shortenPath` and `ranClause` are spliced here because they are only
+ * read by this drawing.
  */
 
-import type { Fragment } from "@gavin-hu/pi-bytefly/lib/surface/page/bundle.ts";
+import { SHORTEN_PATH_JS } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { MARKDOWN_VIEW_JS, NOTE_POLICY_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/markdown-view.ts";
+import { RAN_CLAUSE_JS } from "../round/round-text.ts";
 
-export function dialogFragment(): Fragment {
-	return {
-		name: "dialog",
-		provides: [],
-		needs: ["N", "renderInline", "shape", "renderProse", "notePolicy", "shortenPath", "ranClause"],
-		source: dialogTemplate,
-	};
+function fill(source: string, token: string, value: string): string {
+	return source.replace(token, () => value);
+}
+
+export function dialogJs(): string {
+	return [
+		["__SHORTEN_PATH__", SHORTEN_PATH_JS],
+		["__RAN_CLAUSE__", RAN_CLAUSE_JS],
+		["__INLINE_MARKDOWN__", ""],
+		["__MARKDOWN_SHAPE__", ""],
+		["__MARKDOWN_VIEW__", MARKDOWN_VIEW_JS],
+		["__NOTE_POLICY__", NOTE_POLICY_JS],
+	].reduce((source, [token, value]) => fill(source, token ?? "", value ?? ""), dialogTemplate);
 }
 
 const dialogTemplate = String.raw`(function () {

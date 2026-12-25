@@ -96,6 +96,13 @@ export const LS_TOOL = "ls";
 export const POWERSHELL_TOOL = "powershell";
 
 /**
+ * The host's deferred-tool loader. The extension that registers a deferred tool activates it at
+ * `session_start`; the name lives here because every such extension must agree on it, and the
+ * helper falls back to the deferred tools themselves on a host that does not ship it.
+ */
+export const TOOL_SEARCH_TOOL = "tool_search";
+
+/**
  * The `git` tool. The `git` extension registers it, `lib/host/policy.ts` classifies it per verb, and two
  * policies admit it — the round's envelope beside `team` and `card`, and plan mode, which admits the ten
  * readers only — so the name lives here rather than in the extension alone.

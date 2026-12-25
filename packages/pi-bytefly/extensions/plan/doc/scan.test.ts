@@ -158,6 +158,29 @@ describe("a trailing attribute", () => {
 			value: "测试兜住",
 		});
 	});
+
+	test("reads glued or doubled em dashes, CJK-parenthesis values, and the last trailing attribute", () => {
+		expect(attributeOf("中文风险）— guard: 测试兜住")).toEqual({
+			text: "中文风险）",
+			key: "guard",
+			value: "测试兜住",
+		});
+		expect(attributeOf("中文风险—— guard：测试兜住")).toEqual({
+			text: "中文风险",
+			key: "guard",
+			value: "测试兜住",
+		});
+		expect(attributeOf("结论 — judged（理由）")).toEqual({
+			text: "结论",
+			key: "judged",
+			value: "（理由）",
+		});
+		expect(attributeOf("提到 — files: 示例 — guard: 有")).toEqual({
+			text: "提到 — files: 示例",
+			key: "guard",
+			value: "有",
+		});
+	});
 });
 
 describe("an attribute that opens its line", () => {
@@ -230,6 +253,24 @@ describe("one Considered line", () => {
 			chose: "one table",
 			over: "two maps",
 			because: "two maps drift",
+		});
+	});
+
+	test("reads Chinese alternatives and reasons with ASCII or fullwidth punctuation", () => {
+		expect(consideredOf("方案 A 而不是 方案 B — 因为 更简单")).toEqual({
+			chose: "方案 A",
+			over: "方案 B",
+			because: "更简单",
+		});
+		expect(consideredOf("方案 A 优于 方案 B——因为：更简单")).toEqual({
+			chose: "方案 A",
+			over: "方案 B",
+			because: "更简单",
+		});
+		expect(consideredOf("方案 A 而非 方案 B — 由于更简单")).toEqual({
+			chose: "方案 A",
+			over: "方案 B",
+			because: "更简单",
 		});
 	});
 

@@ -48,6 +48,22 @@ const liveTemplate = String.raw`(function () {
    * tablistScript's, and this page only says what the value means. So a view is written down
    * once, in an address a reader can share, and the markup is told rather than repainted.
    */
+  /** Load and install the desk module once; Works boots without it. */
+  function ensureDesk() {
+    if (board.renderDesk) return Promise.resolve();
+    if (!board.deskLoad) {
+      board.deskLoad = import("./desk.js").catch(function () {
+        board.deskLoad = undefined;
+      });
+    }
+    return board.deskLoad;
+  }
+
+  function repaintView() {
+    if (board.view && board.renderTeam) board.renderTeam(board.view);
+    if (board.view && board.renderChrome) board.renderChrome(board.view);
+  }
+
   function showView(view) {
     var named = view === "mails" ? "mails" : "works";
     document.documentElement.setAttribute("data-view", named);
@@ -57,13 +73,15 @@ const liveTemplate = String.raw`(function () {
     if (window.bfTabs) window.bfTabs.select(named);
     // Both bodies are in the document and the strip hides the one not shown, so a switch moves nothing
     // and costs no request: the works is the band and the lanes, the mails is the mail column (#1689).
-    // The tab used to be a filter over three columns of one root, and that root was moved into the panel
-    // the tab showed; with two bodies there is neither a filter nor a move, and the reader's place, a
-    // fold and whatever holds focus survive a switch because nothing is built for it.
-    if (board.view && board.renderTeam) board.renderTeam(board.view);
-    // One fact in the chrome is the tab's own — the meter states the round's record, and the mails desk
-    // draws none of it — and a switch is the one move that changes it without a frame (#1714).
-    if (board.view && board.renderChrome) board.renderChrome(board.view);
+    // The desk module is fetched lazily the first time Mails shows; a failsafe retry leaves the page
+    // on its Works paint if that fetch cannot complete.
+    if (named === "mails" && !board.renderDesk) {
+      void ensureDesk().then(function () {
+        if (board.viewName() === "mails") repaintView();
+      });
+      return;
+    }
+    repaintView();
   }
 
   board.viewName = function () {
@@ -265,6 +283,29 @@ const liveTemplate = String.raw`(function () {
     return view;
   }
   /**
+   * The server's initial snapshot, when the page carried one.
+   *
+   * It paints before the skeletons and the stream so a loaded tab shows the board at once; the
+   * stream still opens and replaces it when news arrives. This is an initial read, not a frame,
+   * so it does not increment board.frames.
+   */
+  function paintIsland() {
+    var node = document.getElementById("board-data");
+    if (!node) return false;
+    var view;
+    try {
+      view = JSON.parse(node.textContent || "");
+    } catch (error) {
+      return false;
+    }
+    if (!view || !view.lanes) return false;
+    board.lastFrame = Date.now();
+    board.shown = board.shown || laneWithWork(view);
+    board.render(hydrate(view));
+    return true;
+  }
+
+  /**
    * One frame: paint and record when it arrived.
    *
    * board.frames is the suite's count of applied frames, beside board.ticks and for the same reason: a
@@ -402,7 +443,7 @@ const liveTemplate = String.raw`(function () {
     showView(board.viewName());
     if (asked === "roster" && window.bfRosterSheet) window.bfRosterSheet.open();
     wireChrome();
-    skeletons();
+    if (!paintIsland()) skeletons();
     teamSkeleton();
     board.bindKeys(document);
     stream();

@@ -18,12 +18,11 @@ import { renderFileBody } from "../../page/file.ts";
 import { detectLanguage } from "@gavin-hu/pi-bytefly/lib/base/highlight.ts";
 import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
 import { plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { button, liveBadge, tabTitle } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import { button, liveBadge, PAGE_CSS_PATH, tabTitle } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { dialog } from "@gavin-hu/pi-bytefly/lib/surface/page/dialog.ts";
 import { renderPage, type PageView } from "../../shell/page.ts";
 import { sheetFor } from "../../shell/keys.ts";
 import { railHead, railRow as railRowOf, statusWord } from "../../shell/rail.ts";
-import { pageSheet } from "@gavin-hu/pi-bytefly/lib/surface/web/sheet.ts";
 import type { ReviewSnapshot } from "../../diff/read.ts";
 import type { Review, ReviewComment } from "../../comment/store.ts";
 import { MAX_COMMENT_LENGTH, MAX_COMMENTS, MAX_QUOTE_LENGTH } from "../../comment/store.ts";
@@ -32,7 +31,7 @@ import type { DiffSide } from "../../diff/modes.ts";
 import { type ReviewPreset, type ReviewScope, wireSide } from "../../diff/scope.ts";
 import { reviewCallouts } from "./callouts.ts";
 import { compareControl } from "./compare.ts";
-import { REVIEW_CSS, REVIEW_NARROW_PX } from "./styles.ts";
+import { REVIEW_NARROW_PX } from "./styles.ts";
 import { clientHref, REVIEW } from "../../shell/views.ts";
 import { wrapButton } from "../wrap.ts";
 import { raw, type Html } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
@@ -490,7 +489,7 @@ ${dialog({
 })}
 
 <script type="application/json" id="rv-data">${island}</script>
-<script src="${escapeHtml(clientHref(REVIEW, pageBase))}" defer></script>`;
+<script type="module" src="${escapeHtml(clientHref(REVIEW, pageBase))}"></script>`;
 	// The diff's page, as the frame consumes it: what it is about, and the regions it fills. The
 	// locals above are built once and read here, so the view costs no second pass over the diff.
 	const view: PageView<ReviewPageInput> = {
@@ -515,7 +514,7 @@ ${dialog({
 		renderPage(view, input, {
 			title: tabTitle(REVIEW.id, input.repo, drafts.length > 0 ? plural(drafts.length, "draft") : undefined),
 			base: pageBase,
-			css: pageSheet(REVIEW_CSS),
+			styleHref: `${input.base}${PAGE_CSS_PATH}`,
 			keys: sheetFor(REVIEW.id, whole === undefined ? [] : ["wrap"]),
 			changed: snapshot.files.length,
 			// The switch's own end leads back to this comparison, and to the file when one is drawn: leaving
@@ -576,7 +575,7 @@ export function renderReviewDocument(options: {
 		renderPage(view, options, {
 			title: tabTitle(REVIEW.id, subject),
 			base: pageBase,
-			css: pageSheet(REVIEW_CSS),
+			styleHref: `${options.base}${PAGE_CSS_PATH}`,
 			keys: [],
 		}),
 	);

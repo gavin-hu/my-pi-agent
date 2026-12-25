@@ -27,7 +27,6 @@
 import type { AgentToolResult, ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { ToolFailure } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import type { Policy } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
-import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
@@ -35,9 +34,12 @@ import {
 	callLine,
 	detailsOrLine,
 	messageText,
+	reuseBuilding,
 	reuseLines,
 	reuseText,
+	streamingCallText,
 	toolDetails,
+	type ToolCallText,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { contractSentence, promiseFieldRefusal } from "./doc/contract.ts";
 import { PLAN_WRITE_INPUTS } from "./doc/verbs.ts";
@@ -267,25 +269,30 @@ export function registerTools(pi: ExtensionAPI, runtime: PlanRuntime, options: P
 
 		renderCall(args, theme, context) {
 			const last = context?.lastComponent;
+			const complete = context?.argsComplete ?? true;
 			// A verb whose module did not load draws what a call this tool cannot name draws: one
 			// plain line, which is also the pre-fold answer at the bottom of this switch.
-			const plain = callLine(theme, last, PLAN_TOOL, "");
+			const plain = callLine(theme, last, PLAN_TOOL, "", "end", complete);
+			const drawn = (component: ToolCallText): ToolCallText => {
+				if (!complete) component.setText(streamingCallText(theme, component.text, complete));
+				return component;
+			};
 			switch (planActionOf(args.action)) {
 				case "enter": {
 					const module = actions.enter;
-					return module.ok ? module.module.callEnter(theme, last) : plain;
+					return module.ok ? drawn(module.module.callEnter(theme, last)) : plain;
 				}
 				case "write": {
 					const module = actions.write;
-					return module.ok ? module.module.callWrite(args, theme, last) : plain;
+					return module.ok ? drawn(module.module.callWrite(args, theme, last)) : plain;
 				}
 				case "present": {
 					const module = actions.present;
-					return module.ok ? module.module.callPresent(args, theme, last) : plain;
+					return module.ok ? drawn(module.module.callPresent(args, theme, last, complete)) : plain;
 				}
 				case "exit": {
 					const module = actions.exit;
-					return module.ok ? module.module.callExit(theme, last) : plain;
+					return module.ok ? drawn(module.module.callExit(theme, last)) : plain;
 				}
 				case undefined:
 					return plain;
@@ -336,11 +343,10 @@ export function registerTools(pi: ExtensionAPI, runtime: PlanRuntime, options: P
 						unloaded();
 						return text;
 					}
-					const block = module.module.verdictText(found, options.expanded, theme);
-					return reuseLines(
-						context?.lastComponent,
-						block.lines,
-						block.body === undefined ? undefined : new Text(block.body),
+					// The verdict and its expanded body are built at the width the block is drawn at,
+					// so a narrow heading drops whole summary cells and prose wraps.
+					return reuseBuilding(context?.lastComponent, (width) =>
+						module.module.verdictText(found, options.expanded, theme, width),
 					);
 				}
 				case "exit": {

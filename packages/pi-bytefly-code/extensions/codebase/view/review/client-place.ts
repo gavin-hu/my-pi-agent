@@ -12,6 +12,7 @@
  */
 
 import { pageSource, pathRef } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { clipQuote } from "@gavin-hu/pi-bytefly/lib/surface/page/note/composer.ts";
 import {
 	byId,
 	nodeList,
@@ -94,15 +95,15 @@ export function selectionSpan(
 		.slice(from, to + 1)
 		.map(rowText)
 		.join("\n");
-	const limit = deps.data.limits.quote;
+	const quote = clipQuote(text, deps.data.limits.quote);
 	return {
 		span: {
 			path: deps.cursor.path,
 			line: first.line,
 			endLine: last.line,
 			side: first.side,
-			quote: text.length > limit ? text.slice(0, limit) : text,
-			clipped: text.length > limit,
+			quote: quote.quote,
+			clipped: quote.clipped,
 		},
 	};
 }

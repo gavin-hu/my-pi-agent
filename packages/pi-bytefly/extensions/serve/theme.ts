@@ -9,6 +9,7 @@
  */
 
 import type { LoopbackHandler } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
+import { scriptResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/response.ts";
 import { THEME_JS_PATH, themeScript, webThemeSlots } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 
 /** Wrap `handler` so a successful `/theme.js` reply carries the session's palette slots. */
@@ -17,6 +18,11 @@ export function withThemeScript(handler: LoopbackHandler, theme: () => string | 
 		const reply = await handler(request);
 		if (request.url.split("?")[0] !== THEME_JS_PATH) return reply;
 		if (reply.result.status !== 200 || typeof reply.result.body !== "string") return reply;
-		return { ...reply, result: { ...reply.result, body: themeScript(webThemeSlots(theme())) } };
+		// Rebuild through the asset response so the validator follows the session's current body.
+		const fresh = scriptResponse(themeScript(webThemeSlots(theme())));
+		return {
+			...reply,
+			result: { ...reply.result, headers: { ...reply.result.headers, ...fresh.headers }, body: fresh.body },
+		};
 	};
 }

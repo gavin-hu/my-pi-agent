@@ -3,6 +3,7 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { truncateToWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { ARROW, GLYPH_GAP, GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { listRow } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
@@ -16,7 +17,7 @@ export function todoRow(todo: Todo, theme: Theme, width: number): string {
 	return listRow(theme, width, {
 		glyph: todoGlyphChar(todo),
 		glyphRole: todoGlyphRole(todo),
-		label: labelOf(todo),
+		label: sanitizeLine(labelOf(todo)),
 		labelRole: todoLabelRole(todo),
 	});
 }
@@ -59,7 +60,7 @@ export function todoGlyph(todo: Todo, theme: Theme): string {
 
 /** Themed item text: completed dim, in-progress accented, pending muted. */
 export function todoLabel(todo: Todo, theme: Theme): string {
-	return paint(theme, todoLabelRole(todo), labelOf(todo));
+	return paint(theme, todoLabelRole(todo), sanitizeLine(labelOf(todo)));
 }
 
 /** "2/5" — completed over total. */
@@ -102,16 +103,14 @@ export function formatTodoText(todos: Todo[]): string {
 /**
  * One-line body for the transcript call renderer.
  *
- * The renderer owns the styled `todo ` title, so this returns only the body.
- * Progress is the summary; the result rail lists the items (active work first),
- * so the call line does not repeat the current item. `todos` is `undefined`
- * while the call's arguments are still streaming, which is distinct from an
- * empty list (a real clear). `argsComplete` disambiguates the tail end of the
- * stream.
+ * The renderer owns the styled `todo ` title and the streaming marker, so this
+ * returns only the complete body. Progress is the summary; the result rail lists
+ * the items (active work first), so the call line does not repeat the current item.
+ * A missing or empty list is the clear signal; a call still streaming that much
+ * draws no subject at all.
  */
-export function formatCallText(todos: Todo[] | undefined, argsComplete = true): string {
-	if (todos === undefined) return argsComplete ? `${ARROW} clear list` : `${ARROW} …`;
-	if (todos.length === 0) return `${ARROW} clear list`;
+export function formatCallText(todos: Todo[] | undefined): string {
+	if (todos === undefined || todos.length === 0) return `${ARROW} clear list`;
 	return `${ARROW} ${progressCount(todos)}`;
 }
 
@@ -120,6 +119,7 @@ export interface TodoRailInput {
 	/** Rows to draw, already ordered and capped by the caller. */
 	rows: Todo[];
 	/** Omitted row count, or 0 when nothing was capped. */
+	omitted?: number;
 }
 
 /**
@@ -146,5 +146,6 @@ export function todoRailLines(input: TodoRailInput, theme: Theme, width: number)
 			lines.push(index === 0 ? `${glyph}${gap}${line}` : `${continuation}${line}`);
 		});
 	}
+	if ((input.omitted ?? 0) > 0) lines.push(paint(theme, "faint", `… ${input.omitted} more`));
 	return lines.map((line) => truncateToWidth(line, w, "…"));
 }

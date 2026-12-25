@@ -1,6 +1,7 @@
 /** The settlements the page can post and the keys that reach them: one submit path, one keymap. */
 
 import { describe, expect, test } from "bun:test";
+import { keyRoute, peelEscape } from "@gavin-hu/pi-bytefly/lib/surface/page/note/keys.ts";
 import {
 	approveReview,
 	busy,
@@ -276,6 +277,8 @@ describe("review keyboard", () => {
 			hasSaveControl: () => true,
 			hasApproveControl: () => true,
 			typing: () => false,
+			route: keyRoute,
+			peelEscape: peelEscape,
 			...over,
 		} as Parameters<typeof handleKey>[1];
 		const event = (key: string, more: Record<string, unknown> = {}) => {

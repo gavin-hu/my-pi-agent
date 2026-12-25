@@ -24,18 +24,20 @@ import {
 	jsonResponse,
 	LOOPBACK_HOSTS,
 	pageHeaders,
+	cssResponse,
 	parseRequestUrl,
 	postOnly,
 	requireJsonBody,
-	scriptHeaders,
+	scriptResponse,
 	type ServeResponse,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { PAGE_CSS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { THEME_JS, THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { coerceNotes, type PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import { readNote } from "../doc/notes.ts";
 import type { ReviewCaller, ReviewRole } from "../types.ts";
 import { REVIEW_CLIENT_JS, REVIEW_MODULE_FILES } from "./web-client.ts";
-import { renderReviewPage, type ReviewPageData } from "./web-page.ts";
+import { REVIEW_CSS, renderReviewPage, type ReviewPageData } from "./web-page.ts";
 import type { RevisionChain, RevisionText } from "./history/revisions.ts";
 import { OWNER_ROUTES } from "./web-routes-owner.ts";
 
@@ -268,13 +270,14 @@ export async function handleReviewRequest(
 	if (!parsed) return jsonError(400, "Malformed request URL.");
 	const { pathname, search } = parsed;
 
-	if (pathname === THEME_JS_PATH) return { status: 200, headers: scriptHeaders(), body: THEME_JS };
-	if (pathname === CLIENT_JS_PATH) return { status: 200, headers: scriptHeaders(), body: REVIEW_CLIENT_JS };
+	if (pathname === THEME_JS_PATH) return scriptResponse(THEME_JS);
+	if (pathname === CLIENT_JS_PATH) return scriptResponse(REVIEW_CLIENT_JS);
+	if (pathname === PAGE_CSS_PATH) return cssResponse(REVIEW_CSS);
 	// The page's kit, answered beside its script and before the token guard for the same reason:
 	// a browser fetching an `import` carries no credential, and a module that 403s leaves the page
 	// inert with one console line and no markup changes to show for it.
 	const kit = REVIEW_MODULE_FILES[pathname];
-	if (kit !== undefined) return { status: 200, headers: scriptHeaders(), body: kit };
+	if (kit !== undefined) return scriptResponse(kit);
 
 	const token = search.get("token") ?? "";
 	const caller = ctx.caller(token);

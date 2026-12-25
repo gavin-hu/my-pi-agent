@@ -234,7 +234,7 @@ export function registerGitTool(pi: ExtensionAPI): void {
 				...(network ? { env: NO_TERMINAL_PROMPT } : {}),
 				...(signal === undefined ? {} : { signal }),
 			});
-			const { text, isError } = formatGitResult(argv, result);
+			const { text, isError } = formatGitResult(result);
 			const moved = isError ? {} : await movedRef(run, args, cwd);
 			const details: GitDetails = { action: args.action, argv, exitCode: result.code, ...moved };
 			const output = result.stdout.trimEnd();
@@ -503,11 +503,8 @@ function failureDetail(result: GitResult): string {
 }
 
 /** The model-facing text for one git invocation, and whether it failed. */
-export function formatGitResult(argv: readonly string[], result: GitResult): GitOutput {
-	const command = `$ git ${argv.join(" ")}`;
+export function formatGitResult(result: GitResult): GitOutput {
 	const stdout = result.stdout.trimEnd();
-	if (result.code !== 0) {
-		return { text: capGitOutput(`${command}\n${failureDetail(result)}`), isError: true };
-	}
-	return { text: stdout === "" ? `${command}\n(no output)` : capGitOutput(stdout), isError: false };
+	if (result.code !== 0) return { text: capGitOutput(failureDetail(result)), isError: true };
+	return { text: stdout === "" ? "(no output)" : capGitOutput(stdout), isError: false };
 }

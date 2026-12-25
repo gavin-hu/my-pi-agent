@@ -17,10 +17,10 @@ import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { failedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
-import { reuseText } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import {
 	elapsedSuffix,
 	reuseCallText,
+	reuseLines,
 	startToolProgress,
 	syncElapsedTimer,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
@@ -88,6 +88,7 @@ export function registerReadTool(pi: ExtensionAPI, deps: ReadToolDeps = {}): voi
 		promptGuidelines: ["Use read_doc for supported document formats; the built-in read tool is for text and images."],
 		parameters: ReadParams,
 		outputSchema: ReadToolOutput,
+		exposure: "deferred",
 		annotations: { readOnlyHint: true, openWorldHint: false },
 
 		async execute(_toolCallId, params, signal, onUpdate, ctx) {
@@ -173,15 +174,14 @@ export function registerReadTool(pi: ExtensionAPI, deps: ReadToolDeps = {}): voi
 			const startedAt = syncElapsedTimer(options.isPartial, context);
 			const progress = options.isPartial && startedAt !== undefined ? elapsedSuffix(theme, Date.now() - startedAt) : "";
 			const isError = context?.isError ?? result.isError ?? false;
-			const text = reuseText(context?.lastComponent);
-			text.setText(
+			return reuseLines(
+				context?.lastComponent,
 				formatReadResult(
 					{ content: result.content, details: result.details, isError },
 					{ ...options, progress },
 					theme,
 				),
 			);
-			return text;
 		},
 	});
 }

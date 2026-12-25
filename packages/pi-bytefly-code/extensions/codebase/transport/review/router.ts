@@ -25,12 +25,15 @@ import {
 	parseRequestUrl,
 	requireJsonBody,
 	type ServeResponse,
-	scriptHeaders,
+	cssResponse,
+	scriptResponse,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { PAGE_CSS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { tokenMatches } from "@gavin-hu/pi-bytefly/lib/surface/http/token.ts";
 import { isInsideReal } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 import type { StreamRegistry } from "@gavin-hu/pi-bytefly/lib/surface/stream/server.ts";
 import type { DiffSide } from "../../diff/modes.ts";
+import { REVIEW_SHEET } from "../../view/review/styles.ts";
 import type { ReviewSnapshot } from "../../diff/read.ts";
 import type { ReviewCurrent } from "./current.ts";
 import { scopeRefusal, scopeWork } from "../../diff/scope-work.ts";
@@ -67,11 +70,6 @@ export const EVENTS_PATH = "/events";
  * write door's own contract rather than something a read gets to widen.
  */
 export const REV_PATH = "/rev";
-
-/** A script a page loads with `src`: the page's CSP allows no inline one. */
-function scriptResponse(body: string): ServeResponse {
-	return { status: 200, headers: scriptHeaders(), body };
-}
 
 /** The page's refusal when a scope names no review to show. */
 const NO_REVIEW = "that review is not open on this session — run /review";
@@ -417,6 +415,7 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 		const { pathname, search } = parsed;
 
 		if (pathname === CLIENT_JS_PATH) return { result: scriptResponse(REVIEW_CLIENT_JS) };
+		if (pathname === PAGE_CSS_PATH) return { result: cssResponse(REVIEW_SHEET) };
 		// The page's stream: the same token every write carries, because a tab that can write can
 		// listen, and a caller without one learns nothing about this review.
 		if (pathname === EVENTS_PATH) {

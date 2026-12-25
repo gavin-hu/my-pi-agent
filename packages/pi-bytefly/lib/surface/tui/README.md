@@ -78,6 +78,23 @@ The keys are shared: `Esc` closes, `j`/`k` and the arrows scroll, `g`/`G` and
 `Home`/`End` jump. Every mouse interaction has a key path, and the hint row names the
 rest.
 
+### The ten-point block rubric
+
+Ten rules hold a tool block's shape; [`extensions/tool-surface.test.ts`](../../../extensions/tool-surface.test.ts)
+names the same ids in the same order and fails when they drift. Its `GAPS` ledger seeds
+today's failures and shrinks as each one is fixed.
+
+1. **`call-line`** — one line naming the tool and its subject; clipped at width, never wrapped.
+2. **`outcome`** — the settled result's first row carries the outcome in a word (range, count, exit/duration, shape); a success that adds no fact draws no row.
+3. **`compact`** — collapsed is compact and says nothing twice: no row repeats the call line or the row above, no interior blank unless the sample declares program air.
+4. **`expand`** — every hidden row is named by `expandHint` (`ctrl+o`), and expanding shows the rest.
+5. **`streaming`** — an incomplete call ends in `…`; a progress call draws a working state and partial never reads as a rejection.
+6. **`width`** — result rows are built at the drawn width (`LinesAtWidth`/`TailResult`/`reuseBuilding`, not bare `Text`); rows clip with a priced `…`, prose wraps.
+7. **`sanitize`** — untrusted text is sanitized at the boundary: no control/escape bytes survive and call labels stay one line.
+8. **`error`** — failure is stated in `bad` ink in the body; collapsed shows its first sentence plus the expand hint, expanded shows every line.
+9. **`artifact`** — the body is the artifact only: no widget/footer restatement; the diff body is the documented wrapping exception (existing `diff` suite).
+10. **`height`** — collapsed height at 80 columns is pinned in `COLLAPSED_ROWS`; a raise is a review decision, not a side effect.
+
 ### A tab strip is the summary row
 
 A screen with several **places** — scopes, lanes, states — draws one strip and nothing
@@ -279,10 +296,10 @@ Then the rules, in one line each:
 - Keys are matched by the shared matcher, and the shared bindings stay shared.
 
 The ceilings are not prose. A gate is a test that fails a change; a ratchet is a ledger
-whose entries rise only when the reason is written beside one. `COLLAPSED_ROWS` is a
-ratchet — an entry per shipped block at 80 columns, its module and suite in
-[the block frame](#the-block-frame) — and
-A new row, primitive, or glyph is argued at one of them.
+whose entries rise only when the reason is written beside one. `COLLAPSED_ROWS`, in
+[`extensions/tool-surface.test.ts`](../../../extensions/tool-surface.test.ts), is a ratchet
+— an entry per captured tool at 80 columns — and a new row, primitive, or glyph is argued
+at one of them.
 
 ## Primitives
 

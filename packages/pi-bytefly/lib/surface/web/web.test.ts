@@ -18,8 +18,8 @@ import {
 	themeScript,
 	webThemeSlots,
 } from "../page/theme.ts";
-import { INLINE_MARKDOWN_JS } from "../../base/markdown/inline.ts";
-import { CLIENT_RUNTIME_JS } from "../page/client-script.ts";
+import { INLINE_MODULE_JS } from "../../base/markdown/inline.ts";
+import { RUNTIME_MODULE_JS } from "../page/client-script.ts";
 import { chipNode, el } from "../page/client/dom.ts";
 import { postJson } from "../page/client/http.ts";
 import { typing } from "../page/client/keys.ts";
@@ -27,6 +27,12 @@ import { paintStatus } from "../page/client/status.ts";
 import { raw } from "../../base/html.ts";
 import { defaultShippedTheme, shippedThemes, type ShippedTheme } from "../../host/themes.ts";
 import { defaultWebTokens, WEB_THEME_CSS, WEB_THEME_TOKENS } from "./tokens.ts";
+
+const RUNTIME_BODY = RUNTIME_MODULE_JS.replace(/^export /gm, "");
+const INLINE_BODY = INLINE_MODULE_JS.slice(
+	INLINE_MODULE_JS.indexOf("\n\n") + 2,
+	INLINE_MODULE_JS.lastIndexOf("\n\nexport { renderInline };"),
+);
 
 /** Every custom property the theme layer defines. */
 const definedTokens = new Set([...WEB_THEME_CSS.matchAll(/--[a-z0-9-]+:/g)].map((match) => match[0].slice(0, -1)));
@@ -107,16 +113,17 @@ function iconSvgs(markup: string): string[] {
 
 describe("web markup", () => {
 	test("renders the shared document head", () => {
-		const head = docHead({ title: "browse · <dir>", css: raw("body{}") });
+		const head = docHead({ title: "browse · <dir>" });
 		expect(head).toContain('<meta charset="utf-8">');
 		expect(head).toContain('name="color-scheme"');
-		expect(head).toContain("<style>body{}</style>");
+		expect(head).toContain('<link rel="stylesheet" href="/app.css">');
+		expect(head).not.toContain("<style>");
 		expect(head).toContain(`src="${THEME_JS_PATH}"`);
 		expect(head).toContain("&lt;dir&gt;");
 	});
 
 	test("links the brand mark as the tab icon, in the appearance the tab is in", () => {
-		const head = docHead({ title: "browse", css: raw("body{}") });
+		const head = docHead({ title: "browse" });
 		// Two links, not one: an icon is its own document and cannot read the page's tokens,
 		// so the appearance is chosen by the link rather than by a stylesheet.
 		const links = head.split("\n").filter((line) => line.startsWith('<link rel="icon"'));
@@ -365,7 +372,7 @@ describe("web theme runtime", () => {
 describe("web client runtime", () => {
 	test("carries each body once, and the string is safe to splice", () => {
 		for (const fn of [el, chipNode, typing, paintStatus, postJson]) {
-			expect(CLIENT_RUNTIME_JS.split(String(fn)).length, String(fn).slice(0, 40)).toBe(2);
+			expect(RUNTIME_BODY.split(String(fn)).length, String(fn).slice(0, 40)).toBe(2);
 		}
 	});
 
@@ -381,7 +388,7 @@ describe("web client runtime", () => {
 		const bundle = new Function(
 			"globalThis",
 			"fetch",
-			`${CLIENT_RUNTIME_JS}\nreturn { el: el, typing: typing, paintStatus: paintStatus, postJson: postJson };`,
+			`${RUNTIME_BODY}\nreturn { el: el, typing: typing, paintStatus: paintStatus, postJson: postJson };`,
 		) as (
 			g: unknown,
 			f: unknown,
@@ -423,7 +430,7 @@ describe("web client runtime", () => {
 			};
 		};
 		const global = { document: { createElement: () => ({ className: "", textContent: null, title: "" }) } };
-		const runtime = new Function("globalThis", "fetch", `${CLIENT_RUNTIME_JS}\nreturn { postJson: postJson };`)(
+		const runtime = new Function("globalThis", "fetch", `${RUNTIME_BODY}\nreturn { postJson: postJson };`)(
 			global,
 			fakeFetch,
 		) as { postJson: typeof postJson };
@@ -487,7 +494,7 @@ describe("web markdown", () => {
 			"el",
 			"document",
 			"location",
-			`${INLINE_MARKDOWN_JS}\nreturn { safeHref: safeHref, renderInline: renderInline };`,
+			`${INLINE_BODY}\nreturn { safeHref: safeHref, renderInline: renderInline };`,
 		) as (
 			el: (tag: string, className?: string) => FakeNode,
 			doc: unknown,
@@ -509,12 +516,12 @@ describe("web markdown", () => {
 	test("crosses as source, and appends text nodes and four atoms only", () => {
 		// The bundle is a template literal, so a backtick or an interpolation would end the
 		// script; and the point of the renderer is that it never assembles markup.
-		expect(INLINE_MARKDOWN_JS).not.toContain("`");
-		expect(INLINE_MARKDOWN_JS).not.toContain("${");
-		expect(INLINE_MARKDOWN_JS).not.toContain("innerHTML");
-		expect(INLINE_MARKDOWN_JS).not.toContain("<code");
-		expect(INLINE_MARKDOWN_JS).toContain("function renderInline(");
-		expect(INLINE_MARKDOWN_JS).toContain("function safeHref(");
+		expect(INLINE_BODY).not.toContain("`");
+		expect(INLINE_BODY).not.toContain("${");
+		expect(INLINE_BODY).not.toContain("innerHTML");
+		expect(INLINE_BODY).not.toContain("<code");
+		expect(INLINE_BODY).toContain("function renderInline(");
+		expect(INLINE_BODY).toContain("function safeHref(");
 
 		const made = render("`retry` **twice** *soon* [docs](https://example.com/x)");
 		expect(tags(made)).toEqual(["code", "#text", "strong", "#text", "em", "#text", "a"]);

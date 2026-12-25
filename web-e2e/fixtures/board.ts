@@ -21,8 +21,9 @@ import { type BoardStore, createStore } from "@gavin-hu/pi-bytefly-team/extensio
 import { BOARD_BASE } from "@gavin-hu/pi-bytefly-team/extensions/team/card/page-pointer.ts";
 import { type BoardWire, boardWire, buildView } from "@gavin-hu/pi-bytefly-team/extensions/team/card/view.ts";
 import { createBoardServer } from "@gavin-hu/pi-bytefly-team/extensions/team/transport/server.ts";
-import { boardClientJs } from "@gavin-hu/pi-bytefly-team/extensions/team/view/client.ts";
+import { BOARD_DESK_JS, boardClientJs } from "@gavin-hu/pi-bytefly-team/extensions/team/view/client.ts";
 import { renderBoardPage } from "@gavin-hu/pi-bytefly-team/extensions/team/view/page.ts";
+import { BOARD_CSS } from "@gavin-hu/pi-bytefly-team/extensions/team/view/styles.ts";
 import { BoardPage } from "../pages/board.page.ts";
 import { VIEWPORT } from "../playwright.config.ts";
 import { CORE, LEAD, seedWorkingBoard } from "./board-fixture.ts";
@@ -182,18 +183,23 @@ async function boardSlot(): Promise<BoardSlot> {
 			session: "web-e2e",
 			dirs: [],
 			interval: () => () => {},
-			page: async (tab) => {
+			page: async (tab, snapshot) => {
 				const current = slot.active;
 				if (current === undefined) return "";
-				return renderBoardPage({
-					view: tab,
-					base: BOARD_BASE,
-					repo: current.display.repo ?? current.store.name(),
-					root: current.display.root ?? current.store.root(),
-					where: current.display.where ?? current.store.where(),
-				});
+				return renderBoardPage(
+					{
+						view: tab,
+						base: BOARD_BASE,
+						repo: current.display.repo ?? current.store.name(),
+						root: current.display.root ?? current.store.root(),
+						where: current.display.where ?? current.store.where(),
+					},
+					snapshot,
+				);
 			},
 			script: boardClientJs(),
+			css: BOARD_CSS,
+			deskScript: BOARD_DESK_JS,
 			view: async () => {
 				const current = slot.active;
 				if (current === undefined) throw new Error("no active board test");
@@ -385,6 +391,8 @@ export interface TeamBoardOptions {
 	viewport?: { readonly width: number; readonly height: number };
 	/** The pixel ratio the session's page opens at; absent keeps Playwright's 1x. */
 	dpr?: number;
+	/** Skip the fixture's own first stream push so a case can assert the island paint. */
+	deferInitialFrame?: boolean;
 	roster?: (now: number) => RosterSession[];
 	names?: ReadonlyMap<string, string>;
 	waiting?: () => WaitingMail[];
@@ -438,7 +446,7 @@ export async function openTeamBoard(options: TeamBoardOptions = {}): Promise<Tea
 		pages.add(page);
 		page.on("close", () => pages.delete(page));
 		await boardPage.goto(address);
-		await pushToPages([page], await viewWire(active));
+		if (options.deferInitialFrame !== true) await pushToPages([page], await viewWire(active));
 		await landed(page);
 		await page.clock.pauseAt(pausedAt);
 		return { context: bound.context, page: boardPage };

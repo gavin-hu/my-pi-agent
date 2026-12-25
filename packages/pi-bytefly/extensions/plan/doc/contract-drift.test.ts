@@ -138,17 +138,13 @@ describe("the validator and the table", () => {
 		expect(oldRead.document.promise.alternatives).toEqual([{ chose: "One", over: "two", because: "three" }]);
 	});
 
-	test("refuses a bare — none: with no reason, an empty guard, and an Alternatives line without over/because", () => {
-		const cases: ReadonlyArray<readonly [string, string]> = [
-			[BODY.replace("— none: no boundary moves", "— none:"), "settles nothing"],
-			[BODY.replace("- A risk — guard: the suite shows it", "- A risk — guard:"), "has no guard"],
-			[BODY.replace("- One over two — because three", "- One"), "names the choice"],
+	test("accepts a bare — none:, an empty guard, and a loose Alternatives line on write", () => {
+		const cases: readonly string[] = [
+			BODY.replace("— none: no boundary moves", "— none:"),
+			BODY.replace("- A risk — guard: the suite shows it", "- A risk — guard:"),
+			BODY.replace("- One over two — because three", "- One"),
 		];
-		for (const [body, words] of cases) {
-			const composed = composeSchemaTwo({ content: body });
-			expect(composed.ok).toBe(false);
-			if (!composed.ok) expect(composed.message).toContain(words);
-		}
+		for (const body of cases) expect(composeSchemaTwo({ content: body }).ok).toBe(true);
 	});
 
 	test("accepts fullwidth colons and CJK-adjacent `over` / `because`, and reads the parts back", () => {
@@ -167,9 +163,23 @@ describe("the validator and the table", () => {
 		]);
 	});
 
-	test("keeps new write-only faults out of the stored-plan review", () => {
+	test("accepts a guardless risk on write and keeps it clean on review", () => {
 		const stored = BODY.replace("- A risk — guard: the suite shows it", "- A risk — guard:");
 		expect(shapeProblems(stored).join("\n")).not.toContain("has no guard");
-		expect(shapeProblems(stored, "write").join("\n")).toContain("has no guard");
+		expect(shapeProblems(stored, "write").join("\n")).not.toContain("has no guard");
+	});
+
+	test("accepts natural Chinese punctuation and prose shapes on write", () => {
+		const localized = BODY.replace("- One over two — because three", "- 元数据驱动 而不是 手写 — 因为 少一处漂移")
+			.replace("- A risk — guard: the suite shows it", "- 中文风险）— guard: 测试兜住")
+			.replace("- [ ] The suite passes — run: `bun test`", "- [ ] 中文结论 — judged（理由）")
+			.replace("- One — gate: judged", "- 一步—— gate: judged");
+		const composed = composeSchemaTwo({ content: localized });
+		expect(composed.ok).toBe(true);
+		if (!composed.ok) return;
+		const read = readPlanDocument(composed.text);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.document.promise.alternatives).toEqual([{ chose: "元数据驱动", over: "手写", because: "少一处漂移" }]);
 	});
 });

@@ -10,6 +10,7 @@
 import type { Stats } from "node:fs";
 import { stat } from "node:fs/promises";
 import {
+	cssResponse,
 	eventHeaders,
 	htmlResponse,
 	isLocalHostHeader,
@@ -17,11 +18,13 @@ import {
 	jsonHeaders,
 	jsonResponse,
 	parseRequestUrl,
-	scriptHeaders,
+	scriptResponse,
 	type ServeResponse,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { PAGE_CSS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { THEME_JS, THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { CLIENT_JS } from "../../view/browse/client.ts";
+import { BROWSE_CSS, BROWSE_NOJS_CSS, BROWSE_NOJS_CSS_PATH } from "../../view/browse/styles.ts";
 import type { LivePage } from "../../shell/chrome.ts";
 import { BROWSE } from "../../shell/views.ts";
 import type { ServeConfig } from "../../config/browse.ts";
@@ -359,8 +362,10 @@ export async function handleRequest(
 	const { pathname, search } = parsed;
 
 	try {
-		if (pathname === BROWSE.client) return { status: 200, headers: scriptHeaders(), body: CLIENT_JS };
-		if (pathname === THEME_JS_PATH) return { status: 200, headers: scriptHeaders(), body: THEME_JS };
+		if (pathname === BROWSE.client) return scriptResponse(CLIENT_JS);
+		if (pathname === THEME_JS_PATH) return scriptResponse(THEME_JS);
+		if (pathname === PAGE_CSS_PATH) return cssResponse(BROWSE_CSS);
+		if (pathname === BROWSE_NOJS_CSS_PATH) return cssResponse(BROWSE_NOJS_CSS);
 		if (pathname === "/api/tree") return await treeApi(ctx, search.get("path") ?? "");
 		if (pathname === "/api/path-rev") return await pathRevApi(ctx, search.get("path") ?? "");
 		if (pathname === "/api/files") return await filesApi(ctx, search.get("q") ?? "");
