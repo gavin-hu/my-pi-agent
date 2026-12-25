@@ -22,13 +22,14 @@ import {
 	elapsedSuffix,
 	isTailResult,
 	reuseBuilding,
-	reuseText,
+	reuseLines,
 	syncElapsedTimer,
 	TailResult,
 	type TailResultInput,
 	type TailRowLine,
 	type TailSection,
 	toolDetails,
+	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import type { ArchiveOutcome, BoardDetails } from "./card/answer.ts";
 import { CardParams } from "./card/params.ts";
@@ -38,6 +39,12 @@ import { DECISION_TONE, type DecisionKind, LANE_WORDS } from "./card/tone.ts";
 import { detailLines } from "./card/row.ts";
 import { boardRowLineFor } from "./rows.ts";
 import { TONE_ROLE } from "./tone.ts";
+
+/** One row per line of a multi-line string, split before the width kit wraps it. */
+function textRows(text: string): WidthLine[] {
+	if (text === "") return [];
+	return text.split("\n").map((line) => ({ text: line, fold: "wrap" }));
+}
 
 /** A note the action block draws: one line of a card's detail or a sweep's outcome. */
 type NoteTone = "ok" | "meta" | "warn" | "bad";
@@ -396,16 +403,14 @@ export const renderCardCall: CardRenderers["renderCall"] = (args, theme, context
 		action === "list" || action === "add" || action === "sweep"
 			? callSubject(action, args as Record<string, unknown>)
 			: cardSubject(action, args as Record<string, unknown>);
-	return callLine(theme, context.lastComponent, CARD_TOOL, subject);
+	return callLine(theme, context.lastComponent, CARD_TOOL, subject, "end", context.argsComplete);
 };
 
 export const renderCardResult: CardRenderers["renderResult"] = (result, options, theme, context) => {
 	const startedAt = syncElapsedTimer(options.isPartial === true, context);
 	if (options.isPartial) {
-		const text = reuseText(context?.lastComponent);
 		const elapsed = startedAt === undefined ? "" : elapsedSuffix(theme, Date.now() - startedAt);
-		text.setText(paint(theme, "warn", "Working…") + elapsed);
-		return text;
+		return reuseLines(context?.lastComponent, [{ text: paint(theme, "warn", "Working…") + elapsed }]);
 	}
 	return resultBlock({ result, expanded: options.expanded === true, theme, last: context?.lastComponent });
 };
@@ -413,13 +418,9 @@ export const renderCardResult: CardRenderers["renderResult"] = (result, options,
 /** What both tools' results draw, so the two surfaces cannot answer one result two ways. */
 function resultBlock(input: { result: AgentToolResult<BoardDetails>; expanded: boolean; theme: Theme; last: unknown }) {
 	const { result, expanded, theme } = input;
-	const text = reuseText(input.last);
 	const details = toolDetails<BoardDetails>(result.details);
 	const outcome = detailsOrLine(theme, result, expanded, details);
-	if ("line" in outcome) {
-		text.setText(outcome.line);
-		return text;
-	}
+	if ("line" in outcome) return reuseLines(input.last, textRows(outcome.line));
 	// A collapsed block is the one line the action reports; the rows are what expanding adds, and the
 	// line says so when there are rows to reach.
 	const rows = resultInput(outcome.details);

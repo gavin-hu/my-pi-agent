@@ -11,7 +11,7 @@ import { expandHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { TailResult } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { buildRound } from "./board/round.ts";
 import type { BoardDetails } from "./card/answer.ts";
-import { collapsedLine, resultInput } from "./render.ts";
+import { collapsedLine, renderCardCall, resultInput } from "./render.ts";
 
 const theme = {
 	fg: (_token: string, text: string) => text,
@@ -125,6 +125,12 @@ describe("the card block's collapsed line and expansion", () => {
 		expect(collapsedLine(theme, list, 80)).not.toContain(expandHint(theme));
 		const dropped = collapsedLine(theme, { action: "drop", me: ME, dropped: "4" }, 80, true);
 		expect(dropped).toContain(expandHint(theme));
+	});
+
+	test("marks an incomplete card call with an ellipsis", () => {
+		const context = { lastComponent: undefined, argsComplete: false } as never;
+		const line = renderCardCall({ action: "add", title: "Billing webhook" }, theme, context).render(80).join(" ");
+		expect(line.trimEnd().endsWith("…")).toBe(true);
 	});
 
 	test("an expanded round listing draws every card past the old eight-row cap", () => {
