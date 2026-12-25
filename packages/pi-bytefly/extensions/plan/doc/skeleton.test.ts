@@ -36,7 +36,7 @@ describe("the skeleton", () => {
 		expect(skeletonNotes()).toContain("Optional, may be omitted:");
 		expect(skeletonNotes()).toContain("## Rules");
 		expect(skeletonNotes()).toContain("## Alternatives");
-		expect(skeletonNotes()).toContain("never hand-written: ## Files");
+		expect(skeletonNotes()).toContain("a hand-written section is kept when no marks name files: ## Files");
 	});
 
 	test("is derived rather than stored: two calls answer the same document", () => {

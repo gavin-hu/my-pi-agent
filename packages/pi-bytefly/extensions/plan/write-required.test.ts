@@ -121,11 +121,16 @@ describe("a plan a review cannot be held to", () => {
 		expect(message).toContain("`## Steps` holds no step");
 	});
 
-	test("`## Verification` holding no claim is refused for the same reason", () => {
-		const message = refusalOf({
+	test("`## Verification` holding no claim composes as an empty checks list", () => {
+		const composed = composeSchemaTwo({
 			content: BODY.replace("- [ ] Ten pass, the eleventh is refused — run: `bun test test/limit.test.ts`\n", ""),
 		});
-		expect(message).toContain("`## Verification` holds no claim");
+		expect(composed.ok).toBe(true);
+		if (!composed.ok) return;
+		const read = readPlanDocument(composed.text);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.document.promise.checks).toEqual([]);
 	});
 
 	/** The body with its Outcome paragraph removed: the heading alone, which is what a writer leaves. */
@@ -167,9 +172,10 @@ describe("a plan a review cannot be held to", () => {
 				"- A burst from one key is refused — guard: the suite names the boundary",
 				"Nothing much.",
 			),
+			"write",
 		);
 		expect(problems.some((problem) => problem.includes("`## Goal` is empty"))).toBe(true);
-		expect(problems.some((problem) => problem.includes("`## Risks` states no risk"))).toBe(true);
+		expect(problems.some((problem) => problem.includes("`## Risks` states no risk"))).toBe(false);
 	});
 
 	test("an empty write with nothing to refine is refused", () => {

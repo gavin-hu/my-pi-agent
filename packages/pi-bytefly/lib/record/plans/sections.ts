@@ -279,6 +279,9 @@ export function skeletonNotes(): string {
 			);
 	}
 	const composed = titles("composed");
-	if (composed !== "") notes.push(`Composed from the Context \`— files:\` marks, never hand-written: ${composed}.`);
+	if (composed !== "")
+		notes.push(
+			`Composed from the Context \`— files:\` marks; a hand-written section is kept when no marks name files: ${composed}.`,
+		);
 	return notes.join("\n");
 }
