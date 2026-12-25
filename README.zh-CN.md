@@ -10,7 +10,7 @@
 **bytefly 是 Claude Code 的替代品，以 Pi 包的形式发布。** 基础包
 `@gavin-hu/pi-bytefly` 带着核心闭环 —— 先规划再落笔、把任务委派给专职进程、
 在 worktree 里护住检出区、跨会话记住事情、连通网络与文件。三个分面包各补一个界面：
-`@gavin-hu/pi-bytefly-code` 让仓库可浏览、可审阅、可成图，
+`@gavin-hu/pi-bytefly-code` 把仓库当作一个页面来浏览与审阅，评论留在它所在的那一行，
 `@gavin-hu/pi-bytefly-team` 让多个会话共用一个仓库，
 `@gavin-hu/pi-bytefly-wechat` 把你自己的微信接到实时会话。
 `@gavin-hu/my-pi-agent` 一次装上全部四个。什么都不分叉，也没有写入任何已安装的 Pi 文件。
@@ -36,7 +36,7 @@
 ```bash
 pi install npm:@gavin-hu/my-pi-agent         # 四个包一次装齐 —— 十九个扩展、六个技能与两个主题。
 pi install npm:@gavin-hu/pi-bytefly          # 替代品本体：核心闭环、共享库与界面。
-pi install npm:@gavin-hu/pi-bytefly-code     # 把仓库当作页面来浏览、审阅与成图。
+pi install npm:@gavin-hu/pi-bytefly-code     # 把仓库当作页面来浏览与审阅。
 pi install npm:@gavin-hu/pi-bytefly-team     # 看板、卡片与会话之间的邮件，并带上 board-triage 技能。
 pi install npm:@gavin-hu/pi-bytefly-wechat   # 通往你自己微信的桥 —— 一个账号、一个所有者。
 
@@ -55,25 +55,28 @@ pi install git:github.com/gavin-hu/pi-bytefly@v0.37.1
 
 | 包 | 它做的事 |
 |---|---|
-| `@gavin-hu/pi-bytefly` | 核心闭环、共享库、界面、五个技能与两个主题。 |
-| `@gavin-hu/pi-bytefly-code` | 代码浏览、审阅与图谱 —— 仓库即页面。 |
-| `@gavin-hu/pi-bytefly-team` | 看板、卡片与会话总线 —— 多个会话共用一个仓库，并带上 `board-triage` 技能。 |
-| `@gavin-hu/pi-bytefly-wechat` | 微信桥 —— 一个账号、一个所有者，桥接到实时会话。 |
+| [`@gavin-hu/pi-bytefly`](https://github.com/gavin-hu/my-pi-agent/blob/main/packages/pi-bytefly/README.md) | 核心闭环、共享库、界面、五个技能与两个主题。 |
+| [`@gavin-hu/pi-bytefly-code`](https://github.com/gavin-hu/my-pi-agent/blob/main/packages/pi-bytefly-code/README.md) | 仓库即页面：浏览文件树，逐行审阅 diff。 |
+| [`@gavin-hu/pi-bytefly-team`](https://github.com/gavin-hu/my-pi-agent/blob/main/packages/pi-bytefly-team/README.md) | 轮次、看板与邮件 —— 多个会话共用一个仓库，并带上 `board-triage` 技能。 |
+| [`@gavin-hu/pi-bytefly-wechat`](https://github.com/gavin-hu/my-pi-agent/blob/main/packages/pi-bytefly-wechat/README.md) | 微信桥 —— 一个账号、一个所有者，桥接到实时会话。 |
 | `@gavin-hu/my-pi-agent` | 四个包一次装齐。 |
 
 `@gavin-hu/pi-bytefly` 的扩展：`serve`、`question`、`todo`、`goal`、`plan`、`subagent`、
-`job`、`pending`、`web-access`、`file-read`（PDF、DOCX、XLSX）、`git`、`file-open`、`memory`、
-`context`、`capability`、`bytefly`。随包技能是 `init`、`preview`、`refactor`、`next` 与
-`doctor`；主题是 `bytefly-cool` 与 `bytefly-warm`。
+`job`、`pending`、`web-access`、`file-read`（PDF、DOCX、DOC、ODT、RTF、XLSX）、`git`、
+`file-open`、`memory`、`context`、`capability`、`bytefly`。随包技能是 `init`、`preview`、
+`refactor`、`next` 与 `doctor`；主题是 `bytefly-cool` 与 `bytefly-warm`。
 
-`@gavin-hu/pi-bytefly-code` 提供 `codebase`。`@gavin-hu/pi-bytefly-team` 提供 `team`、
-`card` 与 `board-triage` 技能。`@gavin-hu/pi-bytefly-wechat` 提供 `wechat`。
+`@gavin-hu/pi-bytefly-code` 提供 `codebase` 扩展 —— `/code` 上一个页面，分 Browse 与 Review
+两个视图。`@gavin-hu/pi-bytefly-team` 提供 `team` 扩展 —— `team` 与 `card` 两个工具、
+`/team` 的看板页面，以及 `board-triage` 技能。`@gavin-hu/pi-bytefly-wechat` 提供 `wechat`
+扩展。
 
 ## 配置
 
-设置放在 Pi 的 `settings.json` 以及 agent 目录或项目 `.pi/` 目录下的 `bytefly.json` 中。
-`/bytefly` 打开控制中心，`/bytefly settings` 编辑常用偏好。发布历史见
-[`CHANGELOG.md`](./CHANGELOG.md)。
+设置放在 Pi 的 `settings.json` 以及 agent 目录或项目 `.pi/` 目录下的 `bytefly.json` 中，
+项目文件盖过全局文件。`/bytefly` 打开控制中心，`/bytefly settings` 编辑常用项，
+`PI_DISABLED_EXTENSIONS` 让某个扩展在本次运行里跳过。上表链接的每个包 README 说明它读取的
+键。发布历史见 [`CHANGELOG.md`](./CHANGELOG.md)。
 
 ## 参与贡献
 
