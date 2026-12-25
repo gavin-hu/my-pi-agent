@@ -69,6 +69,7 @@ export function registerSearchTool(pi: ExtensionAPI, deps: SearchDeps = {}): voi
 		],
 		parameters: WebSearchParams,
 		outputSchema: WebSearchToolOutput,
+		exposure: "deferred",
 		annotations: { readOnlyHint: true, openWorldHint: true },
 		// Sequential: the per-registration throttle advances shared state for each call.
 		executionMode: "sequential",

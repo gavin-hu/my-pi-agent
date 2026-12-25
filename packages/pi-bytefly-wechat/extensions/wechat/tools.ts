@@ -128,6 +128,7 @@ export function registerTools(pi: ExtensionAPI, deps: ToolDeps): void {
 		],
 		parameters: WechatSendParams,
 		outputSchema: WechatSendResult,
+		exposure: "deferred",
 		annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
 		executionMode: "sequential",
 

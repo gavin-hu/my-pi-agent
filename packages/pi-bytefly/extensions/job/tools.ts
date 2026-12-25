@@ -74,6 +74,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 		promptGuidelines: GUIDELINES,
 		parameters: JobParams,
 		outputSchema: JobToolResult,
+		exposure: "deferred",
 		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
 		executionMode: "sequential",
 		async execute(_toolCallId, params, signal, onUpdate, ctx) {
