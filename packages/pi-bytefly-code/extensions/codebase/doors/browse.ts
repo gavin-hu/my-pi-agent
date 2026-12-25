@@ -64,38 +64,25 @@ export function browseDoor(
 	pages: PageHolder = createPageHolder(),
 ): PageHolder {
 	let running: RunningServer | undefined;
-	/** The close seam, loaded with the first close so a session that never browsed pays nothing. */
-	let teardown: Teardown | undefined;
 	/** The session this page serves as; the mount lands on its one server. */
 	let sessionId = "";
 
-	const stop = async (): Promise<boolean> => {
+	/** Clear this door's own state on any end of the shared page. */
+	pages.onPageEnd((reason) => {
 		const current = running;
-		if (!current) return false;
+		if (current === undefined) return;
 		running = undefined;
 		current.off();
-		teardown ??= (await import("@gavin-hu/pi-bytefly/lib/host/teardown.ts")).createTeardown();
-		await teardown.close(
-			"codebase",
-			async () => {
-				await current.server.close();
-				pages.forget(current.server);
-			},
-			{
-				notify: (line) => current.ctx.ui.notify(line, "warning"),
-			},
-		);
-		return true;
-	};
+		if (reason === "abandoned") current.ctx.ui.notify("browse: stopped — the last page was closed", "info");
+	});
 
-	/**
-	 * Give the prefix back once the page that was its only reader has gone: nothing is
-	 * left to serve. `/browse` starts it again on the session's port.
-	 */
-	const stopWhenPageLeft = async (): Promise<void> => {
+	const stop = async (): Promise<boolean> => {
 		const current = running;
-		if (!current) return;
-		if (await stop()) current.ctx.ui.notify("browse: stopped — the last page was closed", "info");
+		if (current === undefined && pages.current() === undefined) return false;
+		await pages.stop("stop", {
+			...(current === undefined ? {} : { notify: (line: string) => current.ctx.ui.notify(line, "warning") }),
+		});
+		return true;
 	};
 
 	type ResolvedPage = { root: string; file?: string; config: ServeConfig; autoOpen: boolean };
@@ -230,8 +217,7 @@ export function browseDoor(
 				mount: (spec) => requestMount(pi, spec),
 				session: sessionId,
 				...(await readersFor(root)),
-				// The page ends itself on its last tab, one grace for both views: the tree's own idle stop is gone.
-				onAbandoned: () => void stopWhenPageLeft(),
+				// The holder owns the page's one abandonment path, shared with the diff's door.
 			});
 			if (outcome.kind === "refused") {
 				ctx.ui.notify(`browse: ${outcome.reason}`, "error");
@@ -270,8 +256,14 @@ export function browseDoor(
 
 		// Both sides are canonical already — `baseOf` realpaths the session's root and
 		// `browseTarget` the target — so a served page is the same folder as this one.
-		if (running && running.server.root === root) {
-			const url = await pageUrlOf(running.server, file);
+		const served = running?.server ?? pages.current();
+		if (served !== undefined && served.root === root) {
+			if (running === undefined) {
+				// The diff's door opened the shared page; this door adopts it rather than restarting it.
+				await openServer(base, resolved, ctx);
+				return;
+			}
+			const url = await pageUrlOf(served, file);
 			ctx.ui.notify(`browse: ${url} (already running)`, "info");
 			// The page is already served, so this is an open and not a restart.
 			await openPage(url, autoOpen, ctx);
@@ -307,6 +299,14 @@ export function browseDoor(
 	return pages;
 }
 
+/** Why the session's shared page ended, as a door's own cleanup sees it. */
+export type PageEnd = "release" | "stop" | "abandoned";
+
+/** The close seam's warning line, when a door has a context to show it in. */
+export interface PageStopOptions {
+	notify?: (line: string) => void;
+}
+
 /** A session's page: one at a time, whichever door asked for it first. */
 export interface PageHolder {
 	/** The page this session is serving, or undefined. */
@@ -325,16 +325,42 @@ export interface PageHolder {
 	attachReview(seam: ReviewSeam): void;
 	/** The seam a page should be opened with, or nothing when no door owns a diff. */
 	review(): ReviewSeam | undefined;
-	/** End the session's page, if it has one. Idempotent. */
+	/**
+	 * Register a door's cleanup for any end of the shared page. Every door sharing the page
+	 * clears its own running handle and subscriptions here, whichever door started or stopped it.
+	 */
+	onPageEnd(cleanup: (reason: PageEnd) => void | Promise<void>): () => void;
+	/** End the session's page without running the stop cleanups (a re-mount between views). */
 	release(): Promise<void>;
-	/** Forget `page` without closing it, for a caller that closed its own reference. */
-	forget(page: Page): void;
+	/** End the session's page and run every door cleanup: stop, abandonment, or shutdown. */
+	stop(reason?: "stop" | "abandoned", options?: PageStopOptions): Promise<void>;
 }
 
 /** One holder, made by the entry and handed to both doors. */
 export function createPageHolder(): PageHolder {
 	let held: Page | undefined;
 	let seam: ReviewSeam | undefined;
+	let teardown: Teardown | undefined;
+	const ends = new Set<(reason: PageEnd) => void | Promise<void>>();
+
+	const teardownOf = async (): Promise<Teardown> =>
+		(teardown ??= (await import("@gavin-hu/pi-bytefly/lib/host/teardown.ts")).createTeardown());
+	const finish = async (reason: PageEnd, options: PageStopOptions = {}): Promise<void> => {
+		const page = held;
+		held = undefined;
+		if (page !== undefined) {
+			if (reason === "release") await page.close();
+			else {
+				const close = await teardownOf();
+				await close.close(
+					"codebase",
+					() => page.close(),
+					options.notify === undefined ? {} : { notify: options.notify },
+				);
+			}
+		}
+		for (const cleanup of [...ends]) await cleanup(reason);
+	};
 	const holder: PageHolder = {
 		current: () => held,
 		async ensure(options) {
@@ -349,6 +375,8 @@ export function createPageHolder(): PageHolder {
 			const outcome = await openPage({
 				...filled,
 				...(installed === undefined ? {} : { review: installed }),
+				// One abandonment path for the whole page, not whichever door asked for it first.
+				onAbandoned: () => void holder.stop("abandoned"),
 				page: holder,
 			});
 			if (outcome.kind === "served") held = outcome.page;
@@ -358,14 +386,14 @@ export function createPageHolder(): PageHolder {
 			seam = installed;
 		},
 		review: () => seam,
-		async release() {
-			const page = held;
-			held = undefined;
-			await page?.close();
+		onPageEnd(cleanup) {
+			ends.add(cleanup);
+			return () => {
+				ends.delete(cleanup);
+			};
 		},
-		forget(page) {
-			if (held === page) held = undefined;
-		},
+		release: () => finish("release"),
+		stop: (reason = "stop", options) => finish(reason, options),
 	};
 	return holder;
 }

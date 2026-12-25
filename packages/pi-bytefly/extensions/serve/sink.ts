@@ -79,6 +79,11 @@ export interface SinkRegistry {
 	attach(response: ServerResponse, head: Pick<ServeResponse, "status" | "headers">): EventSink;
 	/** How many streams are open. */
 	size(): number;
+	/**
+	 * Count one request as activity until the returned end runs. An in-flight request
+	 * keeps an idle grace from firing, and its end starts the grace again.
+	 */
+	beginRequest(): () => void;
 	/** Arm the grace for a server nobody may ever read. Does nothing without `firstMs`. */
 	start(): void;
 	/** End every open stream, because the server is closing. */
@@ -99,10 +104,14 @@ export function createSinks(deps: SinkDeps = {}): SinkRegistry {
 	const timer = deps.timer ?? defaultTimer;
 	const beat = deps.interval ?? defaultInterval;
 	let cancelIdle: (() => void) | undefined;
+	/** The mount was released, so no later request or stream may arm an idle grace again. */
+	let retired = false;
 	/** A stream has attached at least once, so a departure is one to wait on. */
 	let sawStream = false;
 	/** The server asked for the first grace, so it may go idle without a reader. */
 	let started = false;
+	/** Requests currently being answered: page builds, scripts, writes and streams. */
+	let activeRequests = 0;
 	/** Connects in a row with no frame delivered, which is what the hint climbs on. */
 	let attempt = 0;
 
@@ -111,15 +120,34 @@ export function createSinks(deps: SinkDeps = {}): SinkRegistry {
 		cancelIdle = undefined;
 	};
 
-	/** Arm `ms` from now, unless a stream is open or a grace already runs. */
+	/** Arm `ms` from now, unless a stream or request is active or a grace already runs. */
 	const arm = (ms: number, reason: IdleReason): void => {
-		if (deps.idle === undefined || (!started && !sawStream) || streams.size > 0 || cancelIdle !== undefined) return;
+		if (
+			deps.idle === undefined ||
+			retired ||
+			(!started && !sawStream) ||
+			streams.size > 0 ||
+			activeRequests > 0 ||
+			cancelIdle !== undefined
+		)
+			return;
 		cancelIdle = timer(ms, () => {
 			cancelIdle = undefined;
 			// A tab that attached while the grace ran has already stood it down, but a
 			// second look costs nothing and keeps a race from closing a page being read.
-			if (streams.size === 0) deps.idle?.onIdle(reason);
+			if (streams.size === 0 && activeRequests === 0) deps.idle?.onIdle(reason);
 		});
+	};
+
+	/** The grace a quiet mount takes: the last-tab one once a stream existed, else the first one. */
+	const armQuiet = (): void => {
+		const idle = deps.idle;
+		if (idle === undefined) return;
+		if (sawStream) {
+			arm(idle.ms, "last");
+			return;
+		}
+		if (started && idle.firstMs !== undefined) arm(idle.firstMs, "first");
 	};
 
 	return {
@@ -133,13 +161,23 @@ export function createSinks(deps: SinkDeps = {}): SinkRegistry {
 			const sink = createSink(response, beat, (delivered) => {
 				if (delivered) attempt = 0;
 				if (!streams.delete(sink)) return;
-				const idle = deps.idle;
-				if (idle !== undefined) arm(idle.ms, "last");
+				armQuiet();
 			});
 			streams.add(sink);
 			return sink;
 		},
 		size: () => streams.size,
+		beginRequest() {
+			activeRequests += 1;
+			standDown();
+			let ended = false;
+			return () => {
+				if (ended) return;
+				ended = true;
+				activeRequests -= 1;
+				if (activeRequests === 0) armQuiet();
+			};
+		},
 		start() {
 			const idle = deps.idle;
 			if (idle?.firstMs === undefined || started || sawStream) return;
@@ -147,6 +185,7 @@ export function createSinks(deps: SinkDeps = {}): SinkRegistry {
 			arm(idle.firstMs, "first");
 		},
 		endAll() {
+			retired = true;
 			standDown();
 			const open = [...streams];
 			streams.clear();
