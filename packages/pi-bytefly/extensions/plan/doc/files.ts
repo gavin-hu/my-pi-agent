@@ -29,16 +29,6 @@ const MARKER_ONLY = /^[-*+]\s+`?([+~−-])`?\s*$/;
 /** One entry of a `— files:` value: a marker, then a bare or backticked path. */
 const FILE_MARK_ITEM = /^([+~−-])\s+(?:`([^`]+)`|(\S+))$/;
 
-/** One malformed `— files:` line: where it sits and the words it carried. */
-export interface MalformedFileMark {
-	/** 0-based source line within the text read. */
-	line: number;
-	/** The line's trimmed words, as written. */
-	text: string;
-	/** Whether this is a second `— files:` line rather than a broken entry. */
-	second?: true;
-}
-
 /** One parsed entry of a `— files:` line: the mark and the concrete file path. */
 function fileMarkItem(part: string): { mark: string; path: string } | undefined {
 	const trimmed = part.trim();
@@ -49,12 +39,6 @@ function fileMarkItem(part: string): { mark: string; path: string } | undefined 
 	const path = item[2] ?? item[3];
 	if (path === undefined || path === "" || path.endsWith("/") || path === "." || path === "..") return undefined;
 	return { mark: item[1] ?? "~", path };
-}
-
-/** Whether a line under a `— files:` attribute is a nested bullet rather than the next block. */
-function nestedBulletAfter(lines: readonly string[], at: number): boolean {
-	const next = lines[at + 1];
-	return next !== undefined && /^\s*[-*+]\s+/.test(next);
 }
 
 /** One file a plan named, and the section that named it. */
@@ -96,36 +80,6 @@ export function filesMarkOf(text: string): Array<{ mark: string; path: string }>
 		}
 	}
 	return files;
-}
-
-/**
- * The `— files:` lines a writer got wrong: a mark with no valid entry list.
- *
- * The parser above skips what it cannot read, because a lookup has no answer for a broken line;
- * this reader keeps those lines so the write gate can name them with their number and words.
- */
-export function malformedFileMarks(text: string): MalformedFileMark[] {
-	const malformed: MalformedFileMark[] = [];
-	const lines = text.split("\n");
-	let seen = 0;
-	lines.forEach((line, index) => {
-		const trimmed = line.trim();
-		const attribute = lineAttributeOf(trimmed);
-		if (attribute?.key !== "files") return;
-		seen += 1;
-		if (seen > 1) {
-			malformed.push({ line: index, text: trimmed, second: true });
-			return;
-		}
-		const parts = attribute.value?.split("·");
-		const valid =
-			parts !== undefined &&
-			parts.length > 0 &&
-			parts.every((part) => fileMarkItem(part) !== undefined) &&
-			!nestedBulletAfter(lines, index);
-		if (!valid) malformed.push({ line: index, text: trimmed });
-	});
-	return malformed;
 }
 
 /**
