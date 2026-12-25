@@ -19,6 +19,26 @@ function context(overrides: Partial<BoardRouterContext> = {}): BoardRouterContex
 const PAGE_HEADERS = { host: "localhost" };
 
 describe("the board page request", () => {
+	test("serves the shared kit modules before the token guard", async () => {
+		const seen: string[] = [];
+		const response = await handleBoardRequest(
+			context({
+				read: () => false,
+				page: async (view) => {
+					seen.push(view);
+					return "shell";
+				},
+			}),
+			"GET",
+			"/kit/base.js",
+			PAGE_HEADERS,
+		);
+		expect(response.status).toBe(200);
+		expect(response.headers["Content-Type"]).toContain("javascript");
+		expect(String(response.body)).toContain("export function pageBase");
+		expect(seen).toEqual([]);
+	});
+
 	test("hands the initial snapshot to the page for an island", async () => {
 		const seen: Array<{ view: PageView; snapshot: BoardWire | undefined }> = [];
 		const response = await handleBoardRequest(

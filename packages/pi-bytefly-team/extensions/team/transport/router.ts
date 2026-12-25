@@ -25,7 +25,9 @@ import {
 import type { BoardWire } from "../card/view.ts";
 import { PING_PATH, SNAPSHOT_PATH } from "../card/page-pointer.ts";
 import { THEME_JS, THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
+import { kitModuleSource } from "@gavin-hu/pi-bytefly/lib/surface/page/kit.ts";
 import { PAGE_VIEWS, type PageView } from "../view/page.ts";
+import { BOARD_KIT_ROUTES } from "../view/kit.ts";
 
 /**
  * The methods this surface serves: the two reads and the stream.
@@ -74,6 +76,8 @@ export async function handleBoardRequest(
 
 	if (pathname === THEME_JS_PATH) return { status: 200, headers: scriptHeaders(), body: THEME_JS };
 	if (pathname === "/app.js") return { status: 200, headers: scriptHeaders(), body: ctx.script };
+	const kit = kitModuleSource(BOARD_KIT_ROUTES, pathname);
+	if (kit !== undefined) return { status: 200, headers: scriptHeaders(), body: kit };
 
 	if (!ctx.read(search.get("token"))) return jsonError(403, "Invalid or missing token.");
 

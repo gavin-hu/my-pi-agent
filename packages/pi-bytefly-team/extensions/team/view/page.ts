@@ -232,7 +232,7 @@ ${dialog({
 })}
 
 ${boardKeysSheet("In a dialog, /, t and ? wait; Esc closes it, and j and k still walk the cards inside it.")}
-${snapshot === undefined ? "" : `<script type="application/json" id="board-data">${JSON.stringify(snapshot).replace(/</g, "\\u003c")}</script>\n`}<script src="${base}/app.js" defer></script>
+${snapshot === undefined ? "" : `<script type="application/json" id="board-data">${JSON.stringify(snapshot).replace(/</g, "\\u003c")}</script>\n`}<script type="module" src="${base}/app.js"></script>
 </body>
 </html>
 `;
