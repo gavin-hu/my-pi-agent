@@ -20,6 +20,7 @@
 
 import { basename } from "node:path";
 import type { AgentToolResult, ExtensionAPI, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { failedResult, textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { cells } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
@@ -297,7 +298,7 @@ export function verdictText(details: VerdictDetails, expanded: boolean, theme: T
 	// signature, so a hint naming a second verb would be an instruction to do what already happened.
 	if (details.action === "present" && details.published !== undefined) {
 		lines.push({
-			text: paint(theme, "meta", `rev ${details.published.rev} published to ${details.published.url}`),
+			text: paint(theme, "meta", `rev ${details.published.rev} published to ${sanitizeLine(details.published.url)}`),
 			fold: "wrap",
 		});
 	}
@@ -311,7 +312,7 @@ export function verdictText(details: VerdictDetails, expanded: boolean, theme: T
 		}
 	}
 	const shown = details.relativePath ?? details.planPath;
-	if (shown) lines.push({ text: paint(theme, "meta", shown), clip: "middle" });
+	if (shown) lines.push({ text: paint(theme, "meta", sanitizeLine(shown)), clip: "middle" });
 	if (!planText || !expanded) return lines;
 	return [...lines, ...planBodyLines(theme, planText)];
 }

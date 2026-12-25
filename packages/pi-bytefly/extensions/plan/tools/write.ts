@@ -149,5 +149,5 @@ export function callWrite(args: WritePlanArgs, theme: Theme, last: unknown): Too
 }
 
 export function textWrite(details: WritePlanDetails, theme: Theme): string {
-	return paint(theme, "ok", `${GLYPHS.check} Saved plan `) + paint(theme, "meta", details.relativePath);
+	return paint(theme, "ok", `${GLYPHS.check} Saved plan `) + paint(theme, "meta", sanitizeLine(details.relativePath));
 }

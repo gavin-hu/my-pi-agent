@@ -52,7 +52,7 @@ function verdictRow(theme: Theme, details: OpenPathResult, args: unknown): strin
 	const parts: string[] = [];
 	if (details.reveal) parts.push("Revealed");
 	else if (resolved) parts.push("Opened");
-	if (resolved) parts.push(details.target);
+	if (resolved) parts.push(sanitizeLine(details.target));
 	return parts.length === 0 ? "" : paint(theme, "ok", parts.join(" "));
 }
 

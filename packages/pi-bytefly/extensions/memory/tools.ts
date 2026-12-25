@@ -10,6 +10,7 @@
 
 import type { JsonValue } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { MEMORY_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { expandHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import {
@@ -40,7 +41,7 @@ import { ACTION_FIELDS, type MemoryDetails, type MemoryNote, type MemoryScope } 
 /** One row per line of a multi-line string, split before the width kit clips it. */
 function textRows(text: string, fold: "clip" | "wrap"): WidthLine[] {
 	if (text === "") return [];
-	return text.split("\n").map((line) => ({ text: line, fold }));
+	return text.split("\n").map((line) => ({ text: sanitizeLine(line), fold }));
 }
 
 export const TOOL_NAME = MEMORY_TOOL;
