@@ -132,7 +132,7 @@ ${WEB_ROW_JS}
 
   // Review facts: the plan's step progress, and the comments per section.
   function facts() {
-    renderFacts(notes, outlineItems, outlineEntries(), data.proof);
+    renderFacts(notes, notesTally(notes), outlineItems, outlineEntries(), data.proof);
     paintBandCounts(data.steps || { done: 0, total: 0 }, notes);
     updateState();
   }
@@ -146,6 +146,9 @@ ${WEB_ROW_JS}
   function composer() {
     return {
       planEl: planEl,
+      blockAtLine: blockAtLine,
+      blockElements: blockElements,
+      setActive: setActive,
       statusEl: statusEl,
       refusal: DRAFT_REFUSAL,
       settled: function () { return saved || approved || closed; },
@@ -223,6 +226,8 @@ ${WEB_ROW_JS}
       outlineList: outlineList,
       focused: document.activeElement,
       blocks: blocks,
+      blockElements: blockElements,
+      setActive: setActive,
       promise: promiseBands,
       changed: function (line) { return changedBlocks().indexOf(line) >= 0; },
       notes: function () { return notes; },
