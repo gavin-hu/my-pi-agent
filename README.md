@@ -11,7 +11,7 @@
 `@gavin-hu/pi-bytefly`, carries the core loop — plan before you write, delegate to
 specialist processes, keep the checkout safe in a worktree, remember across sessions, and
 reach the web and your files — and three facets add one surface each:
-`@gavin-hu/pi-bytefly-code` browses, reviews and graphs a repository,
+`@gavin-hu/pi-bytefly-code` browses and reviews a repository as a page,
 `@gavin-hu/pi-bytefly-team` runs several sessions on one, and `@gavin-hu/pi-bytefly-wechat`
 bridges your own WeChat to the live session. `@gavin-hu/my-pi-agent` installs all four at
 once. Nothing is forked and no installed Pi file is written to.
@@ -43,7 +43,7 @@ all of them:
 ```bash
 pi install npm:@gavin-hu/my-pi-agent         # all four packs in one install — nineteen extensions, six skills and two themes.
 pi install npm:@gavin-hu/pi-bytefly          # the alternative itself: the core loop, the shared library and the chrome.
-pi install npm:@gavin-hu/pi-bytefly-code     # browse, review and graph the repository as a page.
+pi install npm:@gavin-hu/pi-bytefly-code     # browse and review the repository as a page.
 pi install npm:@gavin-hu/pi-bytefly-team     # the board, the cards and the mail between sessions, with the board-triage skill.
 pi install npm:@gavin-hu/pi-bytefly-wechat   # the bridge to your own WeChat — one account, one owner.
 
@@ -64,25 +64,29 @@ them:
 
 | Package | Its job |
 |---|---|
-| `@gavin-hu/pi-bytefly` | The core loop, shared library, chrome, five skills and two themes. |
-| `@gavin-hu/pi-bytefly-code` | Code browse, review & graph — the repository as a page. |
-| `@gavin-hu/pi-bytefly-team` | Board, card & session-bus — several sessions on one repository, and the `board-triage` skill. |
-| `@gavin-hu/pi-bytefly-wechat` | WeChat bridge — one account and one owner, bridged to the live session. |
+| [`@gavin-hu/pi-bytefly`](https://github.com/gavin-hu/my-pi-agent/blob/main/packages/pi-bytefly/README.md) | The core loop, the shared library, the chrome, five skills and two themes. |
+| [`@gavin-hu/pi-bytefly-code`](https://github.com/gavin-hu/my-pi-agent/blob/main/packages/pi-bytefly-code/README.md) | The repository as a page: browse the tree and review a diff line by line. |
+| [`@gavin-hu/pi-bytefly-team`](https://github.com/gavin-hu/my-pi-agent/blob/main/packages/pi-bytefly-team/README.md) | The round, the board and the mail — several sessions on one repository, and the `board-triage` skill. |
+| [`@gavin-hu/pi-bytefly-wechat`](https://github.com/gavin-hu/my-pi-agent/blob/main/packages/pi-bytefly-wechat/README.md) | WeChat bridge — one account and one owner, bridged to the live session. |
 | `@gavin-hu/my-pi-agent` | All four packs in one install. |
 
 `@gavin-hu/pi-bytefly` extensions: `serve`, `question`, `todo`, `goal`, `plan`, `subagent`,
-`job`, `pending`, `web-access`, `file-read` (PDF, DOCX, XLSX), `git`, `file-open`, `memory`,
-`context`, `capability`, `bytefly`. Its packaged skills are `init`, `preview`, `refactor`,
-`next`, and `doctor`; themes are `bytefly-cool` and `bytefly-warm`.
+`job`, `pending`, `web-access`, `file-read` (PDF, DOCX, DOC, ODT, RTF, XLSX), `git`,
+`file-open`, `memory`, `context`, `capability`, `bytefly`. Its packaged skills are `init`,
+`preview`, `refactor`, `next`, and `doctor`; themes are `bytefly-cool` and `bytefly-warm`.
 
-`@gavin-hu/pi-bytefly-code` adds `codebase`. `@gavin-hu/pi-bytefly-team` adds `team`, `card`
-and the `board-triage` skill. `@gavin-hu/pi-bytefly-wechat` adds `wechat`.
+`@gavin-hu/pi-bytefly-code` adds the `codebase` extension — one page at `/code`, with a Browse
+view and a Review view. `@gavin-hu/pi-bytefly-team` adds the `team` extension — the `team` and
+`card` tools, the board page at `/team`, and the `board-triage` skill.
+`@gavin-hu/pi-bytefly-wechat` adds the `wechat` extension.
 
 ## Configuration
 
 Settings live in Pi's `settings.json` and in `bytefly.json` under the agent directory or a
-project's `.pi/` directory. `/bytefly` opens the control center; `/bytefly settings` edits the
-curated preferences. See [`CHANGELOG.md`](./CHANGELOG.md) for release history.
+project's `.pi/` directory, the project's file over the global one. `/bytefly` opens the
+control center and `/bytefly settings` edits the curated rows; `PI_DISABLED_EXTENSIONS` names
+an extension to skip for a run. The table above links each pack's README, which owns the keys
+it reads. See [`CHANGELOG.md`](./CHANGELOG.md) for release history.
 
 ## Contributing
 
