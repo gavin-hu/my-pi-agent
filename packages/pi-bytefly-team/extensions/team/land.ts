@@ -19,15 +19,7 @@ import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { landCardDoor, landSeatFrom } from "./card/land-door.ts";
 import { type LandNoticeDeps, landNotice } from "./card/land-notice.ts";
 import type { Door, Line, WordParse } from "./commands.ts";
-
-/**
- * The custom-message type a landing posts its record under.
- *
- * The team pack's own, spelled the way `board-context.ts` spells `board-context` (#1265): `display: true`
- * with no renderer registered means Pi draws the content with its built-in markdown box, which wraps.
- * A type that a renderer claimed would be a second place the landing's sentence is decided.
- */
-export const LANDED_TYPE = "landed";
+import { LANDED_TYPE } from "./landed.ts";
 
 /**
  * Land the card this session's board holds in `execute`, as the person whose keyboard typed the line.
@@ -94,10 +86,10 @@ export async function landLine(
 /**
  * Put the landing's record in the transcript, and answer whether it went.
  *
- * `display: true` is what makes Pi draw it, and `LANDED_TYPE` has no renderer registered anywhere: Pi's
- * own markdown box draws the message, which wraps — the shared notice's renderer clips every row to the
- * terminal's width, and the one clause a landing must not cut is the `/reload` list (#1728). A refusal
- * from the host is a throw here and nothing more: the caller falls back to the line it was going to say.
+ * `display: true` is what makes Pi draw it, and `LANDED_TYPE` is claimed by `landed.ts`'s renderer, which
+ * wraps every line under the bytefly rail instead of clipping rows — the shared notice's renderer clips,
+ * and the one clause a landing must not cut is the `/reload` list (#1728). A refusal from the host is a
+ * throw here and nothing more: the caller falls back to the line it was going to say.
  */
 function send(pi: Door["pi"], content: string): boolean {
 	try {
