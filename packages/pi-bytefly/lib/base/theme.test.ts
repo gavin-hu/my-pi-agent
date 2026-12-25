@@ -5,7 +5,8 @@
  * is that the walk has one answer: a literal stays itself, a var name follows to its colour, a chain
  * that reaches itself is refused by name rather than by the stack, and an index no ratio can measure
  * says so. The shipped files are checked too — every theme file is a document whose name matches its
- * stem and whose tokens resolve, so a renamed palette cannot leave a file pointing at nothing.
+ * stem and whose tokens resolve, so a renamed palette cannot leave a file pointing at nothing, and
+ * every theme covers the Pi roles the transcript components bytefly does not own still read.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -108,6 +109,75 @@ describe("the palettes this pack ships", () => {
 			for (const value of [...Object.values(document.colors), ...Object.values(document.export ?? {})]) {
 				expect(resolve(document, value)).toBeDefined();
 			}
+		}
+	});
+
+	/**
+	 * The Pi color roles read by transcript components bytefly does not render itself:
+	 * `UserMessageComponent` / `AssistantMessageComponent`, the Markdown those messages and the
+	 * fallback custom/skill/summary bodies share, `CustomMessageComponent`, the skill/branch/compaction
+	 * boxes, `CompactedHistoryNoticeComponent`, `BashExecutionComponent`, `ToolExecutionComponent`'s
+	 * fallback and diff roles, and the chat status rows (`dim` / `warning` / `error`). Keeping them in
+	 * every shipped file keeps those surfaces in the bytefly palette without replacing the host.
+	 */
+	const TRANSCRIPT_ROLES = [
+		"userMessageBg",
+		"userMessageText",
+		"thinkingText",
+		"text",
+		"muted",
+		"dim",
+		"error",
+		"warning",
+		"success",
+		"accent",
+		"border",
+		"borderMuted",
+		"mdHeading",
+		"mdLink",
+		"mdLinkUrl",
+		"mdCode",
+		"mdCodeBlock",
+		"mdCodeBlockBorder",
+		"mdQuote",
+		"mdQuoteBorder",
+		"mdHr",
+		"mdListBullet",
+		"customMessageBg",
+		"customMessageLabel",
+		"customMessageText",
+		"bashMode",
+		"toolPendingBg",
+		"toolSuccessBg",
+		"toolErrorBg",
+		"toolTitle",
+		"toolOutput",
+		"toolDiffAdded",
+		"toolDiffRemoved",
+		"toolDiffContext",
+		"syntaxComment",
+		"syntaxKeyword",
+		"syntaxFunction",
+		"syntaxVariable",
+		"syntaxString",
+		"syntaxNumber",
+		"syntaxType",
+		"syntaxOperator",
+		"syntaxPunctuation",
+	] as const;
+
+	test("covers every Pi role the default transcript components read, with only customMessageBg transparent", () => {
+		for (const name of files) {
+			const file = JSON.parse(readFileSync(join(dir, `${name}.json`), "utf8")) as ThemeFile;
+			const document = asThemeDocument(file);
+			if (!document) throw new Error(`${name}.json is not a theme document`);
+			const missing = TRANSCRIPT_ROLES.filter((role) => document.colors[role] === undefined);
+			expect(missing, `${name}.json is missing transcript role(s)`).toEqual([]);
+			const empty = TRANSCRIPT_ROLES.filter(
+				(role) => role !== "customMessageBg" && resolve(document, document.colors[role] ?? "") === "",
+			);
+			expect(empty, `${name}.json leaves a transcript role empty`).toEqual([]);
+			expect(resolve(document, document.colors.customMessageBg ?? ""), `${name}.json paints the fallback box`).toBe("");
 		}
 	});
 });
