@@ -29,7 +29,10 @@ import { defaultShippedTheme, shippedThemes, type ShippedTheme } from "../../hos
 import { defaultWebTokens, WEB_THEME_CSS, WEB_THEME_TOKENS } from "./tokens.ts";
 
 const RUNTIME_BODY = RUNTIME_MODULE_JS.replace(/^export /gm, "");
-const INLINE_BODY = INLINE_MODULE_JS.slice(INLINE_MODULE_JS.indexOf("\n\n") + 2, INLINE_MODULE_JS.lastIndexOf("\n\nexport { renderInline };"));
+const INLINE_BODY = INLINE_MODULE_JS.slice(
+	INLINE_MODULE_JS.indexOf("\n\n") + 2,
+	INLINE_MODULE_JS.lastIndexOf("\n\nexport { renderInline };"),
+);
 
 /** Every custom property the theme layer defines. */
 const definedTokens = new Set([...WEB_THEME_CSS.matchAll(/--[a-z0-9-]+:/g)].map((match) => match[0].slice(0, -1)));

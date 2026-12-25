@@ -43,9 +43,6 @@ export function kitRoutes(
 }
 
 /** The module source a router answers for `pathname`, or nothing. */
-export function kitModuleSource(
-	routes: Readonly<Record<string, string>>,
-	pathname: string,
-): string | undefined {
+export function kitModuleSource(routes: Readonly<Record<string, string>>, pathname: string): string | undefined {
 	return Object.hasOwn(routes, pathname) ? routes[pathname] : undefined;
 }

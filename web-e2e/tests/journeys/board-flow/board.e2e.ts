@@ -94,7 +94,9 @@ describe("the served page", () => {
 		const board = session.page;
 		await expect(board.page.locator("#board-data")).toHaveCount(1);
 		await expect(board.rowTitles("backlog")).toHaveCount(2);
-		const frames = await board.page.evaluate(() => (window as unknown as { bfBoard?: { frames?: number } }).bfBoard?.frames);
+		const frames = await board.page.evaluate(
+			() => (globalThis as unknown as { bfBoard?: { frames?: number } }).bfBoard?.frames,
+		);
 		expect(frames).toBeUndefined();
 	});
 
