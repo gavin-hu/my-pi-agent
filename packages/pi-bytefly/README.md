@@ -50,7 +50,8 @@ The sixteen extensions:
 
 ![The plan review page: sections, proof counts and reviewer notes beside the plan](../../site/assets/screens/base-plan-warm.png)
 
-Beside them the `bytefly-cool` and `bytefly-warm` themes, and five skills that load on demand
+Beside them six themes — the four seasons (`bytefly-spring`, `bytefly-summer`, `bytefly-autumn`,
+`bytefly-winter`) and the pair `bytefly-cool` and `bytefly-warm` — and five skills that load on demand
 (`/skill:<name>`):
 
 - `init` — write or refresh a project's `AGENTS.md` from the repository plus a short interview,

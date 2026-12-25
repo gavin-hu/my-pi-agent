@@ -34,7 +34,7 @@
 需要一个可用的 [Pi](https://pi.dev) 安装。下面五个名称**任选其一**：
 
 ```bash
-pi install npm:@gavin-hu/my-pi-agent         # 四个包一次装齐 —— 十九个扩展、六个技能与两个主题。
+pi install npm:@gavin-hu/my-pi-agent         # 四个包一次装齐 —— 十九个扩展、六个技能与六个主题。
 pi install npm:@gavin-hu/pi-bytefly          # 替代品本体：核心闭环、共享库与界面。
 pi install npm:@gavin-hu/pi-bytefly-code     # 把仓库当作页面来浏览与审阅。
 pi install npm:@gavin-hu/pi-bytefly-team     # 看板、卡片与会话之间的邮件，并带上 board-triage 技能。
@@ -51,11 +51,11 @@ pi install git:github.com/gavin-hu/pi-bytefly@v0.37.1
 
 ## 包含内容
 
-十九个扩展、六个随包技能，以及两个主题，按发布它们的包分组：
+十九个扩展、六个随包技能，以及六个主题，按发布它们的包分组：
 
 | 包 | 它做的事 |
 |---|---|
-| [`@gavin-hu/pi-bytefly`](https://github.com/gavin-hu/my-pi-agent/blob/main/packages/pi-bytefly/README.md) | 核心闭环、共享库、界面、五个技能与两个主题。 |
+| [`@gavin-hu/pi-bytefly`](https://github.com/gavin-hu/my-pi-agent/blob/main/packages/pi-bytefly/README.md) | 核心闭环、共享库、界面、五个技能与六个主题。 |
 | [`@gavin-hu/pi-bytefly-code`](https://github.com/gavin-hu/my-pi-agent/blob/main/packages/pi-bytefly-code/README.md) | 仓库即页面：浏览文件树，逐行审阅 diff。 |
 | [`@gavin-hu/pi-bytefly-team`](https://github.com/gavin-hu/my-pi-agent/blob/main/packages/pi-bytefly-team/README.md) | 轮次、看板与邮件 —— 多个会话共用一个仓库，并带上 `board-triage` 技能。 |
 | [`@gavin-hu/pi-bytefly-wechat`](https://github.com/gavin-hu/my-pi-agent/blob/main/packages/pi-bytefly-wechat/README.md) | 微信桥 —— 一个账号、一个所有者，桥接到实时会话。 |
@@ -64,7 +64,8 @@ pi install git:github.com/gavin-hu/pi-bytefly@v0.37.1
 `@gavin-hu/pi-bytefly` 的扩展：`serve`、`question`、`todo`、`goal`、`plan`、`subagent`、
 `job`、`pending`、`web-access`、`file-read`（PDF、DOCX、DOC、ODT、RTF、XLSX）、`git`、
 `file-open`、`memory`、`context`、`capability`、`bytefly`。随包技能是 `init`、`preview`、
-`refactor`、`next` 与 `doctor`；主题是 `bytefly-cool` 与 `bytefly-warm`。
+`refactor`、`next` 与 `doctor`；主题是四季四套 —— `bytefly-spring`、`bytefly-summer`、
+`bytefly-autumn`、`bytefly-winter` —— 再加 `bytefly-cool` 与 `bytefly-warm` 这一对。
 
 `@gavin-hu/pi-bytefly-code` 提供 `codebase` 扩展 —— `/code` 上一个页面，分 Browse 与 Review
 两个视图。`@gavin-hu/pi-bytefly-team` 提供 `team` 扩展 —— `team` 与 `card` 两个工具、

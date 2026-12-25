@@ -129,12 +129,13 @@ export function paletteKey(theme: ShippedTheme, appearance: Appearance): string 
 
 /**
  * The theme a web slot falls back to for `appearance`: `bytefly-<appearance>` when shipped and
- * stating that canvas, else the first theme that states it. `undefined` only when no theme states
- * that canvas.
+ * stating that canvas, else `bytefly-cool` when shipped and stating it, else the first theme that
+ * states it. `undefined` only when no theme states that canvas.
  */
 export function defaultShippedTheme(themes: readonly ShippedTheme[], appearance: Appearance): ShippedTheme | undefined {
 	return (
 		themes.find((theme) => theme.name === `bytefly-${appearance}` && paletteKey(theme, appearance) !== undefined) ??
+		themes.find((theme) => theme.name === "bytefly-cool" && paletteKey(theme, appearance) !== undefined) ??
 		themes.find((theme) => paletteKey(theme, appearance) !== undefined)
 	);
 }
