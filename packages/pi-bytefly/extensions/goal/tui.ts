@@ -2,16 +2,16 @@
  * Terminal rendering for the goal.
  *
  * Two surfaces share one vocabulary. The persistent above-editor widget is a
- * single label-first rail line (`Goal · active · <objective>`, dimmed once the
- * goal is done), matching the `todo` and `jobs` widgets. The transcript result is
- * the status header alone (`Goal · done`): the call line already names the
- * objective, so the result only states the new state.
+ * single label-first rail line (`Goal · active · <objective>`), matching the `todo`
+ * and `jobs` widgets. The finished goal's transcript result keeps the same rail line
+ * (`Goal · done · <objective>`): the widget has left, so scrollback is the only record
+ * and the objective must stay there.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, type Component } from "@earendil-works/pi-tui";
 import { RenderCache } from "@gavin-hu/pi-bytefly/lib/surface/tui/render-cache.ts";
-import { goalHeader, goalLine } from "./format.ts";
+import { goalLine } from "./format.ts";
 import type { Goal } from "./types.ts";
 
 /** Widget key used with `ctx.ui.setWidget()`. */
@@ -37,7 +37,7 @@ export class GoalWidget implements Component {
 	}
 }
 
-/** Transcript result block: the status header, separated from the call line. */
+/** Transcript result block: the goal's rail line, separated from the call line. */
 export class GoalHeader implements Component {
 	private goal: Goal;
 	private theme: Theme;
@@ -65,8 +65,8 @@ export class GoalHeader implements Component {
 	}
 
 	private build(w: number): string[] {
-		// The leading blank line separates the header from the call line, matching
+		// The leading blank line separates the result from the call line, matching
 		// the built-ins' header/output gap.
-		return ["", truncateToWidth(goalHeader(this.goal, this.theme), w, "…")];
+		return ["", truncateToWidth(goalLine(this.goal, this.theme), w, "…")];
 	}
 }
