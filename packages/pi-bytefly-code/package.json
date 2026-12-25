@@ -32,6 +32,6 @@
     "extensions": [
       "./extensions/codebase/index.ts"
     ],
-    "image": "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/cards/black-box-hero.png"
+    "image": "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/site/assets/screens/code-browse-warm.png"
   }
 }
