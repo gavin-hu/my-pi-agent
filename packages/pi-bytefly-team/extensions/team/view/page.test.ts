@@ -9,6 +9,7 @@ import { WIDTH_WARNING_TEXT } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.
 import type { BoardWire } from "../card/view.ts";
 import { renderBoardPage } from "./page.ts";
 import { BOARD_CLIENT_JS, BOARD_DESK_JS } from "./client.ts";
+import { BOARD_KIT_MODULES } from "./kit.ts";
 import { BOARD_CSS } from "./styles.ts";
 
 const REPO = "my-pi-agent";
@@ -45,6 +46,15 @@ describe("the toolbar", () => {
 		expect(BOARD_CLIENT_JS).not.toContain("board.renderDesk = function");
 		expect(BOARD_DESK_JS).toContain("board.renderDesk = function");
 		expect(BOARD_DESK_JS).toContain('import { N } from "./kit/classes.js";');
+	});
+
+	test("ships no transpiled namespace reference in the board entry, desk, or kit", () => {
+		const namespace = /(?:^|[^\w$.])_[A-Za-z$][\w$]*\.[A-Za-z$][\w$]*/m;
+		expect(BOARD_CLIENT_JS).not.toMatch(namespace);
+		expect(BOARD_DESK_JS).not.toMatch(namespace);
+		for (const [name, source] of Object.entries(BOARD_KIT_MODULES)) {
+			expect(source, name).not.toMatch(namespace);
+		}
 	});
 
 	test("says which of the four states the stream is in, and offers the reload only once it is gone", () => {

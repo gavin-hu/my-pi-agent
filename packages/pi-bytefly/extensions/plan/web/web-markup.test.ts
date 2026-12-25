@@ -163,6 +163,7 @@ describe("the page's header and live state", () => {
 		);
 		expect(REVIEW_CLIENT_JS).not.toContain('if (parked) return { tone: "accent", label: "working \\u00b7 with Pi" }');
 		expect(REVIEW_CLIENT_JS).toContain('var working = parkedNow && liveBadge.state() === "live";');
+		expect(REVIEW_CLIENT_JS).not.toMatch(/(?:^|[^\w$.])_[A-Za-z$][\w$]*\.[A-Za-z$][\w$]*/m);
 	});
 });
 
