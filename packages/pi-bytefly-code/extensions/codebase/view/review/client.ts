@@ -40,6 +40,9 @@ import { el, getJson, liveBind, liveStream, postJson, typing } from "./kit/runti
 import { codeWrap } from "./kit/code.js";
 import { syncSide } from "./kit/side.js";
 import { pathRef, plural } from "./kit/text.js";
+import { checkComposerText, clipQuote, submitOnModEnter } from "./kit/note/composer.js";
+import { clearStoredDraft, mintDraftId, readStoredDraft, writeStoredDraft } from "./kit/note/draft.js";
+import { keyRoute, peelEscape } from "./kit/note/keys.js";
 
   var root = document.getElementById("rv-data");
   if (!root) throw new Error("review: missing #rv-data island");
