@@ -13,17 +13,19 @@
  */
 
 import {
+	cssResponse,
 	envelopeRefusal,
 	eventHeaders,
 	jsonError,
 	jsonResponse,
 	pageHeaders,
 	parseRequestUrl,
-	scriptHeaders,
+	scriptResponse,
 	type ServeResponse,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import type { BoardWire } from "../card/view.ts";
 import { PING_PATH, SNAPSHOT_PATH } from "../card/page-pointer.ts";
+import { PAGE_CSS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { THEME_JS, THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { PAGE_VIEWS, type PageView } from "../view/page.ts";
 
@@ -52,6 +54,8 @@ export interface BoardRouterContext {
 	page: (view: PageView) => Promise<string>;
 	/** The client script. */
 	script: string;
+	/** The page's composed stylesheet. */
+	css: string;
 	/** The snapshot the page renders, and the body of the snapshot route. */
 	view: () => Promise<BoardWire>;
 }
@@ -72,8 +76,9 @@ export async function handleBoardRequest(
 	if (!parsed) return jsonError(400, "Malformed request URL.");
 	const { pathname, search } = parsed;
 
-	if (pathname === THEME_JS_PATH) return { status: 200, headers: scriptHeaders(), body: THEME_JS };
-	if (pathname === "/app.js") return { status: 200, headers: scriptHeaders(), body: ctx.script };
+	if (pathname === THEME_JS_PATH) return scriptResponse(THEME_JS);
+	if (pathname === "/app.js") return scriptResponse(ctx.script);
+	if (pathname === PAGE_CSS_PATH) return cssResponse(ctx.css);
 
 	if (!ctx.read(search.get("token"))) return jsonError(403, "Invalid or missing token.");
 

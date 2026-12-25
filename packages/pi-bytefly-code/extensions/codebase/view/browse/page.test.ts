@@ -41,6 +41,11 @@ describe("page chrome", () => {
 		expect(html).toContain('id="copy-status"');
 		expect(html).toContain('id="theme-toggle"');
 		expect(html).toContain('src="/theme.js"');
+		expect(html).toContain('<link rel="stylesheet" href="/app.css">');
+		expect(html).toContain('<noscript><link rel="stylesheet" href="/nojs.css"></noscript>');
+		expect(html).not.toContain("<style>");
+		expect(html).not.toMatch(/\sstyle="/);
+		expect(html).toContain('class="browse-sprite"');
 		expect(html).toContain('id="keys-open"');
 		expect(html).toContain('id="keys-dialog" hidden');
 		// Two rows, as the board's header draws them: the identity row, a rule, then the page's own

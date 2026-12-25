@@ -540,7 +540,6 @@ ${data.canApprove ? approveDialog(data.approval, data.notes.filter((placed) => p
 		pageFrame({
 			doc: {
 				title: tabTitle(pageName, data.title),
-				css: REVIEW_CSS,
 				base: data.base,
 				heading: raw(`<h1 class="sr-only">${escapeHtml(pageName)} — ${escapeHtml(data.title)}</h1>`),
 			},

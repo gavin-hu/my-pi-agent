@@ -15,7 +15,7 @@ import { pageFrame, type PageFrameOptions, type PageFrameRail } from "./frame.ts
 function frame(overrides: Partial<PageFrameOptions> = {}): string {
 	return String(
 		pageFrame({
-			doc: { title: "review · repo", css: raw(""), base: "/review", heading: raw('<h1 class="sr-only">review</h1>') },
+			doc: { title: "review · repo", base: "/review", heading: raw('<h1 class="sr-only">review</h1>') },
 			head: { product: "review", subject: { label: "repo", title: "/tmp/repo" }, facts: raw("") },
 			body: { pane: { mainId: "rv-main", label: "diff", body: raw("DOC") } },
 			tail: { footer: { facts: "review" }, after: raw("<script>TAIL</script>") },
@@ -40,6 +40,15 @@ describe("the frame", () => {
 		const page = frame({ widthWarning: false });
 		expect(page).not.toContain("bf-app__width-warning");
 		expect(page).toContain('class="skip"');
+	});
+
+	test("links the page's one stylesheet under its mount, never inline", () => {
+		const page = frame();
+		expect(page).toContain('<link rel="stylesheet" href="/review/app.css">');
+		expect(page).not.toContain("<style>");
+		expect(page).not.toMatch(/\sstyle="/);
+		const custom = frame({ doc: { title: "review", base: "/review", styleHref: "/code/review/app.css" } });
+		expect(custom).toContain('<link rel="stylesheet" href="/code/review/app.css">');
 	});
 
 	test("writes the document in order, from the skip link to the page's own tail", () => {
@@ -124,7 +133,6 @@ describe("the frame", () => {
 		const page = frame({
 			doc: {
 				title: 'plan "x"',
-				css: raw(""),
 				base: "",
 				heading: raw('<h1 class="sr-only">plan &amp; code</h1>'),
 			},
