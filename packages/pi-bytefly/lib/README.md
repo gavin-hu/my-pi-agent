@@ -83,6 +83,7 @@ a row in a table.
 | [`host/tool-names.ts`](./host/tool-names.ts) | Tool names two extensions must agree on, so a rename breaks the build. |
 | [`host/tool-result.ts`](./host/tool-result.ts) | Tool results and their details: `textResult`, `details`, `structuredContent`, `failedResult`, `isError`, `toolError`, `errorResult`, `toolResultDetails`. |
 | [`host/tool-schema.ts`](./host/tool-schema.ts) | The tool-schema helpers: `StringEnum`, `TUnsafe`. |
+| [`host/tool-search.ts`](./host/tool-search.ts) | The deferred-tool door: `ToolDiscoveryHost`, `ensureDeferredToolSearch` — activate `tool_search` when a deferred tool is registered, or the deferred tools directly when the host has none. |
 | [`host/usage.ts`](./host/usage.ts) | Usage counters: `USAGE_COUNTERS`, `UsageCounter`, `UsageCounts`, `zeroUsage`. |
 | [`host/git/`](./host/git/) | Shared git plumbing: [`host/git/runner.ts`](./host/git/runner.ts), [`host/git/read.ts`](./host/git/read.ts) (read-only queries, `insideRepository`, `RepoHint`), [`host/git/index.ts`](./host/git/index.ts) |
 | [`surface/http/`](./surface/http/) | The served-page kit shared by `codebase`, `plan` and `board`: [`surface/http/mount.ts`](./surface/http/mount.ts), [`surface/http/headers.ts`](./surface/http/headers.ts), [`surface/http/response.ts`](./surface/http/response.ts), [`surface/http/router.ts`](./surface/http/router.ts), [`surface/http/guard.ts`](./surface/http/guard.ts), [`surface/http/token.ts`](./surface/http/token.ts) |
