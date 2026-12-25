@@ -33,7 +33,7 @@
     },
     "packages/pi-bytefly": {
       "name": "@gavin-hu/pi-bytefly",
-      "version": "0.37.1",
+      "version": "0.38.0",
       "dependencies": {
         "mammoth": "^1.13.0",
         "qrcode": "^1.5.4",
@@ -50,7 +50,7 @@
     },
     "packages/pi-bytefly-code": {
       "name": "@gavin-hu/pi-bytefly-code",
-      "version": "0.37.1",
+      "version": "0.38.0",
       "dependencies": {
         "@gavin-hu/pi-bytefly": "workspace:*",
       },
@@ -64,7 +64,7 @@
     },
     "packages/pi-bytefly-team": {
       "name": "@gavin-hu/pi-bytefly-team",
-      "version": "0.37.1",
+      "version": "0.38.0",
       "dependencies": {
         "@gavin-hu/pi-bytefly": "workspace:*",
       },
@@ -78,7 +78,7 @@
     },
     "packages/pi-bytefly-wechat": {
       "name": "@gavin-hu/pi-bytefly-wechat",
-      "version": "0.37.1",
+      "version": "0.38.0",
       "dependencies": {
         "@gavin-hu/pi-bytefly": "workspace:*",
         "qrcode": "^1.5.4",
