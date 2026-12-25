@@ -26,15 +26,24 @@ export const PAGE_CSP =
 	"default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'self'; " +
 	"connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'";
 
+/**
+ * The browser features a served page never needs. Clipboard stays available: Review's copy helpers
+ * and Browse's copy button write to it through CSSOM/navigator, and a local page has no reason to
+ * lose that. Every other capability a document could ask for is refused by default.
+ */
+const PERMISSIONS_POLICY =
+	"camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=()";
+
 /** The security and caching headers every response carries, whatever its body. */
-function secured(contentType: string): Record<string, string> {
+function secured(contentType: string, cache = "no-store"): Record<string, string> {
 	return {
 		"Content-Type": contentType,
 		"Content-Security-Policy": PAGE_CSP,
 		"X-Frame-Options": "DENY",
 		"X-Content-Type-Options": "nosniff",
 		"Referrer-Policy": "no-referrer",
-		"Cache-Control": "no-store",
+		"Permissions-Policy": PERMISSIONS_POLICY,
+		"Cache-Control": cache,
 	};
 }
 
@@ -43,9 +52,19 @@ export function pageHeaders(): Record<string, string> {
 	return secured("text/html; charset=utf-8");
 }
 
+/** Headers for a same-origin static asset: shared policy, revalidated rather than no-store. */
+export function assetHeaders(contentType: string): Record<string, string> {
+	return secured(contentType, "no-cache");
+}
+
 /** Headers for a same-origin script: the page policy, with the script's own type. */
 export function scriptHeaders(): Record<string, string> {
 	return secured("text/javascript; charset=utf-8");
+}
+
+/** Headers for a page's same-origin stylesheet: the page policy and CSS's own type. */
+export function cssHeaders(): Record<string, string> {
+	return assetHeaders("text/css; charset=utf-8");
 }
 
 /** Headers for a JSON API reply: the same envelope, a JSON type. */

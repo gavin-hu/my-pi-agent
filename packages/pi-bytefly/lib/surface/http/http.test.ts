@@ -4,8 +4,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { eventHeaders, jsonHeaders, PAGE_CSP, pageHeaders, scriptHeaders } from "./headers.ts";
-import { htmlResponse, jsonError, jsonResponse, textResponse } from "./response.ts";
+import { cssHeaders, eventHeaders, jsonHeaders, PAGE_CSP, pageHeaders, scriptHeaders } from "./headers.ts";
+import { cssResponse, htmlResponse, jsonError, jsonResponse, scriptResponse, textResponse } from "./response.ts";
 import { LOOPBACK_HOSTS } from "./router.ts";
 import { hostHeaderName, isAllowedHostHeader, isLocalHostHeader, parseRequestUrl } from "./router.ts";
 
@@ -14,7 +14,11 @@ const SETS = [
 	["page", pageHeaders, "text/html; charset=utf-8"],
 	["script", scriptHeaders, "text/javascript; charset=utf-8"],
 	["json", jsonHeaders, "application/json; charset=utf-8"],
+	["css", cssHeaders, "text/css; charset=utf-8"],
 ] as const;
+
+/** The sets that are revalidated assets rather than no-store replies. */
+const ASSET_SETS: readonly string[] = ["css"];
 
 // --- The header policy ------------------------------------------------------
 
@@ -25,13 +29,16 @@ describe("the page header sets", () => {
 		}
 	});
 
-	test("carry the framing refusal and the no-store envelope", () => {
+	test("carry the framing refusal, the permissions refusal and the cache envelope", () => {
 		for (const [name, build] of SETS) {
 			const headers = build();
 			expect(headers["X-Frame-Options"], name).toBe("DENY");
 			expect(headers["X-Content-Type-Options"], name).toBe("nosniff");
 			expect(headers["Referrer-Policy"], name).toBe("no-referrer");
-			expect(headers["Cache-Control"], name).toBe("no-store");
+			expect(headers["Permissions-Policy"], name).toContain("camera=()");
+			expect(headers["Permissions-Policy"], name).toContain("geolocation=()");
+			expect(headers["Permissions-Policy"], name).not.toContain("clipboard");
+			expect(headers["Cache-Control"], name).toBe(ASSET_SETS.includes(name) ? "no-cache" : "no-store");
 		}
 	});
 
@@ -114,6 +121,26 @@ describe("response builders", () => {
 		expect(response.body).toBe("Internal error");
 		expect(response.headers["Content-Type"]).toContain("text/plain");
 		expect(response.headers["X-Content-Type-Options"]).toBe("nosniff");
+	});
+
+	test("an asset response carries a stable weak ETag and revalidates", () => {
+		const first = scriptResponse("console.log(1)");
+		const same = scriptResponse("console.log(1)");
+		const moved = scriptResponse("console.log(2)");
+		expect(first.headers["ETag"]).toMatch(/^W\/"[0-9a-f]{16}"$/);
+		expect(same.headers["ETag"]).toBe(first.headers["ETag"]);
+		expect(moved.headers["ETag"]).not.toBe(first.headers["ETag"]);
+		expect(first.headers["Cache-Control"]).toBe("no-cache");
+		expect(first.headers["Content-Security-Policy"]).toBe(PAGE_CSP);
+	});
+
+	test("a CSS response is a stylesheet asset, not markup", () => {
+		const response = cssResponse("body{}");
+		expect(response.status).toBe(200);
+		expect(response.body).toBe("body{}");
+		expect(response.headers["Content-Type"]).toBe("text/css; charset=utf-8");
+		expect(response.headers["Cache-Control"]).toBe("no-cache");
+		expect(response.headers["ETag"]).toMatch(/^W\/"/);
 	});
 });
 
