@@ -18,6 +18,7 @@ import { createReadStream } from "node:fs";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import type { ServeResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/response.ts";
 import { settle } from "./compress.ts";
+import { revalidate } from "./conditional.ts";
 
 /**
  * Bind `server` to `host:port` and resolve the port it actually bound (`0` asks
@@ -61,9 +62,10 @@ export async function bindLoopback(server: Server, port: number): Promise<number
  * The body is gzipped here when the client asked and the type is worth it
  * ({@link settle}), which is the one place every mount passes through: a page,
  * a client bundle and a JSON reply reach a socket as the same kind of buffered
- * body, so compressing in the routers would be three copies of one policy. The
- * headers are settled before the `HEAD` branch returns, so a `HEAD` answers the
- * headers of the body it would have sent without the body being built.
+ * body, so compressing in the routers would be three copies of one policy. A
+ * matching `If-None-Match` answers `304` before the body (or compressed bytes)
+ * is sent. The headers are settled before the `HEAD` branch returns, so a `HEAD`
+ * answers the headers of the body it would have sent without the body being built.
  *
  * A `stream` response is deliberately not handled here: keeping a connection
  * open is the owning server's lifecycle, so it must check `stream` before
@@ -80,18 +82,19 @@ export function respond(
 	afterFlush?: () => void,
 ): void {
 	const settled = settle(result, request.headers["accept-encoding"], request.method);
-	response.writeHead(settled.status, settled.headers);
-	if ((request.method ?? "GET").toUpperCase() === "HEAD") {
+	const final = revalidate(settled, request.headers["if-none-match"], request.method);
+	response.writeHead(final.status, final.headers);
+	if (final.status === 304 || (request.method ?? "GET").toUpperCase() === "HEAD") {
 		response.end(afterFlush);
 		return;
 	}
-	if (settled.filePath) {
-		const stream = createReadStream(settled.filePath);
+	if (final.filePath) {
+		const stream = createReadStream(final.filePath);
 		stream.on("error", () => response.destroy());
 		stream.pipe(response);
 		return;
 	}
-	response.end(settled.body ?? "", afterFlush);
+	response.end(final.body ?? "", afterFlush);
 }
 
 /**

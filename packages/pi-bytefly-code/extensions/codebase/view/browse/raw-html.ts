@@ -15,9 +15,9 @@
  * - anything else is escaped and therefore visible: content is never lost
  *   silently, and a construct the renderer does not understand looks like text.
  *
- * `style` and `class` are never emitted. The page allows inline styles, so a
- * `style` attribute could position over the chrome, and `class` could target the
- * page's own `bf-*` selectors. Text nodes keep their `&`: an HTML block's
+ * `style` and `class` are never emitted: the page allows no inline styles and a
+ * `style` attribute could position over the chrome, while `class` could target
+ * the page's own `bf-*` selectors. Text nodes keep their `&`: an HTML block's
  * references are decoded by the browser, so `&copy;` in the source still renders
  * as ©, while `<` and `>` are escaped and cannot become markup. Elements are
  * balanced through a shared `HtmlSink` so an unclosed `<div>` cannot swallow the

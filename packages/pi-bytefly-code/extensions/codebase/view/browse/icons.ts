@@ -18,7 +18,7 @@ export interface IconSpec {
 }
 
 /** The hidden `<svg>` sprite injected into every page. */
-export const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+export const SPRITE = `<svg width="0" height="0" class="browse-sprite" aria-hidden="true" focusable="false">
 <symbol id="i-folder" viewBox="0 0 16 16"><path fill="currentColor" d="M1.5 2.5h4l1.3 1.5h7.7v8.5a1 1 0 0 1-1 1H2.5a1 1 0 0 1-1-1z"/></symbol>
 <symbol id="i-file" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M3 1.5h6l4 4V15H3zM9 1.5v4h4"/></symbol>
 <symbol id="i-file-code" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M3 1.5h6l4 4V15H3zM9 1.5v4h4"/><path fill="none" stroke="currentColor" stroke-width="1.1" d="M7 8.5 5 10.5l2 2m2-4 2 2-2 2"/></symbol>

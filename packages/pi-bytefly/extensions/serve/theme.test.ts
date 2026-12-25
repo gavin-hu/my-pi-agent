@@ -35,7 +35,9 @@ describe("the served theme script", () => {
 		);
 		const out = await wrapped(request(THEME_JS_PATH));
 		expect(out.result.status).toBe(200);
-		expect(out.result.headers).toEqual(reply.result.headers);
+		expect(out.result.headers["X-Test"]).toBe("1");
+		expect(out.result.headers["Cache-Control"]).toBe("no-cache");
+		expect(out.result.headers["ETag"]).toMatch(/^W\/"/);
 		expect(out.result.body).toBe(themeScript(webThemeSlots("bytefly-warm")));
 		expect(out.afterResponse).toBe(reply.afterResponse);
 		out.afterResponse?.();
@@ -84,6 +86,7 @@ describe("the served theme script", () => {
 		const pair = await wrapped(request(`${THEME_JS_PATH}?v=2`));
 		expect(pair.result.body).toBe(themeScript(webThemeSlots("bytefly-cool/bytefly-warm")));
 		expect(pair.result.body).not.toBe(warm.result.body);
+		expect(pair.result.headers["ETag"]).not.toBe(warm.result.headers["ETag"]);
 	});
 
 	test("serves both canvases for each dual single theme", async () => {

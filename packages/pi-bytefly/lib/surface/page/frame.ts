@@ -32,14 +32,14 @@ import {
 	widthWarning,
 } from "./atoms.ts";
 
-/** The document itself: the tab's title, the page's sheet, and its one `h1`. */
+/** The document itself: the tab's title, the stylesheet path, and its one `h1`. */
 export interface PageFrameDoc {
 	/** The browser tab's title, as `tabTitle` words it. */
 	title: string;
-	/** The page's sheet, composed by `pageSheet`. */
-	css: Html;
 	/** The mount prefix this page answers under; `""` for the origin's root. */
 	base: string;
+	/** The same-origin stylesheet path; defaults to `${base}${PAGE_CSS_PATH}`. */
+	styleHref?: string;
 	/** The page's one `h1`, visible or `sr-only`. */
 	heading?: Html;
 }
@@ -197,7 +197,11 @@ export function pageFrame(options: PageFrameOptions): Html {
 	return raw(`<!doctype html>
 <html lang="en"${baseAttribute(doc.base)}>
 <head>
-${docHead({ title: doc.title, css: doc.css, base: doc.base })}
+${docHead({
+	title: doc.title,
+	base: doc.base,
+	...(doc.styleHref === undefined ? {} : { styleHref: doc.styleHref }),
+})}
 </head>
 <body class="bf-app">
 ${options.widthWarning === false ? "" : widthWarning()}

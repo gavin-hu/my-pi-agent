@@ -31,7 +31,6 @@ import { tabStrip } from "@gavin-hu/pi-bytefly/lib/surface/page/tabs.ts";
 import type { BoardWire } from "../card/view.ts";
 import { boardKeysSheet } from "./keys.ts";
 import { BOARD_CLASS as N } from "./names.ts";
-import { BOARD_CSS } from "./styles.ts";
 
 /**
  * The two views the window offers: the works, and the mails.
@@ -51,14 +50,6 @@ export type PageView = "works" | "mails";
 
 /** Every view, in the order the strip lists them. */
 export const PAGE_VIEWS: readonly PageView[] = ["works", "mails"];
-
-/**
- * The document's whole stylesheet: the board's page sheet, which the kit's components already sit
- * under. The ring a card's holder wears inside a turn is the kit's `bf-spin` now, so the page ships
- * one sheet and no unlayered rule in front of it (#1738: the ring used to be composed here, and an
- * unlayered sheet outranks every layer a page's own rules live in).
- */
-const PAGE_CSS = BOARD_CSS;
 
 /**
  * Render the document for one initial view.
@@ -87,7 +78,7 @@ export function renderBoardPage(
 	return `<!doctype html>
 <html lang="en" data-view="${view}"${baseAttribute(base)}>
 <head>
-${docHead({ title: tabTitle("team"), css: PAGE_CSS, base })}
+${docHead({ title: tabTitle("team"), base })}
 </head>
 <body class="bf-app">
 ${widthWarning()}

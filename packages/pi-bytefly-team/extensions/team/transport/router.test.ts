@@ -11,6 +11,7 @@ function context(overrides: Partial<BoardRouterContext> = {}): BoardRouterContex
 		hosts: () => ["localhost"],
 		page: async (view) => `page:${view}`,
 		script: "client",
+		css: ".board{}",
 		deskScript: "desk module",
 		view: async () => SNAPSHOT,
 		...overrides,

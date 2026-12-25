@@ -20,8 +20,8 @@ import {
 	type LoopbackReply,
 	type LoopbackRequest,
 	parseRequestUrl,
+	scriptResponse,
 	type ServeResponse,
-	scriptHeaders,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import { THEME_JS, THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { CODEBASE, LANDING_PATH, REVIEW, switchHref, VIEWS } from "../shell/views.ts";
@@ -88,24 +88,20 @@ export function createPageHandler(deps: PageRoutingDeps): LoopbackHandler {
 		const parsed = parseRequestUrl(request.url);
 		if (parsed === undefined) return { result: jsonError(400, "Malformed request URL.") };
 		const { pathname, search } = parsed;
-		if (pathname === THEME_JS_PATH) {
-			return { result: { status: 200, headers: scriptHeaders(), body: THEME_JS } };
-		}
+		if (pathname === THEME_JS_PATH) return { result: scriptResponse(THEME_JS) };
 		const kit = kitModuleSource(CODEBASE_KIT_ROUTES, pathname);
 		if (kit !== undefined) {
 			if (method !== "GET" && method !== "HEAD") {
 				const refusedKit = jsonError(405, "Only GET and HEAD are served.");
 				return { result: { ...refusedKit, headers: { ...refusedKit.headers, Allow: "GET, HEAD" } } };
 			}
-			return { result: { status: 200, headers: scriptHeaders(), body: kit } };
+			return { result: scriptResponse(kit) };
 		}
 		// The landing decision is the page's, like the theme: `script-src 'self'` refuses an inline tag,
 		// so the frame points at this file and the browser blocks on it before the document is painted.
 		if (pathname === LANDING_PATH) {
 			const hrefs = Object.fromEntries(VIEWS.map((view) => [view.id, switchHref(view)]));
-			return {
-				result: { status: 200, headers: scriptHeaders(), body: landingScript(hrefs, CODEBASE.prefix) },
-			};
+			return { result: scriptResponse(landingScript(hrefs, CODEBASE.prefix)) };
 		}
 		if (pathname === EVENTS_PATH) return deps.events(request);
 		if (ownsReview(pathname)) {
