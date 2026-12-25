@@ -27,7 +27,6 @@
 import type { AgentToolResult, ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { ToolFailure } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import type { Policy } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
-import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
@@ -35,6 +34,7 @@ import {
 	callLine,
 	detailsOrLine,
 	messageText,
+	reuseBuilding,
 	reuseLines,
 	reuseText,
 	streamingCallText,
@@ -288,7 +288,7 @@ export function registerTools(pi: ExtensionAPI, runtime: PlanRuntime, options: P
 				}
 				case "present": {
 					const module = actions.present;
-					return module.ok ? drawn(module.module.callPresent(args, theme, last)) : plain;
+					return module.ok ? drawn(module.module.callPresent(args, theme, last, complete)) : plain;
 				}
 				case "exit": {
 					const module = actions.exit;
@@ -343,11 +343,10 @@ export function registerTools(pi: ExtensionAPI, runtime: PlanRuntime, options: P
 						unloaded();
 						return text;
 					}
-					const block = module.module.verdictText(found, options.expanded, theme);
-					return reuseLines(
-						context?.lastComponent,
-						block.lines,
-						block.body === undefined ? undefined : new Text(block.body),
+					// The verdict and its expanded body are built at the width the block is drawn at,
+					// so a narrow heading drops whole summary cells and prose wraps.
+					return reuseBuilding(context?.lastComponent, (width) =>
+						module.module.verdictText(found, options.expanded, theme, width),
 					);
 				}
 				case "exit": {
