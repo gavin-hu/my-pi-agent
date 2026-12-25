@@ -1,7 +1,7 @@
 {
   "name": "@gavin-hu/pi-bytefly",
   "version": "0.37.1",
-  "description": "The base of the bytefly packs: the shared library, the chrome, and the extensions every other pack builds on.",
+  "description": "bytefly's base pack: the core loop — plan, delegate, worktree, memory, web and files — and the shared library every facet builds on.",
   "keywords": [
     "pi-package",
     "pi",
