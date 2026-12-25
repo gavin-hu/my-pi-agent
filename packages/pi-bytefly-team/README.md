@@ -3,29 +3,77 @@
 bytefly's team pack: the board, the round and the mail — one card at a time, with the lead's own
 signature.
 
+![The team board page: Backlog, Plan, Execute, Blocked and Done lanes with cards, and a waiting strip above](../../site/assets/screens/team-works-warm.png)
+
 ## Install
 
+Requires a working [Pi](https://pi.dev). Install one name, not several:
+
 ```bash
-pi install npm:@gavin-hu/pi-bytefly-team
+pi install npm:@gavin-hu/pi-bytefly-team   # this pack, and the base it depends on
+pi install npm:@gavin-hu/my-pi-agent       # all four packs, one install
 ```
 
-It depends on `@gavin-hu/pi-bytefly`, so the install brings the shared library, `serve`, and `git`.
+It depends on `@gavin-hu/pi-bytefly`, so the install brings the shared library, `serve` and `git`.
+Then `/team join <label>` joins the round, and `/board` prints the board.
 
 ## What it ships
 
-- `team` — the round: who is here, what is on the board, and what it says to its peers. The `team`
-  tool, `card` for one card by its id, `/team`, `/board`, `/lead`, `/mails`, and the window they
-  share.
-- `card` — one card's own verbs: take it, contract it, present it, move it, close it.
-- `board-triage` skill — turns a board's open cards into a prioritized wave plan and hands off to
-  `card`.
+`team` — one extension in three halves: the membership, the cards and the mail.
+
+- **The round** — who is here, and the seat. `/team` lists the round, `/team <label>` reads one
+  member, `/team join [<label>] [--take]` joins and `/team leave` leaves; `/lead` reports the
+  seat, and `take`, `drop`, `steal` and `hand <peer>` move it. The `team` tool is the session's
+  own doors to the round: `join`, `leave`, `name`, `status`, `state`, `claim` and `unclaim`. The
+  seat is a licence, not a filter — it removes no tool, and only on a `team.pen.authority: lead`
+  board does it hold the pen.
+- **The board** — the cards, one at a time. The `card` tool is the board and one card by its id:
+  `list`, `add`, `sweep`, `show`, `edit`, `take`, `release`, `resume`, `park`, `note`, `contract`,
+  `present`, `sign`, `resign`, `close`, `hand`, `drop` and `land`.
+- **The pen at the keyboard** — `/board` prints the board, and `/board open`, `close`,
+  `sign <id>`, `hold <id> --why <sentence>`, `lift <id> --why <sentence>` and `land <id>` are the
+  words a person types. `/next` starts a fresh session once nothing of this session's is in
+  `plan` or `execute`, refusing with the cards still holding the door.
+- **The mail** — the `team` tool's `send`, `read`, `discard` and `withdraw`; `/mails` opens the
+  bus board over sessions, unread mail, mail no record holds and path claims.
+- **The page** — `/board open` serves the board at `/team` on the session's one port: the Works
+  view (lanes, the asks band, the progress gauge, one card's dialog) and the Mails view (threads,
+  with a thread open beside them). It reads only — `GET` and `HEAD` — and answers only with its
+  token.
+- **The `board-triage` skill** — turns a board's open cards into a prioritized wave plan and
+  hands off to `card`.
+
+![The mails desk: three threads on the left and one thread open on the right](../../site/assets/screens/team-mails-warm.png)
+
+## Configure
+
+The `team` section of `bytefly.json`, the project's `.pi/` over the global one:
+
+- `names` — the labels a join draws; `gavin`, `tom`, `jack`, `mike` and `sam` by default.
+- `wip.plan`, `wip.execute`, `wip.perOwner` — the limits, 3, 5 and 1 by default.
+- `pen.authority` — `person` (default), a human signs, or `lead`, the lead signs and lands.
+- `contract.deps`, `contract.tests`, `contract.paths` — each `open`, `lead` or `closed` (default).
+- `land.gate` — the project's check command, named when a red review is diagnosed; `land.mode` is
+  `auto` (default), `remote` or `local`.
+- `mail.ttlMinutes`, `mail.unheldGraceMinutes`, `mail.clearOnRead` — a day, an hour, and off.
+- `worktree.required` — `true` requires a worktree for a card; false by default.
+
+`/bytefly settings` edits `team.wip.*`, `team.pen.authority` and `team.names`. `/bytefly` lists
+the extension and toggles it, and `PI_DISABLED_EXTENSIONS=team` turns the pack off for a run.
 
 ## What it needs
 
-- **A git repository.** Outside one every door refuses with one sentence naming `git init`, both
-  tools stay out of the model's list, and no store or page opens. `plan`, `todo` and `goal` still
-  work there.
-- **The base**, for the library and `serve`; a port is needed only for `/board open`.
-- **A join.** On a loaded bus `card` and `team` stay hidden from the model until `/team join <name>`.
-  `/bytefly` turns the extension off, and one switch covers the round — the cards, the mail and the
-  seat go together.
+- **A git repository.** Outside one every door refuses with the same sentence — `team requires a
+  git repository: <path> is not inside one — run \`git init\` there, or open Pi in a git project.`
+  — both tools stay out of the model's list, and no store or page opens. `plan`, `todo` and `goal`
+  still work there.
+- **The base**, for the library, `serve` and `git`; a port is needed only for `/board open`.
+- **A join.** On a loaded bus `card` and `team` stay hidden from the model until this session
+  joins — `/team join <label>`, or `/lead take` to hold the seat; a solo board stays open.
+
+## Learn more
+
+- [bytefly](https://github.com/gavin-hu/my-pi-agent#readme) — the four packs side by side.
+- [CHANGELOG](https://github.com/gavin-hu/my-pi-agent/blob/main/CHANGELOG.md) — release history.
+- [CONTRIBUTING](https://github.com/gavin-hu/my-pi-agent/blob/main/CONTRIBUTING.md) — build, test,
+  and release.
