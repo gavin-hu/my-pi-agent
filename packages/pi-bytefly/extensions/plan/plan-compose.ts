@@ -22,7 +22,7 @@ import {
 	type LedgerClose,
 } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import { opensPromiseBlock, readPlanFile } from "@gavin-hu/pi-bytefly/lib/record/plans/plan-file.ts";
-import { HEADING, lineAttributeOf, normalizeHeadingText, sectionBodyOf, sectionRange } from "./doc/scan.ts";
+import { HEADING, normalizeHeadingText, sectionRange } from "./doc/scan.ts";
 import { markedFiles } from "./doc/files.ts";
 import { sectionProblems } from "./doc/contract.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
@@ -140,27 +140,14 @@ function bodyOf(input: ComposeInput, previousBody: string | undefined): { body: 
  * The body with `## Files` composed from the `## Context` `— files:` marks.
  *
  * A writer names a file once, under `## Context`, and the section is written from those marks in
- * path order with the markers kept — never hand-written. A hand-written section alongside marks is
- * replaced by the composition; a hand-written section with no marks is refused, naming the Context
- * line that should carry them. The review reader still reports disagreement on a hand-edited stored
- * plan, where no composition runs.
+ * path order with the markers kept. A hand-written section alongside valid marks is replaced by the
+ * composition; a hand-written section with no valid marks is kept as written. The review reader
+ * still reports disagreement on a hand-edited stored plan, where no composition runs.
  */
 function withFileChanges(body: string): { body: string } | { message: string } {
 	const marked = markedFiles(body);
 	const range = sectionRange(body, sectionTitle("files"));
-	const context = sectionBodyOf(body, "context");
-	if (marked.length === 0) {
-		// A malformed `— files:` line is the shape gate's to name: returning the body lets it
-		// teach the canonical line instead of blaming a hand-written section the writer may
-		// have copied from an older skeleton.
-		const namedLine = context?.split("\n").some((line) => lineAttributeOf(line.trim())?.key === "files") === true;
-		if (range !== undefined && context !== undefined && !namedLine) {
-			return {
-				message: `\`## ${sectionTitle("files")}\` is composed from the \`## Context\` \`— files:\` line and must not be hand-written: name each file on one — files: ~ \`<path>\` · + \`<path>\` line under \`## Context\`. Nothing was written.`,
-			};
-		}
-		return { body };
-	}
+	if (marked.length === 0) return { body };
 	const composed = [`## ${sectionTitle("files")}`, "", ...marked.map((file) => `- ${file.mark} \`${file.path}\``)];
 	if (range === undefined) return { body: `${body.trimEnd()}\n\n${composed.join("\n")}` };
 	const lines = body.split("\n");

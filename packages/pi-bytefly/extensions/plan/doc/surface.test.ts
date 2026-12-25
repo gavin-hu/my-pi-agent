@@ -74,6 +74,14 @@ describe("surface blocks", () => {
 		expect(surfaceRow(scanned.surfaces[0]!)).toBe("settings panel · 390 · typical — 1 change · 1 stand");
 	});
 
+	test("accepts a viewport width and preserves it in the label", () => {
+		const scanned = surfaceBlocks(
+			`Why it is needed.\n\n${SKETCH.replace("settings panel · 390 · typical", "settings panel · 1440×900 · typical")}\n`,
+		);
+		expect(scanned.problems).toEqual([]);
+		expect(scanned.surfaces[0]).toMatchObject({ width: "1440×900", label: "settings panel · 1440×900 · typical" });
+	});
+
 	test("ignores a marker inside a fence, so a sketch of a marker is drawing", () => {
 		const fenced = ["```text", "— surface: not a block · 390 · typical", "```"].join("\n");
 		expect(surfaceBlocks(fenced).surfaces).toEqual([]);
@@ -132,10 +140,12 @@ describe("the write gate and the review band", () => {
 		expect(markedFiles(body).map((file) => file.path)).toEqual(["apps/settings/panel.tsx"]);
 	});
 
-	test("refuses a malformed surface on write and names its line", () => {
-		const problems = sectionProblems(planBody("— surface: settings panel only\n\n```wireframe\nbox\n```"), "write");
-		expect(problems.join("\n")).toContain("malformed surface line");
-		expect(problems.join("\n")).toContain("`## Context` line");
+	test("accepts a malformed surface on write and names its line in review", () => {
+		const body = planBody("— surface: settings panel only\n\n```wireframe\nbox\n```");
+		expect(sectionProblems(body, "write")).toEqual([]);
+		const problems = sectionProblems(body, "review").join("\n");
+		expect(problems).toContain("malformed surface line");
+		expect(problems).toContain("`## Context` line");
 	});
 
 	test("shows a missing surface claim as a review gap, not a write refusal", () => {

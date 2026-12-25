@@ -42,6 +42,9 @@ const DASH = "[—–-]";
 /** The colon a person types after an attribute's key: ASCII or the fullwidth one a CJK keyboard makes. */
 const COLON = "[:：]";
 
+/** A dash separating an attribute from its words: ASCII needs spaces; em/en dashes may sit against CJK text. */
+const DASH_GAP = `(?:\\s+-\\s+|\\s*(?<!—)(?:—{1,2}|–)(?!—)\\s*)`;
+
 /** A word character in the keyword's own alphabet, used to bound `over` in mixed CJK prose. */
 const WORD = "[A-Za-z0-9_]";
 
@@ -70,7 +73,7 @@ const ATTRIBUTE_KEY = "[a-z][a-z-]*";
  * types. One expression rather than three, so `— run:`, `— because` and `— judged` cannot drift
  * on the spacing a person types between them.
  */
-const ATTRIBUTE = new RegExp(`^(.*?)\\s+${DASH}\\s+(${ATTRIBUTE_KEY})(?:${COLON}\\s*(.+)|\\s+(.+))?\\s*$`, "i");
+const ATTRIBUTE = new RegExp(`^(.*\\S)${DASH_GAP}(${ATTRIBUTE_KEY})(?:${COLON}\\s*(.+)|\\s+(.+)|([（(].*))?\\s*$`, "i");
 
 /**
  * An attribute that opens its line, with no words before it: `— keeps: …`.
@@ -78,12 +81,16 @@ const ATTRIBUTE = new RegExp(`^(.*?)\\s+${DASH}\\s+(${ATTRIBUTE_KEY})(?:${COLON}
  * A plan's kind line is the whole line, where an item's attribute follows its words — so the
  * dash comes first, and the reader below asks this shape before it asks the trailing one.
  */
-const LEADING_ATTRIBUTE = new RegExp(`^${DASH}\\s+(${ATTRIBUTE_KEY})(?:${COLON}\\s*(.*)|\\s+(.+))?\\s*$`, "i");
+const LEADING_ATTRIBUTE = new RegExp(
+	`^${DASH}\\s+(${ATTRIBUTE_KEY})(?:${COLON}\\s*(.*)|\\s+(.+)|([（(].*))?\\s*$`,
+	"i",
+);
 
 /** A `chose over other — because reason` line, and its `chose — because reason` sibling. */
-const BECAUSE_TAIL = `because(?:\\s*${COLON}\\s*|\\s+)(.*)`;
-const OVER_BECAUSE = new RegExp(`^(.*?)(?<!${WORD})over(?!${WORD})\\s*(.*?)\\s+${DASH}\\s+${BECAUSE_TAIL}$`, "i");
-const BECAUSE = new RegExp(`^(.*?)\\s+${DASH}\\s+${BECAUSE_TAIL}$`, "i");
+const BECAUSE_TAIL = `(?:because(?:\\s*${COLON}\\s*|\\s+)|(?:因为|由于)(?:${COLON}\\s*|\\s*))(.*)`;
+const OVER_WORD = `(?:(?<!${WORD})over(?!${WORD})|而不是|而非|优于|胜过)`;
+const OVER_BECAUSE = new RegExp(`^(.*?)${OVER_WORD}\\s*(.*?)${DASH_GAP}${BECAUSE_TAIL}$`, "i");
+const BECAUSE = new RegExp(`^(.*?)${DASH_GAP}${BECAUSE_TAIL}$`, "i");
 
 /** One heading, as the outline reads it. */
 export interface DocHeading {
@@ -397,7 +404,7 @@ export interface ItemAttribute {
 export function attributeOf(text: string): ItemAttribute | undefined {
 	const match = ATTRIBUTE.exec(text);
 	if (match === null) return undefined;
-	const value = (match[3] ?? match[4])?.trim();
+	const value = (match[3] ?? match[4] ?? match[5])?.trim();
 	return {
 		text: match[1].trim(),
 		key: match[2].toLowerCase(),
@@ -418,7 +425,7 @@ export function lineAttributeOf(line: string): ItemAttribute | undefined {
 	const trimmed = line.trim();
 	const leading = LEADING_ATTRIBUTE.exec(trimmed);
 	if (leading !== null) {
-		const value = (leading[2] ?? leading[3] ?? "").trim();
+		const value = (leading[2] ?? leading[3] ?? leading[4] ?? "").trim();
 		return { text: "", key: (leading[1] ?? "").toLowerCase(), ...(value === "" ? {} : { value }) };
 	}
 	return attributeOf(trimmed);
