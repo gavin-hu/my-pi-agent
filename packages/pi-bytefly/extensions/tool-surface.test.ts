@@ -980,6 +980,123 @@ describe("first-party tool surface", () => {
 		expect(nearDraw.lines.join("\n")).not.toContain(stored);
 	});
 
+	test("web_fetch expands its body with a hint and a row budget", () => {
+		const fetch = byName.get("web_fetch");
+		if (fetch === undefined) throw new Error("web_fetch was not captured");
+		const collapsed = renderToolResult(fetch, SAMPLES.web_fetch, 80, { expanded: false });
+		const expanded = renderToolResult(fetch, SAMPLES.web_fetch, 80, { expanded: true });
+		expect(collapsed.lines.join("\n")).toContain(EXPAND_HINT);
+		expect(collapsed.lines.join("\n")).not.toContain("Hello world");
+		expect(expanded.lines.join("\n")).toContain("Hello world");
+		expect(expanded.lines.join("\n")).not.toContain(EXPAND_HINT);
+
+		const text = Array.from({ length: 30 }, (_, i) => `Body line ${i + 1}`).join("\n");
+		const long: Sample = {
+			...SAMPLES.web_fetch,
+			details: { ...(SAMPLES.web_fetch.details as Record<string, unknown>), text },
+		};
+		const capped = renderToolResult(fetch, long, 80, { expanded: true });
+		const drawn = capped.lines.join("\n");
+		expect(drawn).toContain("Body line 20");
+		expect(drawn).not.toContain("Body line 21");
+		expect(drawn).toContain("10 more lines");
+		expect(fits(capped)).toBe(true);
+	});
+
+	test("web_fetch expands find matches as numbered rows", () => {
+		const fetch = byName.get("web_fetch");
+		if (fetch === undefined) throw new Error("web_fetch was not captured");
+		const found: Sample = {
+			...SAMPLES.web_fetch,
+			args: { url: "https://example.com/docs", find: ["rubric"] },
+			details: {
+				...(SAMPLES.web_fetch.details as Record<string, unknown>),
+				text: "1. [offset 10] a rubric holds ten rules",
+				matches: [
+					{ query: "rubric", offset: 10, passage: "a rubric holds ten rules" },
+					{ query: "rubric", offset: 120, passage: "another rubric row" },
+				],
+			},
+		};
+		const expanded = renderToolResult(fetch, found, 80, { expanded: true });
+		const drawn = expanded.lines.join("\n");
+		expect(drawn).toContain("2 match(es)");
+		expect(drawn).toContain("1. [offset 10] a rubric holds ten rules");
+		expect(drawn).toContain("2. [offset 120] another rubric row");
+		expect(fits(expanded)).toBe(true);
+	});
+
+	test("web_fetch expands its own reported error", () => {
+		const fetch = byName.get("web_fetch");
+		if (fetch === undefined) throw new Error("web_fetch was not captured");
+		const failed: Sample = {
+			...SAMPLES.web_fetch,
+			details: {
+				...(SAMPLES.web_fetch.details as Record<string, unknown>),
+				error: "first sentence. Second sentence.\nThird line.",
+			},
+			text: ERROR_TEXT,
+		};
+		const collapsed = renderToolResult(fetch, failed, 80, { expanded: false });
+		const expanded = renderToolResult(fetch, failed, 80, { expanded: true });
+		expect(collapsed.lines.join("\n")).toContain("first sentence.");
+		expect(collapsed.lines.join("\n")).toContain(EXPAND_HINT);
+		expect(collapsed.lines.join("\n")).not.toContain("Third line.");
+		expect(expanded.lines.join("\n")).toContain("Third line.");
+	});
+
+	test("web_fetch drops whole meta cells at narrow width", () => {
+		const fetch = byName.get("web_fetch");
+		if (fetch === undefined) throw new Error("web_fetch was not captured");
+		const draw = renderToolResult(fetch, SAMPLES.web_fetch, 30, { expanded: false });
+		const row = draw.lines[0] ?? "";
+		expect(row).toContain("Example Docs");
+		expect(row).toContain("200");
+		expect(row).toContain("…");
+		expect(row).not.toContain("1,200");
+		expect(fits(draw)).toBe(true);
+	});
+
+	test("web_search wraps the answer row instead of clipping it", () => {
+		const search = byName.get("web_search");
+		if (search === undefined) throw new Error("web_search was not captured");
+		const long: Sample = {
+			...SAMPLES.web_search,
+			details: {
+				...(SAMPLES.web_search.details as Record<string, unknown>),
+				answer: "A rubric holds ten rules and every row of the answer stays readable at the edge.",
+				results: [],
+			},
+		};
+		const narrow = renderToolResult(search, long, 20, { expanded: false });
+		const text = narrow.lines.join("\n");
+		expect(text).toContain("Answer:");
+		expect(text).toContain("edge.");
+		expect(narrow.lines.length).toBeGreaterThan(3);
+		expect(fits(narrow)).toBe(true);
+	});
+
+	test("web_search keeps the result structure when the provider is none", () => {
+		const search = byName.get("web_search");
+		if (search === undefined) throw new Error("web_search was not captured");
+		const none: Sample = {
+			...SAMPLES.web_search,
+			details: {
+				...(SAMPLES.web_search.details as Record<string, unknown>),
+				provider: "none",
+				answer: "",
+				results: [],
+			},
+		};
+		const draw = renderToolResult(search, none, 80, { expanded: false });
+		expect(draw.lines[0]).toBe("");
+		const first = firstNonEmpty(draw.lines);
+		expect(first).toBeDefined();
+		expect(first ?? "").toContain("via none");
+		expect(first ?? "").toContain("0 results");
+		expect(fits(draw)).toBe(true);
+	});
+
 	test("keeps a streaming marker's escapes under a painted theme", () => {
 		const sentinel = (code: string) => `\u001b[${code}m`;
 		const theme = {
