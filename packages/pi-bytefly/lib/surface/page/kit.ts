@@ -29,8 +29,8 @@ export const PAGE_KIT_MODULES: Readonly<Record<string, string>> = {
 /**
  * Turn a module table into the absolute path map one router answers.
  *
- * `prefix` is the path the page's own entry is served under, without its file name: `/kit/` for a
- * Plan page, `/kit/` after the codebase or team mount prefix has been stripped.
+ * `prefix` is the kit path the page's own entry is served under, without its file name: the plan
+ * mount's kit directory, or the path left after the codebase or team mount prefix is stripped.
  */
 export function kitRoutes(
 	prefix: string,
