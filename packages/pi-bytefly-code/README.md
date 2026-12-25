@@ -1,25 +1,57 @@
 # @gavin-hu/pi-bytefly-code
 
-bytefly's code pack: the repository as a page — browse, diff and review, with comments that stay on
-the line.
+bytefly's code pack: the repository as a page — browse, diff and review, with comments that stay
+on the line.
+
+![The code page's Browse view: a repository tree beside the rendered source of one file](../../site/assets/screens/code-browse-warm.png)
 
 ## Install
 
+Requires a working [Pi](https://pi.dev). Install one name, not several:
+
 ```bash
-pi install npm:@gavin-hu/pi-bytefly-code
+pi install npm:@gavin-hu/pi-bytefly-code   # this pack, and the base it depends on
+pi install npm:@gavin-hu/my-pi-agent       # all four packs, one install
 ```
 
-It depends on `@gavin-hu/pi-bytefly`, so the install brings the shared library and the `serve`
-extension that binds the page's port.
+It depends on `@gavin-hu/pi-bytefly`, so the install brings the shared library and `serve`, the
+extension that binds the page's port. Then `/browse` opens the tree, and `/review` the diff.
 
 ## What it ships
 
-`codebase` — the working directory as a page: the tree at `/browse`, a diff at `/review`,
-commented line by line, and `code_review` for the model.
+`codebase` — one page on the session's port, at `/code`, with two views:
+
+- **Browse** (`/code`) — the working directory as a tree: text, Markdown and images, a quick-open
+  index, and the uncommitted-change chip when the directory sits in a repository.
+- **Review** (`/code/review`) — a comparison drawn file by file and commented line by line; a
+  reviewer's `Send feedback` arrives as a notice at the next turn. Six presets name the
+  comparison: `change` (the whole change, the default), `branch`, `last`, `uncommitted`,
+  `staged` and `worktree`; the tool's `open` also takes the two sides as `from` and `to`.
+
+Its doors: `/browse [path | status | stop]`, `/review [preset | status | stop]`, and the
+`code_review` tool for the session — `open`, `status`, `comments` (the notes a reviewer sent) and
+`close`.
+
+![The code page's Review view: a diff with comments anchored to the lines they read](../../site/assets/screens/code-review-warm.png)
+
+## Configure
+
+The `codebase.browse` and `codebase.review` blocks of `bytefly.json` (the old `file-browse` and
+`code-review` sections are still read): caps on file size, rendered lines, entries and changed
+files; whether Markdown, thumbnails and the live status stream are on; the `base` a `branch`
+review compares against. The port is the base's `serve.port`. `/bytefly` lists the extension and
+toggles it, and `PI_DISABLED_EXTENSIONS=codebase` turns the pack off for a run.
 
 ## What it needs
 
-- **The base**, for the library and `serve`. A page with no port answers
-  `the serve extension is not loaded`.
-- **A checkout.** The page reads the repository the session is in, so a session outside one has a
-  tree of its own working directory and nothing to diff.
+- **The base**, for the library and `serve`. A page with no port answers `the serve extension is
+  not loaded, so this session has no port`.
+- **A checkout** for Review: outside a git repository Browse still reads the working directory,
+  while a comparison answers `the working directory is not a git repository`.
+
+## Learn more
+
+- [bytefly](https://github.com/gavin-hu/my-pi-agent#readme) — the four packs side by side.
+- [CHANGELOG](https://github.com/gavin-hu/my-pi-agent/blob/main/CHANGELOG.md) — release history.
+- [CONTRIBUTING](https://github.com/gavin-hu/my-pi-agent/blob/main/CONTRIBUTING.md) — build, test,
+  and release.
