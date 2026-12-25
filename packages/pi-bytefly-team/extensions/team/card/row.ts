@@ -339,7 +339,7 @@ function listLine(card: Card): string {
 }
 
 /** The state lines under a card's headline. */
-function detailLines(card: Card, board?: BoardIndex, now?: number, planGone = false): string[] {
+export function detailLines(card: Card, board?: BoardIndex, now?: number, planGone = false): string[] {
 	const lines: string[] = [];
 	if (card.owner !== undefined)
 		lines.push(`  owner: ${card.owner.label}${unresolvedMark(card)}${handoffNotTold(card)}`);
