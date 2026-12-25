@@ -211,14 +211,11 @@ describe("the kind a plan declares", () => {
 		expect(kindOf(bodyWithout("none").replace("— keeps: it shows → it still shows\n\n", ""))).toBeUndefined();
 	});
 
-	test("refuses a kind line that names only one reading", () => {
+	test("accepts a kind line that names only one reading", () => {
 		const composed = composeSchemaTwo({
 			content: kindBody("keeps").replace(" · all green → all green", ""),
 		});
-		expect(composed.ok).toBe(false);
-		if (composed.ok) return;
-		expect(composed.message).toContain("`— keeps:`");
-		expect(composed.message).toContain("→");
+		expect(composed.ok).toBe(true);
 	});
 });
 
@@ -236,19 +233,17 @@ describe("the rules a section's own shape earns", () => {
 		return composed.ok ? "" : composed.message;
 	};
 
-	test("refuses a hand-written Files section with no Context marks, naming the Context line", () => {
+	test("keeps a hand-written Files section with no Context marks", () => {
 		const unmarked = bodyWithout("Files").replace("\n\n— files: ~ `src/fetch.ts`", "");
-		const refused = refusal(`${unmarked}\n\n## Files\n\n- ~ \`src/fetch.ts\`\n`);
-		expect(refused).toContain("`## Context`");
-		expect(refused).toContain("must not be hand-written");
+		expect(refusal(`${unmarked}\n\n## Files\n\n- ~ \`src/fetch.ts\`\n`)).toBe("");
 	});
 
-	test("refuses a `## Risks` that states none, and takes the line that says so", () => {
+	test("accepts a prose `## Risks` body and a declared none", () => {
 		expect(
 			refusal(
 				bodyWithout("none").replace("- A bucket per host could leak — guard: the suite shows it", "Nothing much."),
 			),
-		).toContain("`## Risks` states no risk");
+		).toBe("");
 		expect(
 			refusal(
 				bodyWithout("none").replace(

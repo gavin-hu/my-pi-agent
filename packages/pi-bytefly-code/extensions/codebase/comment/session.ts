@@ -142,6 +142,12 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 	// half. The door's seam can create a session, so it is never replaced by one already created.
 	if (pages.review() === undefined) pages.attachReview(heldReview(part()));
 
+	/** Clear the diff's own handle on any end of the shared page; a review stop also drops the store. */
+	pages.onPageEnd((reason) => {
+		running = undefined;
+		if (reason !== "release") store.close();
+	});
+
 	/** The status of the page, or of a session with none. */
 	const describe = async (): Promise<ReviewStatus> => {
 		// The session's page, whether this door opened it or a browser asked for the diff first; the
@@ -184,11 +190,10 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 
 	/** End the review: the one close `/review stop`, the session's end and an abandoned page share. */
 	const closePage = async (): Promise<void> => {
-		running = undefined;
-		store.close();
 		// One close for the session's page, shared with the tree's door: `/browse stop` and
-		// `/review stop` end the same thing, which is what one address means.
-		await pages.release();
+		// `/review stop` end the same thing, which is what one address means. The holder
+		// runs every door's cleanup, so `running` and the store do not outlive the close.
+		await pages.stop("stop");
 	};
 
 	/**
@@ -278,8 +283,6 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 				cwd: ctx.cwd,
 				session: sessionId,
 				mount: deps.mount ?? ((spec) => requestMount(deps.pi, spec)),
-				// The last tab leaving ends the page, through the same close a person's stop runs.
-				onAbandoned: () => void closePage(),
 			});
 			if (outcome.kind === "refused") {
 				ctx.ui.notify(`review: ${outcome.reason}`, "error");

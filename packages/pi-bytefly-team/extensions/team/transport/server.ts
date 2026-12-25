@@ -67,8 +67,10 @@ export interface BoardServerOptions {
 	session: string;
 	/** The page's token; minted here when the caller has none, so the note carries one. */
 	token?: string;
-	page: (view: PageView) => Promise<string>;
+	page: (view: PageView, snapshot?: BoardWire) => Promise<string>;
 	script: string;
+	css: string;
+	deskScript: string;
 	view: () => Promise<BoardWire>;
 	/** Called when the page went idle: no tab ever opened, or the last one left. */
 	onIdle?: (reason: IdleReason) => void;
@@ -185,6 +187,8 @@ export async function createBoardServer(options: BoardServerOptions): Promise<Bo
 		hosts: () => LOOPBACK_HOSTS,
 		page: options.page,
 		script: options.script,
+		css: options.css,
+		deskScript: options.deskScript,
 		view: options.view,
 	};
 

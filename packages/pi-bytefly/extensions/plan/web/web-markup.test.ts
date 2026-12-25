@@ -4,11 +4,15 @@
  * and `web-switch.test.ts`. Imports no boot helper, so it runs in the gate without Chrome.
  */
 
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
+import ts from "typescript";
 import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
 import { MARKDOWN_SHAPE } from "@gavin-hu/pi-bytefly/lib/surface/web/markdown.ts";
 import { MARKDOWN_VIEW_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/markdown-view.ts";
-import { submitOnModEnter, WEB_COMMENTS_JS } from "./web-comments.ts";
+import { submitOnModEnter } from "@gavin-hu/pi-bytefly/lib/surface/page/note/composer.ts";
+import { WEB_COMMENTS_JS } from "./web-comments.ts";
 import { WEB_COMPOSER_JS } from "./web-composer.ts";
 import { VIEW_NOTES, reviewNote as viewNote } from "./web-note.ts";
 import { renderFacts, WEB_OUTLINE_JS } from "./web-outline.ts";
@@ -153,6 +157,9 @@ function shippedRenderOutline(): ReturnType<typeof fakeClientDom> & {
 describe("the page's header and live state", () => {
 	test("names the product lowercase and gives the page its one h1", () => {
 		const html = reviewPage();
+		expect(html).toContain('<link rel="stylesheet" href="/app.css">');
+		expect(html).not.toContain("<style>");
+		expect(html).not.toMatch(/\sstyle="/);
 		expect(html).toContain('<span class="bf-context">plan</span>');
 		expect(html).toContain('<h1 class="sr-only">plan — Add rate limiting</h1>');
 	});
@@ -163,6 +170,7 @@ describe("the page's header and live state", () => {
 		);
 		expect(REVIEW_CLIENT_JS).not.toContain('if (parked) return { tone: "accent", label: "working \\u00b7 with Pi" }');
 		expect(REVIEW_CLIENT_JS).toContain('var working = parkedNow && liveBadge.state() === "live";');
+		expect(REVIEW_CLIENT_JS).not.toMatch(/(?:^|[^\w$.])_[A-Za-z$][\w$]*\.[A-Za-z$][\w$]*/m);
 	});
 });
 
@@ -261,7 +269,7 @@ describe("the rail's numbers", () => {
 		// are one fact: the rail cannot print one without the other.
 		const restore = stubDocument();
 		try {
-			renderFacts([{ line: 2 }], counters, entries);
+			renderFacts([{ line: 2 }], { total: 1, open: 1, resolved: 0 }, counters, entries);
 		} finally {
 			restore();
 		}
@@ -610,6 +618,8 @@ describe("the plan's block controls", () => {
 					{ start: 0, kind: "heading", lines: ["# Add rate limiting"], text: "Add rate limiting" },
 					{ start: 1, kind: "paragraph", lines: ["Start with the token bucket."], section: "context" },
 				],
+				blockElements: () => [],
+				setActive: () => null,
 				notes: () => [],
 				activeIndex: () => -1,
 				setActiveIndex: () => {},
@@ -659,4 +669,121 @@ describe("the review's step list and keys sheet", () => {
 		expect(html).toContain("Ctrl+Enter");
 		expect((html.match(/class="bf-kbd"/g) ?? []).length).toBeGreaterThanOrEqual(6);
 	});
+});
+
+/** Every non-test client module under a directory, so a new fragment is scanned without a list to keep. */
+function clientModules(dir: string): string[] {
+	const found: string[] = [];
+	for (const entry of readdirSync(dir, { withFileTypes: true })) {
+		const path = join(dir, entry.name);
+		if (entry.isDirectory()) found.push(...clientModules(path));
+		else if (entry.isFile() && entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts")) found.push(path);
+	}
+	return found;
+}
+
+/** Runtime import bindings; type-only imports erase before the page receives the body. */
+function runtimeImports(source: ts.SourceFile): Set<string> {
+	const names = new Set<string>();
+	for (const statement of source.statements) {
+		if (!ts.isImportDeclaration(statement)) continue;
+		const clause = statement.importClause;
+		if (!clause || clause.isTypeOnly) continue;
+		if (clause.name) names.add(clause.name.text);
+		const bindings = clause.namedBindings;
+		if (!bindings) continue;
+		if (ts.isNamespaceImport(bindings)) names.add(bindings.name.text);
+		else for (const element of bindings.elements) if (!element.isTypeOnly) names.add(element.name.text);
+	}
+	return names;
+}
+
+/** Functions a module can splice through `pageSource`, by the name the module binds them to. */
+function localFunctions(source: ts.SourceFile): Map<string, ts.Node> {
+	const found = new Map<string, ts.Node>();
+	for (const statement of source.statements) {
+		if (ts.isFunctionDeclaration(statement) && statement.name) found.set(statement.name.text, statement);
+		if (ts.isVariableStatement(statement)) {
+			for (const declaration of statement.declarationList.declarations) {
+				if (!ts.isIdentifier(declaration.name) || !declaration.initializer) continue;
+				if (ts.isArrowFunction(declaration.initializer) || ts.isFunctionExpression(declaration.initializer))
+					found.set(declaration.name.text, declaration.initializer);
+			}
+		}
+	}
+	return found;
+}
+
+/** Every local function name passed to `pageSource` / `moduleSource` in one module. */
+function splicedFunctions(source: ts.SourceFile): Set<string> {
+	const names = new Set<string>();
+	const visit = (node: ts.Node): void => {
+		if (ts.isCallExpression(node)) {
+			const callee = node.expression;
+			if (ts.isIdentifier(callee) && (callee.text === "pageSource" || callee.text === "moduleSource")) {
+				const first = node.arguments[0];
+				if (first && ts.isIdentifier(first)) names.add(first.text);
+			}
+			if (
+				ts.isPropertyAccessExpression(callee) &&
+				callee.name.text === "map" &&
+				node.arguments[0] &&
+				ts.isIdentifier(node.arguments[0]) &&
+				node.arguments[0].text === "pageSource" &&
+				ts.isArrayLiteralExpression(callee.expression)
+			) {
+				for (const element of callee.expression.elements) if (ts.isIdentifier(element)) names.add(element.text);
+			}
+		}
+		ts.forEachChild(node, visit);
+	};
+	visit(source);
+	return names;
+}
+
+/** Imported names a body reads, ignoring property/declaration names that merely shadow the text. */
+function importedReferences(node: ts.Node, imports: ReadonlySet<string>): string[] {
+	const found = new Set<string>();
+	const visit = (child: ts.Node): void => {
+		if (ts.isIdentifier(child) && imports.has(child.text)) {
+			const parent = child.parent;
+			const isName =
+				(ts.isPropertyAccessExpression(parent) && parent.name === child) ||
+				(ts.isPropertyAssignment(parent) && parent.name === child) ||
+				(ts.isMethodDeclaration(parent) && parent.name === child) ||
+				(ts.isPropertyDeclaration(parent) && parent.name === child) ||
+				(ts.isParameter(parent) && parent.name === child) ||
+				(ts.isVariableDeclaration(parent) && parent.name === child) ||
+				(ts.isFunctionDeclaration(parent) && parent.name === child);
+			if (!isName) found.add(child.text);
+		}
+		ts.forEachChild(child, visit);
+	};
+	ts.forEachChild(node, visit);
+	return [...found];
+}
+
+test("no spliced client body reads a runtime import binding", () => {
+	const violations: string[] = [];
+	for (const file of clientModules(import.meta.dir)) {
+		const source = ts.createSourceFile(
+			file,
+			readFileSync(file, "utf8"),
+			ts.ScriptTarget.Latest,
+			true,
+			ts.ScriptKind.TS,
+		);
+		const imports = runtimeImports(source);
+		const functions = localFunctions(source);
+		for (const name of splicedFunctions(source)) {
+			const body = functions.get(name);
+			if (!body) {
+				violations.push(`${file}: spliced ${name} is not a local function`);
+				continue;
+			}
+			for (const imported of importedReferences(body, imports))
+				violations.push(`${file}: ${name} reads imported ${imported}`);
+		}
+	}
+	expect(violations).toEqual([]);
 });

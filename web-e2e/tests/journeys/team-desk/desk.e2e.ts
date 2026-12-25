@@ -476,6 +476,7 @@ describe("the Team tab's mail, over a real bus", () => {
 		const team = new TeamPage(raw);
 		expect(await team.agentMailCount(PEER.label)).toBe(1);
 		expect(await team.agentRefusedText(PEER.label)).toBe("1 unreadable file");
+		await desk.open();
 		expect(await desk.firstNoticeText()).toContain("1799999999997-unreadable.json");
 	});
 

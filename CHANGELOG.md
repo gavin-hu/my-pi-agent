@@ -6,6 +6,36 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-25
+
+### Added
+
+- `bytefly`: four seasonal themes — `bytefly-spring`, `bytefly-summer`, `bytefly-autumn` and `bytefly-winter` — ship beside `bytefly-cool` and `bytefly-warm`, each with its terminal palette and both web canvases.
+
+- `site`: a landing page under `site/` shows the four packs with captured screenshots, defaults to the warm-light palette, counts pageviews with GoatCounter and deploys to GitHub Pages.
+
+- `docs`: each pack README is rewritten around its real doors and previews — the base pack's terminal, the code pack's code page and the team pack's board.
+
+### Changed
+
+- `bytefly`: theme vars are named by role with dead vars dropped, the two panel runtimes share one settings write protocol and one pending store, and the header ends on a blank row below the help block.
+
+- `web-access`: search converges on keyless DuckDuckGo.
+
+- `ci`: workflow actions move to Node 24 releases.
+
+### Removed
+
+- `job`: the watch subfeature is removed.
+
+- `file-read`: legacy DOC, RTF and ODT formats are no longer read.
+
+- `docs`: the `docs/` tree and `articles/` directory are removed, and the root README links each pack and drops its graph claim.
+
+### Fixed
+
+- `bytefly`: `bytefly-warm` and `bytefly-cool` are retuned — inks, separation, hairlines and thinking ramps — to clear the pack's contrast, separation and colour-vision floors.
+
 ## [0.37.1] - 2026-12-24
 
 ### Added
@@ -10324,7 +10354,8 @@ one installable Pi package.
   the worktree it ran in, and the rewind end-to-end test seeds its snapshot with
   the native repo root.
 
-[Unreleased]: https://github.com/gavin-hu/my-pi-agent/compare/v0.37.1...HEAD
+[Unreleased]: https://github.com/gavin-hu/my-pi-agent/compare/v0.38.0...HEAD
+[0.38.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.37.1...v0.38.0
 [0.37.1]: https://github.com/gavin-hu/my-pi-agent/compare/v0.37.0...v0.37.1
 [0.37.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.36.1...v0.37.0
 [0.36.1]: https://github.com/gavin-hu/my-pi-agent/compare/v0.36.0...v0.36.1

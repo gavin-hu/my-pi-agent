@@ -1,10 +1,10 @@
 /**
  * Model-facing and transcript text for the goal (pure).
  *
- * The transcript result is the status header (`Goal · done`) under the call line, which
- * already names the objective; the persistent widget is a plain label-first line
- * (`Goal · active · <objective>`) matching the `todo` and `jobs` widgets. The status labels
- * live here.
+ * The transcript result is the same label-first rail line as the widget
+ * (`Goal · done · <objective>`), so the objective stays in scrollback once the widget
+ * leaves; the persistent widget paints `Goal · active · <objective>` matching the
+ * `todo` and `jobs` widgets. The status labels live here.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
@@ -27,19 +27,9 @@ function statusPaint(status: GoalStatus): "ok" | "faint" {
 }
 
 /**
- * Header row: `Goal · active` or `Goal · done`. The label is accented and
- * the status word is dim while active, success-colored once the goal is done.
- */
-export function goalHeader(goal: Goal, theme: Theme): string {
-	const label = paint(theme, "accent", "Goal");
-	const separator = paint(theme, "faint", SEPARATORS.item);
-	return `${label}${separator}${paint(theme, statusPaint(goal.status), goalStatusLabel(goal.status))}`;
-}
-
-/**
- * One-line rail for the persistent widget:
- * `Goal · active · <objective>`. Label-first to match the `todo` and `jobs`
- * widgets; no leading glyph. Callers clip it to the available width.
+ * One-line rail for the widget and the done transcript result:
+ * `Goal · active · <objective>` or `Goal · done · <objective>`. Label-first to match
+ * the `todo` and `jobs` widgets; no leading glyph. Callers clip it to the available width.
  */
 export function goalLine(goal: Goal, theme: Theme): string {
 	const separator = paint(theme, "faint", SEPARATORS.item);
@@ -105,14 +95,12 @@ export function previewObjective(objective: string, max = CALL_PREVIEW_WIDTH): s
 /**
  * One-line body for the transcript call renderer.
  *
- * The renderer owns the styled `goal ` title, so this returns only the body.
- * `objective` is `undefined` while the call's arguments are still streaming,
- * which is distinct from an empty objective (a real clear). `argsComplete`
- * disambiguates the tail end of the stream.
+ * The renderer owns the styled `goal ` title and the streaming marker, so this
+ * returns only the complete body. An empty or missing objective is the clear
+ * signal; a call still streaming that much draws no subject at all.
  */
-export function formatCallText(objective: string | undefined, argsComplete = true, status?: GoalStatus): string {
-	if (objective === undefined) return argsComplete ? `${ARROW} clear` : `${ARROW} …`;
-	const text = objective.trim();
+export function formatCallText(objective: string | undefined, status?: GoalStatus): string {
+	const text = objective?.trim() ?? "";
 	if (!text) return status === "done" ? `${ARROW} done` : `${ARROW} clear`;
 	const verb = status === "done" ? "done" : "set";
 	return `${ARROW} ${verb}: ${previewObjective(text)}`;

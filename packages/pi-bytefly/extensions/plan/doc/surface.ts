@@ -23,7 +23,7 @@ import { lineAttributeOf } from "./scan.ts";
 export interface PlanSurface {
 	/** The surface name the caption opens with, as written. */
 	name: string;
-	/** The width the sketch is drawn at: a number, with `px` allowed. */
+	/** The width the sketch is drawn at: a number with `px` allowed, or a viewport like `1440×900`. */
 	width: string;
 	/** The state the sketch shows. */
 	state: string;
@@ -59,8 +59,8 @@ export interface SurfaceScan {
 /** A fence the marker can introduce: `wireframe` for a drawing, `text` for a plain output. */
 const SURFACE_KINDS: readonly string[] = ["wireframe", "text"];
 
-/** The width a caption may name: a number of pixels, `px` optional (`390`, `768px`). */
-const WIDTH = /^\d+(?:px)?$/;
+/** The width a caption may name: a number of pixels, `px` optional (`390`, `768px`), or a viewport (`1440×900`). */
+const WIDTH = /^\d+(?:px)?(?:\s*[×xX*]\s*\d+(?:px)?)?$/;
 
 /** A fence opener or closer: up to three spaces, three or more backticks or tildes, and its info. */
 const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})\s*(.*?)\s*$/;
@@ -152,7 +152,7 @@ function countMarks(body: readonly string[]): { changes: number; stands: number 
  *
  * A marker must be followed by one `wireframe` or `text` fence directly under it (blank lines
  * allowed), and that fence must close; a marker in a fence is drawing, not a new block. A caption
- * reads `name · width · state` and its width is a number, optionally with `px`.
+ * reads `name · width · state` and its width is a number, optionally with `px` or a viewport pair.
  */
 export function surfaceBlocks(context: string): SurfaceScan {
 	const lines = context.split("\n");

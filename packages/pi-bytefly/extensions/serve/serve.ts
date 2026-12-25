@@ -218,6 +218,17 @@ async function answerRequest(
 		respond(request, response, NOT_FOUND);
 		return;
 	}
+	const finishRequest = route.sinks.beginRequest();
+	let requestEnded = false;
+	const endRequest = (): void => {
+		if (requestEnded) return;
+		requestEnded = true;
+		finishRequest();
+	};
+	// A request is activity until its response is on the wire or the socket closes; an
+	// in-flight page or script build must never arm the idle grace under it.
+	response.on("finish", endRequest);
+	response.on("close", endRequest);
 	if (route.base !== "" && parsed.pathname === route.base) {
 		respond(request, response, redirect(`${route.base}/${parsed.search.toString() === "" ? "" : `?${parsed.search}`}`));
 		return;

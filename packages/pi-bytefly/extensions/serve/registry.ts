@@ -189,6 +189,8 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 			handler: spec.handler,
 			maxBodyBytes: spec.maxBodyBytes,
 			idle: spec.idle,
+			...(spec.timer === undefined ? {} : { timer: spec.timer }),
+			...(spec.retryMs === undefined ? {} : { retryMs: spec.retryMs }),
 		});
 		if (mounted === undefined) {
 			return { kind: "refused", reason: `${spec.prefix} is already served on :${served.server.port}` };

@@ -190,6 +190,8 @@ ${WEB_CONFIRM_JS}
       hasSaveControl: function () { return !!saveButton; },
       hasApproveControl: function () { return !!approveButton; },
       typing: typing,
+      route: keyRoute,
+      peelEscape: peelEscape,
     };
   }
 

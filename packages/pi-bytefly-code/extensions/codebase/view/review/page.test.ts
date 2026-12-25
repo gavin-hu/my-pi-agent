@@ -5,7 +5,7 @@ import { comparisonOf } from "../../../../fixtures/review-scope.ts";
 import { REVIEW_PRESETS } from "../../diff/scope.ts";
 import { comparisonLine, renderReviewPage, renderReviewProblem, reviewData } from "./page.ts";
 import { REVIEW_CLIENT_JS } from "./client.ts";
-import { REVIEW_CSS } from "./styles.ts";
+import { REVIEW_CSS, REVIEW_SHEET } from "./styles.ts";
 
 /** A two-file snapshot with a hunk, a context row, and a deleted line. */
 function snapshot(overrides: Partial<ReviewSnapshot> = {}): ReviewSnapshot {
@@ -83,12 +83,19 @@ const input = (over: { review?: Review; snapshot?: ReviewSnapshot } = {}) => ({
 });
 
 describe("the review page", () => {
+	test("ships no transpiled namespace reference in the review client", () => {
+		expect(REVIEW_CLIENT_JS).not.toMatch(/(?:^|[^\w$.])_[A-Za-z$][\w$]*\.[A-Za-z$][\w$]*/m);
+	});
+
 	test("loads theme, landing and client from the page root while the island keeps the view base", () => {
 		const html = renderReviewPage(input());
 		expect(html).toContain('<html lang="en" data-base="/code">');
+		expect(html).toContain('<link rel="stylesheet" href="/code/review/app.css">');
+		expect(html).not.toContain("<style>");
+		expect(html).not.toMatch(/\sstyle="/);
 		expect(html).toContain('<script src="/code/theme.js"></script>');
 		expect(html).toContain('<script src="/code/landing.js"></script>');
-		expect(html).toContain('<script src="/code/review.js" defer></script>');
+		expect(html).toContain('<script type="module" src="/code/review.js"></script>');
 		expect(html).toContain('"base":"/code/review"');
 		expect(html).not.toContain("/code/review/theme.js");
 		expect(html).not.toContain("/code/review/landing.js");
@@ -350,7 +357,6 @@ describe("the review page", () => {
 	});
 
 	test("gives threads and send options the page's prose face and quoted lines the code face", () => {
-		const html = renderReviewPage(input({ review: review() }));
 		// Thread prose and the composer share the UI face; only a quoted line is mono.
 		expect(REVIEW_CSS).toContain(
 			".rv-thread{display:block;margin:0 var(--space-4) var(--space-1) calc(var(--diff-gutter) + var(--space-6));max-width:820px;background:var(--raised);border-left:2px solid var(--accent);border-radius:var(--radius-md);font-family:var(--font-ui);white-space:normal}",
@@ -360,8 +366,8 @@ describe("the review page", () => {
 			".rv-compose{display:block;margin:0 var(--space-4) var(--space-1) calc(var(--diff-gutter) + var(--space-6));max-width:820px;font-family:var(--font-ui);white-space:normal}",
 		);
 		// The dialog's option is text in the prose face with its path reference in mono.
-		expect(html).toContain(".bf-option__ref{");
-		expect(html).toContain(".bf-option__text{");
+		expect(REVIEW_SHEET).toContain(".bf-option__ref{");
+		expect(REVIEW_SHEET).toContain(".bf-option__text{");
 		// At the phone fold the thread keeps the page's width, not the diff's.
 		expect(REVIEW_CSS).toContain(".rv-thread,.rv-compose{margin-left:var(--space-4);max-width:100%}");
 	});

@@ -37,6 +37,7 @@ import type { BoardPage } from "../team/page.ts";
 import type { LeadDeps, LeadRuntime } from "../team/runtime.ts";
 import { registerTools } from "../team/tools.ts";
 import { closedDoors, roundDoors } from "../team/doors.ts";
+import { registerLanded } from "./landed.ts";
 import type { TeamDoors } from "../team/mail/tools.ts";
 
 export interface BoardDeps {
@@ -110,6 +111,9 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 	const deferred = createDeferred();
 	// The cards are closed in this build and the round's tool is not: `state` still names its reason.
 	if (!isExtensionEnabled("board")) return { doors: closedDoors() };
+	// Register the landed transcript renderer at load so a resumed transcript draws its record before any
+	// landing is typed; it reads no store and binds no session.
+	registerLanded(pi);
 	const session =
 		deps.session ??
 		openBoardSession(pi, {

@@ -15,21 +15,27 @@
 
 import { createPageCache, type PageCache } from "./cache.ts";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { visibleWidth } from "@earendil-works/pi-tui";
 import type { Budget } from "@gavin-hu/pi-bytefly/lib/host/budget.ts";
 import { formatTokens } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { WEB_FETCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import { reuseText } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import { cells } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import {
 	errorLine,
 	elapsedSuffix,
 	rejectionLine,
+	reuseBuilding,
 	reuseCallText,
+	reuseLines,
 	startToolProgress,
+	streamingCallText,
 	syncElapsedTimer,
 	toolCallTitle,
+	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
-import { ARROW, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { separatorInk } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
+import { ARROW, expandHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { charLength } from "../text.ts";
 import { oneLine } from "../transcript.ts";
 import type { WebFetchConfig } from "./config.ts";
@@ -38,6 +44,28 @@ import type { FetchDeps, PageResult } from "./page.ts";
 import { resolveRequest, WebFetchOutput, WebFetchParams, type FetchResponse, type WebFetchArgs } from "./schema.ts";
 import type { FetchRequest } from "./types.ts";
 import { loadFetchConfig } from "../config.ts";
+
+/** One row per line of a multi-line string, split before the width kit clips it. */
+function textRows(text: string): WidthLine[] {
+	if (text === "") return [];
+	return text.split("\n").map((line) => ({ text: line }));
+}
+
+/** The page text, or the find matches as numbered rows; untrusted lines, one per row. */
+function bodyLines(page: FetchResponse): string[] {
+	if (page.matches.length > 0) {
+		return page.matches.map((match, index) => `${index + 1}. [offset ${match.offset}] ${match.passage}`);
+	}
+	return page.text.split("\n");
+}
+
+/** Sanitize the body's lines and trim trailing blanks. */
+function bodyRows(lines: readonly string[]): string[] {
+	const clean = lines.map((line) => oneLine(line));
+	let end = clean.length;
+	while (end > 0 && clean[end - 1] === "") end--;
+	return clean.slice(0, end);
+}
 
 export const TOOL_NAME = WEB_FETCH_TOOL;
 
@@ -228,6 +256,7 @@ export function registerFetchTool(pi: ExtensionAPI, deps: FetchToolDeps = {}): v
 		],
 		parameters: WebFetchParams,
 		outputSchema: WebFetchOutput,
+		exposure: "deferred",
 		annotations: { readOnlyHint: true, openWorldHint: true },
 		// No executionMode: sibling fetches are independent reads, and the page cache
 		// tolerates concurrent updates.
@@ -279,39 +308,55 @@ export function registerFetchTool(pi: ExtensionAPI, deps: FetchToolDeps = {}): v
 			let line = toolCallTitle(theme, `${TOOL_NAME} `) + paint(theme, "label", oneLine(url ?? ""));
 			if (find?.length) line += paint(theme, "faint", ` find ${find.map((f) => `"${oneLine(f)}"`).join(", ")}`);
 			else if (startIndex) line += paint(theme, "faint", ` (from ${startIndex})`);
-			text.setText(line);
+			text.setText(streamingCallText(theme, line, context?.argsComplete));
 			return text;
 		},
 
 		renderResult(result, options, theme, context) {
 			const startedAt = syncElapsedTimer(options.isPartial, context);
-			const text = reuseText(context?.lastComponent);
 			const page = result.details as FetchResponse | undefined;
 			if (options.isPartial) {
 				const elapsed = startedAt === undefined ? "" : elapsedSuffix(theme, Date.now() - startedAt);
-				text.setText(paint(theme, "warn", `Fetching ${hostOf((context.args as WebFetchArgs)?.url)}…`) + elapsed);
-				return text;
+				return reuseLines(context?.lastComponent, [
+					{ text: paint(theme, "warn", `Fetching ${hostOf((context.args as WebFetchArgs)?.url)}…`) + elapsed },
+				]);
 			}
 			if (page?.error) {
-				text.setText(errorLine(theme, page.error));
-				return text;
+				return reuseLines(context?.lastComponent, textRows(errorLine(theme, page.error, options.expanded)));
 			}
 			if (!page || result.isError) {
-				text.setText(rejectionLine(theme, result, options.expanded));
-				return text;
+				return reuseLines(context?.lastComponent, textRows(rejectionLine(theme, result, options.expanded)));
 			}
 
-			const label = oneLine(page.title || page.finalUrl);
-			let line = paint(theme, "meta", label);
-			line += paint(theme, "faint", `${SEPARATORS.item}${page.status}`);
-			if (page.finalUrl !== page.url)
-				line += paint(theme, "faint", `${SEPARATORS.item}${ARROW} ${oneLine(page.finalUrl)}`);
-			if (page.matches.length > 0) line += paint(theme, "faint", `${SEPARATORS.item}${page.matches.length} match(es)`);
-			else line += paint(theme, "faint", `${SEPARATORS.item}${formatTokens(page.totalChars)} chars`);
-			if (page.cached) line += paint(theme, "faint", " (cached)");
-			line += elapsedSuffix(theme, context.durationMs);
-			text.setText(line);
-			return text;
+			const elapsed = elapsedSuffix(theme, context.durationMs);
+			return reuseBuilding(context?.lastComponent, (width) => {
+				const rows = bodyRows(bodyLines(page));
+				const parts: string[] = [
+					paint(theme, "meta", oneLine(page.title || page.finalUrl)),
+					paint(theme, "faint", String(page.status)),
+				];
+				if (page.finalUrl !== page.url) parts.push(paint(theme, "faint", `${ARROW} ${oneLine(page.finalUrl)}`));
+				if (page.matches.length > 0) parts.push(paint(theme, "faint", `${page.matches.length} match(es)`));
+				else parts.push(paint(theme, "faint", `${formatTokens(page.totalChars)} chars`));
+				if (page.truncated && page.matches.length === 0) {
+					parts.push(paint(theme, "accent", `next at ${formatTokens(page.nextIndex)}`));
+				}
+				if (page.cached) parts.push(paint(theme, "faint", "(cached)"));
+				if (!options.expanded && rows.length > 0) parts.push(expandHint(theme));
+
+				// A narrow terminal drops whole cells and marks the loss, keeping the elapsed suffix.
+				const suffix = visibleWidth(elapsed) < width ? elapsed : "";
+				const meta = cells(parts, Math.max(1, width - visibleWidth(suffix)), {
+					align: "drop",
+					separator: separatorInk(theme),
+					overflow: paint(theme, "faint", "…"),
+				});
+				const lines: WidthLine[] = [{ text: `${meta}${suffix}` }];
+				if (!options.expanded || rows.length === 0) return lines;
+				lines.push({ text: "" });
+				for (const row of rows) lines.push({ text: paint(theme, "toolOutput", row), fold: "wrap" });
+				return lines;
+			});
 		},
 	});
 }

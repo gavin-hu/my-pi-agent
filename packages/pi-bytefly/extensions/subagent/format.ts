@@ -327,7 +327,7 @@ export function taskRow(
 	const status = resultStatus(result, isPartial);
 	const source = result.agentSource;
 	const duration = durationSuffix(result, status, now).trim();
-	const cwd = result.cwd ? `in ${shortenPath(result.cwd)}` : "";
+	const cwd = result.cwd ? `in ${sanitizeLine(shortenPath(result.cwd))}` : "";
 	// One faint tail: when and where, so the note — what the run was asked — keeps their columns.
 	const tail = [duration, cwd].filter(Boolean).join(SEPARATORS.item);
 	const tailText = tail ? `${SEPARATORS.item}${tail}` : "";
@@ -356,6 +356,11 @@ export function taskRow(
 /** One faint footnote row: the block opens no blank row for it, since nothing separates a footnote from the row above. */
 export function addFaintRow(container: Container, theme: Theme, text: string): void {
 	container.addChild(rowBody(paint(theme, "faint", text)));
+}
+
+/** A prose row that keeps the role its text already carries: an error stays bad/warn, never faint. */
+export function addProseRow(container: Container, text: string): void {
+	container.addChild(builtBody(() => [proseLine(text)]));
 }
 
 /** The columns a fact needs before it is worth printing at all. */

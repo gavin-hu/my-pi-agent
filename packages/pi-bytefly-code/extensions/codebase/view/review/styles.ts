@@ -7,6 +7,7 @@
  * class the kit already rules.
  */
 
+import { pageSheet } from "@gavin-hu/pi-bytefly/lib/surface/web/sheet.ts";
 import { collapsedShell } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
 import { RAIL_CSS } from "../../shell/rail.ts";
 
@@ -110,3 +111,6 @@ ${collapsedShell(
 .rv-diff:not(.bf-code--nowrap) .bf-diff-line{white-space:pre-wrap;overflow-wrap:anywhere}`,
 )}
 `;
+
+/** The whole review sheet, composed once for both the page and the router that serves it. */
+export const REVIEW_SHEET = pageSheet(REVIEW_CSS);

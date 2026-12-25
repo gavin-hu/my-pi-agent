@@ -10,7 +10,9 @@
 import type { PackageSource } from "@earendil-works/pi-coding-agent";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import { join } from "node:path";
-import { withPending, writeFileLabel, type PendingWrite } from "./pending.ts";
+import { writeFileLabel, type PendingWrite } from "./pending.ts";
+import { createPendingStore } from "./pending-store.ts";
+import { landStore, type StoreWriteFailure } from "./store-write.ts";
 import { getDisplayName, getPackageResourcePattern, getResourcePattern, resourceKey } from "./catalog.ts";
 import {
 	clearProjectPackages,
@@ -20,15 +22,7 @@ import {
 	nextProjectTopLevelList,
 	nextTopLevelList,
 } from "./toggle.ts";
-import type {
-	Discovery,
-	ResourceItem,
-	ResourceKind,
-	Settings,
-	SettingsFailure,
-	SettingsStore,
-	WriteScope,
-} from "./types.ts";
+import type { Discovery, ResourceItem, ResourceKind, Settings, SettingsStore, WriteScope } from "./types.ts";
 
 export interface RuntimeDeps {
 	discovery: Discovery;
@@ -95,8 +89,12 @@ function packagesIn(store: SettingsStore, scope: WriteScope): PackageSource[] {
 	return settings.packages ?? [];
 }
 
-/** A store failure as one line, naming the file it was about when the store knows it. */
-function describeFailure(failure: SettingsFailure): string {
+/** A failed write as one line, naming the file it was about when the store knows it. */
+function describeWriteFailure(result: StoreWriteFailure): string {
+	if (result.kind === "thrown") {
+		return result.error instanceof Error ? result.error.message : String(result.error);
+	}
+	const { failure } = result;
 	return failure.path ? `${failure.path}: ${failure.error.message}` : failure.error.message;
 }
 
@@ -144,19 +142,13 @@ export function createPickerRuntime(deps: RuntimeDeps): PickerRuntime {
 	// A trusted project is where a change belongs; an untrusted one has no store to write to,
 	// so Global is the only scope there. What the last invocation left is honoured in between.
 	let scope: WriteScope = openingScope(deps.remembered, discovery.trusted);
-	/** The writes waiting for a reload, oldest first: the set of unapplied changes, not a log. */
-	let pending: PendingWrite[] = [];
-	const listeners = new Set<() => void>();
+	const writes = createPendingStore();
 	const views: Record<WriteScope, Record<ResourceKind, ResourceItem[]>> = {
 		global: { extensions: copies(discovery.extensions.global), skills: copies(discovery.skills.global) },
 		project: { extensions: copies(discovery.extensions.effective), skills: copies(discovery.skills.effective) },
 	};
 
 	const current = (kind: ResourceKind): ResourceItem[] => views[scope][kind];
-
-	const emit = (): void => {
-		for (const listener of listeners) listener();
-	};
 
 	const persistGlobal = (kind: ResourceKind, item: ResourceItem, enabled: boolean): void => {
 		const store = storeFor(discovery, "global");
@@ -198,32 +190,6 @@ export function createPickerRuntime(deps: RuntimeDeps): PickerRuntime {
 		return next === packages ? undefined : () => store.setProjectPackages(next);
 	};
 
-	/**
-	 * Write through `store`, and say why the write did not land.
-	 *
-	 * `flush()` never rejects — Pi records a failed write on `drainErrors()` — so the
-	 * only proof a write landed is that nothing comes back from it. The store is
-	 * re-read first, because a file it cannot read now would take the write in memory
-	 * and then drop it on the way to the file; and re-read after a failure, because a
-	 * setter changes the document before the queued write runs, so the store would
-	 * otherwise hand the next read a value the file never took.
-	 */
-	const land = async (store: SettingsStore, write: () => void): Promise<string | undefined> => {
-		const unreadable = (await store.reload())[0];
-		if (unreadable !== undefined) return describeFailure(unreadable);
-		try {
-			write();
-			await store.flush();
-		} catch (error) {
-			await store.reload();
-			return error instanceof Error ? error.message : String(error);
-		}
-		const rejected = store.drainErrors()[0];
-		if (rejected === undefined) return undefined;
-		await store.reload();
-		return describeFailure(rejected);
-	};
-
 	return {
 		scope: () => scope,
 		setScope: (next) => {
@@ -233,31 +199,28 @@ export function createPickerRuntime(deps: RuntimeDeps): PickerRuntime {
 			// Remembered here rather than by a caller, so one place knows when a flip happened:
 			// after both refusals, and never for the value the screen already had.
 			deps.remember?.(next);
-			emit();
+			writes.notify();
 		},
 		items: current,
 		disabledCount: (kind) => current(kind).filter((item) => !item.enabled).length,
 		projectAvailable: () => discovery.trusted,
-		isDirty: () => pending.length > 0,
-		pending: () => pending,
-		markApplied: () => {
-			pending = [];
-			emit();
-		},
+		isDirty: () => writes.isDirty(),
+		pending: () => writes.pending(),
+		markApplied: () => writes.markApplied(),
 		toggle: async (kind, item) => {
 			const enabled = !item.enabled;
 			const store = storeFor(discovery, scope);
-			const failure = await land(store, () => {
+			const failure = await landStore(store, () => {
 				if (scope === "global") persistGlobal(kind, item, enabled);
 				else persistProject(kind, item, enabled);
 			});
 			if (failure !== undefined) {
-				deps.onError?.(failure);
+				deps.onError?.(describeWriteFailure(failure));
 				return;
 			}
 
 			item.enabled = enabled;
-			pending = withPending(pending, {
+			writes.record({
 				key: resourceKey(item),
 				section: kind,
 				label: getDisplayName(item, kind),
@@ -266,7 +229,6 @@ export function createPickerRuntime(deps: RuntimeDeps): PickerRuntime {
 				from: enabled ? "off" : "on",
 				to: enabled ? "on" : "off",
 			});
-			emit();
 		},
 		clearOverride: async (kind, item) => {
 			if (scope !== "project") {
@@ -279,9 +241,9 @@ export function createPickerRuntime(deps: RuntimeDeps): PickerRuntime {
 				deps.onError?.(`No project override for ${getDisplayName(item, kind)}.`);
 				return;
 			}
-			const failure = await land(store, write);
+			const failure = await landStore(store, write);
 			if (failure !== undefined) {
-				deps.onError?.(failure);
+				deps.onError?.(describeWriteFailure(failure));
 				return;
 			}
 			// With the override gone the row shows the inherited state again; a
@@ -289,7 +251,7 @@ export function createPickerRuntime(deps: RuntimeDeps): PickerRuntime {
 
 			const inherited = views.global[kind].find((entry) => sameResource(entry, item));
 			if (inherited) item.enabled = inherited.enabled;
-			pending = withPending(pending, {
+			writes.record({
 				key: resourceKey(item),
 				section: kind,
 				label: getDisplayName(item, kind),
@@ -298,11 +260,7 @@ export function createPickerRuntime(deps: RuntimeDeps): PickerRuntime {
 				from: "project override",
 				to: "inherited",
 			});
-			emit();
 		},
-		onChange: (listener) => {
-			listeners.add(listener);
-			return () => listeners.delete(listener);
-		},
+		onChange: (listener) => writes.onChange(listener),
 	};
 }

@@ -13,8 +13,8 @@ import { plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { CARD_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { type Card, cardRef, cardRefOf } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { type CardAction, normalizeCardAction } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
-import { cells, padTo } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
-import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { cells, clip, padTo } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
+import { SEPARATORS, expandHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import {
 	callLine,
@@ -22,37 +22,60 @@ import {
 	elapsedSuffix,
 	isTailResult,
 	reuseBuilding,
-	reuseText,
+	reuseLines,
 	syncElapsedTimer,
 	TailResult,
 	type TailResultInput,
 	type TailRowLine,
 	type TailSection,
 	toolDetails,
+	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import type { ArchiveOutcome, BoardDetails } from "./card/answer.ts";
 import { CardParams } from "./card/params.ts";
 import type { RoundSummary } from "./board/round.ts";
 import { type RoundTally as BoardTally, roundTally } from "./round/round-text.ts";
 import { DECISION_TONE, type DecisionKind, LANE_WORDS } from "./card/tone.ts";
+import { detailLines } from "./card/row.ts";
 import { boardRowLineFor } from "./rows.ts";
 import { TONE_ROLE } from "./tone.ts";
 
+/** One row per line of a multi-line string, split before the width kit wraps it. */
+function textRows(text: string): WidthLine[] {
+	if (text === "") return [];
+	return text.split("\n").map((line) => ({ text: line, fold: "wrap" }));
+}
+
+/** A note the action block draws: one line of a card's detail or a sweep's outcome. */
+type NoteTone = "ok" | "meta" | "warn" | "bad";
+
+/** One row the card block draws: a card on the board, or one note about what the action did. */
+type BoardRow = Card | { kind: "note"; text: string; tone: NoteTone };
+
 /** One section of the listing, drawn as the session that asked for it. */
-function section(label: string | undefined, cards: readonly Card[], rowLine: TailRowLine<Card>): TailSection<Card> {
+function section(
+	label: string | undefined,
+	cards: readonly Card[],
+	rowLine: TailRowLine<BoardRow>,
+): TailSection<BoardRow> {
 	return { label, rows: cards, more: 0, rowLine };
 }
 
+/** One card or note row, at the drawn width. */
+function cardRowLineFor(me?: BoardDetails["me"]): TailRowLine<BoardRow> {
+	const cardLine = boardRowLineFor(me);
+	return (row, width, theme) =>
+		"kind" in row ? clip(paint(theme, row.tone, sanitizeLine(row.text)), width) : cardLine(row, width, theme);
+}
+
 /**
- * How many rows a body section draws, and how many ids an index line names.
+ * How many ids an index line names.
  *
- * The two numbers differ because the two costs do: an id is a few characters on a line that already
- * exists, while a row is a screen line of its own. So the index — the decision surface, and the part
- * a lead reads first — can afford a dozen ids, and the body below it stops at eight rows and names the
- * rest the same way, because the twelfth id is where either line stops being read.
+ * An id is a few characters on a line that already exists, while a row is a screen line of its own,
+ * so the index — the decision surface, and the part a lead reads first — names a capped dozen where
+ * the body below it draws every row once the block is expanded.
  */
 const INDEX_IDS = 12;
-const SECTION_ROWS = 8;
 
 /**
  * The ids a block names, capped.
@@ -69,21 +92,13 @@ function namedIds(cards: readonly Card[]): string {
 }
 
 /**
- * One section of a body: counted, and capped.
+ * One section of a body: counted, and drawn whole because the block is only built when expanded.
  *
  * The heading carries the count because no card is drawn under every group it belongs to any more, so
  * "how many await review" is a number in a heading rather than a number of rows.
  */
-function capped(label: string, cards: readonly Card[], rowLine: TailRowLine<Card>): TailSection<Card>[] {
-	const head: TailSection<Card> = {
-		label: `${label} · ${cards.length}`,
-		rows: cards.slice(0, SECTION_ROWS),
-		more: 0,
-		rowLine,
-	};
-	if (cards.length <= SECTION_ROWS) return [head];
-	const rest = cards.slice(SECTION_ROWS);
-	return [head, { label: `… ${rest.length} more: ${namedIds(rest)}`, rows: [], more: 0, rowLine }];
+function bodySection(label: string, cards: readonly Card[], rowLine: TailRowLine<BoardRow>): TailSection<BoardRow>[] {
+	return [{ label: `${label} · ${cards.length}`, rows: cards, more: 0, rowLine }];
 }
 
 /**
@@ -94,7 +109,7 @@ function capped(label: string, cards: readonly Card[], rowLine: TailRowLine<Card
  * card twice. A later reader who "fixes" the repetition by drawing the row here puts that duplicate
  * back and unbounds the block, which is the one thing this shape is for.
  */
-function indexLine(entry: BoardTally, rowLine: TailRowLine<Card>): TailSection<Card> {
+function indexLine(entry: BoardTally, rowLine: TailRowLine<BoardRow>): TailSection<BoardRow> {
 	return { label: `${entry.label} · ${namedIds(entry.cards)}`, rows: [], more: 0, rowLine };
 }
 
@@ -127,24 +142,25 @@ function roundCards(round: RoundSummary): readonly Card[] {
  *
  * A `list` is the board (or the one card it was asked for). A `list --round` is that listing — when a
  * filter made it a slice — then an index of the ids that need a decision, then one section per body
- * group, each card drawn once. Every other action produced one card, which the collapsed line already
- * names, so it has no rows.
+ * group, each card drawn once. Every other action draws the detail its details hold: the card it
+ * wrote, the peers a hand reached, or the outcomes a sweep names; an action with nothing beyond the
+ * collapsed line has no rows.
  */
-export function resultInput(details: BoardDetails): TailResultInput<Card> | undefined {
-	if (details.action !== "list" && details.action !== "show") return undefined;
+export function resultInput(details: BoardDetails): TailResultInput<BoardRow> | undefined {
+	if (details.action !== "list" && details.action !== "show") return actionInput(details);
 	// Only a read narrowed to this session's own cards marks them, and it marks them with
 	// the rule the filter used: the rows and the filter agree about what "mine" means.
-	const rowLine = boardRowLineFor(details.mine === true ? details.me : undefined);
+	const rowLine = cardRowLineFor(details.mine === true ? details.me : undefined);
 	// The rollup is the whole board, so its rows are nobody's in particular: the accent means
 	// "this row is yours" and a group holding a peer's card is not.
-	const rollupLine = boardRowLineFor();
+	const rollupLine = cardRowLineFor();
 	if (details.card) return { kind: "list", rows: [details.card], more: 0, rowLine };
 	const round = details.round;
 	if (!round) {
 		const cards = details.cards ?? [];
 		return cards.length === 0 ? undefined : { kind: "list", rows: cards, more: 0, rowLine };
 	}
-	const sections: TailSection<Card>[] = [];
+	const sections: TailSection<BoardRow>[] = [];
 	// The slice the call asked for, unlabelled because it is the listing rather than a group
 	// of one, and only when a filter made it a slice: a bare `round` already draws every one
 	// of those cards in the body below.
@@ -164,7 +180,7 @@ export function resultInput(details: BoardDetails): TailResultInput<Card> | unde
 		const fresh = cards.filter((card) => !drawn.has(card.id));
 		if (fresh.length === 0) return;
 		for (const card of fresh) drawn.add(card.id);
-		sections.push(...capped(label, fresh, rollupLine));
+		sections.push(...bodySection(label, fresh, rollupLine));
 	};
 	// An owner whose last card is done keeps its group in the text, because the headline counts what
 	// it finished — but it draws no heading here, and its finished cards are in `Done`.
@@ -180,6 +196,47 @@ export function resultInput(details: BoardDetails): TailResultInput<Card> | unde
 	return sections.length === 0 ? undefined : { kind: "sections", sections };
 }
 
+/** One row per outcome a card write reports beyond the collapsed line. */
+function actionRows(details: BoardDetails): BoardRow[] {
+	const rows: BoardRow[] = [];
+	const note = (text: string, tone: NoteTone = "meta"): void => {
+		rows.push({ kind: "note", text, tone });
+	};
+	const archive = details.archive;
+	if (archive !== undefined) {
+		for (const id of archive.moved) note(`${cardRef(id)} archived`, "ok");
+		if (archive.already !== undefined) note(`${cardRef(archive.already)} already archived`);
+		for (const id of archive.kept) note(`${cardRef(id)} kept: still waited on`);
+		for (const id of archive.held) {
+			note(`${cardRef(id)} stayed${archive.bound === undefined ? "" : `: within ${archive.bound}`}`);
+		}
+		for (const entry of archive.failed) note(`${cardRef(entry.card)} not archived \u2014 ${entry.error}`, "bad");
+		return rows;
+	}
+	if (details.card !== undefined) {
+		rows.push(details.card);
+		for (const line of detailLines(details.card)) {
+			const text = line.trimStart();
+			if (text !== "") note(text);
+		}
+	}
+	for (const peer of details.delivered ?? []) note(`Delivered to ${peer}`, "ok");
+	for (const failure of details.failed ?? []) {
+		note(`Not delivered to ${failure.label} \u2014 ${failure.error}`, "warn");
+	}
+	const silent = details.notListening ?? [];
+	if (silent.length > 0) note(`Not listening: ${silent.join(", ")}`, "warn");
+	const quiet = details.quiet ?? [];
+	if (quiet.length > 0) note(`Quiet: ${quiet.join(", ")}`);
+	return rows;
+}
+
+/** What a non-list action's expanded block draws, or undefined when it has no detail beyond the line. */
+function actionInput(details: BoardDetails): TailResultInput<BoardRow> | undefined {
+	const rows = actionRows(details);
+	return rows.length === 0 ? undefined : { kind: "list", rows, more: 0, rowLine: cardRowLineFor() };
+}
+
 /**
  * The one line a reader sees without expanding.
  *
@@ -191,12 +248,18 @@ export function resultInput(details: BoardDetails): TailResultInput<Card> | unde
  * drops a whole clause rather than cutting one. The unbounded default is for a reader with no width
  * to spend — a test asserting what the line says — and never for a block.
  */
-export function collapsedLine(theme: Theme, details: BoardDetails, width = Number.POSITIVE_INFINITY): string {
+export function collapsedLine(
+	theme: Theme,
+	details: BoardDetails,
+	width = Number.POSITIVE_INFINITY,
+	hinted = false,
+): string {
 	// The rollup line has always drawn its dots in `meta`, and a captured screen pins that ink: one
 	// cell list, but the dot keeps the role its own branch gave it.
 	const rollup = details.round !== undefined && details.card === undefined && !details.dropped && !details.archive;
 	const dot = ` ${SEPARATORS.item} `;
-	return cells(collapsedParts(theme, details), width, {
+	const parts = hinted ? [...collapsedParts(theme, details), expandHint(theme)] : collapsedParts(theme, details);
+	return cells(parts, width, {
 		align: "drop",
 		separator: rollup ? ` ${paint(theme, "meta", SEPARATORS.item)} ` : dot,
 	});
@@ -340,16 +403,14 @@ export const renderCardCall: CardRenderers["renderCall"] = (args, theme, context
 		action === "list" || action === "add" || action === "sweep"
 			? callSubject(action, args as Record<string, unknown>)
 			: cardSubject(action, args as Record<string, unknown>);
-	return callLine(theme, context.lastComponent, CARD_TOOL, subject);
+	return callLine(theme, context.lastComponent, CARD_TOOL, subject, "end", context.argsComplete);
 };
 
 export const renderCardResult: CardRenderers["renderResult"] = (result, options, theme, context) => {
 	const startedAt = syncElapsedTimer(options.isPartial === true, context);
 	if (options.isPartial) {
-		const text = reuseText(context?.lastComponent);
 		const elapsed = startedAt === undefined ? "" : elapsedSuffix(theme, Date.now() - startedAt);
-		text.setText(paint(theme, "warn", "Working…") + elapsed);
-		return text;
+		return reuseLines(context?.lastComponent, [{ text: paint(theme, "warn", "Working…") + elapsed }]);
 	}
 	return resultBlock({ result, expanded: options.expanded === true, theme, last: context?.lastComponent });
 };
@@ -357,23 +418,24 @@ export const renderCardResult: CardRenderers["renderResult"] = (result, options,
 /** What both tools' results draw, so the two surfaces cannot answer one result two ways. */
 function resultBlock(input: { result: AgentToolResult<BoardDetails>; expanded: boolean; theme: Theme; last: unknown }) {
 	const { result, expanded, theme } = input;
-	const text = reuseText(input.last);
 	const details = toolDetails<BoardDetails>(result.details);
 	const outcome = detailsOrLine(theme, result, expanded, details);
-	if ("line" in outcome) {
-		text.setText(outcome.line);
-		return text;
-	}
-	// A read is the one verb with rows, so a collapsed block is the line that counts them: the rows
-	// are what expanding adds, not a second copy of the line's answer.
-	const rows = expanded ? resultInput(outcome.details) : undefined;
+	if ("line" in outcome) return reuseLines(input.last, textRows(outcome.line));
+	// A collapsed block is the one line the action reports; the rows are what expanding adds, and the
+	// line says so when there are rows to reach.
+	const rows = resultInput(outcome.details);
 	if (!rows) {
 		// Padded to the width, which is what Pi’s `Text` did before this line was built here: the frame
 		// draws the line it is handed, and a captured screen pins the columns a shorter one leaves.
 		return reuseBuilding(input.last, (width) => [{ text: padTo(collapsedLine(theme, outcome.details, width), width) }]);
 	}
+	if (!expanded) {
+		return reuseBuilding(input.last, (width) => [
+			{ text: padTo(collapsedLine(theme, outcome.details, width, true), width) },
+		]);
+	}
 	const previous = input.last;
-	const view = isTailResult<Card>(previous) ? previous : new TailResult<Card>(rows, theme);
+	const view = isTailResult<BoardRow>(previous) ? previous : new TailResult<BoardRow>(rows, theme);
 	view.setInput(rows, theme);
 	return view;
 }

@@ -8,15 +8,28 @@ import { failedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { askHuman, dialogLanguage } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { withRailsSuppressed } from "@gavin-hu/pi-bytefly/lib/host/rails.ts";
-import { reuseText, toolDetails } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
-import { detailsOrLine, reuseCallText, toolCallTitle } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import {
+	detailsOrLine,
+	reuseCallText,
+	reuseLines,
+	streamingCallText,
+	toolCallTitle,
+	toolDetails,
+	type WidthLine,
+} from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
-import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { expandHint, GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { QUESTION_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { UNAVAILABLE_TEXT, formatAnswerText, optionSummary, questionHeaders, unavailableResult } from "./answers.ts";
 import { askViaDialogs, type QuestionUI } from "./dialogs.ts";
 import { QuestionParams, QuestionResult, normalizeQuestions, type QuestionArgs } from "./schema.ts";
 import type { AskResult } from "./types.ts";
+
+/** One row per line of a multi-line string, split before the width kit clips it. */
+function textRows(text: string, fold: "clip" | "wrap"): WidthLine[] {
+	if (text === "") return [];
+	return text.split("\n").map((line) => ({ text: line, fold }));
+}
 
 export const TOOL_NAME = QUESTION_TOOL;
 
@@ -140,46 +153,51 @@ export function registerTools(pi: ExtensionAPI): void {
 			// put the same labels in one block twice. The expand key draws it from the result,
 			// where every option is known even for a call that is still streaming.
 			const component = reuseCallText(context?.lastComponent);
-			component.setText(text);
+			component.setText(streamingCallText(theme, text, context?.argsComplete));
 			return component;
 		},
 
 		renderResult(result, options, theme, context) {
-			const component = reuseText(context?.lastComponent);
 			const outcome = detailsOrLine(theme, result, options.expanded, toolDetails<AskResult>(result.details));
-			if ("line" in outcome) {
-				component.setText(outcome.line);
-				return component;
-			}
+			if ("line" in outcome) return reuseLines(context?.lastComponent, textRows(outcome.line, "clip"));
 			const details = outcome.details;
 			if (details.unavailable) {
-				component.setText(paint(theme, "bad", UNAVAILABLE_TEXT));
-				return component;
+				return reuseLines(context?.lastComponent, [{ text: paint(theme, "bad", UNAVAILABLE_TEXT), fold: "wrap" }]);
 			}
 			if (details.answers.length === 0) {
-				component.setText(paint(theme, "warn", "Cancelled"));
-				return component;
+				return reuseLines(context?.lastComponent, [{ text: paint(theme, "warn", "Cancelled") }]);
 			}
 
-			const lines = details.answers.map((answer) => {
+			const lines: WidthLine[] = details.answers.map((answer) => {
 				const header = paint(theme, "accent", sanitizeLine(answer.header));
 				if (answer.wasCustom) {
 					const values = answer.values.map((value) => sanitizeLine(value)).join("; ");
-					return `${paint(theme, "ok", `${GLYPHS.check} `)}${header}: ${paint(theme, "meta", "(wrote) ")}${values}`;
+					return {
+						text: `${paint(theme, "ok", `${GLYPHS.check} `)}${header}: ${paint(theme, "meta", "(wrote) ")}${values}`,
+						fold: "wrap",
+					};
 				}
 				const numbered = answer.labels.map((label) => sanitizeLine(label)).join(", ");
 				// The label, not its position: the list an index pointed into is behind the expand
 				// hint now, so a number here would name nothing a reader can see.
-				return `${paint(theme, "ok", `${GLYPHS.check} `)}${header}: ${numbered}`;
+				return {
+					text: `${paint(theme, "ok", `${GLYPHS.check} `)}${header}: ${numbered}`,
+					fold: "wrap",
+				};
 			});
-			if (details.cancelled) lines.push(paint(theme, "warn", "(cancelled)"));
+			if (details.cancelled) lines.push({ text: paint(theme, "warn", "(cancelled)") });
 			// Expanded is what makes the hint honest: the options the dialog drew are the rows
 			// behind it. The body carries no blank row of its own — the frame owns the spacing.
-			const optionLines = options.expanded
-				? optionSummary(details.questions).map((line) => paint(theme, "meta", line))
-				: [];
-			component.setText([...optionLines, ...lines].join("\n"));
-			return component;
+			const optionRows = optionSummary(details.questions);
+			const body = options.expanded
+				? [...optionRows.map((line) => ({ text: paint(theme, "meta", line), fold: "wrap" as const })), ...lines]
+				: lines;
+			if (!options.expanded && optionRows.length > 0) {
+				const last = body.length - 1;
+				const tail = body[last];
+				if (tail !== undefined) body[last] = { ...tail, text: `${tail.text} ${expandHint(theme)}` };
+			}
+			return reuseLines(context?.lastComponent, body);
 		},
 	});
 }

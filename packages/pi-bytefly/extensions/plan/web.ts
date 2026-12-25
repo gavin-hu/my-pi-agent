@@ -22,7 +22,7 @@ import {
 	type ServeResponse,
 	mintToken,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
-import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
+import { type ArmTimer, defaultInterval, type RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import type { InteractionLanguage } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 import { createTeardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
 import type { PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
@@ -162,22 +162,16 @@ export interface PlanWebReviewDeps {
 	mount: MountSource;
 	/** The Pi session asking, so the prefix lands on this session's socket. */
 	session: () => string;
-	/** Override the closed-tab grace; the default leaves a reload time to reconnect. */
+	/** Override the mount's idle grace; the default leaves a reload time to reconnect. */
 	dropGraceMs?: number;
-	/**
-	 * Override the timer that arms the closed-tab grace.
-	 *
-	 * The grace is a race against the browser's reload, so a test drives it by
-	 * hand: a few tens of milliseconds of deadline makes the test fail when the
-	 * machine is busy, which is a fact about the runner and not about the code.
-	 */
+	/** Legacy alias for {@link PlanWebReviewDeps.mountTimer}. */
 	schedule?: ArmTimer;
 	/** Override the accepted body size; a test keeps it small. */
 	maxBodyBytes?: number;
 	/**
 	 * Override the timer the mount's idle grace is armed on.
 	 *
-	 * A view's first grace is a race against a browser's start-up, so a test drives it by
+	 * The grace is a race against the browser's start-up or reload, so a test drives it by
 	 * hand: a few tens of milliseconds of deadline fails when the machine is busy.
 	 */
 	mountTimer?: ArmTimer;
@@ -194,8 +188,8 @@ export interface PlanWebReviewDeps {
 
 /** Largest feedback body accepted, in bytes. */
 const MAX_BODY_BYTES = 1024 * 1024;
-/** Grace period before an empty client set counts as a closed tab. */
-const DROP_GRACE_MS = 1500;
+/** Grace period before an empty client set counts as a closed tab: room for a view switch and module parse. */
+const DROP_GRACE_MS = 10_000;
 /**
  * How long a view may stand with no page ever attached before it ends itself.
  *
@@ -301,21 +295,12 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		// The plan this round answers about: the model rewrites the same file, so a later round
 		// replaces the content and the revision, never the path.
 		let plan = opening;
-		// Live event streams, used only to notice a closed owner tab. The explicit Cancel
-		// button and the abort
-		// signal are the deterministic paths. A view has no decision to make, so its
-		// abandoned tab ends the session: nothing awaits `done` there, and only `close`
+		// Live event streams carry the review's frames; the mount's idle grace is what notices a
+		// closed tab, counting both streams and in-flight requests. The explicit Cancel button
+		// and the abort signal are the deterministic paths. A view has no decision to make, so
+		// its abandoned tab ends the session: nothing awaits `done` there, and only `close`
 		// releases the mount — see `abandon`, set once `close` exists.
-		const streams = createStreams({
-			onAbandoned: () => abandon(),
-			// Whose page ends this session: a review's owner, whose leaving is a decision about the
-			// plan, or a view's reader, who is the only page a view has. The kit counts records, so the
-			// role it means is stated here rather than known there.
-			lifetime: (record) => record.key === (viewing ? "viewer" : "owner"),
-			graceMs: deps.dropGraceMs ?? DROP_GRACE_MS,
-			schedule: deps.schedule ?? defaultTimer,
-			settled: () => settled,
-		});
+		const streams = createStreams({});
 		let abandon: () => void = () => {};
 		// Set once `close` exists: the idle grace for a view whose page never attached.
 		let endView: () => void = () => {};
@@ -333,7 +318,6 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			}
 			settled = true;
 			parked = false;
-			streams.cancelDrop();
 			stopTicker();
 			// A page still open has no decision to make, so it is told why it stops
 			// updating, and its stream is ended with that frame rather than after it.
@@ -403,23 +387,20 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		// reviews of two plans (or one plan twice) never share a namespace, and the origin
 		// is the session's single port.
 		const base = `/plan/${id}`;
+		const timer = deps.mountTimer ?? deps.schedule;
 		const outcome: MountOutcome = await deps.mount({
 			session: deps.session(),
 			prefix: base,
 			maxBodyBytes: bodyLimit,
-			// A view has no decision to await, so a page that never attached is a session
-			// nobody will close: the mount's own grace does it, the way `serve` and the board
-			// already close a page a browser never loaded. `endView` is set once `close` exists.
-			...(viewing
-				? {
-						idle: {
-							ms: deps.dropGraceMs ?? DROP_GRACE_MS,
-							firstMs: VIEW_FIRST_IDLE_MS,
-							onIdle: () => endView(),
-						},
-						...(deps.mountTimer === undefined ? {} : { timer: deps.mountTimer }),
-					}
-				: {}),
+			// The mount owns the page's lifetime: streams and in-flight requests both count, and
+			// the grace is the navigation allowance a reload or view switch needs. A view that
+			// no tab ever attached is still ended by `firstMs`.
+			idle: {
+				ms: deps.dropGraceMs ?? DROP_GRACE_MS,
+				...(viewing ? { firstMs: VIEW_FIRST_IDLE_MS } : {}),
+				onIdle: () => (viewing ? endView() : abandon()),
+			},
+			...(timer === undefined ? {} : { timer }),
 			handler: handleRequest,
 		});
 		if (outcome.kind === "refused") return { kind: "refused", reason: outcome.reason };

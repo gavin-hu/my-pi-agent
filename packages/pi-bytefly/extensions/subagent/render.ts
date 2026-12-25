@@ -27,7 +27,7 @@
 
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import { getMarkdownTheme, type Theme } from "@earendil-works/pi-coding-agent";
-import { type Component, Container, Markdown, Text, visibleWidth } from "@earendil-works/pi-tui";
+import { type Component, Container, Markdown, visibleWidth } from "@earendil-works/pi-tui";
 import { sanitizeLine, shortenPath, stripControlChars } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { ARROW, GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
@@ -37,6 +37,7 @@ import {
 	reuseBuilding,
 	reuseCallText,
 	reuseText,
+	streamingCallText,
 	syncElapsedTimer,
 	toolCallTitle,
 	toolDetails,
@@ -44,6 +45,7 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import {
 	addFaintRow,
+	addProseRow,
 	builtBody,
 	clip,
 	collapsedFooter,
@@ -60,7 +62,7 @@ import {
 	usageLine,
 } from "./format.ts";
 import { COLLAPSED_ERROR_MAX, COLLAPSED_ITEM_COUNT, COLLAPSED_TEXT_LINES, type SubagentArgs } from "./schema.ts";
-import { collapsedStepsText, expandedSteps, workflowCall } from "./steps.ts";
+import { collapsedStepsText, expandedSteps, hasWorkflowCall, workflowCall } from "./steps.ts";
 import { isFailedResult } from "./stream.ts";
 import type { RecordItem, RunRecord, SubagentDetails } from "./types.ts";
 
@@ -135,10 +137,16 @@ function previewLines(items: RecordItem[], theme: Theme, width: number): WidthLi
 	return lines;
 }
 
-/** The call-line context: the session cwd and the slot's previous component. */
+/** The call-line context: the session cwd, the streaming state and the slot's previous component. */
 export interface SubagentCallContext {
 	cwd?: string;
+	argsComplete?: boolean;
 	lastComponent?: Component;
+}
+
+/** The bold title every call line leads with, including its read-only tag. */
+function callHeadline(args: StreamedSubagentArgs, theme: Theme): string {
+	return toolCallTitle(theme, "subagent ") + (args.readOnly ? paint(theme, "faint", "read-only ") : "");
 }
 
 /**
@@ -156,39 +164,98 @@ function streamedText(element: unknown, key: "agent" | "task" | "cwd"): string |
 	return typeof value === "string" ? value : undefined;
 }
 
-/** Preview the requested mode and its agents, reusing the slot's `Text`. */
+/** Preview the requested mode and its agents, reusing the slot's component. */
 export function renderSubagentCall(
 	args: StreamedSubagentArgs | undefined,
 	theme: Theme,
 	context?: SubagentCallContext,
 ): Component {
+	const streamed = args ?? {};
+	// A workflow row is drawn at the width the call is drawn at, so it is a width-built body rather
+	// than a string: the graph fits the columns the frame actually gives it.
+	if (hasWorkflowCall(streamed)) {
+		return reuseBuilding(context?.lastComponent, (width) => workflowCallLines(streamed, theme, context, width));
+	}
 	const text = reuseCallText(context?.lastComponent);
-	text.setText(callText(args ?? {}, theme, context));
+	text.setText(callText(streamed, theme, context));
 	return text;
 }
 
+/** The width-built lines of a workflow call: its headline and the rows fitted to the width. */
+function workflowCallLines(
+	args: StreamedSubagentArgs,
+	theme: Theme,
+	context: SubagentCallContext | undefined,
+	width: number,
+): WidthLine[] {
+	const workflow = workflowCall(args, theme, width);
+	if (!workflow) return [rowLine(callText(args, theme, context))];
+	// The counts lead because they are what a narrow call line keeps when the graph row is omitted;
+	// the reader takes the call's own arguments, because that is where `steps` lives.
+	const headline = streamingCallText(
+		theme,
+		callHeadline(args, theme) + paint(theme, "label", workflow.label),
+		context?.argsComplete,
+	);
+	return [rowLine(headline), ...workflow.rows.map(rowLine)];
+}
+
 /**
- * The call-line string for the requested mode. Continuation lines carry no
- * indent of their own: the tool-block frame headlines the first line and
- * indents the rest by `BODY_INDENT`.
+ * The call-line string for a single run. Continuation lines carry no indent of
+ * their own: the tool-block frame headlines the first line and indents the rest by
+ * `BODY_INDENT`.
  */
-function callText(args: StreamedSubagentArgs, theme: Theme, context?: { cwd?: string }): string {
-	const title = toolCallTitle(theme, "subagent ") + (args.readOnly ? paint(theme, "faint", "read-only ") : "");
+function callText(
+	args: StreamedSubagentArgs,
+	theme: Theme,
+	context?: { cwd?: string; argsComplete?: boolean },
+): string {
+	const title = callHeadline(args, theme);
 	const cwdNote = (cwd?: unknown) => {
 		if (typeof cwd !== "string" || !cwd || cwd === context?.cwd) return "";
-		return paint(theme, "faint", `${SEPARATORS.item}in ${shortenPath(cwd)}`);
+		return paint(theme, "faint", `${SEPARATORS.item}in ${sanitizeLine(shortenPath(cwd))}`);
 	};
-	// A workflow names its graph rather than its agents: the counts lead, because they are what a
-	// narrow call line keeps when the graph row is dropped whole. The reader takes the call's own
-	// arguments, because that is where `steps` lives — passing the list itself hid every graph.
-	const workflow = workflowCall(args, theme);
-	if (workflow) {
-		return title + paint(theme, "label", workflow.label) + workflow.rows.map((row) => `\n${row}`).join("");
-	}
-
 	// One run: the agent is what the call asked for, and the task rides the result's row.
 	const agentName = sanitizeLine(streamedText(args, "agent") || "…");
-	return title + paint(theme, "label", agentName) + cwdNote(streamedText(args, "cwd"));
+	return streamingCallText(
+		theme,
+		title + paint(theme, "label", agentName) + cwdNote(streamedText(args, "cwd")),
+		context?.argsComplete,
+	);
+}
+
+/** A child's prose as Markdown with the block body's role, matching the collapsed preview. */
+function bodyMarkdown(text: string, theme: Theme, mdTheme: ReturnType<typeof getMarkdownTheme>): Markdown {
+	return new Markdown(text, 0, 0, mdTheme, { color: (value) => paint(theme, "toolOutput", value) });
+}
+
+/**
+ * A container whose children are rebuilt only when the result's content key changes; an unchanged
+ * repaint keeps the same container and children, and `invalidate()` forces one rebuild for a theme.
+ */
+class ExpandedBlock extends Container {
+	private key: readonly unknown[] | undefined;
+	private version = 0;
+	private builtVersion = 0;
+
+	override invalidate(): void {
+		this.version += 1;
+		super.invalidate();
+	}
+
+	sync(key: readonly unknown[], build: (container: Container) => void): void {
+		const previous = this.key;
+		const same =
+			previous !== undefined &&
+			this.builtVersion === this.version &&
+			previous.length === key.length &&
+			previous.every((part, at) => part === key[at]);
+		if (same) return;
+		this.clear();
+		build(this);
+		this.key = [...key];
+		this.builtVersion = this.version;
+	}
 }
 
 /** Append one result's expanded block: its row, the error, everything the run produced, the usage. */
@@ -206,7 +273,7 @@ function addExpandedResult(
 	// is drawn at — a budget chosen for 80 columns is what put the duration on the cutting floor.
 	container.addChild(builtBody((width) => [rowLine(taskRow(result, theme, now, width, index, isPartial))]));
 	const error = renderError(result, status, theme);
-	if (error) container.addChild(new Text(error, 0, 0));
+	if (error) addProseRow(container, error);
 
 	const items = result.items;
 	const lastItem = items[items.length - 1];
@@ -227,12 +294,12 @@ function addExpandedResult(
 			);
 			renderedOutput = true;
 		} else if (item.text.trim()) {
-			container.addChild(new Markdown(stripControlChars(item.text).trim(), 0, 0, mdTheme));
+			container.addChild(bodyMarkdown(stripControlChars(item.text).trim(), theme, mdTheme));
 			renderedOutput = true;
 		}
 	}
 	if (trailingOutput.trim()) {
-		container.addChild(new Markdown(stripControlChars(trailingOutput).trim(), 0, 0, mdTheme));
+		container.addChild(bodyMarkdown(stripControlChars(trailingOutput).trim(), theme, mdTheme));
 		renderedOutput = true;
 	}
 	if (!renderedOutput) {
@@ -242,7 +309,11 @@ function addExpandedResult(
 	// The recovery route for what the record could not keep: shown exactly when something is
 	// missing, so the row is an affordance rather than decoration.
 	if (result.omittedItems > 0 || result.logTruncated) {
-		addFaintRow(container, theme, result.logPath ? `Full log: ${shortenPath(result.logPath)}` : "Full log unavailable");
+		addFaintRow(
+			container,
+			theme,
+			result.logPath ? `Full log: ${sanitizeLine(shortenPath(result.logPath))}` : "Full log unavailable",
+		);
 	}
 
 	const usage = usageLine(result);
@@ -390,15 +461,19 @@ export function renderSubagentResult(
 
 	const isPartial = options.isPartial ?? false;
 	if (options.expanded) {
-		const container = context?.lastComponent instanceof Container ? context.lastComponent : new Container();
-		container.clear();
-		if (details.steps !== undefined) {
-			expandedSteps(container, details, theme, now);
-		} else if (details.mode === "single") {
-			addExpandedResult(container, details.results[0], theme, getMarkdownTheme(), now, undefined, isPartial);
-		} else {
-			fillExpandedMulti(container, details, theme, now);
-		}
+		const container = context?.lastComponent instanceof ExpandedBlock ? context.lastComponent : new ExpandedBlock();
+		const running = isPartial || details.results.some((entry) => entry.exitCode === -1);
+		// The clock is content only while something runs: a running row's spinner and duration move with
+		// it, a settled block ignores `now` so a repaint rebuilds nothing.
+		container.sync([details, theme, isPartial, running ? Math.floor(now / 1000) : 0], (target) => {
+			if (details.steps !== undefined) {
+				expandedSteps(target, details, theme, now);
+			} else if (details.mode === "single") {
+				addExpandedResult(target, details.results[0], theme, getMarkdownTheme(), now, undefined, isPartial);
+			} else {
+				fillExpandedMulti(target, details, theme, now);
+			}
+		});
 		return container;
 	}
 

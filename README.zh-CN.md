@@ -41,8 +41,8 @@ pi install npm:@gavin-hu/pi-bytefly-team     # 看板、卡片与会话之间的
 pi install npm:@gavin-hu/pi-bytefly-wechat   # 通往你自己微信的桥 —— 一个账号、一个所有者。
 
 # 或者固定某个发布版本：
-pi install git:github.com/gavin-hu/my-pi-agent@v0.37.1
-pi install git:github.com/gavin-hu/pi-bytefly@v0.37.1
+pi install git:github.com/gavin-hu/my-pi-agent@v0.38.0
+pi install git:github.com/gavin-hu/pi-bytefly@v0.38.0
 ```
 
 五个名称共享同一个版本，并从同一个标签发布。`worktree` 与 `rewind` 需要 `PATH` 上有

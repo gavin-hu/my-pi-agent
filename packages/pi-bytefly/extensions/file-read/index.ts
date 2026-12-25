@@ -9,9 +9,11 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { ensureDeferredToolSearch } from "@gavin-hu/pi-bytefly/lib/host/tool-search.ts";
 import { registerReadTool } from "./tool.ts";
 
 export default function fileRead(pi: ExtensionAPI): void {
 	if (!isExtensionEnabled("file-read")) return;
 	registerReadTool(pi);
+	pi.on("session_start", () => ensureDeferredToolSearch(pi));
 }

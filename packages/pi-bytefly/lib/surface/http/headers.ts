@@ -2,7 +2,7 @@
  * The response header sets both loopback servers answer with.
  *
  * One policy, declared once: the pages `file-browse` and `plan` serve are the
- * same kind of document — a same-origin script, inline styles, and no network
+ * same kind of document — same-origin scripts and stylesheet, and no network
  * — so they must not drift into different envelopes, and a page that refuses to
  * be framed cannot quietly stop doing so on one surface only.
  *
@@ -12,8 +12,8 @@
  */
 
 /**
- * The page policy. `default-src 'none'` makes every fetch opt-in; the inline
- * style allowance is the page's own `<style>` block, `script-src 'self'` the
+ * The page policy. `default-src 'none'` makes every fetch opt-in; `style-src 'self'`
+ * allows the page's one same-origin stylesheet link, `script-src 'self'` the
  * same-origin client, and `connect-src 'self'` the page's own API routes.
  *
  * The last three directives are the ones that make a local page safe to leave
@@ -23,18 +23,27 @@
  * relative URL, and `form-action 'none'` stops a submission anywhere.
  */
 export const PAGE_CSP =
-	"default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'self'; " +
+	"default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; " +
 	"connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'";
 
+/**
+ * The browser features a served page never needs. Clipboard stays available: Review's copy helpers
+ * and Browse's copy button write to it through CSSOM/navigator, and a local page has no reason to
+ * lose that. Every other capability a document could ask for is refused by default.
+ */
+const PERMISSIONS_POLICY =
+	"camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=()";
+
 /** The security and caching headers every response carries, whatever its body. */
-function secured(contentType: string): Record<string, string> {
+function secured(contentType: string, cache = "no-store"): Record<string, string> {
 	return {
 		"Content-Type": contentType,
 		"Content-Security-Policy": PAGE_CSP,
 		"X-Frame-Options": "DENY",
 		"X-Content-Type-Options": "nosniff",
 		"Referrer-Policy": "no-referrer",
-		"Cache-Control": "no-store",
+		"Permissions-Policy": PERMISSIONS_POLICY,
+		"Cache-Control": cache,
 	};
 }
 
@@ -43,9 +52,14 @@ export function pageHeaders(): Record<string, string> {
 	return secured("text/html; charset=utf-8");
 }
 
-/** Headers for a same-origin script: the page policy, with the script's own type. */
-export function scriptHeaders(): Record<string, string> {
-	return secured("text/javascript; charset=utf-8");
+/** Headers for a same-origin static asset: shared policy, revalidated rather than no-store. */
+export function assetHeaders(contentType: string): Record<string, string> {
+	return secured(contentType, "no-cache");
+}
+
+/** Headers for a page's same-origin stylesheet: the page policy and CSS's own type. */
+export function cssHeaders(): Record<string, string> {
+	return assetHeaders("text/css; charset=utf-8");
 }
 
 /** Headers for a JSON API reply: the same envelope, a JSON type. */

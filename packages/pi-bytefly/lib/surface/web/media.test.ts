@@ -8,7 +8,6 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { raw } from "../../base/html.ts";
 import { docHead, markIcon } from "../page/atoms.ts";
 import { THEME_JS, THEME_JS_PATH, THEME_TOGGLE_JS } from "../page/theme.ts";
 import { coarsePointer, hoverless, motionAllowed, reducedMotion, WEB_MEDIA_CSS } from "./media.ts";
@@ -32,7 +31,7 @@ describe("the tab's own answer", () => {
 		}
 		// The bootstrap can only settle a head it already has: the icons are written above the script,
 		// in docHead's own order and not by luck.
-		const head = docHead({ title: "board", css: raw("") });
+		const head = docHead({ title: "board" });
 		expect(head.indexOf('id="tab-mark-dark"')).toBeLessThan(head.indexOf(THEME_JS_PATH));
 		// One click paints the glyph, its label and the tab together, so the three answers cannot disagree.
 		expect(THEME_TOGGLE_JS).toContain("markIcons(theme)");

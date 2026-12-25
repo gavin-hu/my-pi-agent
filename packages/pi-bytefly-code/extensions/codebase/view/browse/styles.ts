@@ -13,6 +13,7 @@ import { CODEBASE_NARROW_PX } from "../../shell/views.ts";
 
 /** The page's own rules, apart from the sheet they are placed in, so a reader can hold them alone. */
 export const BROWSE_RULES = `${RAIL_CSS}
+.browse-sprite{position:absolute}
 .browse-git{font-family:var(--font-mono)}
 /* The quick-open wears the kit's prompt line and rides the header's control row, as the board's
    filter does: it is the page's one control, and the tree below it is only rows. */
@@ -125,5 +126,12 @@ body.palette-open{overflow:hidden}
  * 900 because the diff does — one page, one fold, whichever drawing a reader is in. It is emitted in
  * the page layer, which is the only layer that can beat the shell's.
  */
+/** The rules a no-script page needs to hide controls whose scripts did not load. */
+export const BROWSE_NOJS_CSS =
+	".bf-field{display:none}.browse-bar{display:none}.bf-tree__tw--toggle{visibility:hidden}.bf-btn{display:none}th .bf-sort{pointer-events:none;cursor:default}";
+
+/** Where the no-script sheet answers inside the page's mount. */
+export const BROWSE_NOJS_CSS_PATH = "/nojs.css";
+
 export const BROWSE_CSS = pageSheet(`${BROWSE_RULES}
 ${collapsedShell(CODEBASE_NARROW_PX)}`);

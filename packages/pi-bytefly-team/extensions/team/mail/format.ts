@@ -22,6 +22,7 @@ import type {
 	ClaimRecord,
 	CursorSource,
 	Direction,
+	KeptMail,
 	RoleSendResolution,
 	SessionStatus,
 	UnaccountedPage,
@@ -57,6 +58,16 @@ export function messageMeta(message: BusMessage): string {
 /** The paths a message carries, sanitized and joined, or an empty string when it names none. */
 export function messagePaths(message: BusMessage): string {
 	return message.paths?.length ? message.paths.map((path) => sanitizeLine(path)).join(", ") : "";
+}
+
+/**
+ * One id a discard or withdraw kept, with the reason it stayed: a live peer still holds its copy,
+ * or the bus holds no unread file for it. One wording for the result line and the expanded rows.
+ */
+export function keptMailText(entry: KeptMail): string {
+	return entry.reason === "held"
+		? `${sanitizeLine(entry.id)} held by ${sanitizeLine(entry.holder)} (live)`
+		: `${sanitizeLine(entry.id)} not on this bus`;
 }
 
 /**

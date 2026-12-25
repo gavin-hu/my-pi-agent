@@ -157,17 +157,20 @@ describe("the checks in words", () => {
 describe("the shape a table cannot take", () => {
 	const withSection = (title: string, list: string): string => `# A plan\n\n## Goal\nlands\n\n## ${title}\n\n${list}\n`;
 
-	test("refuses a table where a reader parses items, and names the section", () => {
-		// The renderers draw a GFM table; no projection sees one — `extractChecks`, `extractPlanSteps`
-		// and `writtenFiles` all read `itemsOf` — so a table closes as "every check proven" over rows
-		// nobody read. That asymmetry is the whole reason this rule exists.
-		for (const title of ["Verification", "Steps", "Files"]) {
-			const problems = sectionProblems(withSection(title, "| one | two |\n| --- | --- |\n| claim | proof |"));
-			// The section is named, and the fault's own words follow — a fault that knows its line puts
-			// one between them, so the two claims are separate rather than one prefix spelled two ways.
+	test("names a table in the review for the sections whose review still reads lists", () => {
+		for (const title of ["Steps", "Files"]) {
+			const problems = sectionProblems(withSection(title, "| one | two |\n| --- | --- |\n| claim | proof |"), "review");
 			expect(problems.join("\n")).toContain(`\`## ${title}\``);
 			expect(problems.join("\n")).toContain("holds a table");
 		}
+	});
+
+	test("accepts a table under Verification on write", () => {
+		const problems = sectionProblems(
+			withSection("Verification", "| one | two |\n| --- | --- |\n| claim | proof |"),
+			"write",
+		);
+		expect(problems.join("\n")).not.toContain("`## Verification` holds a table");
 	});
 
 	test("a fenced row is a sketch, not a table", () => {

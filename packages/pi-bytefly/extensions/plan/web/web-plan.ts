@@ -20,7 +20,7 @@
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
 import type { BandLine } from "../doc/contract.ts";
-import { blockElements, type IslandBlock, setActive } from "./web-blocks.ts";
+import type { IslandBlock } from "./web-blocks.ts";
 import type { SectionWatch } from "./web-outline.ts";
 
 /** What `el` has to answer for a frame. Spliced beside it; declared for the checker. */
@@ -45,6 +45,9 @@ export interface PlanRenderDeps {
 	/** The element that had focus before this frame, or null when nothing did. */
 	focused: ClientNode | null;
 	blocks(): readonly IslandBlock[];
+	/** The page's block helpers, spliced beside this frame in the same client scope. */
+	blockElements(planEl: ClientNode | null): ClientNode[];
+	setActive(planEl: ClientNode | null, index: number): number | null;
 	/** Whether this block is new or edited since the previous review; absent means no marks. */
 	changed?(line: number): boolean;
 	/** The notes this page holds, each with the line it is drawn under. */
@@ -303,7 +306,7 @@ export function renderPlanFrame(
 		}
 		wrap.appendChild(rail);
 		wrap.addEventListener("focusin", function () {
-			const next = setActive(planEl, blockElements(planEl).indexOf(wrap));
+			const next = deps.setActive(planEl, deps.blockElements(planEl).indexOf(wrap));
 			if (next !== null) deps.setActiveIndex(next);
 		});
 		planEl.appendChild(wrap);
@@ -324,7 +327,7 @@ export function renderPlanFrame(
 	// The DOM was rebuilt, so the active block's class is gone; restore it in place rather
 	// than scrolling, so the keyboard resumes where the reviewer was.
 	const activeIndex = deps.activeIndex();
-	const active = activeIndex >= 0 ? blockElements(planEl)[activeIndex] : null;
+	const active = activeIndex >= 0 ? deps.blockElements(planEl)[activeIndex] : null;
 	if (active) active.classList.add("bf-block--active");
 	// A write asks for the card it changed; a stream frame asks for nothing, so the old tab
 	// stop falls back to the block's control. An empty thread has no card to take it.
