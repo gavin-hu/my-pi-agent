@@ -83,12 +83,16 @@ const input = (over: { review?: Review; snapshot?: ReviewSnapshot } = {}) => ({
 });
 
 describe("the review page", () => {
+	test("ships no transpiled namespace reference in the review client", () => {
+		expect(REVIEW_CLIENT_JS).not.toMatch(/(?:^|[^\w$.])_[A-Za-z$][\w$]*\.[A-Za-z$][\w$]*/m);
+	});
+
 	test("loads theme, landing and client from the page root while the island keeps the view base", () => {
 		const html = renderReviewPage(input());
 		expect(html).toContain('<html lang="en" data-base="/code">');
 		expect(html).toContain('<script src="/code/theme.js"></script>');
 		expect(html).toContain('<script src="/code/landing.js"></script>');
-		expect(html).toContain('<script src="/code/review.js" defer></script>');
+		expect(html).toContain('<script type="module" src="/code/review.js"></script>');
 		expect(html).toContain('"base":"/code/review"');
 		expect(html).not.toContain("/code/review/theme.js");
 		expect(html).not.toContain("/code/review/landing.js");

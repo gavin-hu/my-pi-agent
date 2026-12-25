@@ -126,7 +126,7 @@ describe("the pane's whole-file mode", () => {
 		expect(html).not.toContain('id="rv-wrap"');
 		// One client, the page's own: the document this mode replaced brought a second script and a second
 		// frame with it, and no `src` but the page's is the difference between a mode and a page.
-		expect(html).toContain('src="/code/review.js"');
+		expect(html).toContain('type="module" src="/code/review.js"');
 		expect(html).not.toContain("/file.js");
 	});
 
