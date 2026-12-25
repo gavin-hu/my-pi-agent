@@ -51,9 +51,6 @@ function textRows(text: string): WidthLine[] {
 	return text.split("\n").map((line) => ({ text: line }));
 }
 
-/** Rows of fetched text or find passages shown in the expanded body. */
-export const BODY_ROWS = 20;
-
 /** The page text, or the find matches as numbered rows; untrusted lines, one per row. */
 function bodyLines(page: FetchResponse): string[] {
 	if (page.matches.length > 0) {
@@ -62,13 +59,12 @@ function bodyLines(page: FetchResponse): string[] {
 	return page.text.split("\n");
 }
 
-/** Sanitize the body's lines and cap them to the row budget, counting what is hidden. */
-function previewRows(lines: readonly string[], maxRows: number): { rows: string[]; more: number } {
+/** Sanitize the body's lines and trim trailing blanks. */
+function bodyRows(lines: readonly string[]): string[] {
 	const clean = lines.map((line) => oneLine(line));
 	let end = clean.length;
 	while (end > 0 && clean[end - 1] === "") end--;
-	const kept = clean.slice(0, Math.min(end, maxRows));
-	return { rows: kept, more: Math.max(0, end - kept.length) };
+	return clean.slice(0, end);
 }
 
 export const TOOL_NAME = WEB_FETCH_TOOL;
@@ -332,9 +328,9 @@ export function registerFetchTool(pi: ExtensionAPI, deps: FetchToolDeps = {}): v
 				return reuseLines(context?.lastComponent, textRows(rejectionLine(theme, result, options.expanded)));
 			}
 
-			const body = previewRows(bodyLines(page), BODY_ROWS);
 			const elapsed = elapsedSuffix(theme, context.durationMs);
 			return reuseBuilding(context?.lastComponent, (width) => {
+				const rows = bodyRows(bodyLines(page));
 				const parts: string[] = [
 					paint(theme, "meta", oneLine(page.title || page.finalUrl)),
 					paint(theme, "faint", String(page.status)),
@@ -342,8 +338,11 @@ export function registerFetchTool(pi: ExtensionAPI, deps: FetchToolDeps = {}): v
 				if (page.finalUrl !== page.url) parts.push(paint(theme, "faint", `${ARROW} ${oneLine(page.finalUrl)}`));
 				if (page.matches.length > 0) parts.push(paint(theme, "faint", `${page.matches.length} match(es)`));
 				else parts.push(paint(theme, "faint", `${formatTokens(page.totalChars)} chars`));
+				if (page.truncated && page.matches.length === 0) {
+					parts.push(paint(theme, "accent", `next at ${formatTokens(page.nextIndex)}`));
+				}
 				if (page.cached) parts.push(paint(theme, "faint", "(cached)"));
-				if (!options.expanded && body.rows.length > 0) parts.push(expandHint(theme));
+				if (!options.expanded && rows.length > 0) parts.push(expandHint(theme));
 
 				// A narrow terminal drops whole cells and marks the loss, keeping the elapsed suffix.
 				const suffix = visibleWidth(elapsed) < width ? elapsed : "";
@@ -353,10 +352,9 @@ export function registerFetchTool(pi: ExtensionAPI, deps: FetchToolDeps = {}): v
 					overflow: paint(theme, "faint", "…"),
 				});
 				const lines: WidthLine[] = [{ text: `${meta}${suffix}` }];
-				if (!options.expanded || body.rows.length === 0) return lines;
+				if (!options.expanded || rows.length === 0) return lines;
 				lines.push({ text: "" });
-				for (const row of body.rows) lines.push({ text: paint(theme, "toolOutput", row), fold: "wrap" });
-				if (body.more > 0) lines.push({ text: paint(theme, "meta", `... (${body.more} more lines)`) });
+				for (const row of rows) lines.push({ text: paint(theme, "toolOutput", row), fold: "wrap" });
 				return lines;
 			});
 		},

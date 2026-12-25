@@ -5,8 +5,8 @@
  * `renderCall` / `renderResult`. The call line carries the path (body colour,
  * `~`-shortened, OSC-8 linked when the terminal supports it); the result line
  * leads with the format and the exact character range, so the path is never
- * repeated. The expanded view appends a sanitized, line-capped preview of the
- * extracted text. Every field is sanitized before a theme colour is applied.
+ * repeated. The expanded view appends the full sanitized extracted text. Every
+ * field is sanitized before a theme colour is applied.
  */
 
 import { isAbsolute, resolve } from "node:path";
@@ -26,9 +26,6 @@ import {
 import { summarizeRead } from "./paging.ts";
 import type { ReadArgs, ReadResult } from "./schema.ts";
 
-/** Lines of extracted text shown in the expanded preview. */
-export const PREVIEW_LINES = 20;
-
 /** Render the argument path: body colour, spelled short, OSC-8 linked when supported. */
 export function renderReadPath(rawPath: string | undefined, theme: Theme, cwd: string, argsComplete = true): string {
 	if (!argsComplete && (rawPath === undefined || (typeof rawPath === "string" && rawPath.trim() === ""))) return "";
@@ -41,15 +38,13 @@ export function renderReadPath(rawPath: string | undefined, theme: Theme, cwd: s
 	return hyperlink(styled, pathToFileURL(abs).href);
 }
 
-/** First `maxLines` lines of extracted text, sanitized, plus the overflow count. */
-export function previewText(text: string, maxLines: number): { body: string; moreLines: number } {
+/** The extracted text as sanitized rows, tabs expanded and trailing blanks trimmed. */
+function bodyRows(text: string): string[] {
 	const clean = stripControlChars(text).replace(/\t/g, "   ");
 	const lines = clean.split("\n");
 	let end = lines.length;
 	while (end > 0 && lines[end - 1] === "") end--;
-	const trimmed = lines.slice(0, end);
-	const shown = trimmed.slice(0, maxLines);
-	return { body: shown.join("\n"), moreLines: trimmed.length - shown.length };
+	return lines.slice(0, end);
 }
 
 /** A result shape broad enough for both a test double and the host. */
@@ -93,8 +88,8 @@ function textRows(text: string): WidthLine[] {
 
 /**
  * The result: a format + range summary, an expand hint when collapsed, and, when
- * expanded, a sanitized preview of the extracted text. Prose rows wrap; the
- * summary row clips with a priced cut.
+ * expanded, the whole sanitized extracted text. Prose rows wrap; the summary row
+ * clips with a priced cut.
  */
 export function formatReadResult(
 	result: ReadRenderResult,
@@ -118,14 +113,13 @@ export function formatReadResult(
 	if (summary.note) head += paint(theme, summary.truncated ? "accent" : "faint", SEPARATORS.item + summary.note);
 
 	if (details.text.length > 0 && options.expanded) {
-		const { body, moreLines } = previewText(details.text, PREVIEW_LINES);
+		const rows = bodyRows(details.text);
 		const lines: WidthLine[] = [
 			{ text: head },
 			// Blank line before the body, matching the built-ins' header/output gap.
 			{ text: "" },
-			...textRows(body).map((row) => ({ text: paint(theme, "toolOutput", row.text), fold: "wrap" as const })),
+			...rows.map((line) => ({ text: paint(theme, "toolOutput", line), fold: "wrap" as const })),
 		];
-		if (moreLines > 0) lines.push({ text: paint(theme, "meta", `... (${moreLines} more lines)`) });
 		return lines;
 	}
 
