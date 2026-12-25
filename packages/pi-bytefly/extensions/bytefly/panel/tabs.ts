@@ -49,9 +49,6 @@ export const PANEL_PLACES: PlaceTable<PanelSection> = {
 	},
 };
 
-/** The places, in the order a reader asks for them: the table's ring, which `Tab` turns. */
-export const PANEL_TABS = PANEL_PLACES.keys;
-
 /** The screen's own name, which the title rule prefixes to the place. */
 const PANEL_TITLE = "Bytefly";
 

@@ -44,22 +44,6 @@ export function isSelectable(entry: PanelEntry | undefined): boolean {
 	return entryKey(entry) !== undefined;
 }
 
-/**
- * The heading a given entry sits under, or `undefined` when the list has no heading
- * above it.
- *
- * A scrolled window starts at a row, not at a heading, so the range row cannot see the
- * group the first visible row belongs to — this is that answer, and it is why the row
- * prints `Notifications · 4–15 of 15` instead of a bare `showing`.
- */
-export function groupAt(entries: readonly PanelEntry[], index: number): string | undefined {
-	for (let cursor = Math.min(index, entries.length - 1); cursor >= 0; cursor -= 1) {
-		const entry = entries[cursor];
-		if (entry?.kind === "group") return entry.label;
-	}
-	return undefined;
-}
-
 /** The next selectable entry from `from` in `direction`, or `undefined`. */
 export function nextRow(entries: PanelEntry[], from: number, direction: -1 | 1): number | undefined {
 	for (let index = from + direction; index >= 0 && index < entries.length; index += direction) {
