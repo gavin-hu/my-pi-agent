@@ -16,6 +16,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `docs`: each pack README is rewritten around its real doors and previews — the base pack's terminal, the code pack's code page and the team pack's board.
 
+- `tools`: rarely used tools — `job`, `web_search`, `web_fetch`, `read_doc`, `subagent`, `worktree` and `send_wechat` — register deferred behind `tool_search` to cut the fixed per-turn cost; each owning extension activates `tool_search` at session start with a direct-activation fallback when the host has none.
+
 ### Changed
 
 - `bytefly`: theme vars are named by role with dead vars dropped, the two panel runtimes share one settings write protocol and one pending store, and the header ends on a blank row below the help block.
@@ -23,6 +25,20 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `web-access`: search converges on keyless DuckDuckGo.
 
 - `ci`: workflow actions move to Node 24 releases.
+
+- `web`: served pages converge on native ES module clients — the fragment bundler and the `pageSource` namespace rewrite are removed, and plan and review notes share one note kit.
+
+- `web`: page stylesheets are served as cacheable same-origin assets, revalidated by weak ETag with 304 replies and gzip.
+
+- `team`: the board client loads as a module and paints from an initial snapshot island, and the Mails desk module loads lazily.
+
+- `codebase`: the browse and review clients load as native ES modules.
+
+- `team`: card and team call lines carry the paths, ids and cursors their verbs act on, non-list actions draw their details behind expand, and expanded round listings pass the old eight-row cap.
+
+- `plan`: the `write` gate drops presentation-only shape refusals and keeps required headings, a non-empty Goal and at least one Step, accepting tolerant dash and attribute parsing and Chinese Alternatives connectives while keeping hand-written Files when no marks name files.
+
+- `test`: the transcript surface is held to a ten-point rubric — expand hints, streaming markers and width building — and shipped themes are held to Pi's transcript roles with `customMessageBg` transparent.
 
 ### Removed
 
@@ -35,6 +51,40 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - `bytefly`: `bytefly-warm` and `bytefly-cool` are retuned — inks, separation, hairlines and thinking ramps — to clear the pack's contrast, separation and colour-vision floors.
+
+- `bytefly`: built-in command and file blocks put their outcome on the call line, while `grep`, `find` and `ls` keep the host's truncation warning and carry the settled hit or entry count on the call line.
+
+- `team`: the `landed` transcript record renders under bytefly's rail — keeping its sentence and `/reload` clause — instead of Pi's default purple markdown box, and resumed transcripts draw it before any landing is typed.
+
+- `team`: a partial call shows a working row with the elapsed suffix rather than a rejection, incomplete team calls keep their streaming marker, and error lines build at the drawn width.
+
+- `team` and `plan`: spliced client bodies bind their helper names locally, so the Works and plan pages paint under the host's transpiler instead of throwing on first paint.
+
+- `codebase`: `code_review` result rows build at the drawn width — long URLs clip in the middle, a comment's path ref stays whole while its body clips with a priced ellipsis, and narrow status rows drop whole count cells.
+
+- `wechat`: media calls are named by their display path, a successful send carries the sent shape and path in its details, and the renderer builds at the drawn width with error and rejection detail behind expand.
+
+- `tui`: memory, question, goal, `open_path`, `read_doc`, `todo`, `web_search`, `web_fetch` and `job` results build at the drawn width, collapsed question/todo/memory blocks name `ctrl+o`, incomplete calls end in `…` with their escapes intact, a partial `job` result shows a working row rather than a rejection, and `todo` labels are sanitized with the rail counting omitted rows.
+
+- `tools`: expanding `read_doc` or `web_fetch` shows the full returned body rather than a line-capped preview, and duplicate `memory` adds no longer echo the stored note.
+
+- `web-access`: `web_fetch` draws a width-built meta row whose whole cells drop at narrow widths and passes `expanded` into its error branch, while `web_search` wraps the Answer row and keeps the blank-plus-via structure when the provider has no results.
+
+- `git`: result blocks and model-facing text drop the repeated typed command line, carrying only moved-ref badges, stdout, failure detail or `(no output)`, with a one-row collapsed height.
+
+- `goal`: the done result keeps the full objective in scrollback as `Goal · done · <objective>`.
+
+- `worktree`: the `list` block draws the active isolation and inactive overrides before its managed rows, sanitizes their fields, and builds the cancelled warn line at the drawn width.
+
+- `plan`: the present verdict and plan body are built at the drawn width with explicit clip and wrap folds, and an incomplete call shows its streamed path instead of basenaming a partial one.
+
+- `subagent`: workflow graph rows fit the drawn width instead of a fixed 45-column budget, expanded containers keep their children across unchanged repaints, expanded text and error rows wear the collapsed view's roles, and cwd and log paths are sanitized.
+
+- `web`: served pages stay alive through view switches — lifetime follows in-flight requests and open streams with a 10s navigation grace for interactive pages, and every registered door cleanup runs on stop, abandonment, release and shutdown.
+
+### Security
+
+- `web`: every served page, asset and JSON reply carries a strict Content-Security-Policy with `default-src 'none'`, frame denial, nosniff, a no-referrer policy and a Permissions-Policy refusing camera, microphone, geolocation, payment, USB, serial, HID and Bluetooth.
 
 ## [0.37.1] - 2026-12-24
 
