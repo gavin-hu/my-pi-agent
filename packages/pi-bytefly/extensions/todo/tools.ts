@@ -31,6 +31,9 @@ import { TodoParams, TodoResult, type TodoArgs } from "./schema.ts";
 import { TodoResult as TodoResultView } from "./render.ts";
 import type { Todo, TodoDetails } from "./types.ts";
 
+/** Rows the expanded transcript rail draws before the rest are counted. */
+const RAIL_ROWS = 12;
+
 /** One row per line of a multi-line string, split before the width kit clips it. */
 function textRows(text: string): WidthLine[] {
 	if (text === "") return [];
@@ -138,7 +141,8 @@ export function registerTools(pi: ExtensionAPI, runtime: TodoRuntime): void {
 						: `${todoGlyph(current, theme)} ${todoLabel(current, theme)}`;
 				return reuseLines(context.lastComponent, [{ text: `${summary} ${expandHint(theme)}` }]);
 			}
-			const input: TodoRailInput = { rows: details.todos };
+			const shown = details.todos.slice(0, RAIL_ROWS);
+			const input: TodoRailInput = { rows: shown, omitted: details.todos.length - shown.length };
 			const view =
 				context.lastComponent instanceof TodoResultView ? context.lastComponent : new TodoResultView(input, theme);
 			view.setInput(input, theme);

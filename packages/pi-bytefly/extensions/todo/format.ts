@@ -3,6 +3,7 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { truncateToWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { ARROW, GLYPH_GAP, GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { listRow } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
@@ -16,7 +17,7 @@ export function todoRow(todo: Todo, theme: Theme, width: number): string {
 	return listRow(theme, width, {
 		glyph: todoGlyphChar(todo),
 		glyphRole: todoGlyphRole(todo),
-		label: labelOf(todo),
+		label: sanitizeLine(labelOf(todo)),
 		labelRole: todoLabelRole(todo),
 	});
 }
@@ -59,7 +60,7 @@ export function todoGlyph(todo: Todo, theme: Theme): string {
 
 /** Themed item text: completed dim, in-progress accented, pending muted. */
 export function todoLabel(todo: Todo, theme: Theme): string {
-	return paint(theme, todoLabelRole(todo), labelOf(todo));
+	return paint(theme, todoLabelRole(todo), sanitizeLine(labelOf(todo)));
 }
 
 /** "2/5" — completed over total. */
@@ -118,6 +119,7 @@ export interface TodoRailInput {
 	/** Rows to draw, already ordered and capped by the caller. */
 	rows: Todo[];
 	/** Omitted row count, or 0 when nothing was capped. */
+	omitted?: number;
 }
 
 /**
@@ -144,5 +146,6 @@ export function todoRailLines(input: TodoRailInput, theme: Theme, width: number)
 			lines.push(index === 0 ? `${glyph}${gap}${line}` : `${continuation}${line}`);
 		});
 	}
+	if ((input.omitted ?? 0) > 0) lines.push(paint(theme, "faint", `… ${input.omitted} more`));
 	return lines.map((line) => truncateToWidth(line, w, "…"));
 }

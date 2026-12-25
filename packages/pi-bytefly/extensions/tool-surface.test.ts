@@ -475,7 +475,7 @@ const GAPS: Record<RuleId, readonly ToolName[]> = {
 	expand: [],
 	streaming: [],
 	width: [],
-	sanitize: ["memory", "open_path", "plan", "subagent", "todo"],
+	sanitize: [],
 	error: [],
 	artifact: [],
 	height: [],
@@ -947,6 +947,20 @@ describe("first-party tool surface", () => {
 		const previewNarrow = renderToolResult(readDoc, SAMPLES.read_doc, 20, { expanded: true });
 		expect(previewNarrow.lines.length).toBeGreaterThan(previewWide.lines.length);
 		expect(fits(previewNarrow)).toBe(true);
+	});
+
+	test("todo's expanded rail caps long lists with an omitted count", () => {
+		const todo = byName.get("todo");
+		if (todo === undefined) throw new Error("todo was not captured");
+		const todos = Array.from({ length: 30 }, (_, i) => ({ content: `Task ${i + 1}`, status: "pending" }));
+		const draw = renderToolResult(todo, { ...SAMPLES.todo, args: { todos }, details: { todos, action: "write" } }, 80, {
+			expanded: true,
+		});
+		const text = draw.lines.join("\n");
+		expect(text).toContain("Task 12");
+		expect(text).not.toContain("Task 13");
+		expect(text).toContain("… 18 more");
+		expect(fits(draw)).toBe(true);
 	});
 
 	test("memory add duplicate omits the stored note", () => {
