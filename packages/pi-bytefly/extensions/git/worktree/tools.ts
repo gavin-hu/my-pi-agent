@@ -325,6 +325,7 @@ export function registerTools(pi: ExtensionAPI): void {
 		],
 		parameters: WorktreeParams,
 		outputSchema: WorktreeResult,
+		exposure: "deferred",
 		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
 		executionMode: "sequential",
 

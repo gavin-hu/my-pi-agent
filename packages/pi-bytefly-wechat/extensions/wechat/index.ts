@@ -17,6 +17,7 @@ import { join } from "node:path";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import { isPidAlive } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
+import { ensureDeferredToolSearch } from "@gavin-hu/pi-bytefly/lib/host/tool-search.ts";
 import { GLYPHS, setChip, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import type { Bridge, BridgeState } from "./bridge.ts";
@@ -477,6 +478,7 @@ export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 
 	pi.on("session_start", (_event, ctx) => {
 		ctxRef = ctx;
+		ensureDeferredToolSearch(pi);
 		// One account per file: a file an older version wrote as a map is rewritten
 		// once, so the accounts it listed beside the active one stop existing.
 		try {
