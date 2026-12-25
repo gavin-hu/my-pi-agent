@@ -11,8 +11,13 @@ import type { JsonValue } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { GOAL_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { failedResult, textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
-import { callLine, detailsOrLine } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
-import { reuseText, toolDetails } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import {
+	callLine,
+	detailsOrLine,
+	reuseLines,
+	toolDetails,
+	type WidthLine,
+} from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { formatCallText, formatGoalText } from "./format.ts";
@@ -22,6 +27,12 @@ import { recordGoal } from "./record.ts";
 import { openTodoCount } from "./open-todos.ts";
 import { GoalHeader } from "./tui.ts";
 import type { Goal, GoalAction, GoalDetails } from "./types.ts";
+
+/** One row per line of a multi-line string, split before the width kit clips it. */
+function textRows(text: string): WidthLine[] {
+	if (text === "") return [];
+	return text.split("\n").map((line) => ({ text: line }));
+}
 
 export const TOOL_NAME = GOAL_TOOL;
 
@@ -105,25 +116,19 @@ export function registerTools(pi: ExtensionAPI, runtime: GoalRuntime): void {
 		},
 
 		renderResult(result, options, theme, context) {
-			const text = reuseText(context.lastComponent);
 			const outcome = detailsOrLine(theme, result, options.expanded, toolDetails<GoalDetails>(result.details));
-			if ("line" in outcome) {
-				text.setText(outcome.line);
-				return text;
-			}
+			if ("line" in outcome) return reuseLines(context.lastComponent, textRows(outcome.line));
 			const details = outcome.details;
 			if (!details.goal) {
 				// A neutral marker, deliberately not the done check.
-				text.setText(paint(theme, "faint", `${GLYPHS.stopped} `) + paint(theme, "meta", "Cleared the goal"));
-				return text;
+				return reuseLines(context.lastComponent, [
+					{ text: paint(theme, "faint", `${GLYPHS.stopped} `) + paint(theme, "meta", "Cleared the goal") },
+				]);
 			}
 			// An active goal is the widget's fact: it sits above the editor, and the call line names
 			// the objective. A finished goal draws its word here, because the widget has removed it
 			// and scrollback is then the only record.
-			if (details.goal.status === "active") {
-				text.setText("");
-				return text;
-			}
+			if (details.goal.status === "active") return reuseLines(context.lastComponent, []);
 			const view =
 				context.lastComponent instanceof GoalHeader ? context.lastComponent : new GoalHeader(details.goal, theme);
 			view.update(details.goal, theme);

@@ -12,8 +12,13 @@ import type { JsonValue } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { MEMORY_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { expandHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
-import { callLine, detailsOrLine } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
-import { reuseText, toolDetails } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import {
+	callLine,
+	detailsOrLine,
+	reuseLines,
+	toolDetails,
+	type WidthLine,
+} from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { messageOf } from "./errors.ts";
 import { formatCallText, formatResultText, noteRow, scopeLabel } from "./format.ts";
 import { findNote } from "./record.ts";
@@ -31,6 +36,12 @@ import {
 	type MemoryArgs,
 } from "./schema.ts";
 import { ACTION_FIELDS, type MemoryDetails, type MemoryNote, type MemoryScope } from "./types.ts";
+
+/** One row per line of a multi-line string, split before the width kit clips it. */
+function textRows(text: string, fold: "clip" | "wrap"): WidthLine[] {
+	if (text === "") return [];
+	return text.split("\n").map((line) => ({ text: line, fold }));
+}
 
 export const TOOL_NAME = MEMORY_TOOL;
 
@@ -252,14 +263,12 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 		},
 
 		renderResult(result, { expanded }, theme, context) {
-			const text = reuseText(context.lastComponent);
 			const outcome = detailsOrLine(theme, result, expanded, toolDetails<MemoryDetails>(result.details));
-			if ("line" in outcome) {
-				text.setText(outcome.line);
-				return text;
-			}
-			text.setText(formatResultText(outcome.details, expanded, expandHint(theme)));
-			return text;
+			if ("line" in outcome) return reuseLines(context.lastComponent, textRows(outcome.line, "clip"));
+			return reuseLines(
+				context.lastComponent,
+				textRows(formatResultText(outcome.details, expanded, expandHint(theme)), "wrap"),
+			);
 		},
 	});
 }

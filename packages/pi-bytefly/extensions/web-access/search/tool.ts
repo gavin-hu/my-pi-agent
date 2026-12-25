@@ -14,7 +14,6 @@ import { WEB_SEARCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { loadSearchConfig } from "../config.ts";
 import { loadBudget } from "../fetch/tool.ts";
 import { oneLine } from "../transcript.ts";
-import { reuseText } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import {
 	elapsedSuffix,
 	reuseLines,
@@ -37,6 +36,12 @@ import {
 	type SearchResponse,
 	type WebSearchArgs,
 } from "./schema.ts";
+
+/** One row per line of a multi-line string, split before the width kit clips it. */
+function textRows(text: string): WidthLine[] {
+	if (text === "") return [];
+	return text.split("\n").map((line) => ({ text: line }));
+}
 
 export const TOOL_NAME = WEB_SEARCH_TOOL;
 
@@ -126,20 +131,18 @@ export function registerSearchTool(pi: ExtensionAPI, deps: SearchDeps = {}): voi
 
 		renderResult(result, options, theme, context) {
 			const startedAt = syncElapsedTimer(options.isPartial, context);
-			const text = reuseText(context?.lastComponent);
 			const details = result.details as SearchResponse | undefined;
 			if (options.isPartial) {
 				const elapsed = startedAt === undefined ? "" : elapsedSuffix(theme, Date.now() - startedAt);
-				text.setText(paint(theme, "warn", "Searching…") + elapsed);
-				return text;
+				return reuseLines(context?.lastComponent, [{ text: paint(theme, "warn", "Searching…") + elapsed }]);
 			}
 			if (!details || result.isError) {
-				text.setText(rejectionLine(theme, result, options.expanded));
-				return text;
+				return reuseLines(context?.lastComponent, textRows(rejectionLine(theme, result, options.expanded)));
 			}
 			if (details.provider === "none") {
-				text.setText(paint(theme, "faint", `No results for "${oneLine(details.query)}".`));
-				return text;
+				return reuseLines(context?.lastComponent, [
+					{ text: paint(theme, "faint", `No results for "${oneLine(details.query)}".`) },
+				]);
 			}
 
 			const count = details.results.length;

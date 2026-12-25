@@ -147,9 +147,9 @@ export function formatResultText(details: MemoryDetails, expanded = false, hint 
 				return `Added to ${scopeLabel(details.scope)} memory${handleSuffix(details)}`;
 			}
 			if (details.existing !== undefined && details.existing !== details.entry) {
-				return `Already in ${scopeLabel(details.scope)} memory (near-duplicate): ${details.existing}`;
+				return `Already in ${scopeLabel(details.scope)} memory (near-duplicate)`;
 			}
-			return `Already in ${scopeLabel(details.scope)} memory: ${details.existing ?? details.entry ?? ""}`;
+			return `Already in ${scopeLabel(details.scope)} memory`;
 		case "update":
 			if (details.changed) {
 				// A write confirms itself and names the handle the next call can use — the counts are
