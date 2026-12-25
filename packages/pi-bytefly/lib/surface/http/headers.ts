@@ -57,11 +57,6 @@ export function assetHeaders(contentType: string): Record<string, string> {
 	return secured(contentType, "no-cache");
 }
 
-/** Headers for a same-origin script: the page policy, with the script's own type. */
-export function scriptHeaders(): Record<string, string> {
-	return secured("text/javascript; charset=utf-8");
-}
-
 /** Headers for a page's same-origin stylesheet: the page policy and CSS's own type. */
 export function cssHeaders(): Record<string, string> {
 	return assetHeaders("text/css; charset=utf-8");

@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { cssHeaders, eventHeaders, jsonHeaders, PAGE_CSP, pageHeaders, scriptHeaders } from "./headers.ts";
+import { cssHeaders, eventHeaders, jsonHeaders, PAGE_CSP, pageHeaders } from "./headers.ts";
 import { cssResponse, htmlResponse, jsonError, jsonResponse, scriptResponse, textResponse } from "./response.ts";
 import { LOOPBACK_HOSTS } from "./router.ts";
 import { hostHeaderName, isAllowedHostHeader, isLocalHostHeader, parseRequestUrl } from "./router.ts";
@@ -12,7 +12,6 @@ import { hostHeaderName, isAllowedHostHeader, isLocalHostHeader, parseRequestUrl
 /** The header sets a page-carrying response uses, by name. */
 const SETS = [
 	["page", pageHeaders, "text/html; charset=utf-8"],
-	["script", scriptHeaders, "text/javascript; charset=utf-8"],
 	["json", jsonHeaders, "application/json; charset=utf-8"],
 	["css", cssHeaders, "text/css; charset=utf-8"],
 ] as const;
@@ -132,8 +131,10 @@ describe("response builders", () => {
 		expect(first.headers["ETag"]).toMatch(/^W\/"[0-9a-f]{16}"$/);
 		expect(same.headers["ETag"]).toBe(first.headers["ETag"]);
 		expect(moved.headers["ETag"]).not.toBe(first.headers["ETag"]);
+		expect(first.headers["Content-Type"]).toBe("text/javascript; charset=utf-8");
 		expect(first.headers["Cache-Control"]).toBe("no-cache");
 		expect(first.headers["Content-Security-Policy"]).toBe(PAGE_CSP);
+		expect(first.headers["Permissions-Policy"]).toContain("camera=()");
 	});
 
 	test("a CSS response is a stylesheet asset, not markup", () => {
