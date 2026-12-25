@@ -483,6 +483,10 @@ describe("removing a leaf with reset", () => {
 		const untrusted = harness({ trusted: false, project: { notify: { enabled: true } } });
 		expect(await untrusted.runtime.reset("project", "notify.enabled")).toBe(false);
 		expect(untrusted.errors).toEqual([UNTRUSTED]);
+
+		const untrustedApp = harness({ trusted: false });
+		expect(await untrustedApp.runtime.reset("project", "theme")).toBe(false);
+		expect(untrustedApp.errors).toEqual(["Theme is a Pi setting; Pi has no unset, so set the value instead."]);
 	});
 });
 
