@@ -246,7 +246,7 @@ export function registerFetchTool(pi: ExtensionAPI, deps: FetchToolDeps = {}): v
 		label: "Web fetch",
 		description:
 			"Fetch a URL and return readable text (HTML converted with links preserved; PDFs text-extracted " +
-			"when unpdf is installed). Supports GET/POST, paging, and `find`. Every redirect hop is checked against " +
+			"with bundled unpdf). Supports GET/POST, paging, and `find`. Every redirect hop is checked against " +
 			"private/internal addresses, which are refused.",
 		promptSnippet: "Fetch URLs and read their page text; optionally find passages.",
 		promptGuidelines: [
