@@ -102,6 +102,12 @@ export interface CredentialsFile {
 	account?: BotCredentials;
 }
 
+/** One addressed text destination: the peer and the reply token that carries it. */
+export interface MessageTarget {
+	peer: string;
+	contextToken?: string;
+}
+
 /** The conversation's record: the reply token and the last inbound time. */
 export interface OwnerRecord {
 	lastContextToken?: string;

@@ -1,23 +1,18 @@
 /**
  * Media shared by both directions: the AES key and block codec, the CDN URLs, the
- * image and file sniff, the filename sanitize, the one disk write an attachment
- * needs, the sweep that takes an old one away, and the name an inbound file is
- * saved under, which is also how a repeat of it is found again.
+ * image and file sniff, the one disk write an attachment needs, the sweep that
+ * takes an old one away, and the name an inbound file is saved under, which is
+ * also how a repeat of it is found again.
  *
  * Weixin media are AES-128-ECB with PKCS#7 padding (Node's `node:crypto`), so
  * there is no extra dependency. Everything here is pure or filesystem-only; the
  * HTTP transfer is injected through the client, and tests never touch the network.
- *
- * It also owns the one rule that turns a value from the wire into a filesystem
- * name (`sanitizePathSegment`), which a media filename and an inbound path
- * directory both use.
  */
 
 import { createCipheriv, createDecipheriv } from "node:crypto";
 import { readdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ensurePrivateDir, FILE_MODE } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import { stripControlChars } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { CDNMedia } from "../types.ts";
 
 /**
@@ -140,22 +135,6 @@ export function sniffFileMime(bytes: Uint8Array): string | undefined {
 	if (hasPrefix(bytes, [0x1f, 0x8b])) return "application/gzip";
 	if (looksPrintable(bytes) && isUtf8(bytes)) return "text/plain";
 	return undefined;
-}
-
-/**
- * One filesystem name from a value that came off the wire: control characters and
- * path separators stripped, no leading dot, capped length, and never empty — the
- * caller names the fallback it wants for an emptied value.
- */
-export function sanitizePathSegment(value: string, fallback: string): string {
-	const cleaned = stripControlChars(value).replace(/[\\/]/g, "_").replace(/^\.+/, "").trim();
-	const safe = cleaned || fallback;
-	return safe.length > 120 ? safe.slice(0, 120) : safe;
-}
-
-/** An inbound file's name, as one path segment. */
-export function sanitizeFileName(name: string): string {
-	return sanitizePathSegment(name, "file");
 }
 
 /** The CDN URL for a media reference, preferring a server-provided full URL. */

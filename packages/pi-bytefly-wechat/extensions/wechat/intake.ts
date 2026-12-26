@@ -28,8 +28,7 @@ import {
 	type SlashContext,
 	type StopOutcome,
 } from "./commands/slash.ts";
-import type { BotCredentials, InboundItem, WechatState, WeixinMessage } from "./types.ts";
-import type { MessageTarget } from "./transport/deliver.ts";
+import type { BotCredentials, InboundItem, MessageTarget, WechatState, WeixinMessage } from "./types.ts";
 import type { WechatConfig } from "./config.ts";
 
 /**
