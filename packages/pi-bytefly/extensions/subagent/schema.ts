@@ -103,7 +103,10 @@ const StepItems = Type.Object(
 			}),
 		),
 	},
-	{ description: "Fan this step out: run one agent per array item from a parent's JSON reply, with `{item}` in the task." },
+	{
+		description:
+			"Fan this step out: run one agent per array item from a parent's JSON reply, with `{item}` in the task.",
+	},
 );
 
 const WorkflowStep = Type.Object({
@@ -123,9 +126,7 @@ const WorkflowStep = Type.Object({
 const WorkflowBudget = Type.Object(
 	{
 		runs: Type.Optional(Type.Integer({ minimum: 1, maximum: MAX_RUN_BUDGET, description: "Most runs" })),
-		input: Type.Optional(
-			Type.Integer({ minimum: 1000, maximum: MAX_INPUT_BUDGET, description: "Most input tokens" }),
-		),
+		input: Type.Optional(Type.Integer({ minimum: 1000, maximum: MAX_INPUT_BUDGET, description: "Most input tokens" })),
 	},
 	{ description: "Caps a `steps` workflow's runs and input tokens; an omitted field uses the built-in default." },
 );

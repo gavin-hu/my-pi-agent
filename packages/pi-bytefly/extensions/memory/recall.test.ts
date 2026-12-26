@@ -66,11 +66,7 @@ describe("recall order", () => {
 			global: [],
 		});
 		const lines = text.split("\n").filter((line) => line.startsWith("- "));
-		expect(lines).toEqual([
-			"- a policy · (policy)",
-			"- a fact · 3d",
-			"- a status · (status) · expires in 16d",
-		]);
+		expect(lines).toEqual(["- a policy · (policy)", "- a fact · 3d", "- a status · (status) · expires in 16d"]);
 	});
 
 	test("orders policies by belief, facts newest first, statuses by what expires first", () => {

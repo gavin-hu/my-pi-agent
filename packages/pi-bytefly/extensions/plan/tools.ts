@@ -85,8 +85,7 @@ export const PlanParams = Type.Object({
 					description: "The note's printed instant, exactly as the review printed it.",
 				}),
 				state: StringEnum(NOTE_OUTCOMES, {
-					description:
-						'"applied" or "declined" for a refine, "answered" for an ask, "open" for no answer yet.',
+					description: '"applied" or "declined" for a refine, "answered" for an ask, "open" for no answer yet.',
 				}),
 				reason: Type.Optional(
 					Type.String({ description: "The sentence about the outcome: why declined, or the answer given." }),
