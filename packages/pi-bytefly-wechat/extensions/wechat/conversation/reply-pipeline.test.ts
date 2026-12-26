@@ -14,6 +14,7 @@ describe("reply pipeline", () => {
 		const pipeline = createReplyPipeline({
 			sendPart: async (text) => {
 				parts.push(text);
+				return true;
 			},
 			armTimer: (_ms, fn) => {
 				// Only the latest quiet timer matters, like a real one-shot.
@@ -54,8 +55,13 @@ describe("reply pipeline", () => {
 		pipeline.push("half a thought");
 		expect(parts).toEqual([]);
 		quiet();
-		await pipeline.finish();
+		await settle();
+		// The quiet timer itself put the buffered text on the wire.
 		expect(parts).toEqual(["half a thought"]);
+		pipeline.push(" and the rest");
+		await pipeline.finish();
+		expect(parts).toEqual(["half a thought", "and the rest"]);
+		expect(pipeline.sent()).toBe("half a thoughtand the rest");
 	});
 
 	test("caps a part that runs long and breaks on a word boundary", async () => {
@@ -95,6 +101,7 @@ describe("reply pipeline", () => {
 			sendPart: async (text) => {
 				if (text === "one") await new Promise<void>((resolve) => (release = resolve));
 				parts.push(text);
+				return true;
 			},
 			armTimer: () => () => {},
 		});
@@ -110,12 +117,13 @@ describe("reply pipeline", () => {
 		expect(parts).toEqual(["one", "two", "three"]);
 	});
 
-	test("a rejected part does not stop the later parts", async () => {
+	test("a rejected part does not stop the later parts, and is not counted as sent", async () => {
 		const parts: string[] = [];
 		const pipeline = createReplyPipeline({
 			sendPart: async (text) => {
 				parts.push(text);
 				if (text === "one") throw new Error("refused");
+				return true;
 			},
 			armTimer: () => () => {},
 		});
@@ -123,8 +131,7 @@ describe("reply pipeline", () => {
 		pipeline.push("two");
 		await pipeline.finish();
 		expect(parts).toEqual(["one", "two"]);
-		// `sent()` is "the turn produced text", not "the transport accepted it";
-		// the bridge reports the rejection.
-		expect(pipeline.sent()).toBe("onetwo");
+		// The refusal is the deliverer's to report; `sent()` names only what arrived.
+		expect(pipeline.sent()).toBe("two");
 	});
 });

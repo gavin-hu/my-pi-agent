@@ -14,8 +14,8 @@
 import type { ArmTimer } from "../timer.ts";
 
 export interface ReplyPipelineDeps {
-	/** Send one part to the peer. Parts arrive strictly in order. */
-	sendPart: (text: string) => Promise<void>;
+	/** Send one part to the peer; `true` when the transport accepted it. Parts arrive strictly in order. */
+	sendPart: (text: string) => Promise<boolean>;
 	/** Arm a one-shot timer; the returned function cancels it. */
 	armTimer: ArmTimer;
 	/** Flush a part that reaches this many characters. Default 400. */
@@ -35,7 +35,7 @@ export interface ReplyPipeline {
 	drop(): void;
 	/** Everything produced so far, flushed or not. */
 	text(): string;
-	/** Everything already handed to `sendPart`. */
+	/** Everything `sendPart` accepted, in order. */
 	sent(): string;
 }
 
@@ -74,7 +74,7 @@ export function createReplyPipeline(deps: ReplyPipelineDeps): ReplyPipeline {
 		cancelQuiet();
 		timer = deps.armTimer(quietMs, () => {
 			timer = undefined;
-			flushBreak();
+			flushQuiet();
 		});
 	}
 
@@ -82,8 +82,35 @@ export function createReplyPipeline(deps: ReplyPipelineDeps): ReplyPipeline {
 	function enqueue(text: string): void {
 		const part = text.replace(/^\s+/, "").replace(/\s+$/, "");
 		if (part === "") return;
-		delivered += part;
-		chain = chain.then(() => deps.sendPart(part)).catch(() => {});
+		chain = chain.then(async () => {
+			let accepted = false;
+			try {
+				accepted = await deps.sendPart(part);
+			} catch {
+				accepted = false;
+			}
+			if (accepted) delivered += part;
+		});
+	}
+
+	/**
+	 * Flush what the quiet timer found: the completed paragraphs and a full part as
+	 * always, and otherwise the text itself — an answer that went silent mid-paragraph
+	 * still reaches the phone instead of waiting for the turn to end.
+	 */
+	function flushQuiet(): void {
+		if (buffer === "") return;
+		if (paragraphBreak(buffer) >= 0) {
+			flushBreak();
+			if (buffer.length >= partChars) flushCap();
+			return;
+		}
+		if (buffer.length >= partChars) {
+			flushCap();
+			return;
+		}
+		enqueue(buffer);
+		buffer = "";
 	}
 
 	/** Flush everything up to the last paragraph break, if there is one. */
