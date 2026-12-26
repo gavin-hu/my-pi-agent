@@ -40,7 +40,7 @@ The sixteen extensions:
 - `job` — long commands in the background (`/jobs`), and watchers over what they print.
 - `pending` — one notice for what the session owes the model, and how to expand it.
 - `web-access` — web search, and a page fetched as readable text.
-- `file-read` — text out of a PDF, DOCX, DOC, ODT, RTF, or XLSX.
+- `file-read` — text out of a PDF, DOCX, or XLSX.
 - `git` — the repository as one surface: sixteen verbs, a worktree (`/worktree`), and the undo
   (`/rewind`).
 - `file-open` — a file or directory opened in the OS application that owns it (`/open`).

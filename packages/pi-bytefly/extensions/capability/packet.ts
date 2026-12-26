@@ -10,12 +10,13 @@
  * A hint only applies to a program, because "install `magick`" is not an answer to `sed -i`: the edit
  * is the problem there, not the subject.
  *
- * Nothing here names a tool. The session's tools are the harness's to print, and a refusal that named
- * one it might not have would be worse than the family's own advice.
+ * Nothing here names a tool the session does not offer. The session's tools are the harness's to
+ * print, and a refusal that named one it might lack would be worse than the family's own advice.
  *
  * Value-only: a fragment and a row in, a string out.
  */
 
+import { EDIT_TOOL, WEB_FETCH_TOOL, WRITE_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { type Command, installLine, readTools } from "./register.ts";
 import type { Family, Fragment } from "./shape.ts";
 
@@ -34,8 +35,8 @@ const REPLACEMENT: Record<Family, string> = {
 	// The program family is composed from the tools the session offers — see `programLine` — so this
 	// is only what it says when the session offers no read tool at all.
 	program: "use the tool that owns the job — and ask if there is none.",
-	"in-place edit": "use `edit`, or `write` for a new file.",
-	"pipe to shell": "use `web_fetch` to read the page, then `write` what you keep.",
+	"in-place edit": "use a file-edit tool, or ask with `question` if there is none.",
+	"pipe to shell": "read the page with a web tool instead of a shell, and ask with `question` if there is none.",
 	"unpinned runner": "install the package first (`bun install <name>@<version>`), then run it.",
 	unwrapped: "run the command inside plainly, and it is judged the same.",
 	"whole-disk walk": "name the directory that holds it, or bound the walk with `-maxdepth`/`-xdev`.",
@@ -67,7 +68,34 @@ function replacement(
 		return `\`${hint.name}\` does that: \`${installLine(hint, platform)}\` if it is missing.`;
 	}
 	if (family === "program") return programLine(available);
+	if (family === "in-place edit") return editLine(available);
+	if (family === "pipe to shell") return pipeLine(available);
 	return REPLACEMENT[family];
+}
+
+/** Whether this session offers a tool by name. */
+function offers(available: readonly string[], name: string): boolean {
+	return available.includes(name);
+}
+
+/** The edit advice, naming only the file tools the session offers. */
+function editLine(available: readonly string[]): string {
+	const edit = offers(available, EDIT_TOOL);
+	const write = offers(available, WRITE_TOOL);
+	if (edit && write) return "use `edit`, or `write` for a new file.";
+	if (edit) return "use `edit`.";
+	if (write) return "use `write`.";
+	return REPLACEMENT["in-place edit"];
+}
+
+/** The pipe-to-shell advice, naming only the web reader and writer the session offers. */
+function pipeLine(available: readonly string[]): string {
+	const fetch = offers(available, WEB_FETCH_TOOL);
+	const write = offers(available, WRITE_TOOL);
+	if (fetch && write) return "use `web_fetch` to read the page, then `write` what you keep.";
+	if (fetch) return "use `web_fetch` to read the page, then keep it with a file tool.";
+	if (write) return "read the page with a web tool instead of a shell, then `write` what you keep.";
+	return REPLACEMENT["pipe to shell"];
 }
 
 /**

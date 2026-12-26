@@ -75,15 +75,21 @@ export const PlanParams = Type.Object({
 	),
 	file: Type.Optional(
 		Type.String({
-			description: "The plan file, as `write` returned it: `write` refines it.",
+			description: "The plan file, as `write` returned it: `write` refines it, and `present` needs it.",
 		}),
 	),
 	answers: Type.Optional(
 		Type.Array(
 			Type.Object({
-				at: Type.String(),
-				state: StringEnum(NOTE_OUTCOMES),
-				reason: Type.Optional(Type.String()),
+				at: Type.String({
+					description: "The note's printed instant, exactly as the review printed it.",
+				}),
+				state: StringEnum(NOTE_OUTCOMES, {
+					description: '"applied" or "declined" for a refine, "answered" for an ask, "open" for no answer yet.',
+				}),
+				reason: Type.Optional(
+					Type.String({ description: "The sentence about the outcome: why declined, or the answer given." }),
+				),
 			}),
 			{ description: "`write`: what became of each note the review carried, by its printed instant." },
 		),

@@ -1,6 +1,7 @@
 ---
 name: preview
 description: "Preview a UI choice from real rendered options: render the project's own components and styles in one harness, shoot a capped matrix of widths, states and themes, sheet each option as one image, and return one pick or a markup by shot id, then the pick re-shot on the route that ships. Use when choosing between placements or showing a screen; writes one disposable harness and its sheets."
+compatibility: "A browser or Playwright harness for the rendered shots, or a URL the person can open; with no renderer it names what is missing and stops."
 ---
 
 # Render the options, then let the person pick
