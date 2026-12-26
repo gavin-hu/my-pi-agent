@@ -269,6 +269,7 @@ export function createBridge(deps: BridgeDeps): Bridge {
 		account: () => account,
 		signal: () => abort?.signal,
 		statusOf: () => worker?.state().status ?? "idle",
+		peer: () => state.ownerId ?? account?.ilinkUserId ?? "",
 		languageOf: () => languageOf(state.ownerId ?? account?.ilinkUserId ?? ""),
 		send: (contextToken, text) => reply({ peer: state.ownerId ?? account?.ilinkUserId ?? "", contextToken }, text),
 		promptPending: () => channel?.hasPending() ?? false,

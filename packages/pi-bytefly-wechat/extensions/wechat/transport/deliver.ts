@@ -11,6 +11,7 @@
 import type { BotCredentials } from "../types.ts";
 import { isSessionExpired, rejectionOf, WechatError, type WechatClient } from "./client.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { chunkText, toWechatText } from "../text/format.ts";
 import { basename } from "node:path";
 import { sendLocalFile, sendLocalImage } from "./outbound.ts";
@@ -155,7 +156,8 @@ export function createDeliverer(deps: DeliveryDeps): Deliverer {
 				// instead of letting the answer vanish.
 				const rejection = rejectionOf(response);
 				if (rejection) {
-					const detail = rejection.detail ? `: ${rejection.detail}` : "";
+					// The server's errmsg is untrusted wire text: one line, no control characters.
+					const detail = rejection.detail ? `: ${sanitizeLine(rejection.detail)}` : "";
 					onFailure(new WechatError(`Weixin rejected the message (ret ${rejection.code}${detail}).`), {
 						sent: index,
 						total: chunks.length,
