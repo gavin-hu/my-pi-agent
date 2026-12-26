@@ -19,7 +19,9 @@ import { MAX_CONTENT, MAX_PLAN_PATH, MAX_TODOS, TODO_STATUSES } from "@gavin-hu/
  */
 export const TodoItem = Type.Object({
 	content: Type.String({ maxLength: MAX_CONTENT, description: "Imperative description of the task" }),
-	status: StringEnum(TODO_STATUSES),
+	status: StringEnum(TODO_STATUSES, {
+		description: "pending, in_progress or completed; at most one item may be in_progress.",
+	}),
 	activeForm: Type.Optional(
 		Type.String({
 			maxLength: MAX_CONTENT,

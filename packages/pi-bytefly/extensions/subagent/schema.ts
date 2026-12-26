@@ -76,33 +76,60 @@ export const COLLAPSED_ERROR_MAX = 300;
 /** How a step's guard compares the value it reads. */
 const GUARD_OPS = ["eq", "ne", "exists", "in", "gt", "lt"] as const;
 
-const StepWhen = Type.Object({
-	field: Type.String({
-		description: "Path into a parent's JSON reply: `id.field`, or bare with one parent",
-	}),
-	op: Type.Optional(StringEnum(GUARD_OPS, { description: "Comparison against `value`", default: "eq" })),
-	value: Type.Optional(Type.Unknown()),
-});
+const StepWhen = Type.Object(
+	{
+		field: Type.String({
+			description: "Path into a parent's JSON reply: `id.field`, or bare with one parent",
+		}),
+		op: Type.Optional(StringEnum(GUARD_OPS, { description: "Comparison against `value`", default: "eq" })),
+		value: Type.Optional(
+			Type.Unknown({
+				description:
+					"Value compared against `field`: required for `eq`, `ne`, `in`, `gt` and `lt`; for `exists`, when present existence must match it.",
+			}),
+		),
+	},
+	{ description: "Run this step only when a parent's JSON field passes a comparison." },
+);
 
-const StepItems = Type.Object({
-	over: Type.String({ description: "Field holding the array to run one agent per item" }),
-	max: Type.Optional(Type.Integer({ minimum: 1, maximum: MAX_FANOUT_CAP })),
-});
+const StepItems = Type.Object(
+	{
+		over: Type.String({ description: "Field holding the array to run one agent per item" }),
+		max: Type.Optional(
+			Type.Integer({
+				minimum: 1,
+				maximum: MAX_FANOUT_CAP,
+				description: `Most items to run (default and ceiling: ${MAX_FANOUT_CAP}).`,
+			}),
+		),
+	},
+	{
+		description:
+			"Fan this step out: run one agent per array item from a parent's JSON reply, with `{item}` in the task.",
+	},
+);
 
 const WorkflowStep = Type.Object({
-	id: Type.String({ description: "Name, unique in the call" }),
+	id: Type.String({
+		pattern: STEP_ID_PATTERN.source,
+		maxLength: MAX_STEP_ID,
+		description: "Name, unique in the call: lowercase letters, digits and dashes; no leading dash.",
+	}),
 	agent: Type.String({ description: "Name of the agent to invoke" }),
 	task: Type.String({ description: "Task; may name {previous}, {id.field} or {item}" }),
 	from: Type.Optional(Type.Array(Type.String(), { description: "Parent step id" })),
 	when: Type.Optional(StepWhen),
 	items: Type.Optional(StepItems),
-	cwd: Type.Optional(Type.String()),
+	cwd: Type.Optional(Type.String({ description: "Working directory for this step, resolved from the session root." })),
 });
 
-const WorkflowBudget = Type.Object({
-	runs: Type.Optional(Type.Integer({ minimum: 1, maximum: MAX_RUN_BUDGET, description: "Most runs" })),
-	input: Type.Optional(Type.Integer({ minimum: 1000, maximum: MAX_INPUT_BUDGET, description: "Most input tokens" })),
-});
+const WorkflowBudget = Type.Object(
+	{
+		runs: Type.Optional(Type.Integer({ minimum: 1, maximum: MAX_RUN_BUDGET, description: "Most runs" })),
+		input: Type.Optional(Type.Integer({ minimum: 1000, maximum: MAX_INPUT_BUDGET, description: "Most input tokens" })),
+	},
+	{ description: "Caps a `steps` workflow's runs and input tokens; an omitted field uses the built-in default." },
+);
 
 export const SubagentParams = Type.Object({
 	agent: Type.Optional(Type.String({ description: "Name of the agent to invoke (single mode)" })),

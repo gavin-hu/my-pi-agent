@@ -1,6 +1,7 @@
 ---
 name: next
 description: "Decide what to do next: a short numbered list of todos, each with path:line evidence, the command that starts it, and the ceremony it needs. Reads the conversation's own record when it has done work, and the project's state when it has not; read-only, it never edits, commits, or starts the work. Use when asked what to do next, where to pick up, what is left, or what to work on now."
+compatibility: "Git for status, diff, log and the churn window; works read-only with no network."
 ---
 
 # Suggest the next todos, by priority
