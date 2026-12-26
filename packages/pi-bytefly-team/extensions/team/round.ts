@@ -135,7 +135,7 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 			// than importing them a second time (#1208).
 			defer: deferred,
 			// The mount travels with the page it serves: a session that never opens one pays nothing for the
-			// contract, and the registration graph keeps the room the completer needs (see `ENTRY_BUDGET`).
+			// contract, and every module kept out of the registration graph is one a start does not pay for.
 			mount: (spec) =>
 				import("@gavin-hu/pi-bytefly/lib/surface/http/mount.ts").then((module) => module.requestMount(pi, spec)),
 			session: () => sessionId,

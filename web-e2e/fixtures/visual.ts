@@ -45,8 +45,8 @@ const SURFACES: readonly {
 	{ surface: "review-diff", widths: [390, 1280], height: 900 },
 	{ surface: "review-whole-file", widths: [390, 1280], height: 900 },
 	{ surface: "plan", widths: [390, 900, 1280], height: 900 },
-	{ surface: "team-board", widths: [390, 1280], height: 900 },
-	{ surface: "team-desk", widths: [390, 1280], height: 900 },
+	{ surface: "team-board", widths: [390, 900, 1280], height: 900 },
+	{ surface: "team-desk", widths: [390, 900, 1280], height: 900 },
 ];
 
 /** The two appearances each surface and width is captured in. */
@@ -54,7 +54,7 @@ const THEMES: readonly VisualTheme[] = ["dark", "light"];
 
 /**
  * The fixed matrix: every (surface × width × theme) cell, named `<surface>-<width>-<theme>`.
- * The enumerated surfaces and breakpoints expand to 34 captures; each is one named case.
+ * The enumerated surfaces and breakpoints expand to 38 captures; each is one named case.
  */
 export const VISUAL_MATRIX: readonly VisualCell[] = SURFACES.flatMap(({ surface, widths, height }) =>
 	widths.flatMap((width) =>

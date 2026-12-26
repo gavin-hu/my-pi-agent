@@ -9,6 +9,7 @@ import { WIDTH_WARNING_TEXT } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.
 import type { BoardWire } from "../card/view.ts";
 import { renderBoardPage } from "./page.ts";
 import { BOARD_CLIENT_JS, BOARD_DESK_JS } from "./client.ts";
+import { BOARD_KEYS, BOARD_KEY_HINTS } from "./keys.ts";
 import { BOARD_KIT_MODULES } from "./kit.ts";
 import { BOARD_CSS } from "./styles.ts";
 
@@ -68,6 +69,10 @@ describe("the toolbar", () => {
 	test("says which of the four states the stream is in, and offers the reload only once it is gone", () => {
 		expect(BOARD_CLIENT_JS).toContain("board.liveBind(document, {");
 		expect(BOARD_CLIENT_JS).toContain("board.lastFrame");
+		// The hover names the state and the frame age the visible suffix leaves unexplained.
+		expect(BOARD_CLIENT_JS).toContain("connected \\u2014 frames arriving");
+		expect(BOARD_CLIENT_JS).toContain("connected \\u2014 last frame ");
+		expect(BOARD_CLIENT_JS).toContain("offline \\u2014 reload, or run /board again");
 		expect(BOARD_CLIENT_JS).not.toContain('text = "reconnecting');
 		expect(BOARD_CLIENT_JS).toContain("badgeView.paint(state)");
 		expect(BOARD_CLIENT_JS).toContain("badgeView.paint(badgeView.state())");
@@ -126,6 +131,29 @@ describe("the footer", () => {
 		const page = pageOf("works");
 		expect(page).toContain('<footer class="bf-app__foot">');
 		expect(page).toContain(`<span class="bf-footer__facts" id="board-where">store ${WHERE}</span>`);
+	});
+
+	test("writes the tab's key hint beside the facts, and hides it below the shell's floor", () => {
+		expect(pageOf("works")).toContain(
+			`<span class="board-keys-hint" id="board-keys-hint">${BOARD_KEY_HINTS.works}</span>`,
+		);
+		expect(pageOf("mails")).toContain(
+			`<span class="board-keys-hint" id="board-keys-hint">${BOARD_KEY_HINTS.mails}</span>`,
+		);
+		// The hint is the short form of the sheet's table: every key it names is a row in that table.
+		const table = BOARD_KEYS.flatMap((row) => (typeof row.keys === "string" ? [row.keys] : row.keys));
+		for (const hint of Object.values(BOARD_KEY_HINTS)) {
+			for (const segment of hint.split(" · ")) {
+				const keys = segment.split(" ")[0] ?? "";
+				for (const one of keys === "/" ? [keys] : keys.split("/")) expect(table, one).toContain(one);
+			}
+		}
+		// The client carries both strings and swaps the hint with the tab.
+		expect(BOARD_CLIENT_JS).toContain(JSON.stringify(BOARD_KEY_HINTS.works));
+		expect(BOARD_CLIENT_JS).toContain(JSON.stringify(BOARD_KEY_HINTS.mails));
+		expect(BOARD_CLIENT_JS).toContain('getElementById("board-keys-hint")');
+		const narrow = BOARD_CSS.slice(BOARD_CSS.indexOf("@media (max-width:860px)"));
+		expect(narrow).toContain(".board-keys-hint{display:none}");
 	});
 });
 

@@ -41,8 +41,8 @@ const QUIET_BATCH = 200;
  * thing the two directories are guaranteed to share. A review's plan is the same set, spelled as
  * the path the session holds rather than as a card's record.
  *
- * Both imports are deferred because both are board modules and `ENTRY_BUDGET` counts the static
- * ones: a machine with no plans to sweep should not evaluate a board at all.
+ * Both imports are deferred because both are board modules and a start pays every static
+ * import of an entry: a machine with no plans to sweep should not evaluate a board at all.
  */
 async function heldNames(storeDir: string, reviewPath?: string): Promise<HeldAnswer> {
 	const [{ roundDirBesidePlans }, { BOARD_DIR_NAME }] = await Promise.all([
