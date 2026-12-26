@@ -32,14 +32,13 @@ export function classifyStatus(status: string): StatusKind {
 }
 
 /** Build stored credentials from a confirmed status, or `undefined` if incomplete. */
-export function credentialsFromStatus(status: QrStatus, botAgent: string, now: number): BotCredentials | undefined {
+export function credentialsFromStatus(status: QrStatus, now: number): BotCredentials | undefined {
 	if (!status.botToken || !status.ilinkUserId) return undefined;
 	return {
 		botToken: status.botToken,
 		ilinkUserId: status.ilinkUserId,
 		ilinkBotId: status.ilinkBotId ?? "",
 		baseUrl: status.baseUrl ?? DEFAULT_BASE_URL,
-		botAgent,
 		createdAt: now,
 	};
 }
@@ -51,7 +50,6 @@ export type LoginOutcome =
 	| { kind: "error"; message: string };
 
 export interface LoginOptions {
-	botAgent: string;
 	now: () => number;
 	/** Injected sleep; resolves early/throws when `signal` aborts. */
 	sleep: (ms: number, signal?: AbortSignal) => Promise<void>;
@@ -79,7 +77,7 @@ export async function waitForLogin(client: WechatClient, qr: QrResponse, options
 
 		switch (classifyStatus(status.status)) {
 			case "confirmed": {
-				const account = credentialsFromStatus(status, options.botAgent, options.now());
+				const account = credentialsFromStatus(status, options.now());
 				return account
 					? { kind: "confirmed", account }
 					: { kind: "error", message: "Login was confirmed but the credentials were incomplete." };

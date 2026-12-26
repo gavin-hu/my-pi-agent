@@ -1,10 +1,11 @@
 /**
  * Pure text helpers for the bridge: sanitize inbound text, chunk long replies,
- * and shorten peer ids for display. The peer-facing notices live in `notices.ts`.
+ * and shorten peer ids for display. Path-segment sanitizing lives in `path.ts`;
+ * the peer-facing notices live in `notices.ts`.
  */
 
 import { stripControlChars } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { sanitizeFileName } from "../transport/media.ts";
+import { sanitizeFileName } from "./path.ts";
 import type { CDNMedia, MediaRef, MessageItem } from "../types.ts";
 
 /**

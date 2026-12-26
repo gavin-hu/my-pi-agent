@@ -1,6 +1,6 @@
 /**
  * Inbound messages: admission, the slash commands a message may carry, and the hand-off to
- * the sender's own session.
+ * the conversation's turn runner.
  *
  * This is the path a message takes from the poll loop to a turn, and it is the one part of
  * the bridge that is a *sequence of decisions* rather than wiring: who is refused, what is
@@ -28,8 +28,7 @@ import {
 	type SlashContext,
 	type StopOutcome,
 } from "./commands/slash.ts";
-import type { BotCredentials, InboundItem, WechatState, WeixinMessage } from "./types.ts";
-import type { MessageTarget } from "./transport/deliver.ts";
+import type { BotCredentials, InboundItem, MessageTarget, WechatState, WeixinMessage } from "./types.ts";
 import type { WechatConfig } from "./config.ts";
 
 /**
@@ -128,6 +127,13 @@ export interface IntakeDeps {
  */
 export function createIntake(deps: IntakeDeps): { handleMessage: (message: WeixinMessage) => void } {
 	const { config, channel, presence, budget, admission, languageOf, notify } = deps;
+	/**
+	 * Ids queued for a turn but not yet durable: their media may still be downloading,
+	 * and the hand-off that records them is the next writer of state. A duplicate the
+	 * server replays inside that window is refused here; the set is cleared whenever
+	 * no admission is pending, so a drained or dropped batch cannot block a replay.
+	 */
+	const inFlight = new Set<number>();
 
 	/** Run a slash action out-of-band and reply to the sender; never starts a turn. */
 	async function runSlashAction(command: SlashCommand, target: MessageTarget, args: string): Promise<void> {
@@ -189,9 +195,12 @@ export function createIntake(deps: IntakeDeps): { handleMessage: (message: Weixi
 			return;
 		}
 		// A server replay of an already handled message must not answer twice. The
-		// id is persisted, so a reload or reconnect cannot resurrect it.
+		// id is persisted, so a reload or reconnect cannot resurrect it; one still
+		// waiting on its download is remembered in memory until the hand-off writes it.
 		const messageId = message.message_id;
-		if (typeof messageId === "number" && messageId !== 0 && seenMessage(state, messageId)) return;
+		const id = typeof messageId === "number" && messageId !== 0 ? messageId : undefined;
+		if (admission.pending() === 0) inFlight.clear();
+		if (id !== undefined && (seenMessage(state, id) || inFlight.has(id))) return;
 
 		let text = rawText;
 		const cap = config.maxInboundChars;
@@ -206,17 +215,25 @@ export function createIntake(deps: IntakeDeps): { handleMessage: (message: Weixi
 		}
 
 		const now = deps.now();
-		recordInbound(state, message.context_token, now);
-		if (typeof messageId === "number" && messageId !== 0) rememberMessage(state, messageId, now);
-		// Every outcome but a hand-off is final inside this call, so it is written down before
-		// the return. A queued message is written by the hand-off instead, because marking it
-		// seen before the media download would make a kill unrecoverable: the cursor would not
-		// replay it and the seen id would refuse it.
-		const commit = () => deps.saveState(state);
+		// Every outcome but a hand-off is final inside this call, so its record is written down
+		// before the return. A queued message carries its id to the hand-off instead, because
+		// marking it seen before the media download would make a kill unrecoverable: the cursor
+		// would not replay it and the seen id would refuse it.
+		const commit = () => {
+			recordInbound(state, message.context_token, now);
+			if (id !== undefined) rememberMessage(state, id, now);
+			deps.saveState(state);
+		};
 
 		const target = { peer, contextToken: message.context_token ?? ownerRecord(state)?.lastContextToken };
 		const language = languageOf(peer, text);
-		const item: InboundItem = { ...target, text, media, language };
+		const item: InboundItem = {
+			...target,
+			text,
+			media,
+			language,
+			...(id === undefined ? {} : { messageId: id }),
+		};
 		// Nothing to read is answered before anything can consume it as an answer: a voice note
 		// the server gave no transcript for, or a video, carries no text, and a waiting prompt
 		// must not read that emptiness as a reply — an `editor` reads "" as cancel.
@@ -267,6 +284,7 @@ export function createIntake(deps: IntakeDeps): { handleMessage: (message: Weixi
 		deps.overflow.delete(peer);
 		presence.keepTyping(item.contextToken);
 		presence.armAck(item.contextToken);
+		if (id !== undefined) inFlight.add(id);
 		admission.enqueue(item);
 	}
 

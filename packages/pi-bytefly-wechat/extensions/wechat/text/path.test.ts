@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { sanitizePathSegment } from "./transport/media.ts";
+import { sanitizePathSegment } from "./path.ts";
 
 describe("sanitizePathSegment", () => {
 	test("keeps one segment and takes the caller's fallback", () => {

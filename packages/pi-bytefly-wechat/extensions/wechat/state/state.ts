@@ -9,8 +9,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { writeJsonFile } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import type { BotCredentials, OwnerRecord, SeenMessage, WechatState } from "../types.ts";
-import type { MessageTarget } from "../transport/deliver.ts";
+import type { BotCredentials, MessageTarget, OwnerRecord, SeenMessage, WechatState } from "../types.ts";
 import { wechatDir } from "./credentials.ts";
 
 /** How long a handled message id is remembered for a replay. */

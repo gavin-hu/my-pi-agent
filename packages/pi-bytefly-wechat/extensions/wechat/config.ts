@@ -17,7 +17,11 @@ export interface WechatConfig {
 	maxReplyChars: number;
 	/** Observability identifier sent as `base_info.bot_agent`. */
 	botAgent: string;
-	/** Plugin version sent as `base_info.channel_version`. */
+	/**
+	 * Wire protocol channel version sent as `base_info.channel_version` and encoded
+	 * into `iLink-App-ClientVersion`. It is a protocol identifier independent of the
+	 * package's own version, kept configurable so a server change can be tested.
+	 */
 	channelVersion: string;
 	/** Base URL for CDN media downloads and uploads. */
 	cdnBaseUrl: string;
