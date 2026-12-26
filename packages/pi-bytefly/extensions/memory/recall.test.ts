@@ -34,7 +34,7 @@ describe("injection body", () => {
 		expect(text).toContain("global:\n- g1");
 	});
 
-	test("shows a handle, an author and an age, and leaves a policy bare", () => {
+	test("shows a handle, an author and an age, and labels a policy and a status", () => {
 		const text = body({
 			project: [
 				note("landing is a merge", { id: "9f04d1", kind: "policy", by: "gavin" }),
@@ -44,9 +44,14 @@ describe("injection body", () => {
 			global: [],
 		});
 
-		expect(text).toContain("- [9f04d1] landing is a merge · gavin");
+		expect(text).toContain("- [9f04d1] landing is a merge · (policy) · gavin");
 		expect(text).toContain("- [a1b2c3] run tests with bun · jack · 3d");
-		expect(text).toContain("- [77be02] bar is at 599 · expires in 6d");
+		expect(text).toContain("- [77be02] bar is at 599 · (status) · expires in 6d");
+	});
+
+	test("shows the key on a fact without a kind label", () => {
+		const text = body({ project: [note("bar is at 599", { id: "77be02", key: "bar-margin" })], global: [] });
+		expect(text).toContain("- [77be02] bar is at 599 · key: bar-margin");
 	});
 });
 
@@ -61,7 +66,11 @@ describe("recall order", () => {
 			global: [],
 		});
 		const lines = text.split("\n").filter((line) => line.startsWith("- "));
-		expect(lines).toEqual(["- a policy", "- a fact · 3d", "- a status · expires in 16d"]);
+		expect(lines).toEqual([
+			"- a policy · (policy)",
+			"- a fact · 3d",
+			"- a status · (status) · expires in 16d",
+		]);
 	});
 
 	test("orders policies by belief, facts newest first, statuses by what expires first", () => {
@@ -78,12 +87,12 @@ describe("recall order", () => {
 		});
 		const lines = text.split("\n").filter((line) => line.startsWith("- "));
 		expect(lines).toEqual([
-			"- p-a",
-			"- p-z",
+			"- p-a · (policy) · key: a",
+			"- p-z · (policy) · key: z",
 			"- new fact · 3d",
 			"- old fact · 2mo",
-			"- sooner · expires in 6d",
-			"- later · expires in 26d",
+			"- sooner · (status) · expires in 6d",
+			"- later · (status) · expires in 26d",
 		]);
 	});
 });
@@ -98,7 +107,7 @@ describe("the policy reserve", () => {
 			{ maxBytes: 512, now: NOW },
 		);
 
-		expect(plan?.lines).toContain("- landing is a merge");
+		expect(plan?.lines).toContain("- landing is a merge · (policy)");
 		expect(plan?.overBudget).toBe(false);
 		expect(plan?.omitted.project).toBeGreaterThan(0);
 	});
