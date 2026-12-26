@@ -17,6 +17,7 @@ import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-c
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import pkg from "../../../package.json";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import { updateOutcomeText } from "../update/format.ts";
 import type { UpdateHandle } from "../update/register.ts";
 import type { DiscoveryDeps } from "../resources/discovery.ts";
@@ -37,12 +38,15 @@ import { loadDock } from "../footer/register.ts";
  */
 type PanelKit = typeof import("./kit.ts");
 
-let panelKit: Promise<PanelKit> | undefined;
-
 /** The panel's listing helpers, loaded the first time `/bytefly` opens a surface. */
+const panelKit = lazy<PanelKit>(() => import("./kit.ts"));
+
+/**
+ * The kit, remembered for the process once it loads. A rejected load is not kept, so a
+ * transient failure costs one command and the next one tries again — the `lazy` contract.
+ */
 function loadPanelKit(): Promise<PanelKit> {
-	panelKit ??= import("./kit.ts");
-	return panelKit;
+	return panelKit.get();
 }
 
 /** Host seams for the panel command, injected by tests and the composition root. */
