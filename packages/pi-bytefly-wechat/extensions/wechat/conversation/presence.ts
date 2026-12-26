@@ -128,7 +128,11 @@ export function createPresence(deps: PresenceDeps): Presence {
 		const ticket = typingTicket?.ticket;
 		if (!ticket) return;
 		try {
-			await client.sendTyping(account, { ilinkUserId: deps.peer(), typingTicket: ticket, typing: false }, deps.signal());
+			await client.sendTyping(
+				account,
+				{ ilinkUserId: deps.peer(), typingTicket: ticket, typing: false },
+				deps.signal(),
+			);
 		} catch {
 			// Typing is best-effort.
 		}

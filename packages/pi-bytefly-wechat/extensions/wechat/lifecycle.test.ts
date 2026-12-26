@@ -405,10 +405,9 @@ describe("wechat lifecycle", () => {
 
 			// The jump lands on a branch that carries the stop.
 			ctx.sessionManager.getBranch = () =>
-				[
-					...bound,
-					{ type: "custom", customType: BINDING_ENTRY, data: { account: null } },
-				] as unknown as ReturnType<typeof ctx.sessionManager.getBranch>;
+				[...bound, { type: "custom", customType: BINDING_ENTRY, data: { account: null } }] as unknown as ReturnType<
+					typeof ctx.sessionManager.getBranch
+				>;
 			await emit(fake.pi, "session_tree", { type: "session_tree" }, ctx);
 			await waitFor(() => client.aborts() === 1);
 			expect(client.aborts()).toBe(1);

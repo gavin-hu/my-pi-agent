@@ -16,10 +16,7 @@ import { stripControlChars } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
  * caller names the fallback it wants for an emptied value.
  */
 export function sanitizePathSegment(value: string, fallback: string): string {
-	const cleaned = stripControlChars(value)
-		.replace(/[\\/]/g, "_")
-		.replace(/^\.+/, "")
-		.trim();
+	const cleaned = stripControlChars(value).replace(/[\\/]/g, "_").replace(/^\.+/, "").trim();
 	const safe = cleaned || fallback;
 	return safe.length > 120 ? safe.slice(0, 120) : safe;
 }
