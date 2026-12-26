@@ -8,7 +8,7 @@
  */
 
 import { pageSheet } from "@gavin-hu/pi-bytefly/lib/surface/web/sheet.ts";
-import { collapsedShell } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
+import { collapsedShell, narrowShell } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
 import { RAIL_CSS } from "../../shell/rail.ts";
 
 /**
@@ -110,6 +110,7 @@ ${collapsedShell(
 .rv-thread[data-parent]{margin-left:calc(var(--space-4) + var(--space-5))}
 .rv-diff:not(.bf-code--nowrap) .bf-diff-line{white-space:pre-wrap;overflow-wrap:anywhere}`,
 )}
+${narrowShell(REVIEW_NARROW_PX)}
 `;
 
 /** The whole review sheet, composed once for both the page and the router that serves it. */
