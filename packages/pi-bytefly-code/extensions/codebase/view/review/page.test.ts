@@ -364,8 +364,13 @@ describe("the review page", () => {
 	test("gives threads and send options the page's prose face and quoted lines the code face", () => {
 		// Thread prose and the composer share the UI face; only a quoted line is mono.
 		expect(REVIEW_CSS).toContain(
-			".rv-thread{display:block;margin:0 var(--space-4) var(--space-1) calc(var(--diff-gutter) + var(--space-6));max-width:820px;background:var(--raised);border-left:2px solid var(--accent);border-radius:var(--radius-md);font-family:var(--font-ui);white-space:normal}",
+			".rv-thread{display:block;margin:0 var(--space-4) var(--space-1) calc(var(--diff-gutter) + var(--space-6));max-width:820px;background:var(--raised);border-radius:var(--radius-md);overflow:hidden;font-family:var(--font-ui);white-space:normal}",
 		);
+		// The kit's .bf-comment owns the rail: the wrapper draws no second one and the sent state
+		// stays a colour step on the comment's own rail, never an opacity that dims its text.
+		expect(REVIEW_CSS).not.toMatch(/\.rv-thread\{[^}]*border-left/);
+		expect(REVIEW_CSS).toContain('.rv-thread[data-state="sent"] .bf-comment{border-left-color:var(--success)}');
+		expect(REVIEW_CSS).not.toContain("opacity:.86");
 		expect(REVIEW_CSS).toContain(".rv-thread .bf-comment__quote{font-family:var(--font-mono)}");
 		expect(REVIEW_CSS).toContain(
 			".rv-compose{display:block;margin:0 var(--space-4) var(--space-1) calc(var(--diff-gutter) + var(--space-6));max-width:820px;font-family:var(--font-ui);white-space:normal}",
