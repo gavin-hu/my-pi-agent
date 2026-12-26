@@ -71,7 +71,7 @@ export const CODEBASE_KEYS: readonly KeyRow[] = [
 	{ key: "/", label: "/", what: "Filter the rail", action: "filter", views: ["review"] },
 	{ key: "?", label: "?", what: "This sheet", action: "sheet" },
 	{ key: "y", label: "y", what: "Copy the selected reference", action: "copy-ref", views: ["browse"] },
-	{ key: "-", label: "-", what: "Fold or unfold every folder", action: "fold-all", views: ["browse"] },
+	{ key: "-", label: "-", what: "Fold or expand every folder", action: "fold-all", views: ["browse"] },
 	{ key: "j", label: "j", what: "Next line", action: "next-line", views: ["review"] },
 	{ key: "k", label: "k", what: "Previous line", action: "previous-line", views: ["review"] },
 	{ key: "]", label: "]", what: "Next hunk", action: "next-hunk", views: ["review"] },
