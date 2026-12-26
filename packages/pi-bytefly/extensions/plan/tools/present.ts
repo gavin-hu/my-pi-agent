@@ -2,18 +2,14 @@
  * The `present` action of the `plan` tool: the ask.
  *
  * It reads the saved plan back and shows it — the review screen in the TUI, a dialog or the browser
- * page elsewhere. Four answers leave the session as they found it or end the mode: refine, keep,
- * interrupt, exit. The fifth, approve, is the person's answer that the sign is
- * owed, and this action only *records* that answer — `approve` is the verb that stamps it.
+ * page elsewhere. The answers either leave the session as it found it or end the mode: refine, keep,
+ * interrupt, exit, and approve. The approve answer stamps the plan, ends the mode, seeds the todo
+ * list and sets the goal in one call, because the person answered once.
  *
- * Two facts, two verbs. An approval used to be one call that asked, stamped, seeded and set the
- * goal, and a second call on the same file ran a per-check close instead — a done-gate of its own.
- * The close belongs to the card now: a landing publishes `CARD_LANDED`, and the plan stamps its own
- * ledger from it (`lib/host/events.ts`). What is left here is the ask, and the sign it owes.
+ * The close belongs to the card: a landing publishes `CARD_LANDED`, and the plan stamps its own
+ * ledger from it (`lib/host/events.ts`). What became of the review's notes is `write`'s record, not
+ * this verb's.
  *
- * The one thing the ask writes is what became of the notes the last review carried: `outcomes` names
- * each note the revision answered, and it lands in the ledger before any surface shows the plan — so
- * a page opened later states `applied in rev 3` from the record, not from having watched it arrive.
  * The block both verbs draw lives here rather than in two files: the sign shows the same document
  * and the same path, and one drawing is one answer to what a verdict looks like.
  */
