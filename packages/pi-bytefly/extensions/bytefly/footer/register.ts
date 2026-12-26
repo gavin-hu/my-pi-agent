@@ -107,7 +107,7 @@ export async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: Extens
 		{ sessionIdOf },
 		{ readHostIdentity },
 		{ readTeamConfig },
-		{ checkoutRoot, resolveEffectiveCwd },
+		{ resolveEffectiveCwd },
 	] = await Promise.all([
 		import("@gavin-hu/pi-bytefly/lib/record/team/open.ts"),
 		import("@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts"),
@@ -126,7 +126,7 @@ export async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: Extens
 		const pending = openTeamStore(pi, base, agentDir)
 			.then((located) => ({
 				dir: located.dir,
-				settingsRoot: checkoutRoot(located.repo.root) ?? located.repo.root,
+				settingsRoot: located.repo.settingsRoot ?? located.repo.root,
 			}))
 			.catch((error: unknown) => {
 				roots.delete(base);
