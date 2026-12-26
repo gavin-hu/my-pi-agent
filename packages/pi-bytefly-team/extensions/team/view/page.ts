@@ -29,7 +29,7 @@ import { raw } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
 import { dialog } from "@gavin-hu/pi-bytefly/lib/surface/page/dialog.ts";
 import { tabStrip } from "@gavin-hu/pi-bytefly/lib/surface/page/tabs.ts";
 import type { BoardWire } from "../card/view.ts";
-import { boardKeysSheet } from "./keys.ts";
+import { BOARD_KEY_HINTS, boardKeysSheet } from "./keys.ts";
 import { BOARD_CLASS as N } from "./names.ts";
 
 /**
@@ -133,7 +133,11 @@ ${appHead({
     </div>
   </section>
 </main>
-${pageFooter({ factsId: "board-where", facts: `store ${input.where}` })}
+${pageFooter({
+	factsId: "board-where",
+	facts: `store ${input.where}`,
+	extra: raw(`<span class="board-keys-hint" id="board-keys-hint">${BOARD_KEY_HINTS[view]}</span>`),
+})}
 
 ${dialog({
 	id: "board-card-dialog",

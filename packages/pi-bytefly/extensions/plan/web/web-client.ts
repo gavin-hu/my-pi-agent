@@ -58,8 +58,8 @@ export const KIT_JS_PREFIX = "/kit/";
  * A module page has an import graph, so the kit's bodies are no longer spliced into the page's
  * closure: the router answers these four paths beside the page's own script, and the page names
  * them with a relative specifier, which is why the base a page was served under does not enter
- * into it. The table lives here rather than in a module of its own because `ENTRY_BUDGET` counts
- * static modules (`d00008` raised it for this file already), and because these are the imports two
+ * into it. The table lives here rather than in a module of its own because a start pays every
+ * static import of an entry, and because these are the imports two
  * lines below. `shape.js` is the document's vocabulary — the lib module it is built from is
  * `lib/surface/web/markdown.ts`, and this page reaches it statically because a served string cannot
  * import a TypeScript one.

@@ -3,7 +3,7 @@
  * machines, a session's name, a card's holder, a presented ask, and the ask band's rows.
  *
  * Carries the behaviour cases of the retired `web-e2e/tests/team/team.e2e.ts`. Static geometry and
- * type are owned by the team visual matrix (`team-board` / `team-desk`, 390 and 1280, dark and
+ * type are owned by the team visual matrix (`team-board` / `team-desk`, 390, 900 and 1280, dark and
  * light); the pure markup/CSS wording contracts lifted here live in the team view's Bun suites
  * (`page.test.ts`, `chrome.test.ts`, `face.test.ts`).
  *
