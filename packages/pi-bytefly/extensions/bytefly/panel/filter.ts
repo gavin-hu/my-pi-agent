@@ -1,19 +1,16 @@
 /**
  * The one filter the screen offers: a text query, and the facts it reaches.
  *
- * A filter is part of the model build, not a post-pass over a rendered list, so a
- * group's count and the range row stay truthful about what is on screen.
+ * A filter is part of the rows the screen draws, not a post-pass over a rendered
+ * line, so a group's count and the range row stay truthful about what is on screen.
  *
- * The query carries what the attention key used to narrow to: a row's verdict word
- * (`off`, `not loaded`, `hidden`) and a setting's origin (`default`, `global`,
- * `project`, `inherited`) are matched as text, so a query of `off` is the lens the old
- * attention key was, without a second narrowing verb.
+ * The query reaches a setting's origin words (`default`, `global`, `project`,
+ * `inherited`) as well as its label, id, description and value, so a query of `global`
+ * finds what Global states without a verb of its own.
  *
- * Value-only: pure predicates over rows and views.
+ * Value-only: pure predicates over a setting view.
  */
 
-import { rowBadge } from "./format.ts";
-import type { PanelRow } from "./types.ts";
 import type { SettingView } from "../settings/catalogue.ts";
 
 /** What the reader narrowed the list to. */
@@ -37,19 +34,8 @@ function mentions(text: readonly (string | undefined)[], query: string): boolean
 }
 
 /**
- * Whether a resource row survives the filter. The query reaches the picker's path
- * and source as well as the name, because "which file is this" is the question a
- * reader asks of a row they cannot place; it reaches the row's verdict word too, so
- * a query of `not loaded` finds what needs a look without a key of its own.
- */
-export function rowMatches(row: PanelRow, filter: PanelFilter): boolean {
-	return mentions([row.label, row.key, row.item.path, row.skill?.description, rowBadge(row).text], filter.query);
-}
-
-/**
- * Whether a settings row survives the filter; its origin is one of the facts it matches, and so
- * is its heading's qualifier: a row under a heading this install cannot serve needs the look
- * `not loaded` gives an off extension, even though the row itself carries no mark.
+ * Whether a settings row survives the filter; its origin is one of the facts it matches,
+ * along with its heading's qualifier when one is supplied.
  */
 export function settingMatches(view: SettingView, filter: PanelFilter, qualifier?: string): boolean {
 	return mentions([view.label, view.id, view.description, view.valueLabel, view.origin, qualifier], filter.query);

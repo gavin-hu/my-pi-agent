@@ -12,6 +12,7 @@ import { writeFileLabel } from "./pending.ts";
 import type { Settings, SettingsFailure, SettingsStore } from "./store.ts";
 import { SETTING_ROWS } from "./catalogue.ts";
 import { configPath, createSettingsRuntime, type SettingsRuntime } from "./runtime.ts";
+import type { WriteScope } from "./store.ts";
 
 const UNTRUSTED = "Project is not trusted; settings can only be changed in Global scope.";
 
@@ -51,15 +52,6 @@ class AppStore implements SettingsStore {
 	globalSettings(): Settings {
 		return this.settings;
 	}
-	projectSettings(): Settings {
-		return {};
-	}
-	setExtensionPaths(): void {}
-	setSkillPaths(): void {}
-	setPackages(): void {}
-	setProjectExtensionPaths(): void {}
-	setProjectSkillPaths(): void {}
-	setProjectPackages(): void {}
 	setQuietStartup(quiet: Parameters<SettingsStore["setQuietStartup"]>[0]): void {
 		if (this.throwOnSet) throw this.throwOnSet;
 		this.settings = { ...this.settings, quietStartup: quiet };
@@ -67,9 +59,6 @@ class AppStore implements SettingsStore {
 	setTheme(theme: string): void {
 		if (this.throwOnSet) throw this.throwOnSet;
 		this.settings = { ...this.settings, theme };
-	}
-	isProjectTrusted(): boolean {
-		return true;
 	}
 	async flush(): Promise<void> {
 		this.flushes += 1;
@@ -90,10 +79,12 @@ interface Harness {
 	cwd: string;
 	errors: string[];
 	changes: () => number;
+	remembered: () => WriteScope[];
 }
 
 interface HarnessOptions {
 	trusted?: boolean;
+	remembered?: WriteScope;
 	themes?: string[];
 	settingsRoot?: string;
 	app?: Settings;
@@ -110,20 +101,23 @@ function harness(options: HarnessOptions = {}): Harness {
 	const store = new AppStore();
 	store.settings = options.app ?? {};
 	const errors: string[] = [];
+	const rememberedWrites: WriteScope[] = [];
 	let changes = 0;
 	const runtime = createSettingsRuntime({
-		stores: { global: store, project: store },
+		store,
 		cwd,
 		agentDir,
 		settingsRoot: options.settingsRoot,
 		trusted: options.trusted ?? true,
+		remembered: options.remembered,
+		remember: (scope) => rememberedWrites.push(scope),
 		onError: (message) => errors.push(message),
 		themes: options.themes ?? [],
 	});
 	runtime.onChange(() => {
 		changes += 1;
 	});
-	return { runtime, store, agentDir, cwd, errors, changes: () => changes };
+	return { runtime, store, agentDir, cwd, errors, changes: () => changes, remembered: () => rememberedWrites };
 }
 
 const view = (runtime: SettingsRuntime, scope: "global" | "project", id: string) =>
@@ -218,7 +212,6 @@ describe("cycling a setting with change", () => {
 		expect(h.runtime.pending()).toHaveLength(1);
 		expect(h.runtime.pending()[0]).toMatchObject({
 			key: "notify.enabled",
-			section: "settings",
 			label: "Desktop notifications",
 			scope: "global",
 			from: "Off",
@@ -510,7 +503,7 @@ describe("the raw document, the project root and listeners", () => {
 		const store = new AppStore();
 		const errors: string[] = [];
 		const runtime = createSettingsRuntime({
-			stores: { global: store, project: store },
+			store,
 			cwd,
 			agentDir,
 			settingsRoot,
@@ -549,5 +542,37 @@ describe("the raw document, the project root and listeners", () => {
 		expect(configPath("global", "/repo", "/agent")).toBe(join("/agent", "bytefly.json"));
 		expect(configPath("project", "/repo", "/agent")).toBe(join("/repo", ".pi", "bytefly.json"));
 		expect(configPath("project", "/repo", "/agent", "/checkout")).toBe(join("/checkout", ".pi", "bytefly.json"));
+	});
+});
+
+describe("the active write scope", () => {
+	test("opens on Project in a trusted project, honours a remembered scope, and forces Global untrusted", () => {
+		expect(harness().runtime.scope()).toBe("project");
+		expect(harness({ remembered: "global" }).runtime.scope()).toBe("global");
+		const untrusted = harness({ trusted: false, remembered: "project" });
+		expect(untrusted.runtime.scope()).toBe("global");
+		expect(untrusted.runtime.projectAvailable()).toBe(false);
+	});
+
+	test("setScope flips, remembers once, notifies, and ignores setting the current scope", () => {
+		const h = harness();
+		h.runtime.setScope("project");
+		expect(h.runtime.scope()).toBe("project");
+		expect(h.remembered()).toEqual([]);
+		expect(h.changes()).toBe(0);
+
+		h.runtime.setScope("global");
+		expect(h.runtime.scope()).toBe("global");
+		expect(h.remembered()).toEqual(["global"]);
+		expect(h.changes()).toBe(1);
+	});
+
+	test("refuses Project while untrusted with the untrusted note", () => {
+		const h = harness({ trusted: false });
+		h.runtime.setScope("project");
+		expect(h.runtime.scope()).toBe("global");
+		expect(h.errors).toEqual([UNTRUSTED]);
+		expect(h.remembered()).toEqual([]);
+		expect(h.changes()).toBe(0);
 	});
 });

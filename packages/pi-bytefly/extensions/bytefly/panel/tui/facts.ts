@@ -1,23 +1,24 @@
 /**
  * The focused row's block: exactly two lines, at every width.
  *
- * A list row already carries the name, the verdict and the value, so the block holds only what it
- * cannot: for a resource, where it lives and what `Space` writes; for a setting, the file whose value
- * is on screen and what the setting does; for the scope row, the directory a change lands under. Two
- * lines because a third has to earn itself — the screen is the list, and `lib/surface/tui/README.md` is
- * the rule that a row which restates the row above it is noise.
+ * A list row already carries the name and the value, so the block holds only what it
+ * cannot: the file whose value is on screen and what the setting does. Two lines
+ * because a third has to earn itself — the screen is the list, and
+ * `lib/surface/tui/README.md` is the rule that a row which restates the row above it
+ * is noise.
  *
- * A write waiting for the reload replaces the second line: the change is the more urgent fact than
- * the explanation it displaces. So does a shadowed Global leaf, because a reader whose edit in
- * Global changed nothing needs the file it lost to more than they need the row described.
+ * A write waiting for the reload replaces the second line: the change is the more
+ * urgent fact than the explanation it displaces. The second line also names the
+ * Global leaf that shadows the row, because a reader whose edit changed nothing needs
+ * the file it lost to more than they need the row described.
  *
- * One ink per line, the way every other board's footnote block is drawn: the frame paints the line and
- * this module names only the one role a line earns — `warn` for a problem or a pending write. The
- * label column is padding, not a second colour, so the block reads as the frame's voice rather than
- * as a table of its own.
+ * One ink per line, the way every other board's footnote block is drawn: the frame
+ * paints the line and this module names only the one role a line earns — `warn` for
+ * a problem or a pending write. The label column is padding, not a second colour, so
+ * the block reads as the frame's voice rather than as a table of its own.
  *
- * Pure: the width and the row come in, lines come out — a path too long for the row is clipped in the
- * middle, where the file's own name still lives.
+ * Pure: the width and the row come in, lines come out — a path too long for the row
+ * is clipped in the middle, where the file's own name still lives.
  */
 
 import { join } from "node:path";
@@ -25,12 +26,9 @@ import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { BODY_INDENT, clipLine, padTo } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import type { ScreenHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
 import { pendingTransition, type PendingWrite } from "../../settings/pending.ts";
-import type { ResourceKind } from "../../resources/types.ts";
-import type { WriteScope } from "../../settings/store.ts";
 import type { SettingView } from "../../settings/catalogue.ts";
 import { configPath } from "../../settings/runtime.ts";
-import type { PanelRow, PanelSection } from "../types.ts";
-import { PI_SETTINGS_FILE, resourceWrite } from "./writes.ts";
+import { PI_SETTINGS_FILE, type WriteScope } from "../../settings/store.ts";
 
 /** Columns the fact labels take before their value. */
 const FACT_LABEL_WIDTH = 11;
@@ -47,14 +45,11 @@ export interface FactPaths {
 /** What the block needs to know. */
 export interface FactInput {
 	width: number;
-	section: PanelSection;
-	/** The focused resource row, on a list section. */
-	row?: PanelRow;
-	/** The focused setting, on Settings. */
+	/** The focused setting, when a row is focused. */
 	setting?: SettingView;
 	/** The scope row is focused, so the block names the directory a change lands in. */
 	scopeRow?: boolean;
-	/** The write waiting for the focused row, when it has one. */
+	/** The write waiting for the focused setting, when it has one. */
 	pending?: PendingWrite;
 	paths: FactPaths;
 }
@@ -100,35 +95,11 @@ function originLine(view: SettingView, paths: FactPaths): string {
 }
 
 /**
- * The focused resource's path, and the line that says what to do about it.
- *
- * The second line has one slot and two claimants: a write waiting for the reload outranks
- * everything, and a skill Pi refused outranks the write, because a row that cannot load is
- * the reason the toggle will not help.
- */
-function resourceRows(input: FactInput): ScreenHint[] {
-	const { width, row } = input;
-	if (row === undefined) return [];
-	const kind: ResourceKind = input.section === "skills" ? "skills" : "extensions";
-	const write = resourceWrite(row.item, kind, row.item.enabled, input.paths);
-	const problem = row.skill?.problem;
-	const second =
-		input.pending !== undefined
-			? pendingFact(input.pending)
-			: problem !== undefined
-				? fact("Problem", problem, "warn")
-				: fact("Writes", `${write.entry} · ${write.file}`);
-	return [pathFact(width, "Path", row.item.path), second];
-}
-
-/**
  * The second line's shadow claimant: the other document, and what it lost.
  *
  * The label carries the kind rather than the sentence doing it in prose: a plain leaf stated in
  * both documents is `Shadowed`, and a list is `Replaced` because a stated list replaces the other
- * whole instead of being outranked name by name. The global file is the one path here — the
- * project file above comes from the same `configPath` the loader reads, so a worktree session
- * names the checkout's while this one is untouched by it.
+ * whole instead of being outranked name by name.
  */
 function shadowFact(width: number, view: SettingView, paths: FactPaths): ScreenHint {
 	const file = configPath("global", paths.cwd, paths.agentDir);
@@ -152,22 +123,14 @@ function settingRows(input: FactInput): ScreenHint[] {
 /**
  * The scope row's own facts: the file a change lands in, and the rule that makes the
  * choice mean something.
- *
- * Both documents a change can reach sit in that file's directory — the lock is the
- * scope, not the file — so the sentence names them rather than promising one.
  */
 function scopeRows(input: FactInput): ScreenHint[] {
-	const { width, paths } = input;
-	const file = configPath(paths.scope, paths.cwd, paths.agentDir, paths.settingsRoot);
-	return [
-		pathFact(width, "Writes", file),
-		fact("About", "Settings rows and resource toggles both land in this scope."),
-	];
+	const file = configPath(input.paths.scope, input.paths.cwd, input.paths.agentDir, input.paths.settingsRoot);
+	return [pathFact(input.width, "Writes", file), fact("About", "Settings rows land in this scope.")];
 }
 
 /** The two lines the focused entry gets. Empty when nothing is focused. */
 export function factRows(input: FactInput): ScreenHint[] {
 	if (input.scopeRow === true) return scopeRows(input);
-	if (input.section === "settings") return settingRows(input);
-	return resourceRows(input);
+	return settingRows(input);
 }

@@ -1,11 +1,10 @@
 /**
- * The Settings section's rows, and the one row that is screen state rather than a
- * preference.
+ * The settings list's rows: group headings, the scope row, and setting rows.
  *
- * A row is a checkbox for a boolean, the label, and the value in a column of its
- * own — the column is what makes the fourteen values scannable, and it is measured from
- * the labels actually on screen rather than from the longest label in the
- * catalogue, so a narrow terminal keeps the value instead of the padding.
+ * A setting row is a checkbox for a boolean, the label, and the value in a column
+ * of its own — the column is what makes the fourteen values scannable, and it is
+ * measured from the labels actually on screen rather than from the longest label
+ * in the catalogue, so a narrow terminal keeps the value instead of the padding.
  *
  * Pure: pure functions over the catalogue's views, theme passed in.
  */
@@ -13,10 +12,25 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { sliceByColumn, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { clip, padTo } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
+import { BODY_INDENT, clip, padTo } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import { checkbox, listRow } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import type { WriteScope } from "../../settings/store.ts";
 import type { SettingView } from "../../settings/catalogue.ts";
+
+/** The indent a heading hangs under: the body indent every row uses. */
+const INDENT = " ".repeat(BODY_INDENT);
+
+/** One group heading: its label and how many rows sit under it. Written, never focused. */
+export function groupLine(
+	theme: Theme,
+	width: number,
+	entry: { label: string; count: number },
+): string {
+	const label = paint(theme, "meta", sanitizeLine(entry.label));
+	const count = entry.count > 0 ? paint(theme, "faint", ` (${entry.count})`) : "";
+	return clip(`${INDENT}${label}${count}`, width);
+}
 
 /** Columns the marker and the leading cell take before the label. */
 const ROW_PREFIX_WIDTH = 4;
