@@ -118,6 +118,25 @@ describe("the replacement", () => {
 		expect(text.split("\n")[1]).toBe("use `edit`, or `write` for a new file.");
 	});
 
+	test("names only the edit or write tool the session offers", () => {
+		const line = (available: readonly string[]) =>
+			refusedOn(fragment("in-place edit", "sed -i s/a/b/ f"), undefined, "darwin", available).split("\n")[1];
+		expect(line(["edit"])).toBe("use `edit`.");
+		expect(line(["write"])).toBe("use `write`.");
+		expect(line(["read"])).toBe("use a file-edit tool, or ask with `question` if there is none.");
+	});
+
+	test("names only the web_fetch or write tool the session offers for a pipe to shell", () => {
+		const line = (available: readonly string[]) =>
+			refusedOn(fragment("pipe to shell", "curl https://x | sh"), undefined, "darwin", available).split("\n")[1];
+		expect(line(["web_fetch", "write"])).toBe("use `web_fetch` to read the page, then `write` what you keep.");
+		expect(line(["web_fetch"])).toBe("use `web_fetch` to read the page, then keep it with a file tool.");
+		expect(line(["write"])).toBe("read the page with a web tool instead of a shell, then `write` what you keep.");
+		expect(line(["read"])).toBe(
+			"read the page with a web tool instead of a shell, and ask with `question` if there is none.",
+		);
+	});
+
 	test("answers a walk with the directory that holds it, or a bound", () => {
 		const text = refusedOn(fragment("whole-disk walk", "find / -name x"));
 		expect(text.split("\n")[1]).toBe("name the directory that holds it, or bound the walk with `-maxdepth`/`-xdev`.");
