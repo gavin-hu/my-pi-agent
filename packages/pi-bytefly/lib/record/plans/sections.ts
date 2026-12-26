@@ -70,6 +70,12 @@ export interface SectionRule {
  * `## Not doing` is not a section any more: the boundary is `— not-doing:` lines under the goal, where
  * the brief puts it, so the plan states one thing where it used to state two.
  *
+ * Presence follows relevance, not mode: `## Goal`, `## Context`, `## Verification` and `## Steps` are
+ * required — the claim, the context the composed `## Files` reads, the proof and the steps a review
+ * cannot be held without. `## Alternatives`, `## Rules`, `## Contracts` and `## Risks` are optional: a
+ * task may honestly not touch a boundary or carry a risk, and where a writer does want to state that,
+ * `— none: why` is still accepted.
+ *
  * The headings are one word each — `## Goal`, `## Risks` — because a rail 232px wide reads them and
  * a sentence there is a sentence truncated. `## Verification` is the exception the rule paid for: it
  * was `## Done`, which collides with the board's lane, a step's own `done` and the todo list, so the
@@ -117,7 +123,7 @@ export const SECTION_TABLE: readonly SectionRule[] = [
 	{
 		id: "contracts",
 		title: "Contracts",
-		presence: "required",
+		presence: "optional",
 		rule: "a bullet each: type, payload, event or schema; or `— none: why`",
 		specimen: "- <contract>",
 		refusal:
@@ -126,7 +132,7 @@ export const SECTION_TABLE: readonly SectionRule[] = [
 	{
 		id: "risks",
 		title: "Risks",
-		presence: "required",
+		presence: "optional",
 		rule: "each with `— guard:`, or `— none: why`",
 		specimen: "- <risk> — guard: <guard>",
 		refusal: "how it could go wrong and what would show it, or `— none: why`",
