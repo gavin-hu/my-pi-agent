@@ -14,11 +14,11 @@ import type { SettingsSurface } from "../../settings/runtime.ts";
 import type { WriteScope } from "../../settings/store.ts";
 import type { SummarySegment } from "../format.ts";
 import type { PanelFilter } from "../filter.ts";
-import { settingEntries } from "./entries.ts";
+import { settingEntries, settingPairs } from "./entries.ts";
 
 /** Everything the screen derives its content from. */
 export interface ViewSource {
-	/** The write scope the settings rows are read in. */
+	/** The active write layer the screen edits in. */
 	scope: WriteScope;
 	/** The settings surface, for its rows. */
 	settings: SettingsSurface;
@@ -33,7 +33,8 @@ export interface ViewSource {
  * pads to it, so filtering does not resize the dock.
  */
 export function tallestBody(source: ViewSource): number {
-	return Math.max(1, settingEntries(source.settings.views(source.scope)).length + 1);
+	const pairs = settingPairs(source.settings.views("global"), source.settings.views("project"));
+	return Math.max(1, settingEntries(pairs).length);
 }
 
 /** The header's attention: how many changes a reload would apply, and nothing else. */

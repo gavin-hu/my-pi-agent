@@ -4,14 +4,15 @@
  * A filter is part of the rows the screen draws, not a post-pass over a rendered
  * line, so a group's count and the range row stay truthful about what is on screen.
  *
- * The query reaches a setting's origin words (`default`, `global`, `project`,
- * `inherited`) as well as its label, id, description and value, so a query of `global`
- * finds what Global states without a verb of its own.
+ * The query reaches both cells' labels and the origin words (`default`, `global`,
+ * `project`, `inherited`, `global only`, `not trusted`) as well as the label, id
+ * and description, so a query of `global` or `project` finds a layer without a verb
+ * of its own.
  *
- * Value-only: pure predicates over a setting view.
+ * Value-only: pure predicates over a setting pair.
  */
 
-import type { SettingView } from "../settings/catalogue.ts";
+import { globalCell, originWords, projectCell, type SettingPair } from "./tui/entries.ts";
 
 /** What the reader narrowed the list to. */
 export interface PanelFilter {
@@ -33,10 +34,20 @@ function mentions(text: readonly (string | undefined)[], query: string): boolean
 	return text.some((value) => value !== undefined && value.toLowerCase().includes(needle));
 }
 
-/**
- * Whether a settings row survives the filter; its origin is one of the facts it matches,
- * along with its heading's qualifier when one is supplied.
- */
-export function settingMatches(view: SettingView, filter: PanelFilter, qualifier?: string): boolean {
-	return mentions([view.label, view.id, view.description, view.valueLabel, view.origin, qualifier], filter.query);
+/** Whether a setting row survives the filter; both cells and their origin words are facts. */
+export function settingMatches(pair: SettingPair, filter: PanelFilter, projectAvailable = true): boolean {
+	const words = originWords(pair, projectAvailable);
+	return mentions(
+		[
+			pair.global.label,
+			pair.global.id,
+			pair.global.description,
+			globalCell(pair).text,
+			projectCell(pair, projectAvailable).text,
+			pair.project.valueLabel,
+			words.global,
+			words.project,
+		],
+		filter.query,
+	);
 }

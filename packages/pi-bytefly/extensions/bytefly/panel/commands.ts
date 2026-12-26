@@ -79,7 +79,8 @@ function parseArgs(args: string): PanelArgs {
 	const parts = args.trim().split(/\s+/).filter(Boolean);
 	const [first, ...rest] = parts;
 	const extra = rest.length > 0 ? rest.join(" ") : undefined;
-	if (first === undefined || first === "settings") return extra === undefined ? { mode: "screen" } : { mode: "screen", extra };
+	if (first === undefined || first === "settings")
+		return extra === undefined ? { mode: "screen" } : { mode: "screen", extra };
 	if (first === "update" || first === "upgrade" || first === "prices") {
 		return extra === undefined ? { mode: first } : { mode: first, extra };
 	}
