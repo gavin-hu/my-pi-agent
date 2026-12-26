@@ -105,7 +105,7 @@ interface Layout {
 	/** Markup at the control row's right end, for a view whose actions ride the row rather than a card. */
 	controlsRight?: string;
 	/** Rows for the `?` keyboard sheet; omitted when the page has no shortcuts. */
-	keys?: KeyHint[];
+	keys?: readonly KeyHint[];
 	git?: GitStatus;
 	/** Changed-path index for the header chip and the tree markers; omitted when clean. */
 	summary?: ChangeSummary;
