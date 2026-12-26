@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { railHead, railList, railRow, statusWord } from "./rail.ts";
+import { RAIL_CSS, railHead, railList, railRow, statusWord } from "./rail.ts";
 
 describe("the page's one rail row", () => {
 	test("draws the tree's shape: a glyph mark, a name, and one line a reader can read", () => {
@@ -189,11 +189,22 @@ describe("the rail's one head", () => {
 	test("announces the progress when it changes, and never the count the filter rewrites", () => {
 		const html = String(railHead({ count: "3 of 7 files", progress: "2 of 7 reviewed" }));
 		expect(html).toContain(
-			'<span class="cb-rail-head__progress" id="cb-progress" aria-live="polite">2 of 7 reviewed</span>',
+			'<span class="cb-rail-head__facts"><span class="cb-rail-head__progress" id="cb-progress" aria-live="polite">2 of 7 reviewed</span><span class="cb-rail-head__count" id="cb-count">3 of 7 files</span></span>',
 		);
 		// The count still updates for a reader who navigates to it; only the live region goes, because the
 		// filter rewrites it on every keystroke (#1761).
-		expect(html).toContain('<span class="cb-rail-head__count" id="cb-count">3 of 7 files</span>');
 		expect(html).not.toContain('id="cb-count" aria-live');
+		// Both facts sit on one row so the summary does not spend a line per number.
+		expect(html).toContain('<span class="cb-rail-head__facts">');
+		expect(RAIL_CSS).toContain(
+			".cb-rail-head__facts{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--space-3)}",
+		);
+	});
+
+	test("keeps a tree's count in the same facts row, without a progress", () => {
+		const html = String(railHead({ count: "24 entries" }));
+		expect(html).toContain(
+			'<span class="cb-rail-head__facts"><span class="cb-rail-head__count" id="cb-count">24 entries</span></span>',
+		);
 	});
 });

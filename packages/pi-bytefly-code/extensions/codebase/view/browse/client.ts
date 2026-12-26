@@ -262,11 +262,6 @@ ${PALETTE_CLIENT_JS}
 	// Keyboard: the shared shortcut sheet and the per-page actions the server rendered.
 ${keysDialogScript("keys-open")}
 
-	function toggleRaw() {
-		var next = document.querySelector(".browse-head-actions .bf-tabs .bf-tabs__item:not([aria-current])");
-		if (next) window.location.assign(next.getAttribute("href") || next.href);
-	}
-
 		// The map, and where the switch leads: the one vocabulary this handler reads.
 		${keysClientJs("browse")}
 		var REVIEW_HREF = ${JSON.stringify(switchHref(REVIEW))};
