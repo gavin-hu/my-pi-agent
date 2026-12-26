@@ -6,10 +6,10 @@
  * behaviour, and the peer suite is a named height that may only fall.
  */
 
-import { readdirSync, writeFileSync } from "node:fs";
+import { readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { tempDir } from "../../../fixtures/env.ts";
+import { modeOfOwnerOnlyWrite, tempDir } from "../../../fixtures/env.ts";
 import type { RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import {
 	acquireLock,
@@ -138,12 +138,14 @@ describe("poller lock", () => {
 		expect(acquireLock(path, lockDeps({ pid: 3 }))).toBe(true);
 	});
 
-	test("refresh re-stamps its own record by rename, leaving no temp file", () => {
+	test("refresh re-stamps its own record by rename, leaving no temp file and the owner-only mode", () => {
+		const ownerOnly = modeOfOwnerOnlyWrite();
 		const path = newPath();
 		acquireLock(path, lockDeps());
 		expect(refreshLock(path, lockDeps({ now: () => 1500 }))).toBe(true);
 		expect(readLock(path)).toEqual({ pid: 1, at: 1500 });
 		expect(readdirSync(dirname(path))).toEqual(["poller.lock"]);
+		expect(statSync(path).mode & 0o777).toBe(ownerOnly);
 	});
 
 	test("a refresh does not overwrite a record a takeover replaced, and says it lost", () => {

@@ -20,7 +20,6 @@ const ACCOUNT: BotCredentials = {
 	ilinkUserId: "owner@im.wechat",
 	ilinkBotId: "b",
 	baseUrl: "https://base",
-	botAgent: "a",
 	createdAt: 0,
 };
 
@@ -169,6 +168,30 @@ describe("failure reporting", () => {
 		// Nothing was refused: the token is still good and the abort is not an outage.
 		expect(h.errors).toEqual([]);
 		expect(h.forgotten).toEqual([]);
+	});
+
+	test("sanitizes the server's rejection text in the notice and status error", async () => {
+		const notes: string[] = [];
+		const errors: string[] = [];
+		const client = {
+			sendMessage: async () => ({ ret: -1, errmsg: "bad\n\u001b[31mcolor" }),
+		} as unknown as WechatClient;
+		const deliverer = createDeliverer({
+			client: () => client,
+			account: () => ACCOUNT,
+			maxReplyChars: () => 1000,
+			cdnBaseUrl: "",
+			maxMediaBytes: 1024,
+			notify: (message) => notes.push(message),
+			onExpired: () => {},
+			forgetToken: () => {},
+			onSendError: (message) => errors.push(message),
+		});
+		expect(await deliverer.reply({ peer: "alice@im.wechat" }, "hi")).toBe(false);
+		expect(notes[0]).toContain("bad");
+		expect(notes[0]).not.toContain("\n");
+		expect(notes[0]).not.toContain("\u001b");
+		expect(errors[0]).not.toContain("\u001b");
 	});
 
 	test("a proactive send that fails without an abort is recorded", async () => {

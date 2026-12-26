@@ -41,6 +41,8 @@ export interface PresenceDeps {
 	signal: () => AbortSignal | undefined;
 	/** The conversation's state, for the wait decisions. */
 	statusOf: () => TurnState["status"];
+	/** The owner id the typing API is addressed to, matching the bridge's send target. */
+	peer: () => string;
 	languageOf: () => PeerLanguage;
 	/** Send one stock line to the chat (chunked by the bridge). */
 	send: (contextToken: string | undefined, text: string) => Promise<unknown>;
@@ -93,7 +95,7 @@ export function createPresence(deps: PresenceDeps): Presence {
 		const account = deps.account();
 		if (!client || !account) return undefined;
 		try {
-			const response = await client.getConfig(account, { ilinkUserId: chatPeer(), contextToken }, deps.signal());
+			const response = await client.getConfig(account, { ilinkUserId: deps.peer(), contextToken }, deps.signal());
 			typingTicket = { ticket: response?.typingTicket, checkedAt: now };
 			return response?.typingTicket;
 		} catch {
@@ -102,18 +104,13 @@ export function createPresence(deps: PresenceDeps): Presence {
 		}
 	}
 
-	/** The sender whose chat this is: the stored account's owner. */
-	function chatPeer(): string {
-		return deps.account()?.ilinkUserId ?? "";
-	}
-
 	async function typingOn(contextToken: string | undefined): Promise<void> {
 		const client = deps.client();
 		const account = deps.account();
 		if (!deps.typingIndicator() || !client || !account) return;
 		const ticket = await typingTicketFor(contextToken);
 		if (!ticket) return;
-		const request = { ilinkUserId: chatPeer(), typingTicket: ticket };
+		const request = { ilinkUserId: deps.peer(), typingTicket: ticket };
 		try {
 			await client.sendTyping(account, { ...request, typing: true }, deps.signal());
 			// The work may have finished while the ticket round-trip was in flight;
@@ -131,7 +128,7 @@ export function createPresence(deps: PresenceDeps): Presence {
 		const ticket = typingTicket?.ticket;
 		if (!ticket) return;
 		try {
-			await client.sendTyping(account, { ilinkUserId: chatPeer(), typingTicket: ticket, typing: false }, deps.signal());
+			await client.sendTyping(account, { ilinkUserId: deps.peer(), typingTicket: ticket, typing: false }, deps.signal());
 		} catch {
 			// Typing is best-effort.
 		}

@@ -63,6 +63,7 @@ describe("presence", () => {
 			account: () => account,
 			signal: () => undefined,
 			statusOf: () => current,
+			peer: () => account.ilinkUserId,
 			languageOf: () => "en",
 			send: async (contextToken, text) => {
 				sent.push({ peer: contextToken ?? "", text });
@@ -103,6 +104,14 @@ describe("presence", () => {
 		harness.status("alice", "idle");
 		harness.timers.fire(10_000);
 		expect(harness.timers.count(10_000)).toBe(0);
+	});
+
+	test("addresses typing to the peer the bridge sends to", async () => {
+		const harness = presenceHarness({ peer: () => "owner-2@im.wechat" });
+		harness.status("owner-2", "running");
+		harness.presence.keepTyping("ctx");
+		await settle();
+		expect(harness.typing[0]).toEqual({ ilinkUserId: "owner-2@im.wechat", typing: true });
 	});
 
 	test("does not send typing without a ticket", async () => {

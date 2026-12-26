@@ -161,8 +161,13 @@ export function acquireLock(path: string, deps: LockDeps): boolean {
 export function refreshLock(path: string, deps: LockDeps): boolean {
 	if (readLock(path)?.pid !== deps.pid) return acquireLock(path, deps);
 	const temp = `${path}.${process.pid}.tmp`;
-	writeFileSync(temp, stamp(deps), "utf-8");
-	renameSync(temp, path);
+	try {
+		writeFileSync(temp, stamp(deps), { encoding: "utf-8", mode: FILE_MODE });
+		renameSync(temp, path);
+	} catch (error) {
+		rmSync(temp, { force: true });
+		throw error;
+	}
 	return true;
 }
 

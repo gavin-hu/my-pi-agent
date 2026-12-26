@@ -122,6 +122,7 @@ function harness(options: HarnessOptions = {}) {
 			account: () => undefined,
 			signal: () => undefined,
 			statusOf: () => workerState().status,
+			peer: () => owner,
 			languageOf: () => "en",
 			send: async () => true,
 			promptPending: () => options.channel?.hasPending() ?? false,
