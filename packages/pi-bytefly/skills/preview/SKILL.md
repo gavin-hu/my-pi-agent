@@ -13,7 +13,7 @@ It writes, unlike the audit skills: one harness page for the round and its sheet
 product behaviour and records no decision — that goes to the plan, the commit or the project's own record.
 
 This takes the capture a framed shape asks for. `plan` sequences the change,
-`refactor` moves structure while behaviour stands still, and `next` or `board-triage` decide what is worth a round.
+`refactor` moves structure while behaviour stands still, and `next` or `board-triage` (with the team pack) decide what is worth a round.
 
 ## 0. Look for an option that already exists
 

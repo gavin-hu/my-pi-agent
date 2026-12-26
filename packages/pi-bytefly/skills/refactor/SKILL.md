@@ -1,7 +1,7 @@
 ---
 name: refactor
 description: "Audit a project or path for refactoring opportunities — duplication, size, coupling, drift, churn with weak tests — and return a ranked shortlist with path:line evidence, or carry one chosen candidate through a behaviour-preserving refactor. Use when asked what to refactor, where the code is tangled, for a refactor audit, or to execute a refactor already agreed; discovery is read-only."
-compatibility: "Bun for scripts/inventory.ts; git for the churn window and the surface read."
+compatibility: "Node 22.18+ or Bun for scripts/inventory.ts; git for the churn window and the surface read."
 ---
 
 # Find refactoring opportunities
@@ -10,8 +10,8 @@ Goal: a ranked shortlist a reader can act on — evidence at `path:line`, a veri
 per candidate, and the reasoning a reviewer can argue with. A refactor changes structure without
 changing behaviour. The project's own instructions and thresholds win over anything here.
 
-`board-triage` sequences the cards, `plan` approves it, `next` picks
-the work. This is the one that moves structure while behaviour stands still.
+`board-triage` (with the team pack) sequences the cards, `plan` approves it,
+`next` picks the work. This is the one that moves structure while behaviour stands still.
 
 ## First: which of these is it?
 
@@ -23,10 +23,11 @@ the work. This is the one that moves structure while behaviour stands still.
 ## Start here
 
 ```bash
-bun <skill>/scripts/inventory.ts <path ...> [--churn-days N] [--limit N]
+node <skill>/scripts/inventory.ts <path ...> [--churn-days N] [--limit N]
 ```
 
-Resolved against this skill's own directory. It prints the scope, the languages it measured, the
+Node 22.18+ strips the TypeScript directly, and `bun` runs the same script. Resolved against
+this skill's own directory. The script only uses `node:*` builtins. It prints the scope, the languages it measured, the
 size distribution, fan-in, churn over a stated window, test proximity, and the files above the
 90th percentile in any of them — the *look for* column only, never a verdict. When it reports
 `no history`, an `unresolved` count, or a `skipped` language, repeat that rather than reading the

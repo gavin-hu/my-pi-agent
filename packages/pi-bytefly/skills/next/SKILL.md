@@ -10,8 +10,8 @@ evidence for it. This is a triage: do not edit, commit, tag, or start the first 
 project's own instructions first; where they disagree, the project wins.
 
 Two neighbours own narrower questions: *where to refactor* is `refactor`, and which of many
-open cards comes first is `board-triage`. When the request is scoped to one, name it and hand
-over instead of returning a generic list.
+open cards comes first is `board-triage` (with the team pack). When the request is scoped to
+one, name it and hand over instead of returning a generic list.
 
 A next-steps block the host draws itself is not this skill's output: it is the reply's
 suggested follow-up, while this skill inspects state and its list survives the conversation.

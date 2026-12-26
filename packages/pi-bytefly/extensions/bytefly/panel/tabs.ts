@@ -2,7 +2,7 @@
  * The panel's three places, and the strip that names them.
  *
  * A person opens `/bytefly` to ask three things in this order — which extensions are on
- * (`Extensions`), which skills a session can reach (`Skills`), and what the sixteen
+ * (`Extensions`), which skills a session can reach (`Skills`), and what the fourteen
  * preferences are set to (`Settings`) — and the screen shows one of them at a time. The
  * strip rides the summary row the frame already spends, so a place costs no row of its
  * own: it is a cell list, fitted by the same drop the summary uses, so a narrow terminal
@@ -55,7 +55,7 @@ const PANEL_TITLE = "Bytefly";
 /**
  * The door a place's rows come from, said once under its empty line.
  *
- * Settings has none: the catalogue is the sixteen keys and cannot be empty, so its empty
+ * Settings has none: the catalogue is the fourteen keys and cannot be empty, so its empty
  * line is reachable only through a filter, which names its own way out.
  */
 const TAB_DOOR: Readonly<Record<PanelSection, string | undefined>> = {
