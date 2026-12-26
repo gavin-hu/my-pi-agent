@@ -258,6 +258,20 @@ describe("directory page", () => {
 		expect(html).not.toContain('id="page-title">/</h1>');
 	});
 
+	test("gives a folder listing breadcrumbs back to the root", () => {
+		// The root needs no path home; a subfolder walks up through its ancestors, and the current
+		// folder is the one segment that is not a link.
+		expect(directoryPage()).not.toContain('class="browse-crumbs"');
+		const sub = directoryPage({ rel: "src/billing" });
+		expect(sub).toContain('<nav class="browse-crumbs" aria-label="Folder path">');
+		expect(sub).toContain('href="/browse/"');
+		expect(sub).toContain('href="/browse/src"');
+		expect(sub).toContain('<span class="browse-crumbs__here" aria-current="page">billing</span>');
+		expect(sub).toContain('id="page-title">billing</h1>');
+		expect(directoryPage({ base: "/files", rel: "sub" })).toContain('href="/files/browse/"');
+		expect(BROWSE_CSS).toContain(".browse-crumbs{display:flex");
+	});
+
 	test("marks rows with sort keys and headers as sortable", () => {
 		const html = directoryPage({
 			listing: listing([

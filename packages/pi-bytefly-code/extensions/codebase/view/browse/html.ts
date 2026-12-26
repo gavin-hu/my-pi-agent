@@ -272,7 +272,22 @@ export interface DirectoryPage {
 /** Render a directory listing page. */
 export function renderDirectoryPage(page: DirectoryPage): string {
 	// At the root there is no folder name to show, so the served folder names it.
-	const folderName = page.rel ? lastSegment(page.rel) : lastSegment(page.rootLabel) || "/";
+	const rootName = lastSegment(page.rootLabel) || "/";
+	const folderName = page.rel ? lastSegment(page.rel) : rootName;
+	const parts = page.rel ? page.rel.split("/").filter(Boolean) : [];
+	const crumbs =
+		parts.length === 0
+			? ""
+			: `<nav class="browse-crumbs" aria-label="Folder path"><a href="${page.base}/browse/" title="${escapeHtml(`Browse ${rootName}/`)}">${escapeHtml(rootName)}</a>${parts
+					.map((part, index) => {
+						const trail = parts.slice(0, index + 1).join("/");
+						const sep = '<span class="browse-crumbs__sep" aria-hidden="true">/</span>';
+						return index === parts.length - 1
+							? `${sep}<span class="browse-crumbs__here" aria-current="page">${escapeHtml(part)}</span>`
+							: `${sep}<a href="${page.base}/browse/${encodePath(trail)}" title="${escapeHtml(`Browse ${trail}/`)}">${escapeHtml(part)}</a>`;
+					})
+					.join("")}</nav>`;
+	const lead = crumbs === "" ? "" : `${crumbs}\n    `;
 	const heading = `<h1 class="bf-title browse-heading" id="page-title">${escapeHtml(folderName)}</h1>`;
 	let body = `<table class="bf-table browse-listing" aria-labelledby="page-title">
 <thead><tr><th scope="col" aria-sort="ascending"><button type="button" class="bf-sort" data-sort="name" title="Sort by name">Name</button></th><th scope="col" class="bf-table__size"><button type="button" class="bf-sort" data-sort="size" title="Sort by size">Size</button></th><th scope="col" class="bf-table__when"><button type="button" class="bf-sort" data-sort="mtime" title="Sort by modified time">Modified</button></th></tr></thead>
@@ -292,7 +307,7 @@ ${page.listing.entries.map((entry) => renderRow(entry, page.maxThumbBytes, page.
 		tree: page.tree,
 		currentRel: page.rel,
 		keys: sheetFor(BROWSE.id, ["wrap", "copy-ref"]),
-		main: `    ${heading}\n    ${body}`,
+		main: `    ${lead}${heading}\n    ${body}`,
 		footerNote: `${page.listing.total} entr${page.listing.total === 1 ? "y" : "ies"}`,
 		git: page.git,
 		summary: page.summary,
