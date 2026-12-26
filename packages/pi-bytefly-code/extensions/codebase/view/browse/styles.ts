@@ -33,7 +33,7 @@ export const BROWSE_RULES = `${RAIL_CSS}
 .bf-tree .cb-rail-row:hover,.bf-tree .cb-rail-row:focus-within{background:var(--accent-soft)}
 .bf-tree .cb-rail-row[aria-current]{background:var(--accent-soft);color:var(--text);font-weight:var(--fw-semibold)}
 .browse-cat{width:16px;height:16px;flex:0 0 16px;color:var(--accent)}
-.browse-cat.doc{color:var(--muted)}.browse-cat.img{color:var(--success)}.browse-cat.cfg{color:var(--warn)}.browse-cat.arc{color:var(--warn)}
+.browse-cat.doc,.browse-cat.dir{color:var(--muted)}.browse-cat.img{color:var(--success)}.browse-cat.cfg{color:var(--warn)}.browse-cat.arc{color:var(--warn)}
 .browse-heading{margin:0 0 var(--space-3);font-size:var(--fs-lg)}
 /* A folder listing's path back up: every ancestor is a page this server answers, and the current
    folder is the one segment that is not a link, so a narrow pane whose rail folded still walks home. */
