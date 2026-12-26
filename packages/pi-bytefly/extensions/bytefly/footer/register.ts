@@ -164,23 +164,16 @@ export async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: Extens
  * modules arrive by `import()`, and a directory no bus ever wrote simply has no files.
  */
 function inboxCounter(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<number> {
-	let modules:
-		| Promise<
-				[
-					typeof import("@gavin-hu/pi-bytefly/lib/record/team/open.ts"),
-					typeof import("@gavin-hu/pi-bytefly/lib/record/session/self.ts"),
-					typeof import("@gavin-hu/pi-bytefly/lib/record/session/layout.ts"),
-					typeof import("@gavin-hu/pi-bytefly/lib/record/session/mail.ts"),
-				]
-		  >
-		| undefined;
-	return async (ctx) => {
-		const [store, self, layout, mail] = await (modules ??= Promise.all([
+	const modules = lazy(() =>
+		Promise.all([
 			import("@gavin-hu/pi-bytefly/lib/record/team/open.ts"),
 			import("@gavin-hu/pi-bytefly/lib/record/session/self.ts"),
 			import("@gavin-hu/pi-bytefly/lib/record/session/layout.ts"),
 			import("@gavin-hu/pi-bytefly/lib/record/session/mail.ts"),
-		]));
+		]),
+	);
+	return async (ctx) => {
+		const [store, self, layout, mail] = await modules.get();
 		const id = self.sessionIdOf(ctx);
 		if (id === undefined) return 0;
 		const dir = (await store.openTeamStore(pi, ctx.cwd, getAgentDir())).dir;
