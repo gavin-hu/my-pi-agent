@@ -41,6 +41,7 @@ import { registerPiRelease, type ReleaseDeps } from "./update/release.ts";
 import { registerUpdate, type UpdateDeps } from "./update/register.ts";
 import { createUpdateState } from "./update/state.ts";
 import { registerWorkingTimer } from "./composer/working/register.ts";
+import { registerWelcome, type WelcomeDeps } from "./welcome.ts";
 
 /** Host seams, injected by tests. */
 export interface ByteflyDeps {
@@ -56,6 +57,8 @@ export interface ByteflyDeps {
 	mode?: { load?: () => Promise<typeof import("./composer/mode/editor.ts")> };
 	/** Seam for the check-phase task that re-seats the editor after host teardown. */
 	defer?: Defer;
+	/** Seam for the one-time first-run notice's agent directory. */
+	welcome?: WelcomeDeps;
 }
 
 /**
@@ -78,6 +81,7 @@ export default function bytefly(pi: ExtensionAPI, deps: ByteflyDeps = {}): void 
 	const updates = createUpdateState();
 	const piUpdates = createUpdateState();
 	const header = registerHeader(pi, updates, piUpdates);
+	registerWelcome(pi, deps.welcome);
 	// Notify first, so the footer's unpriced-models notice can raise one OS
 	// notification through the same capability the triggers use instead of a second
 	// dispatch path.
