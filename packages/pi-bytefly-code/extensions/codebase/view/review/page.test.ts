@@ -459,6 +459,11 @@ describe("the review page", () => {
 		expect(html).toContain("No diff to review");
 		expect(html).toContain("no base branch found");
 		expect(html).toContain('href="/code/review/new"');
+		// The header's theme toggle is a live control on this scriptless page: the tail loads only
+		// the toggle wiring, from the page root, never the review client that needs an island.
+		expect(html).toContain('id="theme-toggle"');
+		expect(html).toContain('<script src="/code/theme-toggle.js"></script>');
+		expect(html).not.toContain("/code/review.js");
 		// The kit's empty block, not a page-local family no sheet draws — the same block the empty scope
 		// above uses, and the names match the kit and the page's sheet.
 		expect(html).toContain('class="bf-empty"');

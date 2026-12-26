@@ -32,7 +32,7 @@ import { type ReviewPreset, type ReviewScope, wireSide } from "../../diff/scope.
 import { reviewCallouts } from "./callouts.ts";
 import { compareControl } from "./compare.ts";
 import { REVIEW_NARROW_PX } from "./styles.ts";
-import { clientHref, REVIEW } from "../../shell/views.ts";
+import { clientHref, REVIEW, THEME_TOGGLE_PATH } from "../../shell/views.ts";
 import { wrapButton } from "../wrap.ts";
 import { raw, type Html } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
 
@@ -527,11 +527,10 @@ ${dialog({
 /**
  * The document a review-served page without a rail renders: the file view, and a refusal.
  *
- * One envelope, because the two pages carry the same head, footer and one script, and neither
- * serves the key sheet. The zones the header and footer draw stay the page's own: what this
- * owns is the pair of facts those two pages must not disagree about — `keys: false` for a
- * sheet they do not include, and the file view's client, which is what makes the theme toggle
- * on either page a control that does something.
+ * One envelope, because the two pages carry the same head and footer, and neither serves the key
+ * sheet. The zones the header and footer draw stay the page's own: what this owns is the pair of
+ * facts those pages must not disagree about — `keys: false` for a sheet they do not include, and
+ * the toggle script, which is what makes the header's theme button a control that does something.
  */
 export function renderReviewDocument(options: {
 	/** The view's base inside the page, `/code/review`. */
@@ -567,9 +566,9 @@ export function renderReviewDocument(options: {
 		}),
 		// Text, because the frame escapes it once.
 		footer: () => raw(options.footer),
-		// Text, because the frame escapes it once. No second script: the whole-file mode is this page's
-		// own, so there is no document beside it that would carry a client of its own.
-		tail: () => raw(""),
+		// No page client: the header's theme toggle is the one control that needs wiring, so the tail
+		// loads the toggle alone rather than a view bundle that would look for a missing island.
+		tail: () => raw(`<script src="${escapeHtml(pageBase)}${THEME_TOGGLE_PATH}"></script>`),
 	};
 	return String(
 		renderPage(view, options, {
