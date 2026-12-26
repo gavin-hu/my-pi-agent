@@ -203,6 +203,7 @@ export function registerTools(pi: ExtensionAPI, runtime: PlanRuntime, options: P
 		promptSnippet: "Enter read-only plan mode, save the plan, present it for approval, or leave it.",
 		promptGuidelines: [
 			"Call plan with action enter for non-trivial work; skip small changes.",
+			"There is one plan mode: `## Goal`, `## Context`, `## Verification` and `## Steps` are required, while `## Alternatives`, `## Rules`, `## Contracts` and `## Risks` are optional and omitted when the task does not touch them — keep a simple task to one line per required section.",
 			"While planning, write the plan with action write, then show it with action present: the person's approval is the sign.",
 			"When refining with file, keep every section heading as it was: the review marks changed sections by heading.",
 			"For a UI change, sketch the before/after layout and states in `## Context`: a `— surface: <name> · <width> · <state>` line directly above one ```wireframe or ```text fence, and name the surface in its `## Verification` claims.",

@@ -13,10 +13,12 @@
  * which is why it lives with the order and the legacy spellings; the shape needs the parser, so it
  * lives beside the marks and the projections. `shape.test.ts` holds the two tables to the same ids.
  *
- * All eight are required and none is merely "expected": a heading a review only hopes for is a prompt
- * a writer skips and a gap the reader then works through. Where a section may honestly say nothing,
- * its own rule says so — `— none: why` — which is a statement a reviewer can read, not an absence
- * they have to interpret.
+ * Presence follows relevance, not mode: `## Goal`, `## Context`, `## Verification` and `## Steps` are
+ * required — the claim, the context the composed `## Files` reads, the proof and the steps a review
+ * cannot be held without. `## Alternatives`, `## Rules`, `## Contracts` and `## Risks` are optional:
+ * a task may honestly not touch a boundary or carry a risk, and omission is valid. Where a writer
+ * wants to state that absence, `— none: why` is still accepted and read as a statement a reviewer
+ * can see rather than silence.
  *
  * The tables sit inside `doc/` rather than in a leaf of their own: the parser's modules are already
  * in the entry's static graph, so naming them from the entry adds no module —
