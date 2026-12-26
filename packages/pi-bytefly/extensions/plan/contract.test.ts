@@ -95,7 +95,7 @@ describe("the contract table", () => {
 		expect(REQUIRED_SECTIONS).toEqual(
 			SECTION_RULES.filter((rule) => rule.presence === "required").map((rule) => rule.title),
 		);
-		expect(REQUIRED_SECTIONS).toEqual(["Goal", "Context", "Contracts", "Risks", "Verification", "Steps"]);
+		expect(REQUIRED_SECTIONS).toEqual(["Goal", "Context", "Verification", "Steps"]);
 	});
 
 	test("gives every row the refusal a missing section earns", () => {

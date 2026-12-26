@@ -26,9 +26,9 @@ describe("the gaps a review names", () => {
 	});
 
 	test("names a section a hand edit removed, and nothing it merely never had", () => {
-		const body = REQUIRED_SECTIONS.filter((title) => title !== "Risks")
+		const body = REQUIRED_SECTIONS.filter((title) => title !== "Verification")
 			.map((title) => `## ${title}\ntext`)
 			.join("\n\n");
-		expect(sectionGaps(body)).toEqual({ required: ["Risks"] });
+		expect(sectionGaps(body)).toEqual({ required: ["Verification"] });
 	});
 });
