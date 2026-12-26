@@ -47,15 +47,15 @@ pi install npm:@gavin-hu/pi-bytefly-code     # browse and review the repository 
 pi install npm:@gavin-hu/pi-bytefly-team     # the board, the cards and the mail between sessions, with the board-triage skill.
 pi install npm:@gavin-hu/pi-bytefly-wechat   # the bridge to your own WeChat — one account, one owner.
 
-# or hold a release:
+# or hold a release (a git source installs the all-in-one):
 pi install git:github.com/gavin-hu/my-pi-agent@v0.38.0
-pi install git:github.com/gavin-hu/pi-bytefly@v0.38.0
 ```
 
 All five carry one version and publish from the same tag. `git` on `PATH` is needed by
 `worktree` and `rewind`; the round (`team`/`card`), the `git` tool and `codebase` reviews need
 a git repository. Windows, macOS, and Linux all work, and CI runs the check suite on each.
-Then, from inside Pi, `/bytefly` opens the control center.
+Then, from inside Pi, `/bytefly` opens the control center; on a fresh install
+`/bytefly settings` turns on the Startup screen and a bytefly theme.
 
 ## What you get
 
