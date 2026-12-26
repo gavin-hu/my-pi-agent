@@ -144,5 +144,10 @@ describe("browser script", () => {
 		expect(theme.body).toBe(THEME_JS);
 		expect(THEME_JS).toContain(WEB_THEME_STORAGE_KEY);
 		expect(THEME_JS).toContain("data-theme");
+
+		const toggle = await handleRequest({ root, base: "", config: DEFAULT_CONFIG }, "GET", "/theme-toggle.js", {});
+		expect(toggle.status).toBe(200);
+		expect(toggle.headers["Content-Type"]).toContain("text/javascript");
+		expect(toggle.body).toContain('getElementById("theme-toggle")');
 	});
 });

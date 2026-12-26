@@ -66,6 +66,16 @@ describe("the page's handler", () => {
 		expect(seen.tree).toEqual([]);
 	});
 
+	test("serves the toggle script a page without a client loads at its tail", async () => {
+		const { handler, seen } = page();
+		const reply = await handler(asked("GET", "/theme-toggle.js"));
+		expect(reply.result.status).toBe(200);
+		expect(reply.result.headers?.["Content-Type"]).toContain("javascript");
+		expect(reply.result.body).toContain('getElementById("theme-toggle")');
+		expect(seen.tree).toEqual([]);
+		expect(seen.review).toEqual([]);
+	});
+
 	test("serves the shared kit modules before both views", async () => {
 		const { handler, seen } = page();
 		for (const name of ["base.js", "runtime.js", "inline.js", "shape.js", "code.js", "side.js", "text.js"]) {
