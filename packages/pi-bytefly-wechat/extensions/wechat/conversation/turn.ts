@@ -244,11 +244,13 @@ export function createTurnRunner(deps: TurnRunnerDeps): TurnRunner {
 		/** Once a part is rejected, the rest of the answer would fail too. */
 		let blocked = false;
 		/** The media/attachment line rides on the first part only. */
-		const sendPart = async (part: string): Promise<void> => {
-			if (blocked) return;
+		const sendPart = async (part: string): Promise<boolean> => {
+			if (blocked) return false;
 			const body = prefixed || !item.prefix ? part : `${item.prefix}\n\n${part}`;
 			prefixed = true;
-			blocked = !(await deps.send(item, body));
+			const accepted = await deps.send(item, body);
+			blocked = !accepted;
+			return accepted;
 		};
 		// A stop that arrived while the session was opening: the prompt never runs, and the
 		// peer still hears it stopped, its attachment line included. Nothing is awaited
@@ -292,7 +294,9 @@ export function createTurnRunner(deps: TurnRunnerDeps): TurnRunner {
 					if (final) pipeline.push(final);
 				}
 				await pipeline.finish();
-				if (pipeline.sent() === "") reason = "noText";
+				// A refused part was reported by the deliverer; calling it "noText" would
+				// describe an empty answer the model never gave and retry a dead transport.
+				if (pipeline.sent() === "" && !blocked) reason = "noText";
 			}
 		} catch (error) {
 			// A rejection is either the peer's own `/stop` or a real failure.
