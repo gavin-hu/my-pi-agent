@@ -17,6 +17,7 @@
 
 import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
 import { SUBAGENT_FINISHED_CHANNEL, TEAMMATE_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import type { Tracking } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import { createSnapshotReader, type SnapshotReader } from "./collect/snapshot.ts";
 import { createDelegationLedger } from "./delegation.ts";
@@ -61,8 +62,8 @@ export interface FooterDeps {
  * per read, because a `/new` is where the cwd a read resolves against can move.
  */
 function rosterName(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<string | null> {
-	let reader: Promise<(ctx: ExtensionContext) => Promise<string | null>> | undefined;
-	return async (ctx) => (await (reader ??= createRosterReader(pi)))(ctx);
+	const reader = lazy(() => createRosterReader(pi));
+	return async (ctx) => (await reader.get())(ctx);
 }
 
 /**
@@ -218,7 +219,7 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 	 * could hide behind.
 	 */
 	let tracking: TrackingReader | undefined;
-	let trackingModule: Promise<typeof import("./tracking.ts")> | undefined;
+	const trackingModule = lazy(() => import("./tracking.ts"));
 
 	/** The counts the branch cell draws: the last read's answer, and never a lookup. */
 	const trackingOf = (): Tracking | null => tracking?.value() ?? null;
@@ -238,7 +239,7 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 
 	/** Load the reader once, then ask it for the counts the chip carries. */
 	const attachTracking = (ctx: ExtensionContext): void => {
-		void (trackingModule ??= import("./tracking.ts")).then(({ createTrackingReader }) => {
+		void trackingModule.get().then(({ createTrackingReader }) => {
 			tracking ??= createTrackingReader(pi, { read: deps.readTracking });
 			if (installed === ctx) void refreshTracking(ctx);
 		});
