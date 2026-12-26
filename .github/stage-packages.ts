@@ -20,11 +20,11 @@
  * (`@gavin-hu/pi-bytefly/lib/…`), which resolves through the dependency it declares — so a copy of the
  * library inside the tarball would be weight nothing loads.
  *
- * It ships the READMEs a reader opens and the pictures they load: the two entry READMEs for the
- * all-in-one and the pack directory's `README.md` for each pack, with every image those pages name
- * — derived from the pages themselves, so a screenshot no page shows cannot ride along and one a
- * page shows cannot be left behind. A pack README's relative links are rerooted from its package
- * directory to the staged package root.
+ * It ships the READMEs a reader opens, the pictures they load, and the root LICENSE: the two
+ * entry READMEs for the all-in-one and the pack directory's `README.md` for each pack, with
+ * every image those pages name — derived from the pages themselves, so a screenshot no page
+ * shows cannot ride along and one a page shows cannot be left behind. A pack README's relative
+ * links are rerooted from its package directory to the staged package root.
  */
 
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -203,6 +203,12 @@ function copyShipped(dir: string, pages: readonly ShippedPage[]): string[] {
 	return pictures;
 }
 
+/** Copy the repository's LICENSE into a staged package root, when the checkout has one. */
+function copyLicense(dir: string): void {
+	const from = join(REPO, "LICENSE");
+	if (existsSync(from)) cpSync(from, join(dir, "LICENSE"));
+}
+
 /** One pack, as it stands: its own manifest, its own sources, its README, and the base's version. */
 function stagePack(pkg: Publishable, into: string): string {
 	const dir = stageDir(into, pkg.name);
@@ -213,13 +219,14 @@ function stagePack(pkg: Publishable, into: string): string {
 	// Each pack ships its own README.md rather than the all-in-one's two entry READMEs.
 	const pages = [packReadme(pkg.root)];
 	const pictures = copyShipped(dir, pages);
+	copyLicense(dir);
 	const version = baseVersion();
 	const manifest: Manifest = {
 		...own,
 		version,
 		// The pages are this name's to ship, so they come first and the pack's own `files` — which end
 		// with the suite exclusion — follow, so one negation still covers the whole list.
-		files: [...pages.map((page) => page.to), ...pictures, ...(own.files ?? [])],
+		files: ["LICENSE", ...pages.map((page) => page.to), ...pictures, ...(own.files ?? [])],
 		dependencies: exact(own.dependencies ?? {}, version),
 	};
 	writeFileSync(join(dir, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);
@@ -288,7 +295,7 @@ function allInOneManifest(pages: readonly string[], pictures: readonly string[])
 		license: base.license,
 		author: base.author,
 		repository: base.repository,
-		files: ["extensions/**", "skills/**", "themes/**", ...pages, ...pictures, "!**/*.test.ts"],
+		files: ["LICENSE", "extensions/**", "skills/**", "themes/**", ...pages, ...pictures, "!**/*.test.ts"],
 		dependencies: Object.fromEntries(carried),
 		peerDependencies: base.peerDependencies,
 		publishConfig: base.publishConfig,
@@ -359,6 +366,7 @@ function stageAllInOne(into: string): string {
 	}
 	const pages = entryReadmes();
 	const pictures = copyShipped(dir, pages);
+	copyLicense(dir);
 	writeFileSync(
 		join(dir, "package.json"),
 		`${JSON.stringify(

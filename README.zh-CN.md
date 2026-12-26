@@ -40,14 +40,14 @@ pi install npm:@gavin-hu/pi-bytefly-code     # 把仓库当作页面来浏览与
 pi install npm:@gavin-hu/pi-bytefly-team     # 看板、卡片与会话之间的邮件，并带上 board-triage 技能。
 pi install npm:@gavin-hu/pi-bytefly-wechat   # 通往你自己微信的桥 —— 一个账号、一个所有者。
 
-# 或者固定某个发布版本：
+# 或者固定某个发布版本（git 源安装的是四合一的 all-in-one）：
 pi install git:github.com/gavin-hu/my-pi-agent@v0.38.0
-pi install git:github.com/gavin-hu/pi-bytefly@v0.38.0
 ```
 
 五个名称共享同一个版本，并从同一个标签发布。`worktree` 与 `rewind` 需要 `PATH` 上有
 `git`；轮次（`team`/`card`）、`git` 工具与 `codebase` 审阅需要 git 仓库。Windows、macOS
-和 Linux 均可运行，CI 在每个平台上执行检查。之后在 Pi 里，`/bytefly` 打开控制中心。
+和 Linux 均可运行，CI 在每个平台上执行检查。之后在 Pi 里，`/bytefly` 打开控制中心；全新安装后，`/bytefly settings`
+里打开 Startup screen 并选一个 bytefly 主题。
 
 ## 包含内容
 

@@ -14,8 +14,8 @@ recorded on the board — the report is the reply.
 It writes nothing. That is the promise a reader has to be able to trust, so a repair is always an
 action for the user, never a step this skill takes.
 
-`next` picks the work, `board-triage` sequences the cards, `refactor` moves structure, `plan`
-approves a change. This one answers the question none of them asks.
+`next` picks the work, `board-triage` (from `@gavin-hu/pi-bytefly-team`) sequences the cards,
+`refactor` moves structure, `plan` approves a change. This one answers the question none of them asks.
 
 ## 1. Take the request
 
@@ -60,8 +60,8 @@ own tool roster, the `[MEMORY]` block's tail. Anything else is not a check.
 doctor — session ✕ · repo ?        pi 1.11.0
 ──────────────────────────────────────────────────────────
 ✓ host        pi 1.11.0 meets the range package.json declares
-✕ load        team is absent and not in PI_DISABLED_EXTENSIONS
-              → /bytefly → team → enable, then restart Pi
+✕ load        memory is absent and not in PI_DISABLED_EXTENSIONS
+              → /bytefly → memory → enable, then restart Pi
 ! isolation   two clean worktrees older than the prune age
               → worktree prune
 ? branch      shell closed by the board round; git status not run

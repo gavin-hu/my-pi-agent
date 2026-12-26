@@ -20,6 +20,10 @@ pi install npm:@gavin-hu/my-pi-agent       # all four packs, one install
 depend on this pack, so installing any of them brings the shared library, `serve`, and these
 extensions with it. Then, from inside Pi, `/bytefly` opens the control center.
 
+On a fresh install the screenshots' look is one step away: run `/bytefly settings`, turn on
+**Startup screen**, pick one of the bytefly **Themes**, then `/reload`. Both stay off by
+default because they change Pi's own header and theme settings.
+
 ## What it ships
 
 The sixteen extensions:
@@ -71,16 +75,34 @@ verbs; the all-in-one carries all six.
 Settings live in Pi's `settings.json` and in `bytefly.json` under the agent directory or a
 project's `.pi/` directory. `/bytefly settings` edits the curated rows — the startup screen and
 theme, the price currency, notifications, job wake, rewind snapshots, and the team's WIP limits,
-pen authority and names. Every other key is a `bytefly.json` section: `serve`, `chrome`, `price`,
-`notify`, `plan`, `todo`, `subagent`, `job`, `file-read`, `memory`, `web-access`, `worktree` and
-`rewind`. `/bytefly` lists the extensions and toggles one, and `PI_DISABLED_EXTENSIONS` names an
-extension to skip for a run (`PI_DISABLED_EXTENSIONS=web-access`).
+pen authority and names. The team rows are the team pack's; until `@gavin-hu/pi-bytefly-team` is
+installed they sit under a `not installed` heading. A changed theme or startup screen takes
+effect after `/reload`.
+
+The footer prices a session in CNY at DeepSeek's published rates by default, so another model
+reads `unpriced` until you switch **Currency** to USD (Pi's own recorded cost) or add
+`price.rates` entries for its `provider/model` keys.
+
+The capability gate is on by default: a shell call that spells a program as an argument or
+writes in place is refused with the tool to use instead. `/capability snippets` allows those
+forms for the session and `/capability off` stops the gate.
+
+Every other key is a `bytefly.json` section: `serve`, `chrome`, `price`, `notify`, `plan`,
+`todo`, `subagent`, `job`, `file-read`, `memory`, `web-access`, `worktree` and `rewind`;
+`/bytefly` lists the extensions and toggles one, and `PI_DISABLED_EXTENSIONS` names an extension
+to skip for a run (`PI_DISABLED_EXTENSIONS=web-access`).
 
 ## What it needs
 
-- **Pi, and nothing else** — the runtime dependencies (`unpdf`, `mammoth`, `tabularjs`,
-  `qrcode`) come with the package.
+- **Pi 1.11.0 or newer** — the runtime dependencies (`unpdf`, `mammoth`, `tabularjs`) come with
+  the package.
 - **`git` on `PATH`** for `worktree` and `rewind`, and a git checkout for the `git` tool.
+- **`node` 22.18+ or `bun`** for the `refactor` skill's inventory script; Pi itself runs on
+  Node 22.19+.
+- **A browser or renderer** for the `preview` skill's shots; without one it hands you one URL
+  per option, or stops.
+- **`pi` on `PATH`** for the `doctor` skill's version probe, and for `subagent` when the
+  running entry script cannot be reused.
 - **macOS, Linux, or Windows**; CI runs the check suite on each. Every other part degrades or
   disables cleanly, and a surface with a missing dependency says which one it lost.
 
