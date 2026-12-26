@@ -485,7 +485,7 @@ ${dialog({
       <p class="bf-dialog__hint">They arrive as one message; the model reads them at its next turn. Nothing is written to your tree.</p>
     </div>
     <div class="bf-dialog__list" id="rv-send-list"></div>
-    <div class="bf-dialog__actions"><button type="button" class="bf-btn" id="rv-send-cancel">Cancel</button><button type="button" class="bf-btn bf-btn--primary" id="rv-send-confirm">Send to pi</button></div>`),
+    <div class="bf-dialog__actions"><button type="button" class="bf-btn" id="rv-send-cancel">Keep editing</button><button type="button" class="bf-btn bf-btn--primary" id="rv-send-confirm">Send feedback</button></div>`),
 })}
 
 <script type="application/json" id="rv-data">${island}</script>

@@ -211,6 +211,10 @@ describe("the review page", () => {
 		expect(html).toContain('id="rv-wrap"');
 		expect(html).toContain('id="rv-copy"');
 		expect(html).toContain('id="rv-send"');
+		// The dialog's actions use the page's own words: the batch is feedback, and the dismiss
+		// says what it does rather than repeating the header's Close.
+		expect(html).toContain('id="rv-send-confirm">Send feedback</button>');
+		expect(html).toContain('id="rv-send-cancel">Keep editing</button>');
 		// One control names the comparison, and the list holds the routes to the others.
 		expect(html).toContain('<span class="rv-compare__label">compare</span>');
 	});
