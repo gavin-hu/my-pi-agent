@@ -22,11 +22,11 @@ import {
 	type ServeResponse,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import { PAGE_CSS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
-import { THEME_JS, THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
+import { THEME_JS, THEME_JS_PATH, THEME_TOGGLE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { CLIENT_JS } from "../../view/browse/client.ts";
 import { BROWSE_CSS, BROWSE_NOJS_CSS, BROWSE_NOJS_CSS_PATH } from "../../view/browse/styles.ts";
 import type { LivePage } from "../../shell/chrome.ts";
-import { BROWSE } from "../../shell/views.ts";
+import { BROWSE, THEME_TOGGLE_PATH } from "../../shell/views.ts";
 import type { ServeConfig } from "../../config/browse.ts";
 import type { DiffList, GitDiffProvider, GitStatus, GitStatusProvider } from "../../diff/repo.ts";
 import { changeIndexOf, type LiveStatusSource } from "./live.ts";
@@ -364,6 +364,7 @@ export async function handleRequest(
 	try {
 		if (pathname === BROWSE.client) return scriptResponse(CLIENT_JS);
 		if (pathname === THEME_JS_PATH) return scriptResponse(THEME_JS);
+		if (pathname === THEME_TOGGLE_PATH) return scriptResponse(THEME_TOGGLE_JS);
 		if (pathname === PAGE_CSS_PATH) return cssResponse(BROWSE_CSS);
 		if (pathname === BROWSE_NOJS_CSS_PATH) return cssResponse(BROWSE_NOJS_CSS);
 		if (pathname === "/api/tree") return await treeApi(ctx, search.get("path") ?? "");

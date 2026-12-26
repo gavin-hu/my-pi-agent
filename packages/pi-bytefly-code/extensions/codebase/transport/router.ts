@@ -23,8 +23,8 @@ import {
 	scriptResponse,
 	type ServeResponse,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
-import { THEME_JS, THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
-import { CODEBASE, LANDING_PATH, REVIEW, switchHref, VIEWS } from "../shell/views.ts";
+import { THEME_JS, THEME_JS_PATH, THEME_TOGGLE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
+import { CODEBASE, LANDING_PATH, REVIEW, switchHref, THEME_TOGGLE_PATH, VIEWS } from "../shell/views.ts";
 import { landingScript } from "../view/browse/client.ts";
 import { CODEBASE_KIT_ROUTES } from "../view/kit.ts";
 import { kitModuleSource } from "@gavin-hu/pi-bytefly/lib/surface/page/kit.ts";
@@ -89,6 +89,7 @@ export function createPageHandler(deps: PageRoutingDeps): LoopbackHandler {
 		if (parsed === undefined) return { result: jsonError(400, "Malformed request URL.") };
 		const { pathname, search } = parsed;
 		if (pathname === THEME_JS_PATH) return { result: scriptResponse(THEME_JS) };
+		if (pathname === THEME_TOGGLE_PATH) return { result: scriptResponse(THEME_TOGGLE_JS) };
 		const kit = kitModuleSource(CODEBASE_KIT_ROUTES, pathname);
 		if (kit !== undefined) {
 			if (method !== "GET" && method !== "HEAD") {

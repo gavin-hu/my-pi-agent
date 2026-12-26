@@ -105,7 +105,7 @@ interface Layout {
 	/** Markup at the control row's right end, for a view whose actions ride the row rather than a card. */
 	controlsRight?: string;
 	/** Rows for the `?` keyboard sheet; omitted when the page has no shortcuts. */
-	keys?: KeyHint[];
+	keys?: readonly KeyHint[];
 	git?: GitStatus;
 	/** Changed-path index for the header chip and the tree markers; omitted when clean. */
 	summary?: ChangeSummary;
@@ -172,7 +172,9 @@ function renderLayout(layout: Layout): string {
 		renderPage(BROWSE_PAGE, layout, {
 			title: layout.title,
 			base: layout.base,
-			keys: layout.keys ?? sheetFor(BROWSE.id),
+			// A page with no numbered lines has no wrap or copy-ref to offer, so its sheet leaves both
+			// rows out rather than printing presses that do nothing.
+			keys: layout.keys ?? sheetFor(BROWSE.id, ["wrap", "copy-ref"]),
 			...(layout.summary === undefined ? {} : { changed: layout.summary.count }),
 			...(layout.switchTo === undefined ? {} : { switchTo: layout.switchTo }),
 		}),
@@ -270,7 +272,22 @@ export interface DirectoryPage {
 /** Render a directory listing page. */
 export function renderDirectoryPage(page: DirectoryPage): string {
 	// At the root there is no folder name to show, so the served folder names it.
-	const folderName = page.rel ? lastSegment(page.rel) : lastSegment(page.rootLabel) || "/";
+	const rootName = lastSegment(page.rootLabel) || "/";
+	const folderName = page.rel ? lastSegment(page.rel) : rootName;
+	const parts = page.rel ? page.rel.split("/").filter(Boolean) : [];
+	const crumbs =
+		parts.length === 0
+			? ""
+			: `<nav class="browse-crumbs" aria-label="Folder path"><a href="${page.base}/browse/" title="${escapeHtml(`Browse ${rootName}/`)}">${escapeHtml(rootName)}</a>${parts
+					.map((part, index) => {
+						const trail = parts.slice(0, index + 1).join("/");
+						const sep = '<span class="browse-crumbs__sep" aria-hidden="true">/</span>';
+						return index === parts.length - 1
+							? `${sep}<span class="browse-crumbs__here" aria-current="page">${escapeHtml(part)}</span>`
+							: `${sep}<a href="${page.base}/browse/${encodePath(trail)}" title="${escapeHtml(`Browse ${trail}/`)}">${escapeHtml(part)}</a>`;
+					})
+					.join("")}</nav>`;
+	const lead = crumbs === "" ? "" : `${crumbs}\n    `;
 	const heading = `<h1 class="bf-title browse-heading" id="page-title">${escapeHtml(folderName)}</h1>`;
 	let body = `<table class="bf-table browse-listing" aria-labelledby="page-title">
 <thead><tr><th scope="col" aria-sort="ascending"><button type="button" class="bf-sort" data-sort="name" title="Sort by name">Name</button></th><th scope="col" class="bf-table__size"><button type="button" class="bf-sort" data-sort="size" title="Sort by size">Size</button></th><th scope="col" class="bf-table__when"><button type="button" class="bf-sort" data-sort="mtime" title="Sort by modified time">Modified</button></th></tr></thead>
@@ -289,8 +306,8 @@ ${page.listing.entries.map((entry) => renderRow(entry, page.maxThumbBytes, page.
 		rootLabel: page.rootLabel,
 		tree: page.tree,
 		currentRel: page.rel,
-		keys: pageKeys(),
-		main: `    ${heading}\n    ${body}`,
+		keys: sheetFor(BROWSE.id, ["wrap", "copy-ref"]),
+		main: `    ${lead}${heading}\n    ${body}`,
 		footerNote: `${page.listing.total} entr${page.listing.total === 1 ? "y" : "ies"}`,
 		git: page.git,
 		summary: page.summary,
@@ -323,16 +340,6 @@ export interface FilePage {
 function markdownBaseDir(rel: string): string {
 	const slash = rel.lastIndexOf("/");
 	return slash === -1 ? "" : rel.slice(0, slash);
-}
-
-/** The shortcuts every page shares, plus whatever the page adds. */
-function pageKeys(...extra: KeyHint[]): KeyHint[] {
-	return [
-		{ keys: "/ ⌘K", label: "Quick open a file" },
-		{ keys: "-", label: "Fold or expand every folder" },
-		...extra,
-		{ keys: "?", label: "This sheet" },
-	];
 }
 
 /** Whether the page renders lines with a number beside them: plain text, or raw Markdown. */
@@ -461,11 +468,7 @@ export function renderFilePage(page: FilePage): string {
 	const contentHead = `<div class="browse-content-head"><h1 class="browse-content-head__title">${pathSpan}</h1><span class="bf-record__meta">${escapeHtml(meta)}</span></div>`;
 	const controlsRight = `<div class="bf-app__actions">${renderFileActions(page, wrap)}</div>`;
 	const numbered = numberedLines(page);
-	const keys = pageKeys(
-		...(isMarkdown ? [{ keys: "r", label: "Toggle rendered and raw" }] : []),
-		...(numbered ? [{ keys: "u", label: "Toggle line wrapping" }] : []),
-		...(numbered ? [{ keys: "y", label: "Copy a reference to the selected lines" }] : []),
-	);
+	const keys = sheetFor(BROWSE.id, numbered ? [] : ["wrap", "copy-ref"]);
 
 	let content: string;
 	const notes: string[] = [];

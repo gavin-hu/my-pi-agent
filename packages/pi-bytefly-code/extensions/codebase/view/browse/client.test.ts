@@ -56,6 +56,11 @@ describe("browser script", () => {
 		expect(CLIENT_JS).toContain(PALETTE_CLIENT_JS);
 	});
 
+	test("leaves no dead raw-toggle key beside the `r` that switches to Review", () => {
+		expect(CLIENT_JS).not.toContain("toggleRaw");
+		expect(CLIENT_JS).not.toContain("Toggle rendered and raw");
+	});
+
 	test("records the view it is on load, so a key switch is remembered like a click", () => {
 		// The landing re-opens the view a tab read last; the click handler alone missed every switch
 		// made with `r` or `b` (#1640).
@@ -139,5 +144,10 @@ describe("browser script", () => {
 		expect(theme.body).toBe(THEME_JS);
 		expect(THEME_JS).toContain(WEB_THEME_STORAGE_KEY);
 		expect(THEME_JS).toContain("data-theme");
+
+		const toggle = await handleRequest({ root, base: "", config: DEFAULT_CONFIG }, "GET", "/theme-toggle.js", {});
+		expect(toggle.status).toBe(200);
+		expect(toggle.headers["Content-Type"]).toContain("text/javascript");
+		expect(toggle.body).toContain('getElementById("theme-toggle")');
 	});
 });

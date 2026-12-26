@@ -33,6 +33,14 @@ export const CODEBASE = {
 export const LANDING_PATH = "/landing.js";
 
 /**
+ * The theme-toggle wiring a page with no client of its own loads at its tail.
+ *
+ * The problem page carries the header's theme toggle but none of the review client, so the one
+ * route gives that button its behaviour without booting a page bundle around a missing island.
+ */
+export const THEME_TOGGLE_PATH = "/theme-toggle.js";
+
+/**
  * The key a tab remembers the view it last read under.
  *
  * `/code` is the landing, so it re-opens the view a reader chose last. The record is written by the

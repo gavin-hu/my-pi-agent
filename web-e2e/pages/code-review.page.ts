@@ -455,7 +455,7 @@ export class CodeReviewPage {
 	}
 
 	sendConfirm(): Locator {
-		return this.sendDialog().getByRole("button", { name: "Send to pi", exact: true });
+		return this.sendDialog().getByRole("button", { name: "Send feedback", exact: true });
 	}
 
 	sendClose(): Locator {
@@ -463,7 +463,7 @@ export class CodeReviewPage {
 	}
 
 	sendCancel(): Locator {
-		return this.sendDialog().getByRole("button", { name: "Cancel", exact: true });
+		return this.sendDialog().getByRole("button", { name: "Keep editing", exact: true });
 	}
 
 	// The dialog's list and its option rows are plain divs and paragraphs; shipped classes are the hooks.

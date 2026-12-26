@@ -111,7 +111,7 @@ export function languageOf(name: string): IconSpec {
 }
 
 /** The icon spec for the folder category. */
-export const FOLDER_ICON: IconSpec = { icon: "folder", colorClass: "", label: "Folder" };
+export const FOLDER_ICON: IconSpec = { icon: "folder", colorClass: "dir", label: "Folder" };
 
 /** The `<use href>` target for an icon name. */
 export function iconHref(icon: IconName): string {
