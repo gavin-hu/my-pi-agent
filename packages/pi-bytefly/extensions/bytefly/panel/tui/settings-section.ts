@@ -2,22 +2,26 @@
  * The settings list's own state: the text editor and the writes. Everything it
  * draws comes from `tui.ts` and `tui/facts.ts`.
  *
- * The component owns the write scope, the cursor and the filter; this class owns
- * what only the settings rows have. The focused row is passed in rather than
- * derived here: the list on screen is the component's, and a second lookup would
- * disagree with it by one entry — the scope row sits above the catalogue.
+ * The component owns the filter and the active write layer; this class owns what
+ * only the settings rows have. The focused row is passed in rather than derived
+ * here: the list on screen is the component's, and a second lookup would disagree
+ * with it.
+ *
+ * A pair is read in both layers for the screen; a write, an editor seed and a reset
+ * all act on the active write layer (`surface.scope()`).
  */
 
 import type { ListCursor } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
 import { settingMatches, type PanelFilter } from "../filter.ts";
 import type { SettingsSurface } from "../../settings/runtime.ts";
-import { SETTING_ROWS, type SettingView } from "../../settings/catalogue.ts";
+import { SETTING_ROWS } from "../../settings/catalogue.ts";
+import type { WriteScope } from "../../settings/store.ts";
 import { applyEditKey, type EditingState } from "./editing.ts";
-import { settingEntries, type PanelEntry } from "./entries.ts";
+import { settingEntries, settingPairs, type PanelEntry, type SettingPair } from "./entries.ts";
 
 /** What the settings list needs from the component that hosts it. */
 export interface SettingsSectionDeps {
-	/** The settings rows, values, and writes. */
+	/** The settings rows, values, active layer, and writes. */
 	surface: SettingsSurface;
 	/** The filter the component owns. */
 	filter(): PanelFilter;
@@ -53,14 +57,16 @@ export class SettingsSection {
 	}
 
 	/** The active write scope. */
-	private scope() {
+	private scope(): WriteScope {
 		return this.deps.surface.scope();
 	}
 
-	/** The rows the active scope shows, after the filter. */
-	views(): SettingView[] {
+	/** The rows both layers show, after the filter. */
+	views(): SettingPair[] {
 		const filter = this.deps.filter();
-		return this.deps.surface.views(this.scope()).filter((view) => settingMatches(view, filter));
+		const projectAvailable = this.deps.surface.projectAvailable();
+		const pairs = settingPairs(this.deps.surface.views("global"), this.deps.surface.views("project"));
+		return pairs.filter((pair) => settingMatches(pair, filter, projectAvailable));
 	}
 
 	/** Those rows as display entries, grouped under their headings. */
@@ -68,10 +74,17 @@ export class SettingsSection {
 		return settingEntries(this.views());
 	}
 
+	/** The value a layer's cell shows, which is also what an editor opens on. */
+	private layerValue(pair: SettingPair, scope: WriteScope): string {
+		return scope === "global" ? pair.global.value : pair.project.value;
+	}
+
 	/** Change a setting: cycle it, or open the editor for a text row. */
-	changeSetting(view: SettingView): void {
+	changeSetting(pair: SettingPair): void {
+		const view = pair.global;
 		if (view.kind === "text") {
-			this.editing = { id: view.id, buffer: view.value, caret: view.value.length };
+			const value = this.layerValue(pair, this.scope());
+			this.editing = { id: view.id, buffer: value, caret: value.length };
 			this.deps.requestRender();
 			return;
 		}
@@ -79,10 +92,10 @@ export class SettingsSection {
 		this.write(() => this.deps.surface.change(scope, view.id));
 	}
 
-	/** Delete a setting's leaf, so its default applies again. */
-	resetSetting(view: SettingView): void {
+	/** Delete a setting's leaf in the active layer, so its default applies again. */
+	resetSetting(pair: SettingPair): void {
 		const scope = this.scope();
-		this.write(() => this.deps.surface.reset(scope, view.id));
+		this.write(() => this.deps.surface.reset(scope, pair.global.id));
 	}
 
 	/** Store the editor's buffer; a refusal keeps it open with the reason shown. */

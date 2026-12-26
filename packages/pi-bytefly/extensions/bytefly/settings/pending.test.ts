@@ -90,9 +90,9 @@ describe("what the screen says about a write", () => {
 
 	test("names the values a refusal left unapplied, and the one command that applies them", () => {
 		expect(pendingChangesNotice([write()])).toBe("bytefly: 1 change saved (When a turn ends On); /reload to apply");
-		expect(pendingChangesNotice([write(), write({ label: "Theme", key: "theme", scope: "global", to: "bytefly-warm" })])).toBe(
-			"bytefly: 2 changes saved (When a turn ends On, Theme bytefly-warm); /reload to apply",
-		);
+		expect(
+			pendingChangesNotice([write(), write({ label: "Theme", key: "theme", scope: "global", to: "bytefly-warm" })]),
+		).toBe("bytefly: 2 changes saved (When a turn ends On, Theme bytefly-warm); /reload to apply");
 	});
 
 	test("states the focused row's change as a transition, naming its scope", () => {
