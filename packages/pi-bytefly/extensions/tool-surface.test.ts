@@ -146,6 +146,21 @@ function nonEmptyString(value: unknown): boolean {
 	return typeof value === "string" && value.trim() !== "";
 }
 
+/** Input properties in a schema (including array items and nested objects) with no description. */
+function missingParameterDescriptions(schema: unknown, at = "", out: string[] = []): string[] {
+	if (!isRecord(schema)) return out;
+	const properties = schema.properties;
+	if (isRecord(properties)) {
+		for (const [key, value] of Object.entries(properties)) {
+			const path = at === "" ? key : `${at}.${key}`;
+			if (!isRecord(value) || !nonEmptyString(value.description)) out.push(path);
+			missingParameterDescriptions(value, path, out);
+		}
+	}
+	if (isRecord(schema.items)) missingParameterDescriptions(schema.items, `${at}[]`, out);
+	return out;
+}
+
 function actionEnumOf(tool: CapturedTool): string[] | undefined {
 	if (!isRecord(tool.parameters) || !isRecord(tool.parameters.properties)) return undefined;
 	const action = tool.parameters.properties.action;
@@ -846,6 +861,16 @@ describe("first-party tool surface", () => {
 				expect(Object.keys(parameters.properties as Record<string, unknown>).length).toBeGreaterThan(0);
 				expect(tool.outputSchema).toBeDefined();
 				expect(declaresError(tool.outputSchema)).toBe(true);
+			});
+
+			test("describes every published parameter outside the plan-owned planStep subtree", () => {
+				// `todo`'s planStep is lookup-only and deliberately not the model's to write, so its
+				// subtree is the one allowlist entry; every other input property carries a description.
+				const allowlisted = (path: string) => path === "todos[].planStep" || path.startsWith("todos[].planStep.");
+				const missing = missingParameterDescriptions(tool.parameters)
+					.filter((path) => !allowlisted(path))
+					.sort();
+				expect(missing, tool.name).toEqual([]);
 			});
 
 			test("owns both transcript renderers", () => {
