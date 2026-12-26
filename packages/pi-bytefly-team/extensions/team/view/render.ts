@@ -43,8 +43,8 @@ import { LANES_JS } from "./lanes.ts";
 import { FRAME_JS } from "./frame.ts";
 
 /**
- * The renderer's source, with its five values filled in: the change period, the lane count, and
- * the queue's order and two colour tables.
+ * The renderer's source, with its seven values filled in: the change period, the lane count, the
+ * queue's order, the two colour tables, and the footer's two key hints.
  *
  * Its body holes are left standing for `board/client.ts` to splice, because a body is decided
  * with the assembler that holds every fragment — this module owns the skeleton, the order and the
@@ -57,6 +57,8 @@ export function renderSource(values: {
 	decisions: string;
 	decisionTones: string;
 	reasonTones: string;
+	keysWorks: string;
+	keysMails: string;
 }): string {
 	return renderTemplate
 		.replace("__CHANGE_MS__", values.changeMs)
@@ -64,7 +66,9 @@ export function renderSource(values: {
 		.replace("__LANE_COUNT__", values.lanes)
 		.replace("__DECISION_RANK__", values.decisions)
 		.replace("__DECISION_TONES__", values.decisionTones)
-		.replace("__REASON_TONES__", values.reasonTones);
+		.replace("__REASON_TONES__", values.reasonTones)
+		.replace("__KEYS_WORKS__", values.keysWorks)
+		.replace("__KEYS_MAILS__", values.keysMails);
 }
 
 /** The one template: the skeleton, then the four chunks in load order, with the body holes standing. */
