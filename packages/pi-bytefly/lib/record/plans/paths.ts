@@ -35,7 +35,7 @@ export const PLANS_DIR_NAME = "plans";
  *
  * `repo-key.ts`'s `reposRoot` spells this too, and that module is the owner of the name — it is
  * repeated here because importing it would put the whole git cluster into the registration graph
- * of every entry that reads a plan (`ENTRY_BUDGET`), and this module's need is one `basename`.
+ * of every entry that reads a plan, and this module's need is one `basename`.
  */
 const REPOS_DIR_NAME = "repos";
 
