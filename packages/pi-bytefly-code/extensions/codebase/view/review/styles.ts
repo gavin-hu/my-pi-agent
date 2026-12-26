@@ -85,10 +85,10 @@ export const REVIEW_CSS = `${RAIL_CSS}
    the gutter moves the thread with it. It names its own face because it sits inside that row's
    <code>, whose browser rule is a generic monospace — prose in a thread has to read like the
    composer it was typed in. */
-.rv-thread{display:block;margin:0 var(--space-4) var(--space-1) calc(var(--diff-gutter) + var(--space-6));max-width:820px;background:var(--raised);border-left:2px solid var(--accent);border-radius:var(--radius-md);font-family:var(--font-ui);white-space:normal}
+.rv-thread{display:block;margin:0 var(--space-4) var(--space-1) calc(var(--diff-gutter) + var(--space-6));max-width:820px;background:var(--raised);border-radius:var(--radius-md);overflow:hidden;font-family:var(--font-ui);white-space:normal}
 /* The one thing in a thread that is code: the lines it quotes, in the face a diff line wears. */
 .rv-thread .bf-comment__quote{font-family:var(--font-mono)}
-.rv-thread[data-state="sent"]{border-left-color:var(--success);opacity:.86}
+.rv-thread[data-state="sent"] .bf-comment{border-left-color:var(--success)}
 .rv-thread[data-parent]{margin-left:calc(var(--diff-gutter) + var(--space-6) + var(--space-5))}
 .rv-compose{display:block;margin:0 var(--space-4) var(--space-1) calc(var(--diff-gutter) + var(--space-6));max-width:820px;font-family:var(--font-ui);white-space:normal}
 .rv-selbar{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);display:none;align-items:center;gap:var(--space-2);padding:var(--space-2);background:var(--raised);border:1px solid var(--border-strong);border-radius:var(--radius-lg);box-shadow:var(--shadow-2);z-index:60}
