@@ -71,7 +71,7 @@ them:
 | `@gavin-hu/my-pi-agent` | All four packs in one install. |
 
 `@gavin-hu/pi-bytefly` extensions: `serve`, `question`, `todo`, `goal`, `plan`, `subagent`,
-`job`, `pending`, `web-access`, `file-read` (PDF, DOCX, DOC, ODT, RTF, XLSX), `git`,
+`job`, `pending`, `web-access`, `file-read` (PDF, DOCX, XLSX), `git`,
 `file-open`, `memory`, `context`, `capability`, `bytefly`. Its packaged skills are `init`,
 `preview`, `refactor`, `next`, and `doctor`; themes are the four seasons — `bytefly-spring`,
 `bytefly-summer`, `bytefly-autumn`, `bytefly-winter` — and the pair `bytefly-cool` and `bytefly-warm`.
