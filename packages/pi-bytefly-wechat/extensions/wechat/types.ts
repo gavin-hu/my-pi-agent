@@ -89,7 +89,6 @@ export interface BotCredentials {
 	ilinkUserId: string;
 	ilinkBotId: string;
 	baseUrl: string;
-	botAgent: string;
 	createdAt: number;
 }
 

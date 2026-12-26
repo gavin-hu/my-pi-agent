@@ -18,7 +18,6 @@ import { account, inbound, makeClient, makeDeps, updates } from "../../fixtures/
 import { settle, waitFor } from "../../fixtures/process.ts";
 import { createBridge } from "./bridge.ts";
 import { finishLogin, type CommandDeps } from "./commands/commands.ts";
-import { DEFAULT_CONFIG } from "./config.ts";
 import { createTurnRunner } from "./conversation/turn.ts";
 import type { ChatTurn } from "./host/chat.ts";
 import { loginBody } from "./view/login-screen.ts";
@@ -47,7 +46,6 @@ describe("the terminal boundary", () => {
 			getBridge: () => undefined,
 			startBridge: async () => "started",
 			stopBridge: async () => false,
-			loadConfig: () => DEFAULT_CONFIG,
 			createLoginClient: async () => {
 				throw new Error("this case logs in with a stored result, not a client");
 			},

@@ -21,7 +21,6 @@ export const account: BotCredentials = {
 	ilinkUserId: "owner@im.wechat",
 	ilinkBotId: "b",
 	baseUrl: "https://base",
-	botAgent: "ag",
 	createdAt: 0,
 };
 

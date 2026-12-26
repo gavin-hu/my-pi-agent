@@ -449,7 +449,6 @@ export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 		getBridge: () => bridge,
 		startBridge,
 		stopBridge,
-		loadConfig: (cwd) => loadWechatConfig(cwd),
 		createLoginClient: async (cwd) => {
 			const config = loadWechatConfig(cwd);
 			return clientOf(await clientModule.get(), config);
