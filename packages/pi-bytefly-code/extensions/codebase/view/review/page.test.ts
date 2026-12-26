@@ -5,6 +5,7 @@ import { comparisonOf } from "../../../../fixtures/review-scope.ts";
 import { REVIEW_PRESETS } from "../../diff/scope.ts";
 import { comparisonLine, renderReviewPage, renderReviewProblem, reviewData } from "./page.ts";
 import { REVIEW_CLIENT_JS } from "./client.ts";
+import { reducedMotion } from "@gavin-hu/pi-bytefly/lib/surface/web/media.ts";
 import { narrowShell } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
 import { REVIEW_CSS, REVIEW_NARROW_PX, REVIEW_SHEET } from "./styles.ts";
 
@@ -364,6 +365,10 @@ describe("the review page", () => {
 
 	test("gives the header the same 900px narrow answer as the rail's fold", () => {
 		expect(REVIEW_CSS).toContain(narrowShell(REVIEW_NARROW_PX));
+	});
+
+	test("stops the toast's fade for a reader who asked for less motion", () => {
+		expect(REVIEW_CSS).toContain(reducedMotion(".rv-toast{transition:none}"));
 	});
 
 	test("gives threads and send options the page's prose face and quoted lines the code face", () => {
