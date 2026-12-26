@@ -1,5 +1,5 @@
 /**
- * The control center's key table: seven actions, and the hint row that names them.
+ * The control center's key table: six actions, and the hint row that names them.
  *
  * One table, so a hint cannot drift from a binding: the component dispatches
  * through {@link keyFor} and the hint row is {@link hintsFor}. Movement is not
@@ -30,7 +30,7 @@ export interface PanelKey {
 }
 
 /**
- * The screen's seven actions, in hint order. `act` is one verb rather than two: a
+ * The screen's six actions, in hint order. `act` is one verb rather than two: a
  * resource row toggles and a setting changes, and the focused row's kind decides
  * which, so the table does not split a key by section. `scope` is one action rather
  * than a control: it flips the same `switchScope()` the Settings row's `Space` calls,
