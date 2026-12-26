@@ -35,6 +35,13 @@ export const BROWSE_RULES = `${RAIL_CSS}
 .browse-cat{width:16px;height:16px;flex:0 0 16px;color:var(--accent)}
 .browse-cat.doc{color:var(--muted)}.browse-cat.img{color:var(--success)}.browse-cat.cfg{color:var(--warn)}.browse-cat.arc{color:var(--warn)}
 .browse-heading{margin:0 0 var(--space-3);font-size:var(--fs-lg)}
+/* A folder listing's path back up: every ancestor is a page this server answers, and the current
+   folder is the one segment that is not a link, so a narrow pane whose rail folded still walks home. */
+.browse-crumbs{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin:0 0 var(--space-2);font:var(--fs-sm)/1.5 var(--font-mono);color:var(--muted)}
+.browse-crumbs a{color:var(--muted);text-decoration:none}
+.browse-crumbs a:hover,.browse-crumbs a:focus-visible{color:var(--text);text-decoration:underline}
+.browse-crumbs__here{color:var(--text)}
+.browse-crumbs__sep{color:var(--dim)}
 .browse-listing th.bf-table__size,.browse-listing th.bf-table__when{text-align:right}
 .browse-listing th.bf-table__size{width:96px}
 .browse-listing th.bf-table__when{width:140px}
