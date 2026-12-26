@@ -148,7 +148,8 @@ function crossExtensionImports(packagesRoot: string): string[] {
 				const target = resolve(dirname(file.absolute), specifier);
 				if (inside(target, own)) continue;
 				const foreign = packs.find((pack) => inside(target, pack.extensions));
-				if (foreign !== undefined) faults.push(`${file.path} -> ${relative(foreign.extensions, target).split(sep).join("/")}`);
+				if (foreign !== undefined)
+					faults.push(`${file.path} -> ${relative(foreign.extensions, target).split(sep).join("/")}`);
 				continue;
 			}
 			const match = PACKAGE_EXTENSION.exec(specifier);

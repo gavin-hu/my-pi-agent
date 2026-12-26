@@ -143,9 +143,13 @@ describe("fetchLatestVersion", () => {
 	});
 
 	test("answers undefined for a non-ok response, a bad body and a non-version", async () => {
-		const no = await fetchLatestVersion({ fetch: async () => ({ ok: false, json: async () => ({ version: "9.9.9" }) }) });
+		const no = await fetchLatestVersion({
+			fetch: async () => ({ ok: false, json: async () => ({ version: "9.9.9" }) }),
+		});
 		expect(no).toBeUndefined();
-		const bad = await fetchLatestVersion({ fetch: async () => ({ ok: true, json: async () => ({ version: "latest" }) }) });
+		const bad = await fetchLatestVersion({
+			fetch: async () => ({ ok: true, json: async () => ({ version: "latest" }) }),
+		});
 		expect(bad).toBeUndefined();
 		const empty = await fetchLatestVersion({ fetch: async () => ({ ok: true, json: async () => ({}) }) });
 		expect(empty).toBeUndefined();
@@ -188,10 +192,7 @@ describe("update wording", () => {
 	});
 
 	test("an available answer names the rows, this package's move and the command", () => {
-		const answer = updateOutcomeText(
-			{ kind: "available", updates: [update(), OTHER], ownLatest: "0.39.0" },
-			"0.38.0",
-		);
+		const answer = updateOutcomeText({ kind: "available", updates: [update(), OTHER], ownLatest: "0.39.0" }, "0.38.0");
 		expect(answer.severity).toBe("info");
 		expect(answer.text).toContain("2 package updates available: @gavin-hu/pi-bytefly, left-pad.");
 		expect(answer.text).toContain("This package is v0.38.0 → v0.39.0.");
@@ -211,12 +212,7 @@ describe("update wording", () => {
 		expect(notice.content).toContain("v0.38.0 → v0.39.0");
 		expect(notice.content).toContain("Release notes: https://github.com/");
 		const rows = notice.details.items ?? [];
-		expect(rows.map((row) => row.label)).toEqual([
-			"@gavin-hu/pi-bytefly",
-			"left-pad",
-			"update",
-			"release",
-		]);
+		expect(rows.map((row) => row.label)).toEqual(["@gavin-hu/pi-bytefly", "left-pad", "update", "release"]);
 		expect(rows[0]?.detail).toBe("v0.38.0 → v0.39.0");
 		expect(rows[1]?.detail).toBe("global");
 	});

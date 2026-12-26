@@ -81,9 +81,7 @@ describe("noticeLines", () => {
 	test("paints the headline title by the notice's severity and the rail by the worst row", () => {
 		const plain = recordingTheme();
 		noticeLines(details({ severity: "warn" }), plain.theme, 80);
-		expect(plain.paints.some((paint) => paint.token === "warning" && paint.text === "Records with no rate")).toBe(
-			true,
-		);
+		expect(plain.paints.some((paint) => paint.token === "warning" && paint.text === "Records with no rate")).toBe(true);
 
 		const bad = recordingTheme();
 		noticeLines(details({ severity: "info", items: [{ label: "x", severity: "bad" }] }), bad.theme, 80);
@@ -120,7 +118,10 @@ describe("registerNotice", () => {
 	test("registers the shared notice type and leaves a details-less message to Pi", () => {
 		const renderers = new Map<string, (message: unknown, options: unknown, theme: Theme) => unknown>();
 		const pi = {
-			registerMessageRenderer: (type: string, renderer: (message: unknown, options: unknown, theme: Theme) => unknown) => {
+			registerMessageRenderer: (
+				type: string,
+				renderer: (message: unknown, options: unknown, theme: Theme) => unknown,
+			) => {
 				renderers.set(type, renderer);
 			},
 		} as unknown as ExtensionAPI;

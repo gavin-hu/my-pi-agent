@@ -65,10 +65,7 @@ describe("usageRecords", () => {
 	});
 
 	test("an entry that names no model falls back to the active one", () => {
-		const scanned = usageRecords(
-			[{ type: "usage", usage: { input: 3, output: 0 } }],
-			{ provider: "p", model: "m" },
-		);
+		const scanned = usageRecords([{ type: "usage", usage: { input: 3, output: 0 } }], { provider: "p", model: "m" });
 		expect(scanned.records[0]).toMatchObject({ provider: "p", model: "m" });
 		expect(usageRecords([{ type: "usage", usage: { input: 3 } }], undefined).records[0]).toMatchObject({
 			provider: null,

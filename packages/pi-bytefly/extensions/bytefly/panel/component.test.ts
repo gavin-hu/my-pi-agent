@@ -90,7 +90,10 @@ function fixture(options: Options = {}): Fixture {
 	const trusted = options.trusted ?? true;
 	const globalStore = new Store();
 	const projectStore = new Store();
-	const extensions = options.extensions ?? [item(`${AGENT_DIR}/extensions/plan/index.ts`), item(`${AGENT_DIR}/extensions/todo/index.ts`)];
+	const extensions = options.extensions ?? [
+		item(`${AGENT_DIR}/extensions/plan/index.ts`),
+		item(`${AGENT_DIR}/extensions/todo/index.ts`),
+	];
 	const skills = options.skills ?? [];
 	const discovery: Discovery = {
 		extensions: { global: extensions, effective: extensions },

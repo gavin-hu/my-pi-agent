@@ -27,7 +27,12 @@ function ownRow(): PackageUpdate {
 }
 
 function otherRow(): PackageUpdate {
-	return { source: "npm:@gavin-hu/pi-bytefly-team", displayName: "@gavin-hu/pi-bytefly-team", type: "npm", scope: "user" };
+	return {
+		source: "npm:@gavin-hu/pi-bytefly-team",
+		displayName: "@gavin-hu/pi-bytefly-team",
+		type: "npm",
+		scope: "user",
+	};
 }
 
 type Handler = (event: Record<string, unknown>, ctx: ExtensionContext) => unknown;
@@ -162,7 +167,9 @@ describe("registerUpdate — the session start", () => {
 		await h.emit("session_start");
 		await flush();
 		expect(h.state.reads).toBe(1);
-		expect(h.state.writes).toEqual([{ key: updateCacheKey("/repo", undefined), checkedAt: NOW, updates: [ownRow(), otherRow()], latest: NEXT }]);
+		expect(h.state.writes).toEqual([
+			{ key: updateCacheKey("/repo", undefined), checkedAt: NOW, updates: [ownRow(), otherRow()], latest: NEXT },
+		]);
 		expect(h.store.latest()).toBe(NEXT);
 		expect(h.state.messages).toHaveLength(1);
 	});

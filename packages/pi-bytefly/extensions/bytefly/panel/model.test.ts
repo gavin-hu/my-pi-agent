@@ -8,7 +8,14 @@ import { describe, expect, test } from "bun:test";
 import { settingViews, type SettingsSnapshot } from "../settings/catalogue.ts";
 import type { ResourceItem } from "../resources/types.ts";
 import { NO_FILTER, isFiltering, rowMatches, settingMatches } from "./filter.ts";
-import { formatHeadline, formatListing, formatSettingsListing, rowBadge, summarySegments, verdictText } from "./format.ts";
+import {
+	formatHeadline,
+	formatListing,
+	formatSettingsListing,
+	rowBadge,
+	summarySegments,
+	verdictText,
+} from "./format.ts";
 import {
 	buildPanelModel,
 	buildSkillModel,
@@ -25,7 +32,10 @@ import type { PanelRow, PanelSection } from "./types.ts";
 
 const AGENT_DIR = "/agent";
 
-function item(path: string, options: { enabled?: boolean; source?: string; origin?: "top-level" | "package"; scope?: "user" | "project" } = {}): ResourceItem {
+function item(
+	path: string,
+	options: { enabled?: boolean; source?: string; origin?: "top-level" | "package"; scope?: "user" | "project" } = {},
+): ResourceItem {
 	return {
 		path,
 		enabled: options.enabled ?? true,
@@ -63,7 +73,10 @@ describe("the filter", () => {
 	});
 
 	test("matches a row on its label, key, path, description or verdict word", () => {
-		const off = row("/agent/extensions/plan/index.ts", { label: "plan", item: item("/agent/extensions/plan/index.ts", { enabled: false }) });
+		const off = row("/agent/extensions/plan/index.ts", {
+			label: "plan",
+			item: item("/agent/extensions/plan/index.ts", { enabled: false }),
+		});
 		expect(rowMatches(off, { query: "PLAN" })).toBe(true);
 		expect(rowMatches(off, { query: "extensions/plan" })).toBe(true);
 		expect(rowMatches(off, { query: "off" })).toBe(true);
@@ -128,15 +141,17 @@ describe("the join", () => {
 			items: [item("/a/extensions/plan/index.ts"), item("/b/extensions/plan/index.ts")],
 			agentDir: AGENT_DIR,
 		});
-		expect(model.rows.map((entry) => entry.label)).toEqual([
-			"plan/index.ts",
-			"plan/index.ts",
-		]);
+		expect(model.rows.map((entry) => entry.label)).toEqual(["plan/index.ts", "plan/index.ts"]);
 	});
 
 	test("keeps only package rows for installed extensions across both views", () => {
 		const installed = installedExtensions([
-			[item("/x/packages/pi-bytefly-team/extensions/team/index.ts", { origin: "package", source: "npm:@gavin-hu/pi-bytefly-team" })],
+			[
+				item("/x/packages/pi-bytefly-team/extensions/team/index.ts", {
+					origin: "package",
+					source: "npm:@gavin-hu/pi-bytefly-team",
+				}),
+			],
 			[item("/agent/extensions/plan/index.ts")],
 			[item("/y/packages/pack/extensions/codebase/index.ts", { origin: "package", source: "npm:pack" })],
 		]);
@@ -198,7 +213,9 @@ describe("the listings and badges", () => {
 	test("a row's badge reads enablement first, then a skill's own verdict", () => {
 		const off = row("/a/extensions/x.ts", { item: item("/a/extensions/x.ts", { enabled: false }) });
 		expect(rowBadge(off)).toEqual({ role: "faint", text: "off" });
-		expect(rowBadge(row("/a/extensions/x.ts", { skill: { description: "", modelHidden: false, problem: "bad file" } }))).toMatchObject({
+		expect(
+			rowBadge(row("/a/extensions/x.ts", { skill: { description: "", modelHidden: false, problem: "bad file" } })),
+		).toMatchObject({
 			role: "warn",
 			text: "not loaded",
 		});
@@ -211,7 +228,9 @@ describe("the listings and badges", () => {
 	test("the verdict carries a pending suffix and the listing prints the checkbox and groups", () => {
 		const pending = row("/agent/extensions/plan/index.ts", { label: "plan", pending: true });
 		expect(verdictText(pending)).toBe("pending");
-		expect(verdictText(row("/agent/extensions/x.ts", { item: item("/agent/extensions/x.ts", { enabled: false }) }))).toBe("off");
+		expect(
+			verdictText(row("/agent/extensions/x.ts", { item: item("/agent/extensions/x.ts", { enabled: false }) })),
+		).toBe("off");
 
 		const model = buildPanelModel({
 			items: [item("/agent/extensions/plan/index.ts"), item("/agent/extensions/todo/index.ts", { enabled: false })],

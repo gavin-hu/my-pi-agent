@@ -351,9 +351,7 @@ describe("registerNotify — needs input", () => {
 			await h.emit("session_start");
 			await h.emit("agent_start");
 			await h.emit("ui_prompt_start", { kind: "select", title: "Deploy where?" });
-			expect(h.written).toEqual([
-				"\x1b]777;notify;Pi;Waiting for input (select): Deploy where? · project\x07",
-			]);
+			expect(h.written).toEqual(["\x1b]777;notify;Pi;Waiting for input (select): Deploy where? · project\x07"]);
 		});
 		await scenario({ notify: { enabled: true, method: "osc777" } }, async (h) => {
 			await h.emit("session_start");

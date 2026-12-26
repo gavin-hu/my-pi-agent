@@ -128,16 +128,16 @@ describe("buildEntries", () => {
 		const items: ResourceItem[] = [
 			topLevel(`${AGENT_DIR}/extensions/zeta/index.ts`),
 			topLevel(`${AGENT_DIR}/extensions/alpha/index.ts`),
-			packageItem("npm:@gavin-hu/pi-bytefly-team", "/x/packages/pi-bytefly-team/extensions/team/index.ts", "/x/packages/pi-bytefly-team"),
+			packageItem(
+				"npm:@gavin-hu/pi-bytefly-team",
+				"/x/packages/pi-bytefly-team/extensions/team/index.ts",
+				"/x/packages/pi-bytefly-team",
+			),
 			packageItem("npm:left-pad", "/x/node_modules/left-pad/extensions/a/index.ts", "/x/node_modules/left-pad"),
 		];
 		const entries = buildEntries(items, AGENT_DIR, "extensions");
 		const groups = entries.filter((entry) => entry.kind === "group");
-		expect(groups.map((group) => group.label)).toEqual([
-			"Team",
-			"npm:left-pad (user)",
-			"User (/agent/)",
-		]);
+		expect(groups.map((group) => group.label)).toEqual(["Team", "npm:left-pad (user)", "User (/agent/)"]);
 		expect(groups[0]).toMatchObject({ count: 1 });
 		expect(groups[2]).toMatchObject({ count: 2 });
 

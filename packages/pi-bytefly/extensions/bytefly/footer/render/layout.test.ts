@@ -26,7 +26,11 @@ function line(left: Segment[], right: Segment[] = []): LineSpec {
 
 describe("renderLine — zones", () => {
 	test("right-aligns the right zone on a wide line", () => {
-		const out = renderLine(line([segment("a", "A", { separator: "" })], [segment("b", "B", { separator: "" })]), 10, plainTheme);
+		const out = renderLine(
+			line([segment("a", "A", { separator: "" })], [segment("b", "B", { separator: "" })]),
+			10,
+			plainTheme,
+		);
 		expect(out).toBe("A        B");
 		expect(visibleWidth(out)).toBe(10);
 	});
