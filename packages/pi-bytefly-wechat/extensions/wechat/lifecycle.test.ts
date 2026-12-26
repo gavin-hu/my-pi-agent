@@ -8,6 +8,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { isRemoteTurn } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 import { withAgentDir } from "../../fixtures/env.ts";
 import { fakeCtx } from "../../fixtures/context.ts";
@@ -366,6 +368,31 @@ describe("wechat lifecycle", () => {
 			const tool = fake.tools.get("send_wechat");
 			const result = await tool.execute("id", { text: "hi" }, undefined, undefined, ctx);
 			expect(result.content[0].text).toContain("not started");
+			await emit(fake.pi, "session_shutdown", { type: "session_shutdown" }, ctx);
+		});
+	});
+
+	test("a start refused by the poller lock leaves no bridge behind", async () => {
+		await withAgentDir(async (dir) => {
+			writeAccount(dir);
+			const lock = join(dir, "wechat", "poller.lock");
+			// A live holder: pid 1, stamped far in the future so it is not stale.
+			writeFileSync(lock, JSON.stringify({ pid: 1, at: Number.MAX_SAFE_INTEGER }), { mode: 0o600 });
+			const { fake, client, ctx, notices } = open(dir);
+			await emit(fake.pi, "session_start", { type: "session_start" }, ctx);
+			await fake.commands.get("wechat").handler("start", ctx);
+			expect(notices.at(-1)?.message).toContain("Another Pi session is already polling");
+
+			// The failed start kept no handle: a status read prints the plain summary, not
+			// a bridge with a conversation it never opened.
+			await fake.commands.get("wechat").handler("status", ctx);
+			expect(notices.at(-1)?.message).not.toContain("conversation");
+
+			// With the lock gone, the next start builds fresh and polls.
+			rmSync(lock, { force: true });
+			await fake.commands.get("wechat").handler("start", ctx);
+			expect(notices.at(-1)?.message).toContain("WeChat bridge started");
+			await waitFor(() => client.clients() === 1);
 			await emit(fake.pi, "session_shutdown", { type: "session_shutdown" }, ctx);
 		});
 	});
