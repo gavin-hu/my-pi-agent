@@ -285,6 +285,35 @@ describe("directory page", () => {
 		expect(html).not.toContain('href="/view/dangling"');
 	});
 
+	test("draws every shortcut sheet from the page's one key map", () => {
+		// The sheet and the handler are one vocabulary: `r` is Review, never a raw toggle, and a page
+		// with no numbered lines leaves the wrap and copy-ref rows out rather than promising them.
+		const directory = directoryPage();
+		expect(directory).toContain('<dt><kbd class="bf-kbd">r</kbd></dt><dd>Review: the diff</dd>');
+		expect(directory).toContain('<dt><kbd class="bf-kbd">⇧R</kbd></dt><dd>Reload the page</dd>');
+		expect(directory).toContain("<dd>Fold or expand every folder</dd>");
+		expect(directory).not.toContain("Wrap the lines");
+		expect(directory).not.toContain("Copy the selected reference");
+
+		const text = filePage("sub/b.md", textView(["x"]));
+		expect(text).toContain('<dt><kbd class="bf-kbd">u</kbd></dt><dd>Wrap the lines</dd>');
+		expect(text).toContain('<dt><kbd class="bf-kbd">y</kbd></dt><dd>Copy the selected reference</dd>');
+
+		const markdown = filePage("sub/b.md", markdownView(["# hi"]));
+		expect(markdown).toContain("Review: the diff");
+		expect(markdown).not.toContain("Toggle rendered and raw");
+		expect(markdown).not.toContain('<dt><kbd class="bf-kbd">u</kbd></dt>');
+
+		const image = filePage("sub/i.png", imageView());
+		expect(image).not.toContain('<dt><kbd class="bf-kbd">u</kbd></dt>');
+		expect(image).not.toContain("Copy the selected reference");
+
+		const error = renderErrorPage({ base: "", rootLabel: ROOT_LABEL, status: 404, message: "gone", tree: TREE });
+		expect(error).toContain("Review: the diff");
+		expect(error).not.toContain('<dt><kbd class="bf-kbd">u</kbd></dt>');
+		expect(error).not.toContain("Copy the selected reference");
+	});
+
 	test("publishes the fold-all control in the rail's foot, and the quick-open trigger", () => {
 		const html = directoryPage();
 		expect(html).toContain('id="fold-all"');

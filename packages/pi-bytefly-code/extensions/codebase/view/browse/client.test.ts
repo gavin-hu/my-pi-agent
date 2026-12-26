@@ -56,6 +56,11 @@ describe("browser script", () => {
 		expect(CLIENT_JS).toContain(PALETTE_CLIENT_JS);
 	});
 
+	test("leaves no dead raw-toggle key beside the `r` that switches to Review", () => {
+		expect(CLIENT_JS).not.toContain("toggleRaw");
+		expect(CLIENT_JS).not.toContain("Toggle rendered and raw");
+	});
+
 	test("records the view it is on load, so a key switch is remembered like a click", () => {
 		// The landing re-opens the view a tab read last; the click handler alone missed every switch
 		// made with `r` or `b` (#1640).

@@ -172,7 +172,9 @@ function renderLayout(layout: Layout): string {
 		renderPage(BROWSE_PAGE, layout, {
 			title: layout.title,
 			base: layout.base,
-			keys: layout.keys ?? sheetFor(BROWSE.id),
+			// A page with no numbered lines has no wrap or copy-ref to offer, so its sheet leaves both
+			// rows out rather than printing presses that do nothing.
+			keys: layout.keys ?? sheetFor(BROWSE.id, ["wrap", "copy-ref"]),
 			...(layout.summary === undefined ? {} : { changed: layout.summary.count }),
 			...(layout.switchTo === undefined ? {} : { switchTo: layout.switchTo }),
 		}),
@@ -289,7 +291,7 @@ ${page.listing.entries.map((entry) => renderRow(entry, page.maxThumbBytes, page.
 		rootLabel: page.rootLabel,
 		tree: page.tree,
 		currentRel: page.rel,
-		keys: pageKeys(),
+		keys: sheetFor(BROWSE.id, ["wrap", "copy-ref"]),
 		main: `    ${heading}\n    ${body}`,
 		footerNote: `${page.listing.total} entr${page.listing.total === 1 ? "y" : "ies"}`,
 		git: page.git,
@@ -323,16 +325,6 @@ export interface FilePage {
 function markdownBaseDir(rel: string): string {
 	const slash = rel.lastIndexOf("/");
 	return slash === -1 ? "" : rel.slice(0, slash);
-}
-
-/** The shortcuts every page shares, plus whatever the page adds. */
-function pageKeys(...extra: KeyHint[]): KeyHint[] {
-	return [
-		{ keys: "/ ⌘K", label: "Quick open a file" },
-		{ keys: "-", label: "Fold or expand every folder" },
-		...extra,
-		{ keys: "?", label: "This sheet" },
-	];
 }
 
 /** Whether the page renders lines with a number beside them: plain text, or raw Markdown. */
@@ -461,11 +453,7 @@ export function renderFilePage(page: FilePage): string {
 	const contentHead = `<div class="browse-content-head"><h1 class="browse-content-head__title">${pathSpan}</h1><span class="bf-record__meta">${escapeHtml(meta)}</span></div>`;
 	const controlsRight = `<div class="bf-app__actions">${renderFileActions(page, wrap)}</div>`;
 	const numbered = numberedLines(page);
-	const keys = pageKeys(
-		...(isMarkdown ? [{ keys: "r", label: "Toggle rendered and raw" }] : []),
-		...(numbered ? [{ keys: "u", label: "Toggle line wrapping" }] : []),
-		...(numbered ? [{ keys: "y", label: "Copy a reference to the selected lines" }] : []),
-	);
+	const keys = sheetFor(BROWSE.id, numbered ? [] : ["wrap", "copy-ref"]);
 
 	let content: string;
 	const notes: string[] = [];
