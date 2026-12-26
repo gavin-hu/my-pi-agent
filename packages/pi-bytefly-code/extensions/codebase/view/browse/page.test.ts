@@ -6,7 +6,7 @@
 import { describe, expect, test } from "bun:test";
 import { WEB_COMPONENTS_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/components.ts";
 import { WEB_RESET_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/reset.ts";
-import { WEB_SHELL_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
+import { narrowShell, WEB_SHELL_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
 import { WEB_THEME_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/tokens.ts";
 import {
 	changedFile,
@@ -25,7 +25,7 @@ import {
 	UNDER_FILES,
 } from "../../../../fixtures/file-browse-view.ts";
 import { renderChanges } from "../../shell/chrome.ts";
-import { BROWSE } from "../../shell/views.ts";
+import { BROWSE, CODEBASE_NARROW_PX } from "../../shell/views.ts";
 import { CLIENT_JS } from "./client.ts";
 import { hrefFor, renderErrorPage } from "./html.ts";
 import { renderMarkdown } from "./markdown.ts";
@@ -182,6 +182,10 @@ describe("page chrome", () => {
 		expect(BROWSE_RULES).not.toContain(".bf-diff");
 	});
 
+	test("gives the header the same 900px narrow answer as the rail's fold", () => {
+		expect(BROWSE_CSS).toContain(narrowShell(CODEBASE_NARROW_PX));
+	});
+
 	test("keeps the listing and the Markdown column inside their panes", () => {
 		const listingHtml = directoryPage();
 		expect(BROWSE_CSS).toContain("table-layout:fixed");
@@ -258,6 +262,32 @@ describe("directory page", () => {
 		expect(html).not.toContain('id="page-title">/</h1>');
 	});
 
+	test("gives a folder listing breadcrumbs back to the root", () => {
+		// The root needs no path home; a subfolder walks up through its ancestors, and the current
+		// folder is the one segment that is not a link.
+		expect(directoryPage()).not.toContain('class="browse-crumbs"');
+		const sub = directoryPage({ rel: "src/billing" });
+		expect(sub).toContain('<nav class="browse-crumbs" aria-label="Folder path">');
+		expect(sub).toContain('href="/browse/"');
+		expect(sub).toContain('href="/browse/src"');
+		expect(sub).toContain('<span class="browse-crumbs__here" aria-current="page">billing</span>');
+		expect(sub).toContain('id="page-title">billing</h1>');
+		expect(directoryPage({ base: "/files", rel: "sub" })).toContain('href="/files/browse/"');
+		expect(BROWSE_CSS).toContain(".browse-crumbs{display:flex");
+	});
+
+	test("keeps folder glyphs in muted ink so code keeps the accent role", () => {
+		const html = directoryPage({
+			listing: listing([
+				entry({ name: "sub", rel: "sub", isDir: true, kind: "directory", size: 0 }),
+				entry({ name: "a.ts", rel: "a.ts", size: 12 }),
+			]),
+		});
+		expect(html).toContain('<svg class="browse-cat dir"');
+		expect(html).toContain('<svg class="browse-cat "');
+		expect(BROWSE_CSS).toContain(".browse-cat.doc,.browse-cat.dir{color:var(--muted)}");
+	});
+
 	test("marks rows with sort keys and headers as sortable", () => {
 		const html = directoryPage({
 			listing: listing([
@@ -283,6 +313,35 @@ describe("directory page", () => {
 		});
 		expect(html).toContain('class="browse-broken" title="broken symbolic link"');
 		expect(html).not.toContain('href="/view/dangling"');
+	});
+
+	test("draws every shortcut sheet from the page's one key map", () => {
+		// The sheet and the handler are one vocabulary: `r` is Review, never a raw toggle, and a page
+		// with no numbered lines leaves the wrap and copy-ref rows out rather than promising them.
+		const directory = directoryPage();
+		expect(directory).toContain('<dt><kbd class="bf-kbd">r</kbd></dt><dd>Review: the diff</dd>');
+		expect(directory).toContain('<dt><kbd class="bf-kbd">⇧R</kbd></dt><dd>Reload the page</dd>');
+		expect(directory).toContain("<dd>Fold or expand every folder</dd>");
+		expect(directory).not.toContain("Wrap the lines");
+		expect(directory).not.toContain("Copy the selected reference");
+
+		const text = filePage("sub/b.md", textView(["x"]));
+		expect(text).toContain('<dt><kbd class="bf-kbd">u</kbd></dt><dd>Wrap the lines</dd>');
+		expect(text).toContain('<dt><kbd class="bf-kbd">y</kbd></dt><dd>Copy the selected reference</dd>');
+
+		const markdown = filePage("sub/b.md", markdownView(["# hi"]));
+		expect(markdown).toContain("Review: the diff");
+		expect(markdown).not.toContain("Toggle rendered and raw");
+		expect(markdown).not.toContain('<dt><kbd class="bf-kbd">u</kbd></dt>');
+
+		const image = filePage("sub/i.png", imageView());
+		expect(image).not.toContain('<dt><kbd class="bf-kbd">u</kbd></dt>');
+		expect(image).not.toContain("Copy the selected reference");
+
+		const error = renderErrorPage({ base: "", rootLabel: ROOT_LABEL, status: 404, message: "gone", tree: TREE });
+		expect(error).toContain("Review: the diff");
+		expect(error).not.toContain('<dt><kbd class="bf-kbd">u</kbd></dt>');
+		expect(error).not.toContain("Copy the selected reference");
 	});
 
 	test("publishes the fold-all control in the rail's foot, and the quick-open trigger", () => {

@@ -5,7 +5,9 @@ import { comparisonOf } from "../../../../fixtures/review-scope.ts";
 import { REVIEW_PRESETS } from "../../diff/scope.ts";
 import { comparisonLine, renderReviewPage, renderReviewProblem, reviewData } from "./page.ts";
 import { REVIEW_CLIENT_JS } from "./client.ts";
-import { REVIEW_CSS, REVIEW_SHEET } from "./styles.ts";
+import { reducedMotion } from "@gavin-hu/pi-bytefly/lib/surface/web/media.ts";
+import { narrowShell } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
+import { REVIEW_CSS, REVIEW_NARROW_PX, REVIEW_SHEET } from "./styles.ts";
 
 /** A two-file snapshot with a hunk, a context row, and a deleted line. */
 function snapshot(overrides: Partial<ReviewSnapshot> = {}): ReviewSnapshot {
@@ -209,6 +211,10 @@ describe("the review page", () => {
 		expect(html).toContain('id="rv-wrap"');
 		expect(html).toContain('id="rv-copy"');
 		expect(html).toContain('id="rv-send"');
+		// The dialog's actions use the page's own words: the batch is feedback, and the dismiss
+		// says what it does rather than repeating the header's Close.
+		expect(html).toContain('id="rv-send-confirm">Send feedback</button>');
+		expect(html).toContain('id="rv-send-cancel">Keep editing</button>');
 		// One control names the comparison, and the list holds the routes to the others.
 		expect(html).toContain('<span class="rv-compare__label">compare</span>');
 	});
@@ -354,13 +360,31 @@ describe("the review page", () => {
 		// State is painted on the row's paper and role, never as a left-only rule.
 		expect(REVIEW_CSS).toContain('.cb-rail-row[data-state="commented"]{--paper:var(--search-soft);--role:var(--warn)}');
 		expect(REVIEW_CSS).not.toMatch(/\.cb-rail-row[^{}]*\{[^}]*border-left/);
+		// Reviewed wears a tick as well as its paper, drawn from the row's own state attribute so the
+		// client's repaint needs no second markup: a reader who does not separate the tint still sees it.
+		expect(REVIEW_CSS).toContain(
+			'.cb-rail-row[data-state="reviewed"] .cb-rail-row__text::after{content:"\\2713";flex:none;color:var(--role);font:var(--fw-semibold) var(--fs-xs)/1.5 var(--font-ui)}',
+		);
+	});
+
+	test("gives the header the same 900px narrow answer as the rail's fold", () => {
+		expect(REVIEW_CSS).toContain(narrowShell(REVIEW_NARROW_PX));
+	});
+
+	test("stops the toast's fade for a reader who asked for less motion", () => {
+		expect(REVIEW_CSS).toContain(reducedMotion(".rv-toast{transition:none}"));
 	});
 
 	test("gives threads and send options the page's prose face and quoted lines the code face", () => {
 		// Thread prose and the composer share the UI face; only a quoted line is mono.
 		expect(REVIEW_CSS).toContain(
-			".rv-thread{display:block;margin:0 var(--space-4) var(--space-1) calc(var(--diff-gutter) + var(--space-6));max-width:820px;background:var(--raised);border-left:2px solid var(--accent);border-radius:var(--radius-md);font-family:var(--font-ui);white-space:normal}",
+			".rv-thread{display:block;margin:0 var(--space-4) var(--space-1) calc(var(--diff-gutter) + var(--space-6));max-width:820px;background:var(--raised);border-radius:var(--radius-md);overflow:hidden;font-family:var(--font-ui);white-space:normal}",
 		);
+		// The kit's .bf-comment owns the rail: the wrapper draws no second one and the sent state
+		// stays a colour step on the comment's own rail, never an opacity that dims its text.
+		expect(REVIEW_CSS).not.toMatch(/\.rv-thread\{[^}]*border-left/);
+		expect(REVIEW_CSS).toContain('.rv-thread[data-state="sent"] .bf-comment{border-left-color:var(--success)}');
+		expect(REVIEW_CSS).not.toContain("opacity:.86");
 		expect(REVIEW_CSS).toContain(".rv-thread .bf-comment__quote{font-family:var(--font-mono)}");
 		expect(REVIEW_CSS).toContain(
 			".rv-compose{display:block;margin:0 var(--space-4) var(--space-1) calc(var(--diff-gutter) + var(--space-6));max-width:820px;font-family:var(--font-ui);white-space:normal}",
@@ -449,6 +473,11 @@ describe("the review page", () => {
 		expect(html).toContain("No diff to review");
 		expect(html).toContain("no base branch found");
 		expect(html).toContain('href="/code/review/new"');
+		// The header's theme toggle is a live control on this scriptless page: the tail loads only
+		// the toggle wiring, from the page root, never the review client that needs an island.
+		expect(html).toContain('id="theme-toggle"');
+		expect(html).toContain('<script src="/code/theme-toggle.js"></script>');
+		expect(html).not.toContain("/code/review.js");
 		// The kit's empty block, not a page-local family no sheet draws — the same block the empty scope
 		// above uses, and the names match the kit and the page's sheet.
 		expect(html).toContain('class="bf-empty"');
