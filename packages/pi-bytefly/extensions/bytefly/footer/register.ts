@@ -29,8 +29,8 @@ import type { TuiLike } from "./types.ts";
 import { unpricedBody, unpricedNotice } from "./unpriced.ts";
 
 /**
- * The dock leaf, loaded when the bar installs rather than at registration: `ENTRY_BUDGET` may only
- * fall, and one loader per entry is the rule — so the panel asks
+ * The dock leaf, loaded when the bar installs rather than at registration: a start pays every
+ * static import of every entry, and one loader per entry is the rule — so the panel asks
  * this one too instead of reaching the leaf itself.
  */
 export const loadDock = () => import("@gavin-hu/pi-bytefly/lib/surface/tui/dock.ts");
