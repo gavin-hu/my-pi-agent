@@ -39,8 +39,9 @@ Its doors: `/browse [path | status | stop]`, `/review [preset | status | stop]`,
 The `codebase.browse` and `codebase.review` blocks of `bytefly.json` (the old `file-browse` and
 `code-review` sections are still read): caps on file size, rendered lines, entries and changed
 files; whether Markdown, thumbnails and the live status stream are on; the `base` a `branch`
-review compares against. The port is the base's `serve.port`. `/bytefly` lists the extension and
-toggles it, and `PI_DISABLED_EXTENSIONS=codebase` turns the pack off for a run.
+review compares against. The port is the base's `serve.port`. `pi config` lists extensions and
+switches one, and `PI_DISABLED_EXTENSIONS=codebase` turns the pack off for a run. The `codebase`
+keys stay in `bytefly.json`; `/bytefly` edits bytefly's curated settings.
 
 ## What it needs
 

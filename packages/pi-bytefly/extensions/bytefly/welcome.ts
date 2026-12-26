@@ -47,7 +47,7 @@ export function welcomeWanted(settings: WelcomeSettings): boolean {
 export function welcomeNotice(): NoticeMessage {
 	return noticeMessage({
 		content:
-			"bytefly: turn on Startup screen and pick a Theme in `/bytefly settings`, then `/reload`, for the header and palette in the screenshots.",
+			"bytefly: turn on Startup screen and pick a Theme in `/bytefly`, then `/reload`, for the header and palette in the screenshots.",
 		details: { source: "bytefly", title: "Welcome to bytefly", severity: "info" },
 	});
 }

@@ -61,7 +61,7 @@ doctor — session ✕ · repo ?        pi 1.11.0
 ──────────────────────────────────────────────────────────
 ✓ host        pi 1.11.0 meets the range package.json declares
 ✕ load        memory is absent and not in PI_DISABLED_EXTENSIONS
-              → /bytefly → memory → enable, then restart Pi
+              → pi config → memory → enable, then restart Pi
 ! isolation   two clean worktrees older than the prune age
               → worktree prune
 ? branch      shell closed by the board round; git status not run

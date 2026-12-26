@@ -107,7 +107,7 @@ export const HEADER_CONFIG: HeaderConfig = {
 			{ raw: "/", description: "commands" },
 			{ raw: "!", description: "bash" },
 			{ raw: "!!", description: "bash (no context)" },
-			{ raw: "/bytefly", description: "extensions" },
+			{ raw: "/bytefly", description: "settings" },
 			{ binding: "app.message.followUp", description: "to queue follow-up" },
 			{ binding: "app.clipboard.pasteImage", description: "paste files" },
 		],

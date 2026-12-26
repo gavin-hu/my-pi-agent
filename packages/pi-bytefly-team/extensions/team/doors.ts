@@ -20,12 +20,13 @@ import { formatStillOn, leaveBlockers } from "./member/leave.ts";
 import type { TeamDoors } from "./mail/tools.ts";
 import { TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 
-/** Why `state` cannot answer here: the cards are the half that is off, and `/bytefly` is where it is on. */
-const CARDS_OFF = "the cards are off in this build — `state` reads them. Turn the `team` extension on in `/bytefly`.";
+/** Why `state` cannot answer here: the cards are the half that is off, and `pi config` is where it is on. */
+const CARDS_OFF =
+	"the cards are off in this build — `state` reads them. Turn the `team` extension on with `pi config`.";
 
 /** The same for a name: `team.names` and the retirements are the two records only the cards read. */
 const NAMES_OFF =
-	"the cards are off in this build — a name comes from `team.names`, which they hold. Turn the `team` extension on in `/bytefly`.";
+	"the cards are off in this build — a name comes from `team.names`, which they hold. Turn the `team` extension on with `pi config`.";
 
 /**
  * The doors for a build with the cards half closed.
