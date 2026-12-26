@@ -1,31 +1,59 @@
 /**
- * The Settings section's rows, and the one row that is screen state rather than a
- * preference.
+ * The settings list's rows: group headings, the two-column setting rows, the header
+ * that sits above those columns, and the text editor's cell.
  *
- * A row is a checkbox for a boolean, the label, and the value in a column of its
- * own — the column is what makes the fourteen values scannable, and it is measured from
- * the labels actually on screen rather than from the longest label in the
- * catalogue, so a narrow terminal keeps the value instead of the padding.
+ * A row is the selection marker, the label in a measured column, the Global cell and
+ * the Project cell — the same column arithmetic as `columnHeader`, so the two layer
+ * headers sit above their cells. Booleans carry `On`/`Off` in each cell rather than a
+ * checkbox, so a cell never leaves ambiguous which layer a box belongs to. The active
+ * write layer's cell on the focused row is bracketed and the header names it with `▸`,
+ * so the target is legible without colour.
  *
- * Pure: pure functions over the catalogue's views, theme passed in.
+ * Pure: pure functions over the setting pairs, theme and width passed in.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { sliceByColumn, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { clip, padTo } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
-import { checkbox, listRow } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
-import type { WriteScope } from "../../resources/types.ts";
-import type { SettingView } from "../../settings/catalogue.ts";
+import { selectionMarker } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
+import { BODY_INDENT, clip, clipLine, padTo } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
+import { paint, type TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { writeFileLabel, type PendingWrite } from "../../settings/pending.ts";
+import { configPath } from "../../settings/runtime.ts";
+import type { WriteScope } from "../../settings/store.ts";
+import { globalCell, projectCell, type SettingPair } from "./entries.ts";
+import type { FactPaths } from "./facts.ts";
 
-/** Columns the marker and the leading cell take before the label. */
-const ROW_PREFIX_WIDTH = 4;
-/** Columns a value keeps when the row has to choose between the label and the value. */
-const MIN_VALUE_WIDTH = 8;
-/** Columns between the label column and its value. */
-const VALUE_GAP = 2;
-/** Columns the `· Global` tag takes, including the gap before it. */
-const TAG_WIDTH = 9;
+/** The gap between the label and its cells, and between the two cells. */
+const GAP = 2;
+/** Columns a value cell keeps before the label column starts to clip. */
+const CELL_MIN = 12;
+/** Columns the selection marker takes. */
+const MARKER_WIDTH = 2;
+/** The fixed columns around the label and the two cells: indent, marker and two gaps. */
+const FIXED = BODY_INDENT + MARKER_WIDTH + GAP * 2;
+
+/** The label and value-cell widths the current frame measured, in columns. */
+export interface SettingColumns {
+	labelColumn: number;
+	cellWidth: number;
+}
+
+/** The widest label on screen, capped so both value cells keep `CELL_MIN` columns. */
+export function settingColumns(views: readonly SettingPair[], width: number): SettingColumns {
+	const widest = views.reduce((columns, pair) => Math.max(columns, visibleWidth(sanitizeLine(pair.global.label))), 0);
+	const roomForLabel = Math.max(0, width - FIXED - CELL_MIN * 2);
+	const labelColumn = Math.max(0, Math.min(widest, roomForLabel));
+	const cellWidth = Math.max(1, Math.floor((width - FIXED - labelColumn) / 2));
+	return { labelColumn, cellWidth };
+}
+
+/** One group heading: its label and how many rows sit under it. Written, never focused. */
+export function groupLine(theme: Theme, width: number, entry: { label: string; count: number }): string {
+	const label = paint(theme, "meta", sanitizeLine(entry.label));
+	const count = entry.count > 0 ? paint(theme, "faint", ` (${entry.count})`) : "";
+	return clip(`${" ".repeat(BODY_INDENT)}${label}${count}`, width);
+}
 
 /**
  * The editing cell: the buffer around the caret, scrolled so the caret is always
@@ -50,71 +78,121 @@ function editingCell(buffer: string, caret: number, budget: number): string {
 	return `${before}▏${after}`;
 }
 
-/**
- * The label column: the widest label on screen, capped so a value always keeps
- * `MIN_VALUE_WIDTH` columns and a long label is clipped rather than the value
- * pushed off the row.
- */
-export function settingLabelColumn(views: readonly SettingView[], width: number): number {
-	const widest = views.reduce((columns, view) => Math.max(columns, visibleWidth(sanitizeLine(view.label))), 0);
-	const room = Math.max(0, width - ROW_PREFIX_WIDTH - VALUE_GAP - MIN_VALUE_WIDTH);
-	return Math.max(0, Math.min(widest, room));
+/** One cell, padded to its column: the active cell is bracketed so the target needs no colour. */
+function cellLine(
+	theme: Theme,
+	value: string,
+	width: number,
+	role: TuiRole,
+	active: boolean,
+	editing: { buffer: string; caret: number } | undefined,
+): string {
+	const budget = Math.max(1, active ? width - 2 : width);
+	const content = editing ? editingCell(editing.buffer, editing.caret, budget) : clip(sanitizeLine(value), budget);
+	const plain = active ? `[${content}]` : content;
+	return paint(theme, role, padTo(plain, width));
 }
 
-/** One setting row: a checkbox for a boolean, the label, and the value in its column. */
+/** One setting row: marker, label, Global cell and Project cell, with the active target marked. */
 export function settingRow(
 	theme: Theme,
 	width: number,
-	view: SettingView,
+	pair: SettingPair,
 	selected: boolean,
 	editing: { buffer: string; caret: number } | undefined,
-	labelColumn: number,
-	pending = false,
+	columns: SettingColumns,
+	activeScope: WriteScope,
+	projectAvailable: boolean,
+	pending: readonly PendingWrite[],
 ): string {
-	const label = sanitizeLine(view.label);
-	const available = Math.max(1, width - ROW_PREFIX_WIDTH - VALUE_GAP - labelColumn);
-	const rawValue = editing ? editingCell(editing.buffer, editing.caret, available) : view.valueLabel;
-	// The tag names the file the row is written to, and it gives way to the value: a
-	// row whose value is an ellipsis answers nothing, and the faint paint and the
-	// missing checkbox already say the row is not written here.
-	const tag = view.readOnly && available - TAG_WIDTH >= MIN_VALUE_WIDTH ? " · Global" : "";
-	// The pending mark gives way to the value, like the tag: a row whose value is cut
-	// short answers nothing, and the focused row's pane states the transition in full.
-	const mark = pending && available - visibleWidth(tag) >= MIN_VALUE_WIDTH + PENDING_WIDTH ? " · pending" : "";
-	return listRow(theme, width, {
-		selected,
-		// A row this scope cannot write has nothing to toggle here, so a checkbox would be a
-		// promise the key cannot keep. Its value column still states the setting.
-		leading: view.kind === "boolean" && !view.readOnly ? checkbox(theme, view.value === "true") : " ",
-		label: padTo(label, labelColumn),
-		labelRole: view.readOnly ? "faint" : selected ? "accent" : "label",
-		trailing: `${clip(sanitizeLine(rawValue), Math.max(1, available - visibleWidth(tag) - mark.length))}${tag}${mark}`,
-		trailingRole: editing ? "accent" : view.readOnly ? "faint" : "meta",
-		// The value sits in its own column rather than at the far edge, so a wide
-		// terminal does not put the label and its value at opposite ends of the row.
-		align: "inline",
-	});
+	const labelText = sanitizeLine(pair.global.label);
+	const label = paint(
+		theme,
+		selected ? "accent" : "label",
+		padTo(clip(labelText, columns.labelColumn), columns.labelColumn),
+	);
+	const global = globalCell(pair);
+	const project = projectCell(pair, projectAvailable);
+	const pendingScopes = new Set(pending.map((write) => write.scope));
+	const roleFor = (scope: WriteScope, base: TuiRole): TuiRole => {
+		if (pendingScopes.has(scope)) return "warn";
+		if (selected && activeScope === scope) return "accent";
+		return base;
+	};
+	const globalRole = roleFor("global", global.state === "global" ? "label" : "faint");
+	const projectRole = roleFor("project", project.state === "project" ? "label" : "faint");
+	const globalActive = selected && activeScope === "global";
+	const projectActive = selected && activeScope === "project";
+	const globalLine = cellLine(
+		theme,
+		global.text,
+		columns.cellWidth,
+		globalRole,
+		globalActive,
+		globalActive ? editing : undefined,
+	);
+	const projectLine = cellLine(
+		theme,
+		project.text,
+		columns.cellWidth,
+		projectRole,
+		projectActive,
+		projectActive ? editing : undefined,
+	);
+	const prefix = `${" ".repeat(BODY_INDENT)}${selectionMarker(theme, selected)}`;
+	return clip(`${prefix}${label}${" ".repeat(GAP)}${globalLine}${" ".repeat(GAP)}${projectLine}`, width);
 }
 
-/**
- * The scope row: screen state drawn where the changes it governs are, above the first
- * heading. It is not a catalogue row — no file holds it and `u` has nothing to reset —
- * so it is drawn without a checkbox, and its value column is the scope every write uses.
- */
-export function scopeRow(theme: Theme, width: number, scope: WriteScope, selected: boolean): string {
-	return listRow(theme, width, {
-		selected,
-		leading: " ",
-		label: "Where changes are written",
-		labelRole: selected ? "accent" : "label",
-		trailing: scope === "project" ? "Project" : "Global",
-		trailingRole: "meta",
-		align: "inline",
-	});
+/** A path clipped to a cell, keeping the basename whole whenever the room allows it. */
+function fitTargetPath(path: string, room: number): string {
+	const clean = sanitizeLine(path);
+	if (visibleWidth(clean) <= room) return clean;
+	const slash = clean.lastIndexOf("/");
+	const base = slash >= 0 ? clean.slice(slash + 1) : clean;
+	const head = slash >= 0 ? clean.slice(0, slash) : "";
+	const baseWidth = visibleWidth(base);
+	const headBudget = room - 1 - baseWidth;
+	if (headBudget >= 0) {
+		const headShown = headBudget > 0 ? truncateToWidth(head, headBudget, "") : "";
+		return `${headShown}…${base}`;
+	}
+	return clipLine(clean, room, "middle");
 }
 
-/** Columns ` · pending` takes, so the value gives way to it rather than under it. */
-const PENDING_WIDTH = 10;
+/** The lead line above the rows: the two layer headers at the cells' own columns. */
+export function columnHeader(
+	theme: Theme,
+	width: number,
+	columns: SettingColumns,
+	activeScope: WriteScope,
+	projectAvailable: boolean,
+	paths: FactPaths,
+): string {
+	const root = paths.settingsRoot ?? paths.cwd;
+	const globalFile = writeFileLabel(
+		"global",
+		configPath("global", paths.cwd, paths.agentDir, paths.settingsRoot),
+		root,
+	);
+	const projectFile = writeFileLabel(
+		"project",
+		configPath("project", paths.cwd, paths.agentDir, paths.settingsRoot),
+		root,
+	);
+	const headerCell = (scope: WriteScope, name: string, target: string, available: boolean): string => {
+		const active = activeScope === scope;
+		const room = columns.cellWidth - visibleWidth(name) - 1;
+		const targetText = !available ? "not trusted" : room > 0 ? fitTargetPath(target, room) : "";
+		const plain = `${name}${targetText === "" ? "" : ` ${targetText}`}`;
+		return paint(theme, active ? "accent" : "faint", padTo(clip(plain, columns.cellWidth), columns.cellWidth));
+	};
+	const gapMarker = (scope: WriteScope): string =>
+		paint(theme, activeScope === scope ? "accent" : "faint", activeScope === scope ? " ▸" : "  ");
+	const globalHead = headerCell("global", "Global", globalFile, true);
+	const projectHead = headerCell("project", "Project", projectFile, projectAvailable);
+	const lead = " ".repeat(BODY_INDENT + MARKER_WIDTH + columns.labelColumn);
+	return clip(`${lead}${gapMarker("global")}${globalHead}${gapMarker("project")}${projectHead}`, width);
+}
 
 /** The editor's keys: `Esc` cancels the edit, it does not close the screen. */
 export function editHints(): string[] {

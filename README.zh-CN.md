@@ -46,8 +46,8 @@ pi install git:github.com/gavin-hu/my-pi-agent@v0.38.0
 
 五个名称共享同一个版本，并从同一个标签发布。`worktree` 与 `rewind` 需要 `PATH` 上有
 `git`；轮次（`team`/`card`）、`git` 工具与 `codebase` 审阅需要 git 仓库。Windows、macOS
-和 Linux 均可运行，CI 在每个平台上执行检查。之后在 Pi 里，`/bytefly` 打开控制中心；全新安装后，`/bytefly settings`
-里打开 Startup screen 并选一个 bytefly 主题。
+和 Linux 均可运行，CI 在每个平台上执行检查。之后在 Pi 里，`/bytefly` 打开设置中心；全新安装后在设置中心打开
+**Startup screen**、选一个 bytefly **主题**，再 `/reload`。`pi config` 负责扩展与技能的启停。
 
 ## 包含内容
 
@@ -75,9 +75,9 @@ pi install git:github.com/gavin-hu/my-pi-agent@v0.38.0
 ## 配置
 
 设置放在 Pi 的 `settings.json` 以及 agent 目录或项目 `.pi/` 目录下的 `bytefly.json` 中，
-项目文件盖过全局文件。`/bytefly` 打开控制中心，`/bytefly settings` 编辑常用项，
-`PI_DISABLED_EXTENSIONS` 让某个扩展在本次运行里跳过。上表链接的每个包 README 说明它读取的
-键。发布历史见 [`CHANGELOG.md`](./CHANGELOG.md)。
+项目文件盖过全局文件。`/bytefly`（或 `/bytefly settings`）打开设置中心，同时显示 Global 与 Project
+两层，按 `s` 选择改动写入哪一层；`pi config` 开关扩展与技能，`PI_DISABLED_EXTENSIONS` 让某个扩展在
+本次运行里跳过。上表链接的每个包 README 说明它读取的键。发布历史见 [`CHANGELOG.md`](./CHANGELOG.md)。
 
 ## 参与贡献
 

@@ -71,7 +71,7 @@ export interface DrawnBody<Row> extends DrawnRows<Row> {
 export type ScreenFooter = readonly ScreenHint[] | string;
 
 /** What a surface describes: no width, no theme, no escape code. */
-export interface Screen<Row> {
+export interface Screen<Row, Lead = Row> {
 	/** The opening rule's title. */
 	title: string;
 	/** A judgement about the whole store, at the title rule's right edge, dropped whole when narrow. */
@@ -81,7 +81,7 @@ export interface Screen<Row> {
 	/** A summary of the screen's own cells, drawn when it offers no strip. */
 	summary?: readonly string[];
 	/** Rows the screen places itself under the chrome: a gauge, a budget line, a fact block. */
-	lead?: DrawnRows<Row>;
+	lead?: DrawnRows<Lead>;
 	/** The body. */
 	body: DrawnBody<Row>;
 	/**
@@ -158,8 +158,8 @@ function placeBody<Row>(body: DrawnBody<Row>, width: number, budget: number): Bo
  * the detail block after its own blank, and the footer. Nothing here counts a row it did not draw: the
  * body's budget comes from the frame's cost, and its height comes from the rows themselves.
  */
-export function placeScreen<Row>(
-	screen: Screen<Row>,
+export function placeScreen<Row, Lead = Row>(
+	screen: Screen<Row, Lead>,
 	at: { theme: Theme; width: number; height?: ViewportRowsSource },
 ): PlacedScreen {
 	const w = Math.max(1, at.width);

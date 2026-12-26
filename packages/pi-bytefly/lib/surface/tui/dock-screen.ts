@@ -199,6 +199,14 @@ export abstract class DockListScreen<T> implements Component {
 		return [];
 	}
 
+	/**
+	 * Rows a screen places itself between the chrome and the body, built at the width they
+	 * are drawn at. Absent means none, which is every list screen's ordinary frame.
+	 */
+	protected leadLines(_width: number): readonly string[] {
+		return [];
+	}
+
 	/** Show one line of feedback in place of the hints, in the ink the screen names. */
 	notify(text: string, role: TuiRole = "meta"): void {
 		this.feedback = text;
@@ -485,11 +493,13 @@ export abstract class DockListScreen<T> implements Component {
 		const focused = this.focusedRow;
 		const block = focused ? this.detailBlock(focused, w) : [];
 		const strip = this.strip();
-		const screen: Screen<T> = {
+		const lead = this.leadLines(w);
+		const screen: Screen<T, string> = {
 			title: this.headerLabel(),
 			attention: this.attention(),
 			// One row, one author: a screen with places hands them, and one without hands its cells.
 			...(strip === undefined ? { summary: this.summaryCells(rows) } : { strip }),
+			...(lead.length > 0 ? { lead: { rows: lead, line: (line: string) => line } } : {}),
 			body: {
 				rows,
 				line: (row, width, selected) => this.rowLine(row, width, selected),
