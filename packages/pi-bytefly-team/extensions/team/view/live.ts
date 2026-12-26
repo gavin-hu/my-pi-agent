@@ -29,7 +29,9 @@ const liveTemplate = String.raw`(function () {
    * The bound live badge: the kit owns the table, the stale reveal and the reload click.
    *
    * The board appends the frame's age and nothing else, so a quiet board can show that its
-   * frames are still arriving without owning a second table of what a state says.
+   * frames are still arriving without owning a second table of what a state says. The hover names
+   * the state and the age in full: the visible suffix is only the age, and "live · 1m" needs the
+   * tooltip to read as the last frame's age rather than a disconnection.
    */
   var badgeView = board.liveBind(document, {
     chip: "board-status",
@@ -39,6 +41,17 @@ const liveTemplate = String.raw`(function () {
       // "now" would read as "live · now ago", so a fresh frame adds nothing to the word.
       var age = board.lastFrame === undefined ? "now" : board.ago(board.lastFrame);
       return age === "" || age === "now" ? "" : " · " + age;
+    },
+    title: function (state) {
+      if (state === "live") {
+        var age = board.lastFrame === undefined ? "now" : board.ago(board.lastFrame);
+        return age === "" || age === "now"
+          ? "connected \u2014 frames arriving"
+          : "connected \u2014 last frame " + age + " ago";
+      }
+      if (state === "reconnecting") return "reconnecting \u2014 retrying the stream";
+      if (state === "dead") return "offline \u2014 reload, or run /board again";
+      return "connecting \u2014 waiting for the first frame";
     },
   });
 

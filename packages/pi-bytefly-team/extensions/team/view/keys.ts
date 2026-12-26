@@ -67,6 +67,19 @@ export const BOARD_KEY_GROUPS: readonly KeyGroup[] = [
 export const BOARD_KEYS: readonly KeyHint[] = BOARD_KEY_GROUPS.flatMap((group) => group.rows);
 
 /**
+ * The one-line key hints the page's footer carries, one per view.
+ *
+ * The footer is the page's one permanent line and `?` is where the whole table lives, so this is the
+ * short form a reader meets without opening anything. It sits beside {@link BOARD_KEY_GROUPS} so the
+ * keys a hint names and the bindings that implement them are edited in one place; the page suite
+ * holds every key named here to a row in that table.
+ */
+export const BOARD_KEY_HINTS: Record<"works" | "mails", string> = {
+	works: "j/k walk · Enter open · / filter · t next tab · ? keys",
+	mails: "h/l panes · j/k walk · Enter open · / filter · ? keys",
+};
+
+/**
  * The sheet `?` opens: the page's keys, grouped by the surface they act on.
  *
  * The kit's `keysSheet` draws one flat list, and this page's three scopes are the fact a reader scans
