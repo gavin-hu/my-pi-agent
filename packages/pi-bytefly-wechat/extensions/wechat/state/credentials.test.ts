@@ -71,7 +71,6 @@ describe("stored credentials", () => {
 		ilinkUserId: "other@im.wechat",
 		ilinkBotId: "b2",
 		baseUrl: "https://other",
-		botAgent: "pi-wechat",
 		createdAt: 6,
 	};
 
@@ -91,6 +90,14 @@ describe("stored credentials", () => {
 		saveAccount(second, path);
 		expect(storedAccount(path)).toEqual(second);
 		expect(readFileSync(path, "utf-8")).not.toContain('b2":');
+	});
+
+	test("ignores the legacy botAgent field when reading an old file", () => {
+		const path = newPath();
+		writeFileSync(path, JSON.stringify({ account: { ...account, botAgent: "pi-wechat" } }), "utf-8");
+		const read = storedAccount(path);
+		expect(read).toEqual(account);
+		expect(Object.hasOwn(read ?? {}, "botAgent")).toBe(false);
 	});
 
 	test("reads an account map an older version wrote as the one it was polling", () => {

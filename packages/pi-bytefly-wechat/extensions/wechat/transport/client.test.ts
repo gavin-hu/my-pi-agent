@@ -55,7 +55,6 @@ const account: BotCredentials = {
 	ilinkUserId: "u",
 	ilinkBotId: "b",
 	baseUrl: "https://base",
-	botAgent: "ag",
 	createdAt: 0,
 };
 
@@ -351,7 +350,7 @@ describe("login state machine", () => {
 	}
 
 	function options(overrides: Partial<LoginOptions> = {}): LoginOptions {
-		return { botAgent: "ag", now: () => 1000, sleep: async () => {}, ...overrides };
+		return { now: () => 1000, sleep: async () => {}, ...overrides };
 	}
 
 	test("classifyStatus maps each documented status and treats an unknown one as pending", () => {
@@ -372,7 +371,6 @@ describe("login state machine", () => {
 		expect(
 			credentialsFromStatus(
 				{ status: "confirmed", botToken: "t", ilinkUserId: "u", ilinkBotId: "b", baseUrl: "https://x" },
-				"ag",
 				1000,
 			),
 		).toEqual({
@@ -380,10 +378,9 @@ describe("login state machine", () => {
 			ilinkUserId: "u",
 			ilinkBotId: "b",
 			baseUrl: "https://x",
-			botAgent: "ag",
 			createdAt: 1000,
 		});
-		expect(credentialsFromStatus({ status: "confirmed", botToken: "t" }, "ag", 1000)).toBeUndefined();
+		expect(credentialsFromStatus({ status: "confirmed", botToken: "t" }, 1000)).toBeUndefined();
 	});
 
 	test("returns the account when the login is confirmed", async () => {
@@ -397,7 +394,6 @@ describe("login state machine", () => {
 				ilinkUserId: "u",
 				ilinkBotId: "b",
 				baseUrl: "https://x",
-				botAgent: "ag",
 				createdAt: 1000,
 			},
 		});

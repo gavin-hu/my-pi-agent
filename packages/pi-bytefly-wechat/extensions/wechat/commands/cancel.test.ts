@@ -16,7 +16,6 @@ import { controllableClient, inbound, makeDeps } from "../../../fixtures/wechat-
 import { bridgeStatus } from "../../../fixtures/wechat.ts";
 import { waitFor } from "../../../fixtures/process.ts";
 import { type Bridge, type BridgeStatus, createBridge } from "../bridge.ts";
-import { DEFAULT_CONFIG } from "../config.ts";
 import type { PendingPromptInfo } from "../dialog/interaction.ts";
 import type { PeerLanguage } from "../text/format.ts";
 import { type CommandDeps, WECHAT_COMMANDS } from "./commands.ts";
@@ -42,7 +41,6 @@ function harness(prompts: readonly PendingPromptInfo[], options: { turnsRunning?
 		getBridge: () => bridge,
 		startBridge: async () => "started",
 		stopBridge: async () => false,
-		loadConfig: () => DEFAULT_CONFIG,
 		createLoginClient: () => {
 			throw new Error("this verb opens no client");
 		},

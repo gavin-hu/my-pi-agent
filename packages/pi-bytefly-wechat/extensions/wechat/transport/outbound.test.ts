@@ -22,7 +22,6 @@ const ACCOUNT: BotCredentials = {
 	ilinkUserId: "u",
 	ilinkBotId: "b",
 	baseUrl: "https://base",
-	botAgent: "ag",
 	createdAt: 0,
 };
 

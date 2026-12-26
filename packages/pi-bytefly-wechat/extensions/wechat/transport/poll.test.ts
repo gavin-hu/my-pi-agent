@@ -23,7 +23,6 @@ const ACCOUNT: BotCredentials = {
 	ilinkUserId: "owner@im.wechat",
 	ilinkBotId: "b",
 	baseUrl: "https://base",
-	botAgent: "a",
 	createdAt: 0,
 };
 

@@ -23,7 +23,6 @@ import type { WechatInteractionChannel } from "../extensions/wechat/dialog/inter
 import type { ChatTurn } from "../extensions/wechat/host/chat.ts";
 import type { BotCredentials, UpdatesResponse, WeixinMessage } from "../extensions/wechat/types.ts";
 import type { CommandDeps, StartOutcome } from "../extensions/wechat/commands/commands.ts";
-import { DEFAULT_CONFIG } from "../extensions/wechat/config.ts";
 import { updates as bridgeUpdates } from "./wechat-bridge.ts";
 
 /** A stored account, as the login flow would have saved it. */
@@ -32,7 +31,6 @@ export const ACCOUNT: BotCredentials = {
 	ilinkUserId: "owner@im.wechat",
 	ilinkBotId: "bot",
 	baseUrl: "https://ilink.test",
-	botAgent: "pi-wechat",
 	createdAt: 0,
 };
 
@@ -268,7 +266,6 @@ export function commandHarness(
 				events.push("stop");
 				return options.stop ?? true;
 			},
-			loadConfig: () => DEFAULT_CONFIG,
 			createLoginClient: () => {
 				throw new Error("login client is not used by these commands");
 			},

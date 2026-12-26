@@ -22,7 +22,6 @@ import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { supportsCustomUI } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 import type { Bridge } from "../bridge.ts";
 import type { WechatClient } from "../transport/client.ts";
-import type { WechatConfig } from "../config.ts";
 import type { StatusAction } from "../view/status-screen.ts";
 import type { LoginViewState } from "../view/login-screen.ts";
 import type { LoginOutcome } from "./login.ts";
@@ -45,7 +44,6 @@ export interface CommandDeps {
 	startBridge: (ctx: ExtensionContext) => Promise<StartOutcome>;
 	/** Stop and unbind it; whether it was running. */
 	stopBridge: () => Promise<boolean>;
-	loadConfig: (cwd: string) => WechatConfig;
 	createLoginClient: (cwd: string) => Promise<WechatClient>;
 	saveAccount: (account: BotCredentials) => void;
 	storedAccount: () => BotCredentials | undefined;
@@ -280,7 +278,6 @@ async function runLogin(ctx: ExtensionContext, deps: CommandDeps): Promise<void>
 	}
 	if (busyWithPeerTurn(ctx, deps, "login")) return;
 	const client = await deps.createLoginClient(ctx.cwd);
-	const config = deps.loadConfig(ctx.cwd);
 
 	let qr: { qrcode: string; imgContent: string };
 	try {
@@ -300,7 +297,6 @@ async function runLogin(ctx: ExtensionContext, deps: CommandDeps): Promise<void>
 		const controller = new AbortController();
 		void (async () => {
 			const outcome = await waitForLogin(client, qr, {
-				botAgent: config.botAgent,
 				now: deps.now,
 				sleep: defaultSleep,
 				signal: controller.signal,
