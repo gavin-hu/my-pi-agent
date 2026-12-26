@@ -272,6 +272,18 @@ describe("directory page", () => {
 		expect(BROWSE_CSS).toContain(".browse-crumbs{display:flex");
 	});
 
+	test("keeps folder glyphs in muted ink so code keeps the accent role", () => {
+		const html = directoryPage({
+			listing: listing([
+				entry({ name: "sub", rel: "sub", isDir: true, kind: "directory", size: 0 }),
+				entry({ name: "a.ts", rel: "a.ts", size: 12 }),
+			]),
+		});
+		expect(html).toContain('<svg class="browse-cat dir"');
+		expect(html).toContain('<svg class="browse-cat "');
+		expect(BROWSE_CSS).toContain(".browse-cat.doc,.browse-cat.dir{color:var(--muted)}");
+	});
+
 	test("marks rows with sort keys and headers as sortable", () => {
 		const html = directoryPage({
 			listing: listing([
