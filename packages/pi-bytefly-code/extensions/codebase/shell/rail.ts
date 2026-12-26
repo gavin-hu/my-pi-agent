@@ -153,6 +153,9 @@ export const RAIL_CSS = `.cb-rail-list{display:flex;flex-direction:column;gap:va
 .cb-rail-row__text{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-2);min-width:0}
 .cb-rail-row__name{flex:1;min-width:0;font:var(--fw-semibold) var(--fs-sm)/1.4 var(--font-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cb-rail-row__notes{flex:none;white-space:nowrap;font:var(--fs-xs)/1.5 var(--font-ui);color:var(--role)}
+/* A reviewed row keeps a non-colour cue: the tick rides the text row from the state attribute, so a
+   reader who does not read the paper tint still sees the file is done. The title keeps the words. */
+.cb-rail-row[data-state="reviewed"] .cb-rail-row__text::after{content:"\\2713";flex:none;color:var(--role);font:var(--fw-semibold) var(--fs-xs)/1.5 var(--font-ui)}
 /* The second line: the directory, and the totals pinned to its end. The directory keeps its leaf in
    view — an rtl line box puts the ellipsis at the start, and the bdi isolates the path as the LTR
    text it is, so its own slashes stay where they were. */
