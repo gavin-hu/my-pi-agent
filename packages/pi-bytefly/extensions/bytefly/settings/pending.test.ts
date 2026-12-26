@@ -23,13 +23,12 @@ import {
 } from "./pending.ts";
 
 const write = (overrides: Partial<PendingWrite> = {}): PendingWrite => ({
-	key: "auto:/agent/extensions/plan/index.ts",
-	section: "extensions",
-	label: "plan",
+	key: "notify.turnFinished",
+	label: "When a turn ends",
 	scope: "project",
-	file: ".pi/settings.json",
-	from: "on",
-	to: "off",
+	file: ".pi/bytefly.json",
+	from: "Off",
+	to: "On",
 	...overrides,
 });
 
@@ -56,48 +55,49 @@ describe("the list of unapplied changes", () => {
 	});
 
 	test("replaces a second change to the same row instead of naming a value that never reached the file", () => {
-		const first = write({ from: "off", to: "on" });
-		const second = write({ from: "on", to: "auto" });
+		const first = write({ from: "Off", to: "On" });
+		const second = write({ from: "On", to: "system" });
 
-		expect(withPending([first], second).map((entry) => `${entry.from}→${entry.to}`)).toEqual(["on→auto"]);
+		expect(withPending([first], second).map((entry) => `${entry.from}→${entry.to}`)).toEqual(["On→system"]);
 	});
 
 	test("cancels when the row goes back where its record says it started, so Space twice is an undo", () => {
-		const first = write({ from: "off", to: "on" });
-		const back = write({ from: "on", to: "off" });
+		const first = write({ from: "Off", to: "On" });
+		const back = write({ from: "On", to: "Off" });
 
 		expect(withPending([first], back)).toEqual([]);
 	});
 
-	test("treats the same key in another section as another row", () => {
-		const resource = write({ key: "theme", section: "extensions" });
-		const setting = write({ key: "theme", section: "settings" });
+	test("treats the same key in another scope as another row", () => {
+		const global = write({ key: "theme", scope: "global" });
+		const project = write({ key: "theme", scope: "project" });
 
-		expect(withPending([resource], setting).map((entry) => entry.section)).toEqual(["extensions", "settings"]);
+		expect(withPending([global], project).map((entry) => entry.scope)).toEqual(["global", "project"]);
 	});
 });
 
 describe("what the screen says about a write", () => {
 	test("lists one change with the file and the scope it landed in", () => {
-		expect(pendingLine(write())).toBe("plan on → off · .pi/settings.json (Project)");
+		expect(pendingLine(write())).toBe("When a turn ends Off → On · .pi/bytefly.json (Project)");
 		expect(pendingLine(write({ scope: "global" }))).toContain("(Global)");
 	});
 
 	test("gives the confirm one line per change", () => {
-		const body = pendingBody([write(), write({ key: "theme", section: "settings", label: "Theme" })]);
+		const body = pendingBody([write(), write({ key: "theme", scope: "global", label: "Theme" })]);
 
 		expect(body.split("\n")).toHaveLength(2);
 	});
 
 	test("names the values a refusal left unapplied, and the one command that applies them", () => {
-		expect(pendingChangesNotice([write()])).toBe("bytefly: 1 change saved (plan off); /reload to apply");
-		expect(pendingChangesNotice([write(), write({ label: "Theme", to: "bytefly-warm" })])).toBe(
-			"bytefly: 2 changes saved (plan off, Theme bytefly-warm); /reload to apply",
+		expect(pendingChangesNotice([write()])).toBe("bytefly: 1 change saved (When a turn ends On); /reload to apply");
+		expect(pendingChangesNotice([write(), write({ label: "Theme", key: "theme", scope: "global", to: "bytefly-warm" })])).toBe(
+			"bytefly: 2 changes saved (When a turn ends On, Theme bytefly-warm); /reload to apply",
 		);
 	});
 
-	test("states the focused row's change as a transition, with the summary naming what it names", () => {
-		expect(pendingTransition(write())).toBe("Pending on → off, saved, not applied");
+	test("states the focused row's change as a transition, naming its scope", () => {
+		expect(pendingTransition(write())).toBe("Pending Project Off → On, saved, not applied");
+		expect(pendingTransition(write({ scope: "global" }))).toBe("Pending Global Off → On, saved, not applied");
 		expect(pendingSummary([write({ label: "plan", to: "off" })])).toBe("plan off");
 	});
 });
@@ -130,7 +130,7 @@ describe("closing the screen", () => {
 	});
 
 	test("names every write and its file in the question, and empties the list when confirmed", async () => {
-		const run = await closed([write(), write({ key: "theme", section: "settings", label: "Theme" })], true);
+		const run = await closed([write(), write({ key: "theme", scope: "global", label: "Theme" })], true);
 
 		expect(run.outcome).toBe("applied");
 		expect(run.seen[0]?.question).toBe("Reload to apply 2 changes?");
@@ -144,6 +144,6 @@ describe("closing the screen", () => {
 
 		expect(run.outcome).toBe("kept");
 		expect(run.applied).toBe(0);
-		expect(run.notices).toEqual(["bytefly: 1 change saved (plan off); /reload to apply"]);
+		expect(run.notices).toEqual(["bytefly: 1 change saved (When a turn ends On); /reload to apply"]);
 	});
 });

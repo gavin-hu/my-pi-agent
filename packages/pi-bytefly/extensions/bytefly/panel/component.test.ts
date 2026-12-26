@@ -1,19 +1,16 @@
 /**
- * The control-center component: the three places and the Tab ring, the filter
- * editor's key ownership, the scope flip and its refusal, the write keys on a
- * row and a setting, the text editor's commit, and Enter staying inert.
+ * The settings-center component: the filter editor's key ownership, the scope
+ * flip, the write keys on a setting, the text editor's commit, and Enter staying
+ * inert on the list.
  */
 
 import { describe, expect, test } from "bun:test";
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import type { PackageSource } from "@earendil-works/pi-coding-agent";
-import { createPickerRuntime } from "../resources/runtime.ts";
-import type { Discovery, ResourceItem } from "../resources/types.ts";
-import type { Settings, SettingsFailure, SettingsStore } from "../settings/store.ts";
 import { settingViews, type SettingsSnapshot } from "../settings/catalogue.ts";
+import { openingScope } from "../settings/scope.ts";
 import type { SettingsSurface } from "../settings/runtime.ts";
+import type { WriteScope } from "../settings/store.ts";
 import { PanelComponent } from "./tui.ts";
-import type { PanelSection, SkillInfo } from "./types.ts";
 
 const plainTheme = {
 	fg: (_token: string, text: string) => text,
@@ -21,88 +18,26 @@ const plainTheme = {
 	bg: (_token: string, text: string) => text,
 } as unknown as Theme;
 
-class Store implements SettingsStore {
-	global: Settings = {};
-	project: Settings = {};
-	setExtensionPaths(paths: string[]): void {
-		this.global = { ...this.global, extensions: paths };
-	}
-	setSkillPaths(paths: string[]): void {
-		this.global = { ...this.global, skills: paths };
-	}
-	setPackages(packages: PackageSource[]): void {
-		this.global = { ...this.global, packages };
-	}
-	setProjectExtensionPaths(paths: string[]): void {
-		this.project = { ...this.project, extensions: paths };
-	}
-	setProjectSkillPaths(paths: string[]): void {
-		this.project = { ...this.project, skills: paths };
-	}
-	setProjectPackages(packages: PackageSource[]): void {
-		this.project = { ...this.project, packages };
-	}
-	setQuietStartup(): void {}
-	setTheme(): void {}
-	isProjectTrusted(): boolean {
-		return true;
-	}
-	globalSettings(): Settings {
-		return this.global;
-	}
-	projectSettings(): Settings {
-		return this.project;
-	}
-	async flush(): Promise<void> {}
-	async reload(): Promise<SettingsFailure[]> {
-		return [];
-	}
-	drainErrors(): SettingsFailure[] {
-		return [];
-	}
-}
-
-function item(path: string, enabled = true): ResourceItem {
-	return { path, enabled, metadata: { source: "auto", scope: "user", origin: "top-level" } };
-}
-
 const AGENT_DIR = "/agent";
 const CWD = "/repo";
 
 interface Options {
 	trusted?: boolean;
-	section?: PanelSection;
-	extensions?: ResourceItem[];
-	skills?: ResourceItem[];
-	skillIndex?: ReadonlyMap<string, SkillInfo>;
 	snapshot?: Partial<SettingsSnapshot>;
+	pending?: SettingsSurface["pending"];
 }
 
 interface Fixture {
 	component: PanelComponent;
-	runtime: ReturnType<typeof createPickerRuntime>;
 	calls: Array<[string, ...unknown[]]>;
 	state: { closes: number; renders: number; notices: string[] };
+	scope: () => WriteScope;
 	type(data: string): void;
 	text(width?: number): string;
 }
 
 function fixture(options: Options = {}): Fixture {
 	const trusted = options.trusted ?? true;
-	const globalStore = new Store();
-	const projectStore = new Store();
-	const extensions = options.extensions ?? [
-		item(`${AGENT_DIR}/extensions/plan/index.ts`),
-		item(`${AGENT_DIR}/extensions/todo/index.ts`),
-	];
-	const skills = options.skills ?? [];
-	const discovery: Discovery = {
-		extensions: { global: extensions, effective: extensions },
-		skills: { global: skills, effective: skills },
-		stores: { global: globalStore, project: projectStore },
-		trusted,
-	};
-	const runtime = createPickerRuntime({ discovery, cwd: CWD, agentDir: AGENT_DIR });
 	const snapshot: SettingsSnapshot = {
 		app: {},
 		global: {},
@@ -110,32 +45,36 @@ function fixture(options: Options = {}): Fixture {
 		themes: [],
 		...options.snapshot,
 	};
+	let scope: WriteScope = openingScope(undefined, trusted);
 	const calls: Array<[string, ...unknown[]]> = [];
+	const state = { closes: 0, renders: 0, notices: [] as string[] };
 	const settings: SettingsSurface = {
-		views: (scope) => settingViews(snapshot, scope),
-		change: async (scope, id) => {
-			calls.push(["change", scope, id]);
+		scope: () => scope,
+		setScope: (next) => {
+			if (next === "project" && !trusted) return;
+			if (next === scope) return;
+			scope = next;
 		},
-		setValue: async (scope, id, raw) => {
-			calls.push(["setValue", scope, id, raw]);
+		projectAvailable: () => trusted,
+		views: (viewScope) => settingViews(snapshot, viewScope),
+		change: async (viewScope, id) => {
+			calls.push(["change", viewScope, id]);
+		},
+		setValue: async (viewScope, id, raw) => {
+			calls.push(["setValue", viewScope, id, raw]);
 			return true;
 		},
-		reset: async (scope, id) => {
-			calls.push(["reset", scope, id]);
+		reset: async (viewScope, id) => {
+			calls.push(["reset", viewScope, id]);
 			return true;
 		},
 		sectionDocument: () => ({}),
 		isDirty: () => false,
-		pending: () => [],
+		pending: options.pending ?? (() => []),
 		markApplied: () => {},
 	};
-	const state = { closes: 0, renders: 0, notices: [] as string[] };
-	const skillIndex = options.skillIndex ?? new Map<string, SkillInfo>();
 	const component = new PanelComponent({
-		runtime,
 		settings,
-		installed: new Set(),
-		section: options.section,
 		theme: plainTheme,
 		agentDir: AGENT_DIR,
 		cwd: CWD,
@@ -143,16 +82,15 @@ function fixture(options: Options = {}): Fixture {
 		requestRender: () => {
 			state.renders += 1;
 		},
-		skills: () => skillIndex,
 		onClose: () => {
 			state.closes += 1;
 		},
 	});
 	return {
 		component,
-		runtime,
 		calls,
 		state,
+		scope: () => scope,
 		type: (data) => component.handleInput(data),
 		text: (width = 100) => component.render(width).join("\n"),
 	};
@@ -164,56 +102,40 @@ function flush(): Promise<void> {
 	})();
 }
 
-describe("places", () => {
-	test("opens on Extensions and steps the Tab ring through Skills and Settings", () => {
+describe("the settings screen", () => {
+	test("opens on the settings list with General first, no places strip and no Tab ring", () => {
 		const f = fixture();
-		expect(f.text()).toContain("Bytefly · Extensions");
-		expect(f.text()).toContain("plan");
+		const before = f.text();
+		expect(before).toContain("Bytefly · Settings");
+		expect(before).toContain("General");
+		expect(before).toContain("Startup screen");
+		expect(before).not.toContain("Extensions");
+		expect(before).not.toContain("Skills");
 
 		f.type("\t");
-		expect(f.text()).toContain("Bytefly · Skills");
-		expect(f.text()).not.toContain("Bytefly · Extensions");
+		expect(f.text()).toBe(before);
+	});
 
-		f.type("\t");
-		expect(f.text()).toContain("Bytefly · Settings");
+	test("the filter narrows as it types, Esc cancels it, a commit keeps it and a second Esc clears it before closing", () => {
+		const f = fixture();
+		f.type("/");
+		f.type("currency");
+		expect(f.text()).toContain("Currency");
+		expect(f.text()).not.toContain("Startup screen");
+
+		f.type("\x1b");
 		expect(f.text()).toContain("Startup screen");
-
-		f.type("\t");
-		expect(f.text()).toContain("Bytefly · Extensions");
-	});
-
-	test("a skill row takes its label from the skill index", () => {
-		const path = `${AGENT_DIR}/skills/pdf/SKILL.md`;
-		const f = fixture({
-			section: "skills",
-			skills: [item(path)],
-			skillIndex: new Map([[path, { name: "pdf-tools", description: "Read PDFs.", modelHidden: false }]]),
-		});
-		expect(f.text()).toContain("pdf-tools");
-	});
-});
-
-describe("the filter", () => {
-	test("narrows as it types, Esc cancels it, a commit keeps it and a second Esc clears it before closing", () => {
-		const f = fixture();
-		f.type("/");
-		f.type("pl");
-		expect(f.text()).toContain("plan");
-		expect(f.text()).not.toContain("todo");
-
-		f.type("\x1b");
-		expect(f.text()).toContain("todo");
 		expect(f.state.closes).toBe(0);
 
 		f.type("/");
-		f.type("pl");
+		f.type("currency");
 		f.type("\r");
-		expect(f.text()).toContain("plan");
-		expect(f.text()).not.toContain("todo");
+		expect(f.text()).toContain("Currency");
+		expect(f.text()).not.toContain("Startup screen");
 		expect(f.state.closes).toBe(0);
 
 		f.type("\x1b");
-		expect(f.text()).toContain("todo");
+		expect(f.text()).toContain("Startup screen");
 		expect(f.state.closes).toBe(0);
 
 		f.type("\x1b");
@@ -222,36 +144,26 @@ describe("the filter", () => {
 });
 
 describe("scope", () => {
-	test("s flips the scope and the runtime remembers it", () => {
+	test("s flips the active write scope", () => {
 		const f = fixture();
-		expect(f.runtime.scope()).toBe("project");
+		expect(f.scope()).toBe("project");
 		f.type("s");
-		expect(f.runtime.scope()).toBe("global");
+		expect(f.scope()).toBe("global");
 		f.type("s");
-		expect(f.runtime.scope()).toBe("project");
+		expect(f.scope()).toBe("project");
 	});
 
 	test("s refuses the project scope on an untrusted repository", () => {
 		const f = fixture({ trusted: false });
-		expect(f.runtime.scope()).toBe("global");
+		expect(f.scope()).toBe("global");
 		f.type("s");
-		expect(f.runtime.scope()).toBe("global");
+		expect(f.scope()).toBe("global");
 	});
 });
 
 describe("verbs", () => {
-	test("Space toggles the focused resource through the runtime and records the pending write", async () => {
-		const f = fixture();
-		f.text();
-		f.type(" ");
-		await flush();
-		expect(f.runtime.isDirty()).toBe(true);
-		expect(f.runtime.pending().length).toBe(1);
-		expect(f.runtime.pending()[0]?.section).toBe("extensions");
-	});
-
 	test("Space changes a setting in the active scope and u resets it", async () => {
-		const f = fixture({ section: "settings" });
+		const f = fixture();
 		f.text();
 		f.type("s");
 		// The first selectable entry is the scope row; one step down lands on the first setting.
@@ -266,7 +178,6 @@ describe("verbs", () => {
 
 	test("a text setting opens its editor, takes typed text and commits it on Enter", async () => {
 		const f = fixture({
-			section: "settings",
 			snapshot: { project: { team: { wip: { plan: 5 } } } },
 		});
 		f.text();

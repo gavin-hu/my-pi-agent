@@ -6,11 +6,10 @@
  * transcript notice renderer, `block/` the unified tool-block frame, `separator/`
  * the transcript turn rule), `composer/` (`working/` the live run line on the
  * composer's top border, `mode/` the editor's Shift+Tab plan-mode toggle and its
- * border), and `panel/` (the unified `/bytefly` screen). Capabilities: `settings/`
- * (the preference catalogue, rules, runtime, and scope record), `resources/`
- * (Pi resource discovery, listings, skills, and themes), `notify/` (OS
- * notifications for unattended runs), and `update/` (Pi's package list, the host
- * suppression, and the header marker).
+ * border), and `panel/` (the `/bytefly` settings center). Capabilities: `settings/`
+ * (the preference catalogue, rules, runtime, store, pending list, scope record,
+ * and shipped-theme names), `notify/` (OS notifications for unattended runs), and
+ * `update/` (Pi's package list, the host suppression, and the header marker).
  *
  * The header, footer, turn rule, and working line are installed
  * only in interactive (`tui`) sessions, and are always on; the user-message
@@ -35,7 +34,7 @@ import { registerUserMessage } from "./transcript/message/register.ts";
 import { registerNotice } from "./transcript/notice/register.ts";
 import { type NotifyDeps, registerNotify } from "./notify/register.ts";
 import { createPadStore } from "./pad.ts";
-import { type PanelCommandDeps, registerPanel } from "./panel/commands.ts";
+import { registerPanel } from "./panel/commands.ts";
 import { registerTurnSeparator } from "./transcript/separator/register.ts";
 import { registerPiRelease, type ReleaseDeps } from "./update/release.ts";
 import { registerUpdate, type UpdateDeps } from "./update/register.ts";
@@ -45,8 +44,6 @@ import { registerWelcome, type WelcomeDeps } from "./welcome.ts";
 
 /** Host seams, injected by tests. */
 export interface ByteflyDeps {
-	/** Seams for the picker side of the unified panel. */
-	extensions?: Pick<PanelCommandDeps, "discover">;
 	/** Seams for the notify capability. */
 	notify?: NotifyDeps;
 	/** Seams for the package-update surface. */
@@ -104,7 +101,7 @@ export default function bytefly(pi: ExtensionAPI, deps: ByteflyDeps = {}): void 
 	// Pi's own release notice is the second source of a header marker, so it shares
 	// the one repaint hook rather than installing a header of its own.
 	registerPiRelease(pi, piUpdates, { ...deps.release, onUpdate: () => header.refresh() });
-	registerPanel(pi, { update, discover: deps.extensions?.discover });
+	registerPanel(pi, { update });
 	// Shift+Tab is a chord Pi reserves for the thinking cycle, so the mode key is
 	// an editor rather than a shortcut. The module starts loading with the extension,
 	// before Pi paints the frame it installs into: a cold import awaited in the

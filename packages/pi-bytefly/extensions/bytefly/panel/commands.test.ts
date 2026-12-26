@@ -1,7 +1,7 @@
 /**
- * The `/bytefly` command: registration, completions, argument refusals, the text
- * listings, the prices report, the update/upgrade verbs, theme narrowing and the
- * single dock mount in a tui session.
+ * The `/bytefly` command: registration, completions, argument refusals, the settings
+ * listing, the prices report, the update/upgrade verbs, theme narrowing and the single
+ * dock mount in a tui session.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -11,15 +11,13 @@ import { join } from "node:path";
 import type { ExtensionAPI, ExtensionCommandContext, Theme } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
 import { FOOTER_ROWS } from "../footer/render/lines.ts";
-import type { Discovery, ResourceItem } from "../resources/types.ts";
-import type { SettingsStore } from "../settings/store.ts";
-import type { SettingsRuntime, SettingsRuntimeDeps } from "../settings/runtime.ts";
 import { settingViews } from "../settings/catalogue.ts";
-import { writeScope } from "../settings/scope.ts";
-import type { UpdateOutcome } from "../update/state.ts";
-import { registerPanel, type PanelCommandDeps } from "./commands.ts";
+import type { SettingsRuntime, SettingsRuntimeDeps } from "../settings/runtime.ts";
+import { openingScope, writeScope } from "../settings/scope.ts";
 import type { HostTheme } from "../settings/themes.ts";
 import { SHIPPED_THEMES_DIR } from "../settings/themes.ts";
+import type { UpdateOutcome } from "../update/state.ts";
+import { registerPanel, type PanelCommandDeps } from "./commands.ts";
 
 const roots: string[] = [];
 afterAll(() => {
@@ -54,61 +52,24 @@ const plainTheme = {
 	bg: (_token: string, text: string) => text,
 } as unknown as Theme;
 
-function store(): SettingsStore {
-	return {
-		globalSettings: () => ({}),
-		projectSettings: () => ({}),
-		setExtensionPaths: () => {},
-		setSkillPaths: () => {},
-		setPackages: () => {},
-		setProjectExtensionPaths: () => {},
-		setProjectSkillPaths: () => {},
-		setProjectPackages: () => {},
-		setQuietStartup: () => {},
-		setTheme: () => {},
-		isProjectTrusted: () => true,
-		flush: async () => {},
-		reload: async () => [],
-		drainErrors: () => [],
-	};
-}
-
-function item(path: string, enabled = true): ResourceItem {
-	return { path, enabled, metadata: { source: "auto", scope: "user", origin: "top-level" } };
-}
-
-function discoveryOf(
-	options: {
-		globalExtensions?: ResourceItem[];
-		effectiveExtensions?: ResourceItem[];
-		globalSkills?: ResourceItem[];
-		effectiveSkills?: ResourceItem[];
-		trusted?: boolean;
-	} = {},
-): Discovery {
-	return {
-		extensions: {
-			global: options.globalExtensions ?? [],
-			effective: options.effectiveExtensions ?? options.globalExtensions ?? [],
-		},
-		skills: {
-			global: options.globalSkills ?? [],
-			effective: options.effectiveSkills ?? options.globalSkills ?? [],
-		},
-		stores: { global: store(), project: store() },
-		trusted: options.trusted ?? true,
-	};
-}
-
 function surface(deps: SettingsRuntimeDeps): SettingsRuntime {
 	const snapshot = {
-		app: deps.stores.global.globalSettings(),
+		app: deps.store.globalSettings(),
 		global: {},
 		project: {},
 		themes: deps.themes ?? [],
 	};
+	let scope = openingScope(deps.remembered, deps.trusted);
 	return {
-		views: (scope) => settingViews(snapshot, scope),
+		scope: () => scope,
+		setScope: (next) => {
+			if (next === "project" && !deps.trusted) return;
+			if (next === scope) return;
+			scope = next;
+			deps.remember?.(next);
+		},
+		projectAvailable: () => deps.trusted,
+		views: (viewScope) => settingViews(snapshot, viewScope),
 		change: async () => {},
 		setValue: async () => true,
 		reset: async () => true,
@@ -132,7 +93,6 @@ interface HarnessOptions {
 	entries?: unknown[];
 	themes?: HostTheme[];
 	confirmAnswer?: boolean;
-	discover?: (deps: unknown) => Promise<Discovery>;
 	deps?: Partial<PanelCommandDeps>;
 	recheck?: () => Promise<UpdateOutcome>;
 	apply?: () => Promise<UpdateOutcome>;
@@ -200,9 +160,7 @@ async function harness(options: HarnessOptions = {}): Promise<Harness> {
 			recheck: options.recheck ?? (async () => ({ kind: "current" })),
 			apply: options.apply ?? (async () => ({ kind: "updated", pending: false })),
 		},
-		discover: options.discover,
 		settings: options.deps?.settings ?? surface,
-		skills: options.deps?.skills,
 	});
 	const command = commands.get("bytefly");
 	if (command === undefined) throw new Error("bytefly command not registered");
@@ -234,62 +192,32 @@ function labels(h: Harness, prefix: string): string[] {
 describe("the /bytefly command", () => {
 	test("registers one command whose completions offer only the first-token words", async () => {
 		const h = await harness();
-		expect(h.command.description).toContain("bytefly");
-		expect(labels(h, "")).toEqual(["prices", "settings", "skills", "update", "upgrade"]);
+		expect(h.command.description).toContain("settings center");
+		expect(labels(h, "")).toEqual(["prices", "settings", "update", "upgrade"]);
 		expect(labels(h, "se")).toEqual(["settings"]);
 		expect(h.command.getArgumentCompletions?.("set")?.[0]?.value).toBe("settings ");
 		expect(labels(h, "up")).toEqual(["update", "upgrade"]);
 		expect(h.command.getArgumentCompletions?.("settings ")).toBeNull();
 		expect(h.command.getArgumentCompletions?.("plan")).toBeNull();
-		expect(h.command.getArgumentCompletions?.("plan ")).toBeNull();
 	});
 
-	test("refuses an extension name after settings or skills before resolving anything", async () => {
-		const never = async (): Promise<Discovery> => {
-			throw new Error("should not resolve");
-		};
-		const settings = await harness({ discover: never });
-		await settings.run("settings plan");
-		expect(settings.notices.at(-1)?.message).toContain("settings takes no extension name");
-		expect(settings.notices.at(-1)?.message).toContain("plan");
-
-		const skills = await harness({ discover: never });
-		await skills.run("skills plan");
-		expect(skills.notices.at(-1)?.message).toContain("skills takes no extension name");
-	});
-
-	test("prints the grouped extension listing outside tui", async () => {
-		const h = await harness({
-			discover: async () => discoveryOf({ globalExtensions: [item("/agent/extensions/plan/index.ts")] }),
-		});
-		await h.run("");
-		const text = h.notices.at(-1)?.message ?? "";
-		expect(text).toContain("bytefly: Project · 1 extension");
-		expect(text).toContain("[x] plan");
-		expect(text).not.toContain("plan/index.ts");
-	});
-
-	test("prints the skills listing from the injected skill index", async () => {
-		const path = "/agent/skills/pdf/SKILL.md";
-		const h = await harness({
-			discover: async () => discoveryOf({ globalSkills: [item(path)] }),
-			deps: {
-				skills: () => new Map([[path, { name: "pdf-tools", description: "Read PDFs.", modelHidden: false }]]),
-			},
-		});
+	test("refuses unknown arguments, naming the sanitized word and the accepted words", async () => {
+		const h = await harness();
 		await h.run("skills");
-		const text = h.notices.at(-1)?.message ?? "";
-		expect(text.split("\n")[0]).toBe("bytefly: Project · 1 skill");
-		expect(text).toContain("[x] pdf-tools");
+		expect(h.notices.at(-1)?.message).toContain('unknown argument "skills"');
+		expect(h.notices.at(-1)?.message).toContain("/bytefly [settings|update|upgrade|prices]");
+
+		await h.run("settings plan");
+		expect(h.notices.at(-1)?.message).toContain('unknown argument "plan"');
+
+		await h.run("bad\u001b[31m");
+		expect(h.notices.at(-1)?.message).not.toContain("\u001b");
+		expect(h.notices.at(-1)?.message).toContain('unknown argument "bad');
 	});
 
-	test("prints the settings listing without resolving packages, and names the remembered scope", async () => {
-		const h = await harness({
-			discover: async () => {
-				throw new Error("should not resolve extensions");
-			},
-		});
-		await h.run("settings");
+	test("prints the settings listing outside tui and names the remembered scope", async () => {
+		const h = await harness();
+		await h.run("");
 		const text = h.notices.at(-1)?.message ?? "";
 		expect(text).toContain("bytefly: Settings · Project · 14 settings");
 		expect(text).toContain("Startup screen: Off");
@@ -321,26 +249,6 @@ describe("the /bytefly command", () => {
 		expect(clean.notices.at(-1)?.message).toBe("bytefly: every record in this session has a rate — nothing to add.");
 	});
 
-	test("warns on an unknown extension name, sanitizing it, and reports a discovery failure", async () => {
-		const h = await harness({
-			discover: async () => discoveryOf({ globalExtensions: [item("/agent/extensions/plan/index.ts")] }),
-		});
-		await h.run("nope");
-		expect(h.notices.at(-1)?.message).toContain('no extension named "nope"');
-
-		await h.run("bad\u001b[31m");
-		expect(h.notices.at(-1)?.message).not.toContain("\u001b");
-		expect(h.notices.at(-1)?.message).toContain('no extension named "bad');
-
-		const failing = await harness({
-			discover: async () => {
-				throw new Error("no settings");
-			},
-		});
-		await failing.run("");
-		expect(failing.notices.at(-1)?.message).toContain("Could not list resources: no settings");
-	});
-
 	test("offers only this package's shipped themes to the settings runtime", async () => {
 		let themes: readonly string[] | undefined;
 		const h = await harness({
@@ -356,7 +264,6 @@ describe("the /bytefly command", () => {
 					return surface(deps);
 				},
 			},
-			discover: async () => discoveryOf({ globalExtensions: [item("/agent/extensions/plan/index.ts")] }),
 		});
 		await h.run("settings");
 		expect(themes).toEqual(["bytefly-dark"]);
@@ -393,16 +300,13 @@ describe("the /bytefly command", () => {
 	});
 
 	test("mounts the dock once in tui and budgets it above the footer", async () => {
-		const h = await harness({
-			mode: "tui",
-			discover: async () => discoveryOf({ globalExtensions: [item("/agent/extensions/plan/index.ts")] }),
-		});
+		const h = await harness({ mode: "tui" });
 		await h.run("");
 		expect(h.customs).toBe(1);
 		const lines = h.renderMount(80);
 		expect(lines.length).toBeGreaterThan(0);
 		expect(lines.length).toBeLessThanOrEqual(40 - FOOTER_ROWS);
-		expect(lines.join("\n")).toContain("Bytefly");
-		expect(lines.join("\n")).toContain("plan");
+		expect(lines.join("\n")).toContain("Bytefly · Settings");
+		expect(lines.join("\n")).toContain("Startup screen");
 	});
 });
