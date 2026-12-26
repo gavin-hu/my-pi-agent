@@ -354,6 +354,11 @@ describe("the review page", () => {
 		// State is painted on the row's paper and role, never as a left-only rule.
 		expect(REVIEW_CSS).toContain('.cb-rail-row[data-state="commented"]{--paper:var(--search-soft);--role:var(--warn)}');
 		expect(REVIEW_CSS).not.toMatch(/\.cb-rail-row[^{}]*\{[^}]*border-left/);
+		// Reviewed wears a tick as well as its paper, drawn from the row's own state attribute so the
+		// client's repaint needs no second markup: a reader who does not separate the tint still sees it.
+		expect(REVIEW_CSS).toContain(
+			'.cb-rail-row[data-state="reviewed"] .cb-rail-row__text::after{content:"\\2713";flex:none;color:var(--role);font:var(--fw-semibold) var(--fs-xs)/1.5 var(--font-ui)}',
+		);
 	});
 
 	test("gives threads and send options the page's prose face and quoted lines the code face", () => {
