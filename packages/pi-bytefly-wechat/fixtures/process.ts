@@ -18,10 +18,7 @@ export async function settle(): Promise<void> {
 }
 
 /** Wait until `predicate` holds over microtask rounds, or throw naming the predicate. */
-export async function waitFor(
-	predicate: () => boolean | Promise<boolean>,
-	_budgetMs = 2000,
-): Promise<void> {
+export async function waitFor(predicate: () => boolean | Promise<boolean>, _budgetMs = 2000): Promise<void> {
 	for (let round = 0; round < WAIT_ROUNDS; round++) {
 		if (await predicate()) return;
 		await settle();
