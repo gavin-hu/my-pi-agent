@@ -351,6 +351,7 @@ export function createBridge(deps: BridgeDeps): Bridge {
 		refreshLock: stamp,
 		startHeartbeat: () => deps.startHeartbeat(stamp),
 		isRunning: () => connection === "running",
+		armTimer,
 		pollTimeout,
 		now: deps.now,
 		onPoll: (result) => {
