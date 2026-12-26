@@ -11,7 +11,9 @@
 
 import { DefaultPackageManager, getAgentDir, SettingsManager } from "@earendil-works/pi-coding-agent";
 import { isSelf } from "./catalog.ts";
-import type { Discovery, ResolvedResources, ResourceResolver, SettingsStore } from "./types.ts";
+import { createSettingsStore } from "../settings/store.ts";
+import type { Discovery, ResolvedResources, ResourceResolver } from "./types.ts";
+import type { SettingsStore } from "../settings/store.ts";
 
 /** One settings view: the store to write through and its resolved resources. */
 interface View {
@@ -31,52 +33,6 @@ export interface DiscoveryDeps {
 	trusted: boolean;
 	/** Test seam; defaults to real settings files and package resolution. */
 	factory?: DiscoveryFactory;
-}
-
-/**
- * Adapt Pi's `SettingsManager` to the narrow `SettingsStore` surface.
- *
- * The seam re-reads through Pi's own `reload()`, which is the only public way to ask
- * whether a file can be read now: it parses both files, records what it could not,
- * and leaves the document a failed read was about exactly as it was.
- */
-export function createSettingsStore(manager: SettingsManager): SettingsStore {
-	return {
-		globalSettings: () => manager.getGlobalSettings(),
-		projectSettings: () => manager.getProjectSettings(),
-		setExtensionPaths: (paths) => manager.setExtensionPaths(paths),
-		setSkillPaths: (paths) => manager.setSkillPaths(paths),
-		setPackages: (packages) => manager.setPackages(packages),
-		setProjectExtensionPaths: (paths) => manager.setProjectExtensionPaths(paths),
-		setProjectSkillPaths: (paths) => manager.setProjectSkillPaths(paths),
-		setProjectPackages: (packages) => manager.setProjectPackages(packages),
-		setQuietStartup: (quiet) => manager.setQuietStartup(quiet),
-		setTheme: (theme) => manager.setTheme(theme),
-		isProjectTrusted: () => manager.isProjectTrusted(),
-		flush: () => manager.flush(),
-		reload: async () => {
-			await manager.reload();
-			return manager.drainErrors();
-		},
-		drainErrors: () => manager.drainErrors(),
-	};
-}
-
-/**
- * The two settings stores the Settings section writes through, without resolving
- * packages: the personal file, plus the project file when the project is
- * trusted (otherwise both point at the personal one).
- */
-export function createSettingsStores(
-	cwd: string,
-	agentDir: string,
-	trusted: boolean,
-): { global: SettingsStore; project: SettingsStore } {
-	const global = createSettingsStore(SettingsManager.create(cwd, agentDir, { projectTrusted: false }));
-	const project = trusted
-		? createSettingsStore(SettingsManager.create(cwd, agentDir, { projectTrusted: true }))
-		: global;
-	return { global, project };
 }
 
 /** The slice of `DefaultPackageManager` the resolver uses. */

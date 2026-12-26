@@ -13,8 +13,9 @@
 import { isFiltering, rowMatches, type PanelFilter } from "../filter.ts";
 import { attentionSegments, panelCounts, type SummarySegment } from "../format.ts";
 import { buildPanelModel, buildSkillModel, groupedEntryCount, markPending } from "../join.ts";
-import type { PendingWrite } from "../../resources/pending.ts";
-import type { ResourceItem, ResourceKind, WriteScope } from "../../resources/types.ts";
+import type { PendingWrite } from "../../settings/pending.ts";
+import type { ResourceItem, ResourceKind } from "../../resources/types.ts";
+import type { WriteScope } from "../../settings/store.ts";
 import type { SettingsSurface } from "../../settings/runtime.ts";
 import type { PanelModel, PanelRow, SkillInfo } from "../types.ts";
 import { settingEntries } from "./entries.ts";

@@ -11,7 +11,7 @@
  */
 
 import type { ListCursor } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
-import type { WriteScope } from "../../resources/types.ts";
+import type { WriteScope } from "../../settings/store.ts";
 import { settingMatches, type PanelFilter } from "../filter.ts";
 import type { SettingsSurface } from "../../settings/runtime.ts";
 import { SETTING_ROWS, type SettingView } from "../../settings/catalogue.ts";

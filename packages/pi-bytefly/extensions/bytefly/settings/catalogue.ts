@@ -40,7 +40,7 @@ import {
 } from "../footer/price/config.ts";
 import type { CurrencyCode } from "../footer/price/types.ts";
 import { DEFAULT_NOTIFY_CONFIG, normalizeNotifyConfig } from "../notify/config.ts";
-import type { Settings, WriteScope } from "../resources/types.ts";
+import type { Settings, WriteScope } from "./store.ts";
 import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
 
 /** Where a preference is stored. */

@@ -15,7 +15,7 @@ import { sliceByColumn, truncateToWidth, visibleWidth } from "@earendil-works/pi
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { clip, padTo } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import { checkbox, listRow } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
-import type { WriteScope } from "../../resources/types.ts";
+import type { WriteScope } from "../../settings/store.ts";
 import type { SettingView } from "../../settings/catalogue.ts";
 
 /** Columns the marker and the leading cell take before the label. */

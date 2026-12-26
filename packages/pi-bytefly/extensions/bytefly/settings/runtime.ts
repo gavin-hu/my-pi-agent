@@ -13,9 +13,9 @@
 import { join } from "node:path";
 import { CONFIG_DIR_NAME, type QuietStartup } from "@earendil-works/pi-coding-agent";
 import { readJson } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import { writeFileLabel, type PendingWrite } from "../resources/pending.ts";
-import { createPendingStore } from "../resources/pending-store.ts";
-import { landStore } from "../resources/store-write.ts";
+import { writeFileLabel, type PendingWrite } from "./pending.ts";
+import { createPendingStore } from "./pending-store.ts";
+import { landStore } from "./store-write.ts";
 import {
 	configSection,
 	configValueAt,
@@ -23,7 +23,7 @@ import {
 	unsetConfigValueAt,
 	writeConfigValuesAt,
 } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
-import type { SettingsStore, WriteScope } from "../resources/types.ts";
+import type { SettingsStore, WriteScope } from "./store.ts";
 import {
 	type ConfigSectionName,
 	nextValue,

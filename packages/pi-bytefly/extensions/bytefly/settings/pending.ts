@@ -14,7 +14,7 @@
 import { isAbsolute, relative } from "node:path";
 import { posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import { shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import type { WriteScope } from "./types.ts";
+import type { WriteScope } from "./store.ts";
 
 /** The three lists a write can come from, which the panel calls its sections. */
 export type PendingSection = "extensions" | "skills" | "settings";

@@ -23,7 +23,7 @@ import { ListCursor } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
 import { type DetailContents, DockListScreen } from "@gavin-hu/pi-bytefly/lib/surface/tui/dock-screen.ts";
 import type { ScreenHint, ViewportRowsSource } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
 import { stepPlace, type TabPlace } from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
-import type { PendingWrite } from "../resources/pending.ts";
+import type { PendingWrite } from "../settings/pending.ts";
 import type { PickerRuntime } from "../resources/runtime.ts";
 import type { ResourceKind } from "../resources/types.ts";
 import { NO_FILTER, isFiltering, type PanelFilter } from "./filter.ts";
