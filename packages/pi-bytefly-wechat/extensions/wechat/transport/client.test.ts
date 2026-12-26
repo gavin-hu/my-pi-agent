@@ -42,11 +42,11 @@ import {
 	decryptEcb,
 	encryptEcb,
 	mediaDownloadUrl,
-	sanitizeFileName,
 	saveMedia,
 	sniffImageMime,
 	uploadUrlOf,
 } from "./media.ts";
+import { sanitizeFileName } from "../text/path.ts";
 import { qrLines, qrMatrix } from "../qr.ts";
 import type { BotCredentials, QrResponse, QrStatus } from "../types.ts";
 

@@ -18,7 +18,7 @@
 
 import { WechatError, type WechatClient } from "./transport/client.ts";
 import { createAdmissionQueue, createTurnBudget, queuedWith } from "./conversation/admission.ts";
-import { createDeliverer, type MessageTarget } from "./transport/deliver.ts";
+import { createDeliverer } from "./transport/deliver.ts";
 import { createInboundAdmission } from "./transport/inbound.ts";
 import { createPollLoop, defaultPollTimeout } from "./transport/poll.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
@@ -39,7 +39,7 @@ import { sendOwnerMessage, type OwnerMessage, type SendResult } from "./owner-se
 import type { ChatTurn } from "./host/chat.ts";
 import { emptyState, ownerTarget, recordInbound, rememberMessage } from "./state/state.ts";
 import { SLASH_COMMANDS, type SlashCommand, type StopOutcome } from "./commands/slash.ts";
-import type { BotCredentials, WechatState } from "./types.ts";
+import type { BotCredentials, MessageTarget, WechatState } from "./types.ts";
 import type { WechatConfig } from "./config.ts";
 
 /** The bridge's connection state, published to the UI for the status chip. */

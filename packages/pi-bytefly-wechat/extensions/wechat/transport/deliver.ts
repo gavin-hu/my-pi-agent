@@ -8,7 +8,7 @@
  * token is forgotten so the next inbound message can replace it.
  */
 
-import type { BotCredentials } from "../types.ts";
+import type { BotCredentials, MessageTarget } from "../types.ts";
 import { isSessionExpired, rejectionOf, WechatError, type WechatClient } from "./client.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
@@ -47,12 +47,6 @@ export function numberedChunks(text: string, max: number): string[] {
 		if (String(chunks.length).length === digits) break;
 	}
 	return chunks;
-}
-
-/** One addressed text destination. */
-export interface MessageTarget {
-	peer: string;
-	contextToken?: string;
 }
 
 /** The outcome of one outbound text delivery attempt. */

@@ -9,8 +9,9 @@
  */
 
 import { basename } from "node:path";
-import type { Deliverer, MessageTarget } from "./transport/deliver.ts";
+import type { Deliverer } from "./transport/deliver.ts";
 import { sanitizeInbound } from "./text/format.ts";
+import type { MessageTarget } from "./types.ts";
 
 /** One owner-bound send: the field chosen is the shape the owner receives. */
 export type OwnerMessage = { text: string } | { image: string } | { file: string };

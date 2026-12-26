@@ -14,7 +14,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import { basename } from "node:path";
 import { rejectionOf, type WechatClient } from "./client.ts";
-import { aesEcbPaddedSize, encryptEcb, sanitizeFileName, sniffImageMime, uploadUrlOf } from "./media.ts";
+import { aesEcbPaddedSize, encryptEcb, sniffImageMime, uploadUrlOf } from "./media.ts";
+import { sanitizeFileName } from "../text/path.ts";
 import type { BotCredentials, CDNMedia, SendResponse } from "../types.ts";
 
 /** `UploadMediaType.FILE` from the protocol. */
