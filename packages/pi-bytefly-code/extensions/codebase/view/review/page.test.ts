@@ -5,7 +5,8 @@ import { comparisonOf } from "../../../../fixtures/review-scope.ts";
 import { REVIEW_PRESETS } from "../../diff/scope.ts";
 import { comparisonLine, renderReviewPage, renderReviewProblem, reviewData } from "./page.ts";
 import { REVIEW_CLIENT_JS } from "./client.ts";
-import { REVIEW_CSS, REVIEW_SHEET } from "./styles.ts";
+import { narrowShell } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
+import { REVIEW_CSS, REVIEW_NARROW_PX, REVIEW_SHEET } from "./styles.ts";
 
 /** A two-file snapshot with a hunk, a context row, and a deleted line. */
 function snapshot(overrides: Partial<ReviewSnapshot> = {}): ReviewSnapshot {
@@ -359,6 +360,10 @@ describe("the review page", () => {
 		expect(REVIEW_CSS).toContain(
 			'.cb-rail-row[data-state="reviewed"] .cb-rail-row__text::after{content:"\\2713";flex:none;color:var(--role);font:var(--fw-semibold) var(--fs-xs)/1.5 var(--font-ui)}',
 		);
+	});
+
+	test("gives the header the same 900px narrow answer as the rail's fold", () => {
+		expect(REVIEW_CSS).toContain(narrowShell(REVIEW_NARROW_PX));
 	});
 
 	test("gives threads and send options the page's prose face and quoted lines the code face", () => {

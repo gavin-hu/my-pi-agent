@@ -7,7 +7,7 @@
  */
 
 import { pageSheet } from "@gavin-hu/pi-bytefly/lib/surface/web/sheet.ts";
-import { collapsedShell } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
+import { collapsedShell, narrowShell } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
 import { RAIL_CSS } from "../../shell/rail.ts";
 import { CODEBASE_NARROW_PX } from "../../shell/views.ts";
 
@@ -140,5 +140,6 @@ export const BROWSE_NOJS_CSS =
 /** Where the no-script sheet answers inside the page's mount. */
 export const BROWSE_NOJS_CSS_PATH = "/nojs.css";
 
-export const BROWSE_CSS = pageSheet(`${BROWSE_RULES}
-${collapsedShell(CODEBASE_NARROW_PX)}`);
+export const BROWSE_CSS = pageSheet(
+	`${BROWSE_RULES}\n${collapsedShell(CODEBASE_NARROW_PX)}\n${narrowShell(CODEBASE_NARROW_PX)}`,
+);

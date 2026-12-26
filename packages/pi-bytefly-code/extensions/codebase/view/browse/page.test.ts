@@ -6,7 +6,7 @@
 import { describe, expect, test } from "bun:test";
 import { WEB_COMPONENTS_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/components.ts";
 import { WEB_RESET_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/reset.ts";
-import { WEB_SHELL_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
+import { narrowShell, WEB_SHELL_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
 import { WEB_THEME_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/tokens.ts";
 import {
 	changedFile,
@@ -25,7 +25,7 @@ import {
 	UNDER_FILES,
 } from "../../../../fixtures/file-browse-view.ts";
 import { renderChanges } from "../../shell/chrome.ts";
-import { BROWSE } from "../../shell/views.ts";
+import { BROWSE, CODEBASE_NARROW_PX } from "../../shell/views.ts";
 import { CLIENT_JS } from "./client.ts";
 import { hrefFor, renderErrorPage } from "./html.ts";
 import { renderMarkdown } from "./markdown.ts";
@@ -180,6 +180,10 @@ describe("page chrome", () => {
 		// No diff of this page owns a rule any more: the kit dresses the one that does, and the page
 		// it lands on is the review's. The page's own block is what must stay clear of it.
 		expect(BROWSE_RULES).not.toContain(".bf-diff");
+	});
+
+	test("gives the header the same 900px narrow answer as the rail's fold", () => {
+		expect(BROWSE_CSS).toContain(narrowShell(CODEBASE_NARROW_PX));
 	});
 
 	test("keeps the listing and the Markdown column inside their panes", () => {
