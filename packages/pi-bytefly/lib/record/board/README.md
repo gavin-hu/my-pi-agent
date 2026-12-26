@@ -46,11 +46,11 @@ while the allocator is `extensions/team/board/id.ts`'s: the record owns how a ca
 counter owns which number is next.
 
 It must not drift from [`pile.ts`](./pile.ts): this module decides the shape every read is held to,
-`pile.ts` maps an older file onto it, and `SUPPORTED_VERSIONS` is the one list both read. **It sits at 599
+`pile.ts` maps an older file onto it, and `SUPPORTED_VERSIONS` is the one list both read. **It sits at 561
 of the 600-line bar**, so the next field or rule has to take a line back rather than add one: the split
 into `note.ts` — the notes, their cap and their two normalizers — is declined, because one more floor
-module is one more node the `board` entry evaluates at registration and its `ENTRY_BUDGET` (62, and every
-row may only fall) cannot pay for it. The block left instead, when a trim was owed, because
+module is one more node the `board` entry evaluates at registration, and a start pays every static
+import of an entry. The block left instead, when a trim was owed, because
 [`lane.ts`](./lane.ts)'s table is one every entry holding a card already pays.
 
 ### contract.ts

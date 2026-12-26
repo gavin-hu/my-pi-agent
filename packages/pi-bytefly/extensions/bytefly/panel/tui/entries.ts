@@ -8,8 +8,7 @@
  * one. Both are built from a model or a set of views, so the component only has to
  * keep one cursor per section.
  *
- * Pure: the list is rebuilt from a model or a set of views, and navigation is
- * index arithmetic.
+ * Pure: the list is rebuilt from a model or a set of views.
  */
 
 import type { SettingGroup, SettingView } from "../../settings/catalogue.ts";
@@ -36,19 +35,6 @@ export function entryKey(entry: PanelEntry | undefined): string | undefined {
 	if (entry?.kind === "row") return entry.row.key;
 	if (entry?.kind === "setting") return entry.setting.id;
 	if (entry?.kind === "scope") return entry.key;
-	return undefined;
-}
-
-/** Whether an entry can take the focus. */
-export function isSelectable(entry: PanelEntry | undefined): boolean {
-	return entryKey(entry) !== undefined;
-}
-
-/** The next selectable entry from `from` in `direction`, or `undefined`. */
-export function nextRow(entries: PanelEntry[], from: number, direction: -1 | 1): number | undefined {
-	for (let index = from + direction; index >= 0 && index < entries.length; index += direction) {
-		if (isSelectable(entries[index])) return index;
-	}
 	return undefined;
 }
 

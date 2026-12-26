@@ -17,6 +17,7 @@
 
 import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
 import { SUBAGENT_FINISHED_CHANNEL, TEAMMATE_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import type { Tracking } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import { createSnapshotReader, type SnapshotReader } from "./collect/snapshot.ts";
 import { createDelegationLedger } from "./delegation.ts";
@@ -28,8 +29,8 @@ import type { TuiLike } from "./types.ts";
 import { unpricedBody, unpricedNotice } from "./unpriced.ts";
 
 /**
- * The dock leaf, loaded when the bar installs rather than at registration: `ENTRY_BUDGET` may only
- * fall, and one loader per entry is the rule — so the panel asks
+ * The dock leaf, loaded when the bar installs rather than at registration: a start pays every
+ * static import of every entry, and one loader per entry is the rule — so the panel asks
  * this one too instead of reaching the leaf itself.
  */
 export const loadDock = () => import("@gavin-hu/pi-bytefly/lib/surface/tui/dock.ts");
@@ -61,8 +62,8 @@ export interface FooterDeps {
  * per read, because a `/new` is where the cwd a read resolves against can move.
  */
 function rosterName(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<string | null> {
-	let reader: Promise<(ctx: ExtensionContext) => Promise<string | null>> | undefined;
-	return async (ctx) => (await (reader ??= createRosterReader(pi)))(ctx);
+	const reader = lazy(() => createRosterReader(pi));
+	return async (ctx) => (await reader.get())(ctx);
 }
 
 /**
@@ -106,7 +107,7 @@ export async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: Extens
 		{ sessionIdOf },
 		{ readHostIdentity },
 		{ readTeamConfig },
-		{ checkoutRoot, resolveEffectiveCwd },
+		{ resolveEffectiveCwd },
 	] = await Promise.all([
 		import("@gavin-hu/pi-bytefly/lib/record/team/open.ts"),
 		import("@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts"),
@@ -125,7 +126,7 @@ export async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: Extens
 		const pending = openTeamStore(pi, base, agentDir)
 			.then((located) => ({
 				dir: located.dir,
-				settingsRoot: checkoutRoot(located.repo.root) ?? located.repo.root,
+				settingsRoot: located.repo.settingsRoot ?? located.repo.root,
 			}))
 			.catch((error: unknown) => {
 				roots.delete(base);
@@ -163,23 +164,16 @@ export async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: Extens
  * modules arrive by `import()`, and a directory no bus ever wrote simply has no files.
  */
 function inboxCounter(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<number> {
-	let modules:
-		| Promise<
-				[
-					typeof import("@gavin-hu/pi-bytefly/lib/record/team/open.ts"),
-					typeof import("@gavin-hu/pi-bytefly/lib/record/session/self.ts"),
-					typeof import("@gavin-hu/pi-bytefly/lib/record/session/layout.ts"),
-					typeof import("@gavin-hu/pi-bytefly/lib/record/session/mail.ts"),
-				]
-		  >
-		| undefined;
-	return async (ctx) => {
-		const [store, self, layout, mail] = await (modules ??= Promise.all([
+	const modules = lazy(() =>
+		Promise.all([
 			import("@gavin-hu/pi-bytefly/lib/record/team/open.ts"),
 			import("@gavin-hu/pi-bytefly/lib/record/session/self.ts"),
 			import("@gavin-hu/pi-bytefly/lib/record/session/layout.ts"),
 			import("@gavin-hu/pi-bytefly/lib/record/session/mail.ts"),
-		]));
+		]),
+	);
+	return async (ctx) => {
+		const [store, self, layout, mail] = await modules.get();
 		const id = self.sessionIdOf(ctx);
 		if (id === undefined) return 0;
 		const dir = (await store.openTeamStore(pi, ctx.cwd, getAgentDir())).dir;
@@ -218,7 +212,7 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 	 * could hide behind.
 	 */
 	let tracking: TrackingReader | undefined;
-	let trackingModule: Promise<typeof import("./tracking.ts")> | undefined;
+	const trackingModule = lazy(() => import("./tracking.ts"));
 
 	/** The counts the branch cell draws: the last read's answer, and never a lookup. */
 	const trackingOf = (): Tracking | null => tracking?.value() ?? null;
@@ -238,7 +232,7 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 
 	/** Load the reader once, then ask it for the counts the chip carries. */
 	const attachTracking = (ctx: ExtensionContext): void => {
-		void (trackingModule ??= import("./tracking.ts")).then(({ createTrackingReader }) => {
+		void trackingModule.get().then(({ createTrackingReader }) => {
 			tracking ??= createTrackingReader(pi, { read: deps.readTracking });
 			if (installed === ctx) void refreshTracking(ctx);
 		});
