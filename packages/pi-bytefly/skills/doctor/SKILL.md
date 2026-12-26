@@ -60,8 +60,8 @@ own tool roster, the `[MEMORY]` block's tail. Anything else is not a check.
 doctor — session ✕ · repo ?        pi 1.11.0
 ──────────────────────────────────────────────────────────
 ✓ host        pi 1.11.0 meets the range package.json declares
-✕ load        team is absent and not in PI_DISABLED_EXTENSIONS
-              → /bytefly → team → enable, then restart Pi
+✕ load        memory is absent and not in PI_DISABLED_EXTENSIONS
+              → /bytefly → memory → enable, then restart Pi
 ! isolation   two clean worktrees older than the prune age
               → worktree prune
 ? branch      shell closed by the board round; git status not run
