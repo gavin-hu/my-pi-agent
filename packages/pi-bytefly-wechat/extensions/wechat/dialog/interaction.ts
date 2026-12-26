@@ -1,16 +1,15 @@
 /**
  * The WeChat implementation of {@link InteractionChannel}: it forwards a dialog
- * prompt to one peer and resolves when that peer replies.
+ * prompt to the conversation's owner and resolves when the owner replies.
  *
- * One channel serves one peer. That is what lets two peers' turns run at once
- * without a dialog becoming ambiguous: the channel knows who it is asking, so a
- * reply can only answer its own peer's prompt. It depends only on injected
- * `send`/`sendFile`/`active` accessors and a timer seam, never on the bridge or
- * HTTP client, so it is unit-tested without I/O. The bridge owns the poll loop,
- * keeps one channel per peer (`channels.ts`), and hands each inbound message to
- * {@link WechatInteractionChannel.handleInbound}.
+ * There is one conversation, so one channel serves it: the channel knows whose
+ * chat it is asking, so a reply can only answer the prompt this conversation was
+ * shown. It depends only on injected `send`/`sendFile`/`active` accessors and a
+ * timer seam, never on the bridge or HTTP client, so it is unit-tested without
+ * I/O. The bridge owns the poll loop, holds the one chat channel, and hands each
+ * inbound message to {@link WechatInteractionChannel.handleInbound}.
  *
- * A prompt is bounded: a peer who never answers cannot hold the session open, so
+ * A prompt is bounded: an owner who never answers cannot hold the session open, so
  * a reminder goes out halfway and the dialog is cancelled with a short line at
  * {@link PROMPT_TIMEOUT_MS}.
  */

@@ -1,6 +1,6 @@
 /**
  * Inbound messages: admission, the slash commands a message may carry, and the hand-off to
- * the sender's own session.
+ * the conversation's turn runner.
  *
  * This is the path a message takes from the poll loop to a turn, and it is the one part of
  * the bridge that is a *sequence of decisions* rather than wiring: who is refused, what is
