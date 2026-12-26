@@ -6,7 +6,8 @@
 import { describe, expect, test } from "bun:test";
 import type { PackageSource } from "@earendil-works/pi-coding-agent";
 import { createPickerRuntime, openingScope } from "./runtime.ts";
-import type { Discovery, ResourceItem, Settings, SettingsFailure, SettingsStore } from "./types.ts";
+import type { Discovery, ResourceItem } from "./types.ts";
+import type { Settings, SettingsFailure, SettingsStore } from "../settings/store.ts";
 
 const AGENT_DIR = "/agent";
 const CWD = "/repo";

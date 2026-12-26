@@ -8,8 +8,8 @@
  */
 
 /** The pending sentences the confirm and the refusal notice read, loaded with the kit. */
-export { applyPending } from "../resources/pending.ts";
+export { applyPending } from "../settings/pending.ts";
 export { formatListing, formatSettingsListing, SKILL_NOUN } from "./format.ts";
 export { buildPanelModel, buildSkillModel, extensionName, installedExtensions } from "./join.ts";
 export { pricesReport } from "./prices.ts";
-export { shippedThemeNames } from "../resources/themes.ts";
+export { shippedThemeNames } from "../settings/themes.ts";

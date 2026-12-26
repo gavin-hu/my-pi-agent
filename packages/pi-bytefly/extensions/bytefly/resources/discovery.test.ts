@@ -6,8 +6,10 @@
 
 import { describe, expect, test } from "bun:test";
 import type { SettingsManager } from "@earendil-works/pi-coding-agent";
-import { createResolver, createSettingsStore, discoverResources, type DiscoveryFactory } from "./discovery.ts";
-import type { ResourceItem, Settings, SettingsFailure, SettingsStore } from "./types.ts";
+import { createResolver, discoverResources, type DiscoveryFactory } from "./discovery.ts";
+import { createSettingsStore } from "../settings/store.ts";
+import type { ResourceItem } from "./types.ts";
+import type { Settings, SettingsFailure, SettingsStore } from "../settings/store.ts";
 
 function resource(path: string, scope: "user" | "project" = "user"): ResourceItem {
 	return { path, enabled: true, metadata: { source: "auto", scope, origin: "top-level" } };

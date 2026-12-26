@@ -22,7 +22,8 @@ import { updateOutcomeText } from "../update/format.ts";
 import type { UpdateHandle } from "../update/register.ts";
 import type { DiscoveryDeps } from "../resources/discovery.ts";
 import type { PickerRuntime } from "../resources/runtime.ts";
-import type { Discovery, WriteScope } from "../resources/types.ts";
+import type { Discovery } from "../resources/types.ts";
+import type { WriteScope } from "../settings/store.ts";
 import { usageRecords } from "../footer/collect/entries.ts";
 import { loadByteflyConfig } from "../footer/price/config.ts";
 import { createPricer } from "../footer/price/price.ts";
@@ -378,7 +379,8 @@ export function registerPanel(pi: ExtensionAPI, deps: PanelCommandDeps): void {
 		// Settings, discovery, and the picker are the command's, not registration's: the
 		// price, update, and upgrade answers above resolve none of them.
 		const makeSettings = deps.settings ?? (await import("../settings/runtime.ts")).createSettingsRuntime;
-		const { createSettingsStores, discoverResources } = await import("../resources/discovery.ts");
+		const { discoverResources } = await import("../resources/discovery.ts");
+		const { createSettingsStores } = await import("../settings/store.ts");
 		const discover = deps.discover ?? discoverResources;
 
 		// Settings outside `tui` prints its grouped listing without resolving

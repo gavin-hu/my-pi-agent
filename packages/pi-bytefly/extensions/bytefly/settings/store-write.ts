@@ -13,7 +13,7 @@
  * the failure for its own `Could not save …` wrapper.
  */
 
-import type { SettingsFailure, SettingsStore } from "./types.ts";
+import type { SettingsFailure, SettingsStore } from "./store.ts";
 
 /** Why a write through the store did not land. */
 export type StoreWriteFailure =

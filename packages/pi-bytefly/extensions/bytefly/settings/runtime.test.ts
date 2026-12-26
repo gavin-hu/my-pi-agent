@@ -8,8 +8,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { writeFileLabel } from "../resources/pending.ts";
-import type { Settings, SettingsFailure, SettingsStore } from "../resources/types.ts";
+import { writeFileLabel } from "./pending.ts";
+import type { Settings, SettingsFailure, SettingsStore } from "./store.ts";
 import { SETTING_ROWS } from "./catalogue.ts";
 import { configPath, createSettingsRuntime, type SettingsRuntime } from "./runtime.ts";
 

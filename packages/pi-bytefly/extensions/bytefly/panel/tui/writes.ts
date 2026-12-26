@@ -13,9 +13,10 @@
 
 import { join } from "node:path";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
-import { writeFileLabel } from "../../resources/pending.ts";
+import { writeFileLabel } from "../../settings/pending.ts";
 import { getPackageResourcePattern, getResourcePattern, getResourcePatternForScope } from "../../resources/catalog.ts";
-import type { ResourceItem, ResourceKind, WriteScope } from "../../resources/types.ts";
+import type { ResourceItem, ResourceKind } from "../../resources/types.ts";
+import type { WriteScope } from "../../settings/store.ts";
 
 /** Pi's personal settings file, the document a Global write lands in. */
 export const PI_SETTINGS_FILE = "settings.json";

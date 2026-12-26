@@ -11,14 +11,15 @@ import { join } from "node:path";
 import type { ExtensionAPI, ExtensionCommandContext, Theme } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
 import { FOOTER_ROWS } from "../footer/render/lines.ts";
-import type { Discovery, ResourceItem, SettingsStore } from "../resources/types.ts";
+import type { Discovery, ResourceItem } from "../resources/types.ts";
+import type { SettingsStore } from "../settings/store.ts";
 import type { SettingsRuntime, SettingsRuntimeDeps } from "../settings/runtime.ts";
 import { settingViews } from "../settings/catalogue.ts";
 import { writeScope } from "../settings/scope.ts";
 import type { UpdateOutcome } from "../update/state.ts";
 import { registerPanel, type PanelCommandDeps } from "./commands.ts";
-import type { HostTheme } from "../resources/themes.ts";
-import { SHIPPED_THEMES_DIR } from "../resources/themes.ts";
+import type { HostTheme } from "../settings/themes.ts";
+import { SHIPPED_THEMES_DIR } from "../settings/themes.ts";
 
 const roots: string[] = [];
 afterAll(() => {

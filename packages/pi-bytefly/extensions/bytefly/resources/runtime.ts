@@ -10,9 +10,9 @@
 import type { PackageSource } from "@earendil-works/pi-coding-agent";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import { join } from "node:path";
-import { writeFileLabel, type PendingWrite } from "./pending.ts";
-import { createPendingStore } from "./pending-store.ts";
-import { landStore, type StoreWriteFailure } from "./store-write.ts";
+import { writeFileLabel, type PendingWrite } from "../settings/pending.ts";
+import { createPendingStore } from "../settings/pending-store.ts";
+import { landStore, type StoreWriteFailure } from "../settings/store-write.ts";
 import { getDisplayName, getPackageResourcePattern, getResourcePattern, resourceKey } from "./catalog.ts";
 import {
 	clearProjectPackages,
@@ -22,7 +22,8 @@ import {
 	nextProjectTopLevelList,
 	nextTopLevelList,
 } from "./toggle.ts";
-import type { Discovery, ResourceItem, ResourceKind, Settings, SettingsStore, WriteScope } from "./types.ts";
+import type { Discovery, ResourceItem, ResourceKind } from "./types.ts";
+import type { Settings, SettingsStore, WriteScope } from "../settings/store.ts";
 
 export interface RuntimeDeps {
 	discovery: Discovery;

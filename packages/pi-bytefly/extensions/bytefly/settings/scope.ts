@@ -16,7 +16,7 @@
 
 import { join } from "node:path";
 import { readJson, writeJsonFile } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import type { WriteScope } from "../resources/types.ts";
+import type { WriteScope } from "./store.ts";
 
 /** The file name under `<agent-dir>/bytefly/`. */
 export const SCOPE_RECORD_FILE = "panel.json";
