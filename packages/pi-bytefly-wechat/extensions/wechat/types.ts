@@ -71,8 +71,8 @@ export interface WeixinMessage {
 	/**
 	 * A group message's room, declared by the protocol as "when applicable".
 	 *
-	 * Nothing routes on it: the bridge keys a conversation by sender. The poll
-	 * probe prints it so a probe can tell whether rooms are delivered at all.
+	 * Nothing routes on it: only the account's owner is answered, so the sender is
+	 * the only key the bridge reads.
 	 */
 	group_id?: string;
 	/** The conversation the message belongs to, when the protocol supplies one. */

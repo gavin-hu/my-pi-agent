@@ -1,17 +1,19 @@
 /**
- * The WeChat bridge: one connection per account, one session per peer.
+ * The WeChat bridge: one connection per account, one conversation with the owner.
  *
  * This is the composition root. The poll loop, outbound delivery, the typing and
  * wait notices, admission (dedupe/cap/budget), inbound media, and the inbound
  * path itself each live in their own module; the bridge wires them to the live
  * client, account, cursor, and state, and owns the connection lifecycle and the
- * status snapshot. Each admitted message is handed to the sender's own session
- * through the peer worker, so a WeChat turn never runs in the terminal's session.
+ * status snapshot. Each admitted message is handed to the turn runner, which
+ * drives this session's turn (`host/chat.ts`): the chat is this session, so there
+ * is one transcript, one model, and one conversation, and only its owner is
+ * answered.
  *
- * The peer only has the chat window, so the bridge carries the signals the phone
- * needs: typing starts as soon as a message is picked up, a message waiting on
- * another conversation is acknowledged once and told why, a slow turn says so,
- * and every queued message is answered in its own turn, in order.
+ * The owner only has the chat window, so the bridge carries the signals the phone
+ * needs: typing starts as soon as a message is picked up, a message waiting behind
+ * the running turn is acknowledged once and told why, a slow turn says so, and
+ * every queued message is answered in its own turn, in order.
  *
  * The model may message the owner proactively through {@link Bridge.sendToOwner}.
  */
@@ -188,9 +190,9 @@ export function createBridge(deps: BridgeDeps): Bridge {
 
 	/**
 	 * Another session took the account's lock: stop polling it, because carrying on
-	 * would read a second cursor and answer the peers this one still holds twice. The
-	 * lock is not released — it is theirs now — and the stop is a shutdown's, so a
-	 * running turn is abandoned the same way.
+	 * would read a second cursor and answer the owner's messages twice. The lock is
+	 * not released — it is theirs now — and the stop is a shutdown's, so a running
+	 * turn is abandoned the same way.
 	 */
 	function handleLockLost(): void {
 		if (connection !== "running") return;
