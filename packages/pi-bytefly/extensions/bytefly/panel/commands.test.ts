@@ -76,13 +76,15 @@ function item(path: string, enabled = true): ResourceItem {
 	return { path, enabled, metadata: { source: "auto", scope: "user", origin: "top-level" } };
 }
 
-function discoveryOf(options: {
-	globalExtensions?: ResourceItem[];
-	effectiveExtensions?: ResourceItem[];
-	globalSkills?: ResourceItem[];
-	effectiveSkills?: ResourceItem[];
-	trusted?: boolean;
-} = {}): Discovery {
+function discoveryOf(
+	options: {
+		globalExtensions?: ResourceItem[];
+		effectiveExtensions?: ResourceItem[];
+		globalSkills?: ResourceItem[];
+		effectiveSkills?: ResourceItem[];
+		trusted?: boolean;
+	} = {},
+): Discovery {
 	return {
 		extensions: {
 			global: options.globalExtensions ?? [],
@@ -187,12 +189,7 @@ async function harness(options: HarnessOptions = {}): Promise<Harness> {
 					keybindings: Record<string, never>,
 					done: () => void,
 				) => Component;
-				mounted = build(
-					{ requestRender: () => {}, terminal: { rows: 40 } },
-					plainTheme,
-					{},
-					() => {},
-				);
+				mounted = build({ requestRender: () => {}, terminal: { rows: 40 } }, plainTheme, {}, () => {});
 				return undefined;
 			},
 		},
@@ -276,8 +273,7 @@ describe("the /bytefly command", () => {
 		const h = await harness({
 			discover: async () => discoveryOf({ globalSkills: [item(path)] }),
 			deps: {
-				skills: () =>
-					new Map([[path, { name: "pdf-tools", description: "Read PDFs.", modelHidden: false }]]),
+				skills: () => new Map([[path, { name: "pdf-tools", description: "Read PDFs.", modelHidden: false }]]),
 			},
 		});
 		await h.run("skills");
@@ -321,9 +317,7 @@ describe("the /bytefly command", () => {
 
 		const clean = await harness({ entries: [] });
 		await clean.run("prices");
-		expect(clean.notices.at(-1)?.message).toBe(
-			"bytefly: every record in this session has a rate — nothing to add.",
-		);
+		expect(clean.notices.at(-1)?.message).toBe("bytefly: every record in this session has a rate — nothing to add.");
 	});
 
 	test("warns on an unknown extension name, sanitizing it, and reports a discovery failure", async () => {

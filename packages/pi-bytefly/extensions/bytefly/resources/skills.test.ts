@@ -39,7 +39,10 @@ describe("resolvedSkillPaths", () => {
 	test("merges both views once, in order", () => {
 		const shared = skillItem("/agent/skills/pdf/SKILL.md");
 		const paths = resolvedSkillPaths(
-			discoveryWith([shared, skillItem("/agent/skills/one/SKILL.md")], [shared, skillItem("/repo/.pi/skills/two/SKILL.md")]),
+			discoveryWith(
+				[shared, skillItem("/agent/skills/one/SKILL.md")],
+				[shared, skillItem("/repo/.pi/skills/two/SKILL.md")],
+			),
 		);
 		expect(paths).toEqual([
 			"/agent/skills/pdf/SKILL.md",
@@ -60,10 +63,7 @@ describe("loadSkillIndex", () => {
 		const bad = join(root, "broken", "SKILL.md");
 		mkdirSync(join(root, "pdf"), { recursive: true });
 		mkdirSync(join(root, "broken"), { recursive: true });
-		writeFileSync(
-			good,
-			["---", "name: pdf-tools", "description: Read PDFs.", "---", "", "# PDF", ""].join("\n"),
-		);
+		writeFileSync(good, ["---", "name: pdf-tools", "description: Read PDFs.", "---", "", "# PDF", ""].join("\n"));
 		writeFileSync(bad, ["---", "name: broken-tool", "---", "", "# Broken", ""].join("\n"));
 
 		const index = loadSkillIndex([good, bad], "/repo", "/agent");

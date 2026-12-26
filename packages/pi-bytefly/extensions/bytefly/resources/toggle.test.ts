@@ -91,9 +91,7 @@ describe("project package filters", () => {
 	test("creates an autoload-false entry that filters the personal package, and the clear drops it", () => {
 		const item = packageItem();
 		const next = nextProjectPackages([], item, true, CWD, AGENT_DIR, "extensions");
-		expect(next).toEqual([
-			{ source: "npm:pack", autoload: false, extensions: ["+extensions/foo/index.ts"] },
-		]);
+		expect(next).toEqual([{ source: "npm:pack", autoload: false, extensions: ["+extensions/foo/index.ts"] }]);
 		expect(clearProjectPackages(next, item, CWD, AGENT_DIR, "extensions")).toEqual([]);
 	});
 

@@ -39,9 +39,7 @@ const RUNGS: readonly { prefix: string; rank: number }[] = [
 ];
 
 /** The one upward import the tree carries today, pinned both ways. */
-const LEDGER: readonly { from: string; to: string }[] = [
-	{ from: "host/policy.ts", to: "record/workflow/actions.ts" },
-];
+const LEDGER: readonly { from: string; to: string }[] = [{ from: "host/policy.ts", to: "record/workflow/actions.ts" }];
 
 /**
  * What `base` may not import: the Pi host packages and the machine's I/O modules.
@@ -104,7 +102,10 @@ function directories(root: string): string[] {
 
 /** `full` relative to `root`, posix-slashed. */
 function posixPath(root: string, full: string): string {
-	return full.slice(root.length + 1).split("\\").join("/");
+	return full
+		.slice(root.length + 1)
+		.split("\\")
+		.join("/");
 }
 
 /** The import specifiers one source names, skipping comment-only lines. */

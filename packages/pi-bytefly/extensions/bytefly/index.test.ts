@@ -40,7 +40,9 @@ interface Harness {
 	setTorn(value: boolean): void;
 }
 
-function harness(options: { load?: () => Promise<ModeModule>; defer?: Defer; getAllToolsThrows?: () => boolean } = {}): Harness {
+function harness(
+	options: { load?: () => Promise<ModeModule>; defer?: Defer; getAllToolsThrows?: () => boolean } = {},
+): Harness {
 	const records: Records = {
 		markdownTransformers: 0,
 		messageRenderers: [],
@@ -136,7 +138,7 @@ const RESTORE_ENV = "PI_DISABLED_EXTENSIONS";
 
 describe("the composition root", () => {
 	test("registers every surface once at the factory and does no session work", () => {
-		const h = harness({ load: async () => ({} as ModeModule) });
+		const h = harness({ load: async () => ({}) as ModeModule });
 		h.factory();
 		expect(h.records.markdownTransformers).toBe(1);
 		expect(h.records.messageRenderers).toEqual(["my-pi-agent/notice"]);
@@ -156,7 +158,7 @@ describe("the composition root", () => {
 		const previous = process.env[RESTORE_ENV];
 		process.env[RESTORE_ENV] = "bytefly";
 		try {
-			const h = harness({ load: async () => ({} as ModeModule) });
+			const h = harness({ load: async () => ({}) as ModeModule });
 			h.factory();
 			expect(h.records.markdownTransformers).toBe(0);
 			expect(h.records.commands).toEqual([]);
@@ -208,7 +210,13 @@ function modeModule(records: ModeRecords): ModeModule {
 			records.attaches += 1;
 			return handle;
 		},
-		reseatModeKey: (ui: unknown, factory: EditorFactory, alive: () => boolean, tornDown: () => boolean, defer: Defer) => {
+		reseatModeKey: (
+			ui: unknown,
+			factory: EditorFactory,
+			alive: () => boolean,
+			tornDown: () => boolean,
+			defer: Defer,
+		) => {
 			records.reseat = { ui, factory, alive, tornDown, defer };
 			return () => {
 				records.cancelled += 1;
