@@ -161,8 +161,8 @@ export const RAIL_CSS = `.cb-rail-list{display:flex;flex-direction:column;gap:va
 .cb-rail-row__meta{display:flex;gap:5px;margin-left:auto;font:var(--fs-xs)/1.5 var(--font-mono);font-variant-numeric:tabular-nums}
 .cb-rail-row__add{color:var(--success)}
 .cb-rail-row__del{color:var(--danger)}
-/* The head's two facts: a count every rail states, and the progress only a diff has. */
-.cb-rail-head__count{align-self:flex-start}
+/* The head's two facts share one line: a count every rail states, and the progress only a diff has. */
+.cb-rail-head__facts{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--space-3)}
 .cb-rail-head__progress{font-family:var(--font-mono);text-transform:none;letter-spacing:0}`;
 
 /** A segment a rail's filter offers: every entry, the changed ones, the commented ones. */
@@ -177,7 +177,7 @@ export interface RailHeadOptions {
 	/** Which segments this rail can answer; absent means all three. A diff hides `changed`, because
 	 * every file in it is changed, and a control that does nothing is worse than no control. */
 	segments?: readonly RailSegment[];
-	/** A second fact under the count — the diff's progress; absent on the tree. */
+	/** A second fact beside the count — the diff's progress; absent on the tree. */
 	progress?: string;
 }
 
@@ -204,7 +204,8 @@ export function railHead(options: RailHeadOptions): Html {
 		options.progress === undefined
 			? ""
 			: `<span class="cb-rail-head__progress" id="cb-progress" aria-live="polite">${escapeHtml(options.progress)}</span>`;
+	const facts = `<span class="cb-rail-head__facts">${progress}<span class="cb-rail-head__count" id="cb-count">${escapeHtml(options.count)}</span></span>`;
 	return raw(
-		`<label class="bf-field bf-field--filter"><span class="bf-field__prompt" aria-hidden="true"></span><span class="sr-only">Filter</span><input class="bf-input" id="cb-filter" type="search" placeholder="filter" autocomplete="off"></label>${strip}${progress}<span class="cb-rail-head__count" id="cb-count">${escapeHtml(options.count)}</span>`,
+		`<label class="bf-field bf-field--filter"><span class="bf-field__prompt" aria-hidden="true"></span><span class="sr-only">Filter</span><input class="bf-input" id="cb-filter" type="search" placeholder="filter" autocomplete="off"></label>${strip}${facts}`,
 	);
 }
