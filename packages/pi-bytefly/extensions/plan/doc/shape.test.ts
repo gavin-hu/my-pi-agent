@@ -61,10 +61,10 @@ function refusalOf(content: string): string {
 	return composed.message;
 }
 
-/** A body with three write faults at once: an empty Goal, a missing Contracts section, and no Step. */
+/** A body with three write faults at once: an empty Goal, a missing Context section, and no Step. */
 function threeFaults(): string {
 	return BODY.replace("## Goal\nIt still works.\n\n— not-doing: Nothing else.", "## Goal")
-		.replace("\n## Contracts\n\n— none: no interface moves in this plan\n", "")
+		.replace("## Context\nWhy it is needed.\n\n— files: ~ src/fetch.ts\n\n", "")
 		.replace("## Steps\n- One move — gate: judged", "## Steps\n\n(no step)");
 }
 
@@ -185,7 +185,7 @@ describe("every fault, not the first", () => {
 		const message = refusalOf(threeFaults());
 		expect(message).toContain("3 shape faults");
 		expect(message).toContain("`## Goal` is empty");
-		expect(message).toContain("`## Contracts`");
+		expect(message).toContain("`## Context`");
 		expect(message).toContain("`## Steps` holds no step");
 	});
 
@@ -320,10 +320,13 @@ describe("a plan that spells a heading this build does not write", () => {
 		.replace("## Risks", "## Edge Cases & Failure Modes");
 
 	test("is refused by the heading it is missing, never read as that section", () => {
-		// One spelling per section: the four stored headings are four gaps, and the refusal names the
-		// heading to write rather than translating the words that were found.
+		// One spelling per section: the two stored required headings are two gaps, and the refusal names
+		// the heading to write rather than translating the words that were found; the optional headings
+		// are omitted without a gap.
 		const said = refusalOf(STORED);
-		for (const title of ["Goal", "Context", "Contracts", "Risks"]) expect(said).toContain(`## ${title}`);
+		for (const title of ["Goal", "Context"]) expect(said).toContain(`## ${title}`);
+		expect(said).not.toContain("`## Contracts`");
+		expect(said).not.toContain("`## Risks`");
 	});
 
 	test("and the body under the old heading is not judged by the section it meant", () => {
