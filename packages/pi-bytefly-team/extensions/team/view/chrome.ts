@@ -88,10 +88,17 @@ export const CHROME_JS = String.raw`  /** The toolbar's subject, its progress, t
     // than 0.
     var open = view.total - finished;
     document.title = tabTitle("team", view.repo, open > 0 ? open + " open" : undefined);
+    // The footer's key hint follows the tab on screen: ? carries both halves, the hint names the
+    // one this tab answers to.
+    var keysHint = document.getElementById("board-keys-hint");
+    if (keysHint) keysHint.textContent = board.viewName() === "mails" ? keysMails : keysWorks;
   }
 
   /** 1 card, 2 cards — the one body, handed in by the bundle's assembler. */
   var plural = __PLURAL__;
+  /** The footer's key hint per view, from the key table's own module, handed in. */
+  var keysWorks = __KEYS_WORKS__;
+  var keysMails = __KEYS_MAILS__;
   /** The refused files, named with their reasons: the tool's own sentence, handed in. */
   var skippedText = __SKIPPED__;
   /** board · my-pi-agent · 3 open, the tab's one shape, handed in the same way. */

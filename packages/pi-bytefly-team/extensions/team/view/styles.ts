@@ -531,6 +531,9 @@ ${DIALOG_TONE_CSS}
 
 .board-skeleton{height:calc(var(--face-h) + var(--space-2) * 2);margin-bottom:var(--space-2);border-radius:var(--radius-md);background:var(--surface)}
 
+/* The footer's one-line key hint: the short form of the ? sheet, at the facts' right end. */
+.board-keys-hint{margin-left:auto;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+
 /* One lane at a time, from the width where five lanes stop fitting beside each other. */
 @media (max-width:${PICKER_MQ}px){
   .board-lanes{flex-direction:column;align-items:stretch}
@@ -546,6 +549,8 @@ ${DIALOG_TONE_CSS}
 @media (max-width:860px){
   /* A state can no longer sit on the row's line on a phone, so it wraps under the name. */
   .board-agent__head{flex-wrap:wrap}
+  /* Below the shell's PC-only floor the footer keeps the facts alone, like the window it describes. */
+  .board-keys-hint{display:none}
 }
 /* A phone has no use for an elided title, so the head wraps and the title takes the row's whole
    width. The holder's dot is the one fact this width drops — the Agents column above names who

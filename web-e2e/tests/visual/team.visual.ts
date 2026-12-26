@@ -1,6 +1,7 @@
 /**
- * The team surface's visual matrix: the board and the mails desk at 390 and 1280, in both
- * appearances, over one fixed working board and one fixed bus.
+ * The team surface's visual matrix: the board and the mails desk at 390, 900 and 1280, in both
+ * appearances, over one fixed working board and one fixed bus. The 900 cell pins the narrow desktop
+ * window — the single-lane picker below 1180 and the single-column desk at 900.
  */
 
 import { describe, expect, tempDir, test } from "../../fixtures/test.ts";
