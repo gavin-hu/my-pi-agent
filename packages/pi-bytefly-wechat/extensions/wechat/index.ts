@@ -307,7 +307,15 @@ export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 			await built.close();
 			return;
 		}
-		built.open();
+		try {
+			built.open();
+		} catch (error) {
+			// A refused open (a lock another session holds, a missing account) leaves no
+			// bridge behind: the next start builds fresh instead of reading a stopped one.
+			forget();
+			await built.close().catch(() => undefined);
+			throw error;
+		}
 		boundTo = key;
 		// The sweep follows the connection: a start prunes what the last one left, and a
 		// close (through `forget`) ends the tick rather than reading a dead runtime.
@@ -441,7 +449,6 @@ export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 		getBridge: () => bridge,
 		startBridge,
 		stopBridge,
-		loadConfig: (cwd) => loadWechatConfig(cwd),
 		createLoginClient: async (cwd) => {
 			const config = loadWechatConfig(cwd);
 			return clientOf(await clientModule.get(), config);

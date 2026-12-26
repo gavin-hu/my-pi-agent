@@ -16,7 +16,7 @@
 import type { BotCredentials, WeixinMessage } from "../types.ts";
 import { isSessionExpired, rejectionOf, type WechatClient } from "./client.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import { defaultTimer } from "../timer.ts";
+import { defaultTimer, type ArmTimer } from "../timer.ts";
 
 const BACKOFF_MS = 2000;
 /** Poll watchdog when the server has not told us its long-poll hold yet. */
@@ -70,6 +70,8 @@ export interface PollDeps {
 	now: () => number;
 	/** Report the last poll attempt, for the status screen. */
 	onPoll?: (result: { at: number; error?: string; holdMs?: number }) => void;
+	/** Arm the watchdog timer; defaults to a real, unref'd `setTimeout`. */
+	armTimer?: ArmTimer;
 	pollTimeout: (serverHintMs: number | undefined) => number;
 }
 
@@ -80,6 +82,7 @@ export interface PollLoop {
 }
 
 export function createPollLoop(deps: PollDeps): PollLoop {
+	const armTimer = deps.armTimer ?? defaultTimer;
 	return {
 		async run(signal: AbortSignal): Promise<void> {
 			// The record is re-stamped on a timer for as long as this loop runs: one attempt can
@@ -115,7 +118,7 @@ export function createPollLoop(deps: PollDeps): PollLoop {
 					// settled. The shared seam unrefs it, so a wedged poll never holds a
 					// shutdown open either.
 					const watchdog = new AbortController();
-					const cancelWatchdog = defaultTimer(watchdogMs, () => watchdog.abort());
+					const cancelWatchdog = armTimer(watchdogMs, () => watchdog.abort());
 					let response;
 					try {
 						response = await client.getUpdates(account, deps.cursor(), AbortSignal.any([signal, watchdog.signal]), {

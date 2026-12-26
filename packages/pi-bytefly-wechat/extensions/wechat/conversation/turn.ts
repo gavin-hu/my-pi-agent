@@ -19,12 +19,12 @@
  * - A stop is the chat's whole brake: `abort` ends the running turn and `drain`
  *   takes the queue behind it, so a burst typed during a bad answer is not run
  *   once it has been stopped.
- * - A close that abandons the session says `abandoned` once per peer that still
- *   had work, after its turn stops and before its session goes. The turn's own
- *   line is suppressed then, and each notice carries its own deadline, so a
+ * - A close that abandons the session says `abandoned` once when the conversation
+ *   still had work, after its turn stops and before its session goes. The turn's
+ *   own line is suppressed then, and the notice carries its own deadline, so a
  *   connection that never answers cannot hold the exit.
  * - The session is opened lazily and disposed after an idle
- *   timeout, so a peer who stops writing does not keep a context alive.
+ *   timeout, so a chat that goes quiet does not keep a context alive.
  *
  * Value-only: every queue, timer, and session lives in the closure.
  */
@@ -50,6 +50,8 @@ export interface ChatItem {
 	language: "en" | "zh";
 	/** The reply token that was current when the message arrived. */
 	contextToken?: string;
+	/** The server message id, carried to the hand-off that records it. */
+	messageId?: number;
 }
 
 /** What the worker says to the peer when a turn ends without text of its own. */
@@ -110,7 +112,7 @@ export interface TurnRunner {
 
 const DEFAULT_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
 
-/** How long a shutdown waits for its one notice per peer before giving up. */
+/** How long a shutdown waits for its abandon notice before giving up. */
 const ABANDON_NOTICE_MS = 5000;
 
 interface PeerEntry {
@@ -194,7 +196,7 @@ export function createTurnRunner(deps: TurnRunnerDeps): TurnRunner {
 		return conversation ? disposeSession(conversation) : Promise.resolve();
 	}
 
-	/** Dispose an idle session so N peers do not keep N contexts warm. */
+	/** Dispose an idle session so a quiet conversation does not keep a context warm. */
 	function armIdleSweep(target: PeerEntry): void {
 		cancelIdleSweep(target);
 		if (idleTimeoutMs <= 0) return;
@@ -242,11 +244,13 @@ export function createTurnRunner(deps: TurnRunnerDeps): TurnRunner {
 		/** Once a part is rejected, the rest of the answer would fail too. */
 		let blocked = false;
 		/** The media/attachment line rides on the first part only. */
-		const sendPart = async (part: string): Promise<void> => {
-			if (blocked) return;
+		const sendPart = async (part: string): Promise<boolean> => {
+			if (blocked) return false;
 			const body = prefixed || !item.prefix ? part : `${item.prefix}\n\n${part}`;
 			prefixed = true;
-			blocked = !(await deps.send(item, body));
+			const accepted = await deps.send(item, body);
+			blocked = !accepted;
+			return accepted;
 		};
 		// A stop that arrived while the session was opening: the prompt never runs, and the
 		// peer still hears it stopped, its attachment line included. Nothing is awaited
@@ -290,7 +294,9 @@ export function createTurnRunner(deps: TurnRunnerDeps): TurnRunner {
 					if (final) pipeline.push(final);
 				}
 				await pipeline.finish();
-				if (pipeline.sent() === "") reason = "noText";
+				// A refused part was reported by the deliverer; calling it "noText" would
+				// describe an empty answer the model never gave and retry a dead transport.
+				if (pipeline.sent() === "" && !blocked) reason = "noText";
 			}
 		} catch (error) {
 			// A rejection is either the peer's own `/stop` or a real failure.
@@ -364,12 +370,12 @@ export function createTurnRunner(deps: TurnRunnerDeps): TurnRunner {
 	}
 
 	/**
-	 * Tell every peer that still had work that the session ended.
+	 * Tell the conversation that still had work that the session ended.
 	 *
-	 * One line per peer, sent after the turns have stopped and before the sessions
-	 * go. Each send carries its own deadline, so a connection that never answers
-	 * cannot hold the exit; a deadline is reported here because the deliverer keeps
-	 * an aborted send quiet — an abort is normally the peer's own `/stop`.
+	 * One line, sent after the turns have stopped and before the sessions go. The
+	 * send carries its own deadline, so a connection that never answers cannot hold
+	 * the exit; a deadline is reported here because the deliverer keeps an aborted
+	 * send quiet — an abort is normally the owner's own `/stop`.
 	 */
 	async function announceAbandoned(items: readonly ChatItem[]): Promise<void> {
 		const gaveUp = await Promise.all(items.map((item) => announce(item)));
