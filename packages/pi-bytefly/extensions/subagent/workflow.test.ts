@@ -8,7 +8,15 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { MAX_STEP_ID, MAX_WORKFLOW_STEPS, PREVIOUS_OUTPUT_CAP, resolveMode, type StepSpec } from "./schema.ts";
+import { Check } from "typebox/value";
+import {
+	MAX_STEP_ID,
+	MAX_WORKFLOW_STEPS,
+	PREVIOUS_OUTPUT_CAP,
+	SubagentParams,
+	resolveMode,
+	type StepSpec,
+} from "./schema.ts";
 import { expandFanOut, planGraph, readContract, readGuard, substitute, type ParentOutput } from "./workflow.ts";
 
 /** The outputs a wave's parents hand down, keyed by the step id the call declared. */
@@ -265,5 +273,12 @@ describe("the call's shape, refused whole", () => {
 			steps: Array.from({ length: MAX_WORKFLOW_STEPS + 1 }, (_, index) => one(`step-${index}`)),
 		});
 		expect("error" in tooMany && tooMany.error).toContain(`Max is ${MAX_WORKFLOW_STEPS}`);
+	});
+
+	test("publishes the step-id pattern and length the runtime enforces", () => {
+		const run = (id: string) => ({ steps: [{ id, agent: "worker", task: "x" }] });
+		expect(Check(SubagentParams, run("scan"))).toBe(true);
+		expect(Check(SubagentParams, run("Scan Files"))).toBe(false);
+		expect(Check(SubagentParams, run("a".repeat(MAX_STEP_ID + 1)))).toBe(false);
 	});
 });
