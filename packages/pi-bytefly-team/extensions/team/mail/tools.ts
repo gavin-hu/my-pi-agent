@@ -297,7 +297,7 @@ const SIBLINGS = VERBS.filter((table) => table.tool !== TEAM_VERBS.tool).map((ta
 
 /** Why a name cannot be decided here: the list and the retirements are the cards half's records. */
 const NAMES_OFF =
-	"the cards are off in this build — a name comes from `team.names`, which they hold. Turn the `team` extension on in `/bytefly`.";
+	"the cards are off in this build — a name comes from `team.names`, which they hold. Turn the `team` extension on with `pi config`.";
 
 /** What a door with nobody to ask says: the act is a person's, and the typed door is theirs. */
 const NEEDS_PERSON = (verb: string, door: string): string =>
@@ -470,7 +470,7 @@ export function registerTools(
 							if (doors === undefined) {
 								return errorResult(
 									action,
-									`the cards are off in this build — \`state\` reads them. Turn the \`team\` extension on in \`/bytefly\`.`,
+									`the cards are off in this build — \`state\` reads them. Turn the \`team\` extension on with \`pi config\`.`,
 								);
 							}
 							const read = await doors.state(ctx);
