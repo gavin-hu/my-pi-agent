@@ -24,7 +24,7 @@ import {
 export const MEMORY_CONTEXT_MARKER = "[MEMORY]";
 
 const INTRO =
-	"Durable notes saved in earlier sessions: rules, facts and statuses. A bracketed id is the handle for update, forget and merge; an attributed note is a session's assertion, and the user's current words win.";
+	"Durable notes saved in earlier sessions: rules, facts and statuses, in that order. A bracketed id is the handle for update, forget and merge; a parenthesized kind marks a policy or status, `key:` names a belief that changes, an attributed note is a session's assertion, and the user's current words win.";
 
 /** Byte reserve held back so the last lines — names or a count — always have room. */
 const TAIL_RESERVE = 192;
@@ -268,9 +268,17 @@ function noteFacts(note: MemoryNote, now: number): string[] {
 	return parts;
 }
 
-/** One note with what recall says about it: its handle, its author, its age or its remaining days. */
+/**
+ * One note with what recall says about it: its handle, its kind when not a fact, its key when it has
+ * one, its author, its age or its remaining days.
+ */
 function recallLine(note: MemoryNote, now: number): string {
-	return `- ${[noteHandle(note), ...noteFacts(note, now)].join(" · ")}`;
+	const kind = kindOf(note);
+	const parts = [noteHandle(note)];
+	if (kind !== "fact") parts.push(`(${kind})`);
+	if (note.key !== undefined) parts.push(`key: ${note.key}`);
+	parts.push(...noteFacts(note, now));
+	return `- ${parts.join(" · ")}`;
 }
 
 /** What recall emits for one kind: policies by key, facts by age, statuses by what expires first. */
