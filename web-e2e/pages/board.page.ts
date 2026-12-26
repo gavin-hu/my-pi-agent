@@ -1059,6 +1059,11 @@ export class BoardPage {
 		return this.where().getAttribute("title");
 	}
 
+	/** The footer's one-line key hint. */
+	keysHint(): Locator {
+		return this.page.locator("#board-keys-hint");
+	}
+
 	progress(): Locator {
 		return this.page.locator("#board-progress");
 	}

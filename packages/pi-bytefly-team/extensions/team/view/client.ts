@@ -38,7 +38,7 @@ import { readJs } from "./desk-read.ts";
 import { deskJs } from "./desk.ts";
 import { BOARD_EMPTY_JS } from "./empty.ts";
 import { fleetJs } from "./fleet.ts";
-import { BOARD_KEYS_JS } from "./keys.ts";
+import { BOARD_KEY_HINTS, BOARD_KEYS_JS } from "./keys.ts";
 import { liveJs } from "./live.ts";
 
 import { BOARD_QUICK_OPEN_JS } from "./quick-open.ts";
@@ -95,6 +95,8 @@ export function boardClientJs(periods: BoardPeriods = SHIPPED_PERIODS): string {
 			decisions: DECISION_RANK_JS,
 			decisionTones: DECISION_TONE_JS,
 			reasonTones: REASON_TONE_JS,
+			keysWorks: JSON.stringify(BOARD_KEY_HINTS.works),
+			keysMails: JSON.stringify(BOARD_KEY_HINTS.mails),
 		}),
 		[
 			["__RUNTIME__", ""],

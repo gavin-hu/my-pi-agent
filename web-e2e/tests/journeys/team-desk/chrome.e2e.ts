@@ -35,6 +35,8 @@ describe("the board chrome — chrome, tabs, header-behaviour, lane-heads and fo
 			const board = session.page;
 			// A stream that is arriving offers no reload: the page it drew is still true.
 			await expect(board.status()).toContainText("live");
+			// The visible suffix is the frame's age alone; the hover names what the state means.
+			await expect(board.status()).toHaveAttribute("title", /connected \u2014 (frames arriving|last frame .* ago)/);
 			await expect(board.reloadHint()).toBeHidden();
 			await expect(board.status()).toHaveClass(/bf-tone--success/);
 
@@ -43,6 +45,7 @@ describe("the board chrome — chrome, tabs, header-behaviour, lane-heads and fo
 			// at `offline` in the danger tone and the reload appears beside it.
 			await expect(board.reloadHint()).toBeVisible({ timeout: PAINT_MS });
 			await expect(board.status()).toContainText("offline");
+			await expect(board.status()).toHaveAttribute("title", /^offline \u2014 reload/);
 			await expect(board.status()).toHaveClass(/bf-tone--danger/);
 			await expect(board.reloadHint()).toHaveText("⟳reload");
 			await expect(board.reloadHint()).toHaveAttribute("title", "Run /board again if this does not clear");
@@ -69,6 +72,36 @@ describe("the board chrome — chrome, tabs, header-behaviour, lane-heads and fo
 			await expect(board.progress()).toBeHidden();
 			await board.switchView("works");
 			await expect(board.progress()).toBeVisible();
+		});
+	});
+
+	describe("the footer's key hint", () => {
+		const display = {
+			repo: "my-pi-agent",
+			root: "/Users/someone/my-pi-agent",
+			where: "~/.pi/agent/board/document",
+		};
+
+		beforeEach(async () => {
+			session = await openTeamBoard({ display });
+		});
+
+		test("names the tab's keys, and swaps them with the tab", async () => {
+			const board = session.page;
+			await expect(board.keysHint()).toHaveText("j/k walk · Enter open · / filter · t next tab · ? keys");
+			await board.switchView("mails");
+			await expect(board.keysHint()).toHaveText("h/l panes · j/k walk · Enter open · / filter · ? keys");
+			await board.switchView("works");
+			await expect(board.keysHint()).toHaveText("j/k walk · Enter open · / filter · t next tab · ? keys");
+		});
+
+		test("hides the hint below the shell's 860 floor", async () => {
+			const board = session.page;
+			await expect(board.keysHint()).toBeVisible();
+			await board.setViewport(760, 900);
+			await expect(board.keysHint()).toBeHidden();
+			await board.setViewport(1280, 900);
+			await expect(board.keysHint()).toBeVisible();
 		});
 	});
 
