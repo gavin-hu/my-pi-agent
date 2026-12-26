@@ -37,7 +37,7 @@ import { defaultSleep, defaultTimer, type ArmTimer } from "./timer.ts";
 import { createTurnRunner, type TurnState, type TurnRunner } from "./conversation/turn.ts";
 import { sendOwnerMessage, type OwnerMessage, type SendResult } from "./owner-send.ts";
 import type { ChatTurn } from "./host/chat.ts";
-import { emptyState, ownerTarget } from "./state/state.ts";
+import { emptyState, ownerTarget, recordInbound, rememberMessage } from "./state/state.ts";
 import { SLASH_COMMANDS, type SlashCommand, type StopOutcome } from "./commands/slash.ts";
 import type { BotCredentials, WechatState } from "./types.ts";
 import type { WechatConfig } from "./config.ts";
@@ -287,6 +287,9 @@ export function createBridge(deps: BridgeDeps): Bridge {
 			// The hand-off is the acknowledgement: the message is the worker's now, so its
 			// id and the peer's token become durable here and not a download earlier.
 			if (!worker) return;
+			const now = deps.now();
+			recordInbound(state, item.contextToken, now);
+			if (item.messageId !== undefined) rememberMessage(state, item.messageId, now);
 			worker.enqueue(item);
 			deps.saveState(state);
 		},

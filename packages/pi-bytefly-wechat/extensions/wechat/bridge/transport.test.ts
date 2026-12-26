@@ -4,7 +4,7 @@ import { waitFor } from "../../../fixtures/process.ts";
 import { type BridgeState, createBridge } from "../bridge.ts";
 import { DEFAULT_CONFIG } from "../config.ts";
 import type { WechatClient } from "../transport/client.ts";
-import type { BotCredentials, UpdatesResponse } from "../types.ts";
+import type { BotCredentials, UpdatesResponse, WechatState } from "../types.ts";
 
 describe("bridge transport", () => {
 	test("refuses to open without credentials", () => {
@@ -372,6 +372,23 @@ describe("bridge transport", () => {
 		bridge.open();
 		await waitFor(() => holds.length >= 1);
 		expect(holds[0]).toBe(3000);
+		await bridge.close();
+	});
+
+	test("records a queued message's id and reply token when the hand-off runs", async () => {
+		const message = { ...inbound("hi"), message_id: 7, context_token: "ctx-7" };
+		const { client } = makeClient([updates([message], "c2")]);
+		const snapshots: WechatState[] = [];
+		const { deps, peers } = makeDeps(client, {
+			saveState: (state) => {
+				snapshots.push(structuredClone(state));
+			},
+		});
+		const bridge = createBridge(deps);
+		bridge.open();
+		await waitFor(() => (peers[0]?.prompts.length ?? 0) === 1);
+		const handedOff = snapshots.find((snapshot) => (snapshot.seen ?? []).some((entry) => entry.id === 7));
+		expect(handedOff?.owner?.lastContextToken).toBe("ctx-7");
 		await bridge.close();
 	});
 
