@@ -9,13 +9,12 @@ import type { PendingWrite } from "./pending.ts";
 
 function write(overrides: Partial<PendingWrite> = {}): PendingWrite {
 	return {
-		key: "auto:/agent/extensions/plan/index.ts",
-		section: "extensions",
-		label: "plan",
+		key: "notify.enabled",
+		label: "Desktop notifications",
 		scope: "global",
-		file: "settings.json",
-		from: "on",
-		to: "off",
+		file: "bytefly.json",
+		from: "Off",
+		to: "On",
 		...overrides,
 	};
 }
@@ -33,22 +32,20 @@ describe("createPendingStore", () => {
 	test("a second write for the same row replaces it, and a write back to the start cancels it", () => {
 		const store = createPendingStore();
 		store.record(write());
-		store.record(write({ from: "off", to: "x" }));
-		expect(store.pending()).toEqual([write({ from: "off", to: "x" })]);
-		store.record(write({ from: "x", to: "on" }));
-		expect(store.pending()).toEqual([write({ from: "x", to: "on" })]);
+		store.record(write({ from: "On", to: "Paused" }));
+		expect(store.pending()).toEqual([write({ from: "On", to: "Paused" })]);
 
 		const undo = createPendingStore();
 		undo.record(write());
-		undo.record(write({ from: "off", to: "on" }));
+		undo.record(write({ from: "On", to: "Off" }));
 		expect(undo.pending()).toEqual([]);
 		expect(undo.isDirty()).toBe(false);
 	});
 
-	test("a write in another section with the same key is its own entry", () => {
+	test("a write in another scope with the same key is its own entry", () => {
 		const store = createPendingStore();
 		store.record(write());
-		store.record(write({ section: "settings", key: "theme" }));
+		store.record(write({ scope: "project", key: "theme" }));
 		expect(store.pending()).toHaveLength(2);
 	});
 

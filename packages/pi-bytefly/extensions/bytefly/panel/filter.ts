@@ -1,20 +1,18 @@
 /**
  * The one filter the screen offers: a text query, and the facts it reaches.
  *
- * A filter is part of the model build, not a post-pass over a rendered list, so a
- * group's count and the range row stay truthful about what is on screen.
+ * A filter is part of the rows the screen draws, not a post-pass over a rendered
+ * line, so a group's count and the range row stay truthful about what is on screen.
  *
- * The query carries what the attention key used to narrow to: a row's verdict word
- * (`off`, `not loaded`, `hidden`) and a setting's origin (`default`, `global`,
- * `project`, `inherited`) are matched as text, so a query of `off` is the lens the old
- * attention key was, without a second narrowing verb.
+ * The query reaches both cells' labels and the origin words (`default`, `global`,
+ * `project`, `inherited`, `global only`, `not trusted`) as well as the label, id
+ * and description, so a query of `global` or `project` finds a layer without a verb
+ * of its own.
  *
- * Value-only: pure predicates over rows and views.
+ * Value-only: pure predicates over a setting pair.
  */
 
-import { rowBadge } from "./format.ts";
-import type { PanelRow } from "./types.ts";
-import type { SettingView } from "../settings/catalogue.ts";
+import { globalCell, originWords, projectCell, type SettingPair } from "./tui/entries.ts";
 
 /** What the reader narrowed the list to. */
 export interface PanelFilter {
@@ -36,21 +34,20 @@ function mentions(text: readonly (string | undefined)[], query: string): boolean
 	return text.some((value) => value !== undefined && value.toLowerCase().includes(needle));
 }
 
-/**
- * Whether a resource row survives the filter. The query reaches the picker's path
- * and source as well as the name, because "which file is this" is the question a
- * reader asks of a row they cannot place; it reaches the row's verdict word too, so
- * a query of `not loaded` finds what needs a look without a key of its own.
- */
-export function rowMatches(row: PanelRow, filter: PanelFilter): boolean {
-	return mentions([row.label, row.key, row.item.path, row.skill?.description, rowBadge(row).text], filter.query);
-}
-
-/**
- * Whether a settings row survives the filter; its origin is one of the facts it matches, and so
- * is its heading's qualifier: a row under a heading this install cannot serve needs the look
- * `not loaded` gives an off extension, even though the row itself carries no mark.
- */
-export function settingMatches(view: SettingView, filter: PanelFilter, qualifier?: string): boolean {
-	return mentions([view.label, view.id, view.description, view.valueLabel, view.origin, qualifier], filter.query);
+/** Whether a setting row survives the filter; both cells and their origin words are facts. */
+export function settingMatches(pair: SettingPair, filter: PanelFilter, projectAvailable = true): boolean {
+	const words = originWords(pair, projectAvailable);
+	return mentions(
+		[
+			pair.global.label,
+			pair.global.id,
+			pair.global.description,
+			globalCell(pair).text,
+			projectCell(pair, projectAvailable).text,
+			pair.project.valueLabel,
+			words.global,
+			words.project,
+		],
+		filter.query,
+	);
 }

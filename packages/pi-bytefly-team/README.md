@@ -58,8 +58,9 @@ The `team` section of `bytefly.json`, the project's `.pi/` over the global one:
 - `mail.ttlMinutes`, `mail.unheldGraceMinutes`, `mail.clearOnRead` — a day, an hour, and off.
 - `worktree.required` — `true` requires a worktree for a card; false by default.
 
-`/bytefly settings` edits `team.wip.*`, `team.pen.authority` and `team.names`. `/bytefly` lists
-the extension and toggles it, and `PI_DISABLED_EXTENSIONS=team` turns the pack off for a run.
+`/bytefly` edits `team.wip.*`, `team.pen.authority` and `team.names`, showing their Global and
+Project cells side by side. `pi config` lists extensions and switches one, and
+`PI_DISABLED_EXTENSIONS=team` turns the pack off for a run.
 
 ## What it needs
 

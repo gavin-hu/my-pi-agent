@@ -1,102 +1,94 @@
 /**
- * The panel's entry model: one flat list of display entries per section, made of
- * group headings interleaved with the selectable rows under them.
+ * The panel's entry model: one flat list of display entries, made of group
+ * headings interleaved with the settings rows under them, plus the layer cells a
+ * setting pair shows (Global on the left, Project on the right).
  *
- * Every section groups. A resource list groups by source — where an extension came
- * from is something its row cannot say — and Settings groups by what the
- * preference does, so the fourteen rows read as four short lists instead of one long
- * one. Both are built from a model or a set of views, so the component only has to
- * keep one cursor per section.
+ * Settings group by what the preference does, so the fourteen rows read as four
+ * short lists instead of one long one. A pair is one catalogue row read twice —
+ * the Global view and the Project view — so the screen can show both layers at
+ * once without either scope hiding the other.
  *
- * Pure: the list is rebuilt from a model or a set of views.
+ * Pure: the list is rebuilt from a set of views.
  */
 
 import type { SettingGroup, SettingView } from "../../settings/catalogue.ts";
-import type { PanelModel, PanelRow } from "../types.ts";
 
-/** A flat display entry: a group header, a selectable row, or the scope row. */
+/** One catalogue row in both layers: its Global view and its Project view. */
+export interface SettingPair {
+	global: SettingView;
+	project: SettingView;
+}
+
+/** A flat display entry: a group header or a selectable setting. */
 export type PanelEntry =
-	| { kind: "group"; key: string; label: string; count: number; qualifier?: string }
-	| { kind: "row"; row: PanelRow }
-	| { kind: "setting"; setting: SettingView }
-	| { kind: "scope"; key: string };
-
-/**
- * The scope row's key. It is the one entry no file backs — it states and flips the
- * scope every write uses — so its key cannot collide with a setting id.
- */
-export const SCOPE_KEY = "screen:scope";
-
-/** The scope row: the first entry of Settings, drawn above the first heading. */
-export const SCOPE_ENTRY: PanelEntry = { kind: "scope", key: SCOPE_KEY };
+	| { kind: "group"; key: string; label: string; count: number }
+	| { kind: "setting"; setting: SettingPair };
 
 /** A selectable entry's stable key, or `undefined` for a group header. */
 export function entryKey(entry: PanelEntry | undefined): string | undefined {
-	if (entry?.kind === "row") return entry.row.key;
-	if (entry?.kind === "setting") return entry.setting.id;
-	if (entry?.kind === "scope") return entry.key;
-	return undefined;
+	return entry?.kind === "setting" ? entry.setting.global.id : undefined;
 }
 
-/** Interleave the extension model's groups and rows into one display list. */
-export function entriesOf(model: PanelModel): PanelEntry[] {
-	const entries: PanelEntry[] = [];
-	for (const group of model.groups) {
-		entries.push({ kind: "group", key: group.key, label: group.label, count: group.count });
-		for (const row of model.rows) {
-			if (row.group === group.key) entries.push({ kind: "row", row });
-		}
+/** Zip the two scope views into one pair per catalogue row, in catalogue order. */
+export function settingPairs(globalViews: readonly SettingView[], projectViews: readonly SettingView[]): SettingPair[] {
+	const projects = new Map(projectViews.map((view) => [view.id, view]));
+	const pairs: SettingPair[] = [];
+	for (const global of globalViews) {
+		const project = projects.get(global.id);
+		if (project !== undefined) pairs.push({ global, project });
 	}
-	return entries;
+	return pairs;
 }
 
-/** The word a heading carries when the extension behind its rows is not in this install. */
-export const NOT_INSTALLED = "not installed";
-
-/**
- * The extension each Settings heading is served by, and nothing for this package's own.
- *
- * Exhaustive by type: a heading added to the catalogue cannot be listed without answering
- * whose rows it holds. A declared word rather than a derived one — the directory is the
- * identity every route shares (`join.ts`), and a facet that renames its directory edits
- * this line beside the cases `installedExtensions` keeps.
- */
-export const SETTING_SERVED_BY: Readonly<Record<SettingGroup, string | undefined>> = {
-	Setup: undefined,
-	Notifications: undefined,
-	Session: undefined,
-	Team: "team",
-};
-
-/** Whether a heading's rows belong to an extension this install does not have. */
-export function unserved(group: SettingGroup, installed: ReadonlySet<string>): boolean {
-	const serving = SETTING_SERVED_BY[group];
-	return serving !== undefined && !installed.has(serving);
+/** The Global cell: the Global layer's value, and whether that value is explicitly set. */
+export function globalCell(pair: SettingPair): { text: string; state: "global" | "default" } {
+	return { text: pair.global.valueLabel, state: pair.global.origin === "global" ? "global" : "default" };
 }
 
-/**
- * The Settings entries: one heading per group, in catalogue order, then its rows.
- * The group key names the heading so a filter cannot collide a setting id with it, and a
- * heading whose extension is absent carries the one qualifier a group-wide fact gets: the
- * rows stay listed and editable under it.
- */
-export function settingEntries(views: readonly SettingView[], installed: ReadonlySet<string>): PanelEntry[] {
+/** The Project cell: only a Project override shows a value; unset, global-only and untrusted are words. */
+export function projectCell(
+	pair: SettingPair,
+	projectAvailable: boolean,
+): { text: string; state: "project" | "unset" | "global-only" | "untrusted" } {
+	if (!projectAvailable) return { text: "—", state: "untrusted" };
+	if (pair.project.readOnly) return { text: "global only", state: "global-only" };
+	if (pair.project.origin === "project") return { text: pair.project.valueLabel, state: "project" };
+	return { text: "—", state: "unset" };
+}
+
+/** The origin words the filter reaches, and the fact line names in its short form. */
+export function originWords(pair: SettingPair, projectAvailable: boolean): { global: string; project: string } {
+	const global = pair.global.origin === "global" ? "global" : "default";
+	const project = !projectAvailable
+		? "not trusted"
+		: pair.project.readOnly
+			? "global only"
+			: pair.project.origin === "project"
+				? "project"
+				: pair.project.origin === "inherited"
+					? "inherited"
+					: "default";
+	return { global, project };
+}
+
+/** The Settings entries: one heading per group, in catalogue order, then its rows. */
+export function settingEntries(pairs: readonly SettingPair[]): PanelEntry[] {
 	const entries: PanelEntry[] = [];
-	for (const [group, settings] of groupSettings(views)) {
-		const qualifier = unserved(group, installed) ? NOT_INSTALLED : undefined;
-		entries.push({ kind: "group", key: `setting:${group}`, label: group, count: settings.length, qualifier });
+	for (const [group, settings] of groupSettings(pairs)) {
+		entries.push({ kind: "group", key: `setting:${group}`, label: group, count: settings.length });
 		for (const setting of settings) entries.push({ kind: "setting", setting });
 	}
 	return entries;
 }
 
-/** The views by their group, in catalogue order of first appearance. */
-function groupSettings(views: readonly SettingView[]): Map<SettingGroup, SettingView[]> {
-	const groups = new Map<SettingGroup, SettingView[]>();
-	for (const view of views) {
-		const list = groups.get(view.group) ?? [];
-		list.push(view);
-		groups.set(view.group, list);
+/** The pairs by their group, in catalogue order of first appearance. */
+function groupSettings(pairs: readonly SettingPair[]): Map<SettingGroup, SettingPair[]> {
+	const groups = new Map<SettingGroup, SettingPair[]>();
+	for (const pair of pairs) {
+		const group = pair.global.group;
+		const list = groups.get(group) ?? [];
+		list.push(pair);
+		groups.set(group, list);
 	}
 	return groups;
 }
