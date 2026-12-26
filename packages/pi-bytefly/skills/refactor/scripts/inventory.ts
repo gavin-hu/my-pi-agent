@@ -21,9 +21,11 @@
  * imports nothing from the package's `lib/`: an installed copy has `skills/` and
  * nothing else.
  *
- * Usage: `bun <skill>/scripts/inventory.ts [path ...] [--churn-days N] [--limit N]`
+ * Usage: `node <skill>/scripts/inventory.ts [path ...] [--churn-days N] [--limit N]`
+ * (Node 22.18+ strips the types; `bun` runs it the same way)
  */
 
+import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, posix, relative, sep } from "node:path";
 
@@ -519,9 +521,12 @@ function walk(root: string): string[] {
 
 /** Run one git command, returning its stdout or a reason it produced none. */
 function git(args: readonly string[], cwd: string): { text?: string; error?: string } {
-	const result = Bun.spawnSync({ cmd: ["git", ...args], cwd, stdout: "pipe", stderr: "pipe" });
-	if (result.exitCode !== 0) return { error: result.stderr.toString().trim() || `git ${args[0]} failed` };
-	return { text: result.stdout.toString() };
+	const result = spawnSync("git", args, { cwd, encoding: "utf8" });
+	if (result.error !== undefined) return { error: result.error.message };
+	if (result.status !== 0) {
+		return { error: (result.stderr ?? "").trim() || `git ${args[0]} failed` };
+	}
+	return { text: result.stdout ?? "" };
 }
 
 /** The paths under any of `targets`: a file by name, a directory by prefix, `.` for all. */
