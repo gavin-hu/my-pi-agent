@@ -156,7 +156,7 @@ export function acquireLock(path: string, deps: LockDeps): boolean {
  * Answers whether this process holds the lock afterwards: a released or stale lock is
  * taken back and says `true`, and a live record another pid owns is the one answer of
  * `false` — the account is theirs now, and a caller that kept polling would read a
- * second cursor and answer their peers twice.
+ * second cursor and answer the owner's messages twice.
  */
 export function refreshLock(path: string, deps: LockDeps): boolean {
 	if (readLock(path)?.pid !== deps.pid) return acquireLock(path, deps);
