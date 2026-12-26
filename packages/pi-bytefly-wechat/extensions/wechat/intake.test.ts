@@ -98,11 +98,14 @@ function harness(options: HarnessOptions = {}) {
 	const queue: Queue = { queued: 0, pending: 0 };
 	const sent: string[] = [];
 	const state: WechatState = { cursor: "", ownerId: owner };
+	const saves: WechatState[] = [];
 	const worker = fakeWorker(queue);
 	const workerState = (): TurnState => worker.state();
 	const intake = createIntake({
 		state: () => state,
-		saveState: () => {},
+		saveState: (snapshot) => {
+			saves.push(structuredClone(snapshot));
+		},
 		account: () => undefined,
 		config: DEFAULT_CONFIG,
 		now: () => 1000,
@@ -137,7 +140,7 @@ function harness(options: HarnessOptions = {}) {
 		overflow: new Set(),
 		slashCommands: options.slashCommands ?? [],
 	});
-	return { queue, sent, intake };
+	return { queue, sent, intake, state, saves };
 }
 
 describe("the flood cap", () => {
@@ -230,5 +233,37 @@ describe("the chat's own commands", () => {
 
 		expect(queue.pending).toBe(1);
 		expect(sent).toEqual([]);
+	});
+});
+
+describe("a queued message's durable record", () => {
+	test("is not written by another message's commit while its media is still downloading", async () => {
+		const { intake, queue, state, saves } = harness({ slashCommands: SLASH_COMMANDS });
+		intake.handleMessage({ ...inboundImage(), message_id: 42 });
+		await settle();
+		expect(queue.pending).toBe(1);
+		expect(state.seen ?? []).toEqual([]);
+
+		// A command accepted while that download runs writes only its own record.
+		intake.handleMessage({ ...inbound("/status"), message_id: 43 });
+		await settle();
+		expect(state.seen?.map((entry) => entry.id)).toEqual([43]);
+		expect(saves.some((snapshot) => (snapshot.seen ?? []).some((entry) => entry.id === 42))).toBe(false);
+	});
+
+	test("refuses a duplicate id while its download is in flight, and accepts it after a drain", async () => {
+		const { intake, queue } = harness();
+		const photo = { ...inboundImage(), message_id: 42 };
+		intake.handleMessage(photo);
+		await settle();
+		intake.handleMessage(photo);
+		await settle();
+		expect(queue.pending).toBe(1);
+
+		// The stop drained the reservation: the message is nobody's now, so a replay is fresh.
+		queue.pending = 0;
+		intake.handleMessage(photo);
+		await settle();
+		expect(queue.pending).toBe(1);
 	});
 });

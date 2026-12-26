@@ -50,6 +50,8 @@ export interface ChatItem {
 	language: "en" | "zh";
 	/** The reply token that was current when the message arrived. */
 	contextToken?: string;
+	/** The server message id, carried to the hand-off that records it. */
+	messageId?: number;
 }
 
 /** What the worker says to the peer when a turn ends without text of its own. */

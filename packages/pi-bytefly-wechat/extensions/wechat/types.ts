@@ -134,6 +134,8 @@ export interface InboundItem {
 	media: MediaRef[];
 	/** The peer's language, decided from this message. */
 	language: PeerLanguage;
+	/** The server message id, recorded durably when the message reaches the hand-off. */
+	messageId?: number;
 }
 
 /** An inbound image to download, decrypt, and attach to the turn. */
