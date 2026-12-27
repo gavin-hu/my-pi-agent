@@ -103,26 +103,26 @@ export class PathPickerComponent extends ChecklistScreen<Row> {
 		return group.paths.every((path) => this.chosen.has(path.path));
 	}
 
-	/** One row: a directory header with its count, or a file with its change mark. */
+	/** One row: a directory header with its count, or a file with its checkbox and change mark. */
 	protected rowLine(row: Row, width: number, selected: boolean): string {
 		const tone = selected ? "accent" : row.kind === "group" ? "meta" : "label";
 		if (row.kind === "group") {
 			const count = row.group.paths.length;
+			const chosen = row.group.paths.filter((path) => this.chosen.has(path.path)).length;
+			const trailing = chosen > 0 && chosen < count ? `${chosen}/${count}` : `${count} file${count === 1 ? "" : "s"}`;
 			return listRow(this.theme, width, {
 				selected,
 				leading: checkbox(this.theme, this.groupOn(row.group)),
 				label: `${row.group.dir === "" ? "./" : `${row.group.dir}/`}`,
 				labelRole: tone,
-				trailing: `${count} file${count === 1 ? "" : "s"}`,
+				trailing,
 				trailingRole: "meta",
 			});
 		}
 		return listRow(this.theme, width, {
 			selected,
 			indent: 2,
-			// The header already carries the directory's checkbox, so the file rows
-			// keep the column with a blank rather than repeating it.
-			leading: " ",
+			leading: checkbox(this.theme, this.chosen.has(row.path.path)),
 			label: baseName(row.path.path),
 			labelRole: tone,
 			trailing: SELECTION_MARKS[row.path.change],
