@@ -12,8 +12,8 @@
  * license, author, repository, peers, `publishConfig`, keywords, themes, image — because it owns no
  * directory to carry them. Skills are the one field it does not inherit whole: each pack's `skills/`
  * merges into the one `./skills` a session's Pi reads, so the all-in-one carries the union (five from
- * the base, `board-triage` from the team pack) rather than the base's five. Everything else about a
- * pack is the pack's own manifest, copied untouched: a second copy of a fact is what this change
+ * the base, `review` from the code pack, `board-triage` from the team pack) rather than the base's
+ * five. Everything else about a pack is the pack's own manifest, copied untouched: a second copy of a fact is what this change
  * removes, not what it adds.
  *
  * The all-in-one ships no `lib/`. Every one of its entries names the library by its bare specifier
@@ -64,7 +64,7 @@ const ALL_IN_ONE: Publishable = {
 	allInOne: {
 		carries: ["packages/pi-bytefly-code", "packages/pi-bytefly-team", "packages/pi-bytefly-wechat"],
 		description:
-			"The all-in-one: the base pack and its three facets — nineteen extensions, six skills and two themes in one install.",
+			"The all-in-one: the base pack and its three facets — nineteen extensions, seven skills and two themes in one install.",
 	},
 };
 
@@ -327,8 +327,8 @@ function declaredDir(root: string, field: "skills" | "themes"): string[] {
 /**
  * The skills directory the all-in-one declares: the one its packs' skills merge into.
  *
- * The base carries five skills and the team pack the sixth, and a session's Pi reads one
- * directory, so the stager copies every pack's skills into that one path. A pack that declared a
+ * The base carries five skills, the code pack the sixth and the team pack the seventh, and a
+ * session's Pi reads one directory, so the stager copies every pack's skills into that one path. A pack that declared a
  * different directory would land its skills where the manifest does not point, so that is refused
  * here rather than shipped half-listed.
  */

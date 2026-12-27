@@ -42,6 +42,7 @@
     ],
     "skills": [
       "./packages/pi-bytefly/skills",
+      "./packages/pi-bytefly-code/skills",
       "./packages/pi-bytefly-team/skills"
     ],
     "themes": [

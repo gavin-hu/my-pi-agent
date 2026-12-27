@@ -43,7 +43,7 @@ Requires a working [Pi](https://pi.dev) installation. Install one of these five 
 all of them:
 
 ```bash
-pi install npm:@gavin-hu/my-pi-agent         # all four packs in one install — nineteen extensions, six skills and six themes.
+pi install npm:@gavin-hu/my-pi-agent         # all four packs in one install — nineteen extensions, seven skills and six themes.
 pi install npm:@gavin-hu/pi-bytefly          # the alternative itself: the core loop, the shared library and the chrome.
 pi install npm:@gavin-hu/pi-bytefly-code     # browse and review the repository as a page.
 pi install npm:@gavin-hu/pi-bytefly-team     # the board, the cards and the mail between sessions, with the board-triage skill.
@@ -65,13 +65,13 @@ works without a join. `pi config` manages extensions and skills.
 
 ## What you get
 
-Nineteen extensions, six packaged skills, and six themes, grouped by the package that ships
+Nineteen extensions, seven packaged skills, and six themes, grouped by the package that ships
 them:
 
 | Package | Its job |
 |---|---|
 | [`@gavin-hu/pi-bytefly`](https://github.com/gavin-hu/my-pi-agent/blob/main/packages/pi-bytefly/README.md) | The core loop, the shared library, the chrome, five skills and six themes. |
-| [`@gavin-hu/pi-bytefly-code`](https://github.com/gavin-hu/my-pi-agent/blob/main/packages/pi-bytefly-code/README.md) | The repository as a page: browse the tree and review a diff line by line. |
+| [`@gavin-hu/pi-bytefly-code`](https://github.com/gavin-hu/my-pi-agent/blob/main/packages/pi-bytefly-code/README.md) | The repository as a page: browse the tree and review a diff line by line, with the `review` skill. |
 | [`@gavin-hu/pi-bytefly-team`](https://github.com/gavin-hu/my-pi-agent/blob/main/packages/pi-bytefly-team/README.md) | The round, the board and the mail — several sessions on one repository, and the `board-triage` skill. |
 | [`@gavin-hu/pi-bytefly-wechat`](https://github.com/gavin-hu/my-pi-agent/blob/main/packages/pi-bytefly-wechat/README.md) | WeChat bridge — one account and one owner, bridged to the live session. |
 | `@gavin-hu/my-pi-agent` | All four packs in one install. |
@@ -79,11 +79,11 @@ them:
 `@gavin-hu/pi-bytefly` extensions: `serve`, `question`, `todo`, `goal`, `plan`, `subagent`,
 `job`, `pending`, `web-access`, `file-read` (PDF, DOCX, XLSX), `git`,
 `file-open`, `memory`, `context`, `capability`, `bytefly`. Its packaged skills are `init`,
-`preview`, `refactor`, `next`, and `doctor`; themes are the four seasons — `bytefly-spring`,
+`preview`, `delegate`, `next`, and `doctor`; themes are the four seasons — `bytefly-spring`,
 `bytefly-summer`, `bytefly-autumn`, `bytefly-winter` — and the pair `bytefly-cool` and `bytefly-warm`.
 
 `@gavin-hu/pi-bytefly-code` adds the `codebase` extension — one page at `/code`, with a Browse
-view and a Review view. `@gavin-hu/pi-bytefly-team` adds the `team` extension — the `team` and
+view and a Review view — and the `review` skill. `@gavin-hu/pi-bytefly-team` adds the `team` extension — the `team` and
 `card` tools, the board page at `/team`, and the `board-triage` skill.
 `@gavin-hu/pi-bytefly-wechat` adds the `wechat` extension.
 

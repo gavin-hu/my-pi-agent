@@ -70,13 +70,14 @@ Beside them six themes — the four seasons (`bytefly-spring`, `bytefly-summer`,
   `/skill:init`.
 - `preview` — render the project's own components across a matrix of widths, states and themes,
   and return one pick.
-- `refactor` — audit for refactoring opportunities, or carry a chosen refactor.
+- `delegate` — hand a bounded task to subagents or background jobs, compose workflows, and
+  integrate only verified results.
 - `next` — what to do next, as a numbered list with path:line evidence and the command that
   starts each item.
 - `doctor` — a read-only report on a live session and the installed packages.
 
-The sixth, `board-triage`, ships with `@gavin-hu/pi-bytefly-team`, because it drives that pack's
-verbs; the all-in-one carries all six.
+The sixth and seventh, `review` and `board-triage`, ship with `@gavin-hu/pi-bytefly-code` and
+`@gavin-hu/pi-bytefly-team`; the all-in-one carries all seven.
 
 ## Configure
 
@@ -109,8 +110,6 @@ and `PI_DISABLED_EXTENSIONS` names an extension to skip for a run
 - **Pi 1.11.0 or newer** — the runtime dependencies (`unpdf`, `mammoth`, `tabularjs`) come with
   the package.
 - **`git` on `PATH`** for `worktree` and `rewind`, and a git checkout for the `git` tool.
-- **`node` 22.18+ or `bun`** for the `refactor` skill's inventory script; Pi itself runs on
-  Node 22.19+.
 - **A browser or renderer** for the `preview` skill's shots; without one it hands you one URL
   per option, or stops.
 - **`pi` on `PATH`** for the `doctor` skill's version probe, and for `subagent` when the
