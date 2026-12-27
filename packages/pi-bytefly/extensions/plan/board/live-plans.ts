@@ -27,12 +27,19 @@
  * Names only, no decision: the bound (`planRemovals`) takes the waiting set as an input and the
  * close takes the landed one, which is what keeps the plan store from importing a board rule to ask
  * its question.
+ *
+ * It is plan's one board adapter: the held names a sweep may not take and the landed plans a start
+ * closes both come from here, so `prune.ts` and the start pass never reach for board/team record
+ * paths themselves.
  */
 
-import { relative } from "node:path";
+import { stat } from "node:fs/promises";
+import { dirname, join, relative } from "node:path";
 import { isContainedPlan, resolvePlanArg } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
-import { boardPaths } from "@gavin-hu/pi-bytefly/lib/record/board/path.ts";
+import { BOARD_DIR_NAME, boardPaths } from "@gavin-hu/pi-bytefly/lib/record/board/path.ts";
 import { scanPile } from "@gavin-hu/pi-bytefly/lib/record/board/pile.ts";
+import { roundDirBesidePlans } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
+import type { HeldAnswer } from "../retention.ts";
 
 /**
  * The names in `planDir` that a card in this board's round still waits on.
@@ -49,6 +56,34 @@ export async function livePlanPaths(boardDir: string, planDir: string): Promise<
 		if (spelled === undefined || spelled === "") continue;
 		const settled = resolvePlanArg(planDir, spelled);
 		if (isContainedPlan(planDir, settled)) names.add(relative(planDir, settled));
+	}
+	return names;
+}
+
+/**
+ * The names one store's pass may not take: what a card still waits on, and the plan a review is
+ * serving.
+ *
+ * The board is read as the store's sibling (`repos/<id>/board`), which is arithmetic rather than an
+ * identity: a machine-wide pass has no working directory to ask git about, and the id is the only
+ * thing the two directories are guaranteed to share. A review's plan is the same set, spelled as
+ * the path the session holds rather than as a card's record.
+ */
+export async function heldNames(storeDir: string, reviewPath?: string): Promise<HeldAnswer> {
+	const round = roundDirBesidePlans(storeDir);
+	// A round that is not where the arithmetic says is not an empty round: a pane of the build that
+	// filed it at the old spelling would still be naming plans this pass cannot see, and sparing
+	// nothing is every plan in the store. So the old name is looked for, and the pass refuses by name
+	// rather than deleting what it cannot read.
+	const stale = join(dirname(round), BOARD_DIR_NAME);
+	const roundThere = (await stat(round).catch(() => undefined)) !== undefined;
+	if (!roundThere && (await stat(join(stale, "cards")).catch(() => undefined)) !== undefined) {
+		return { refused: `the round is not at ${round} but its cards are at ${stale}` };
+	}
+	const names = new Set(await livePlanPaths(round, storeDir));
+	if (reviewPath !== undefined) {
+		const settled = resolvePlanArg(storeDir, reviewPath);
+		if (isContainedPlan(storeDir, settled)) names.add(relative(storeDir, settled));
 	}
 	return names;
 }
@@ -111,4 +146,9 @@ export async function landedPlanPaths(boardDir: string, planDir: string): Promis
 		if (previous === undefined || found.at >= previous.at) landed.set(name, found);
 	}
 	return [...landed.values()].sort((left, right) => left.name.localeCompare(right.name));
+}
+
+/** The plans a repository's landed cards record, read from the round beside its store. */
+export async function landedPlans(storeDir: string): Promise<LandedPlan[]> {
+	return landedPlanPaths(roundDirBesidePlans(storeDir), storeDir);
 }

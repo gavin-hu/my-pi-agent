@@ -61,6 +61,7 @@ export const DAEMON_LIMITS: DaemonLimits = {
 	killGraceMs: 5000,
 	daemonIdleMs: 60_000,
 	detachedByDefault: false,
+	wakeOnFinish: false,
 };
 
 /** The policy one daemon applies to its store. */
@@ -79,10 +80,15 @@ export interface DaemonLimits {
 	daemonIdleMs: number;
 	/** Whether a `start` that does not say outlives the session that asked for it. */
 	detachedByDefault: boolean;
+	/** Wake the agent with one triggered turn when a job finishes, unless the call says otherwise. */
+	wakeOnFinish: boolean;
 }
 
 /** The fields a launcher may hand over through `LIMITS_ENV`, in the order the section states them. */
-const LIMIT_KEYS = ["maxRunning", "maxJobs", "maxLogBytes", "killGraceMs", "daemonIdleMs"] as const;
+const LIMIT_KEYS = ["maxRunning", "maxJobs", "maxLogLines", "maxLogBytes", "killGraceMs", "daemonIdleMs"] as const;
+
+/** The fields a launcher may hand over as booleans. */
+const LIMIT_FLAGS = ["detachedByDefault", "wakeOnFinish"] as const;
 
 /** The limits from a launcher's JSON: a field that is missing or unusable keeps `DAEMON_LIMITS`. */
 export function limitsFromEnv(env: NodeJS.ProcessEnv): DaemonLimits {
@@ -100,6 +106,10 @@ export function limitsFromEnv(env: NodeJS.ProcessEnv): DaemonLimits {
 	for (const key of LIMIT_KEYS) {
 		const value = record[key];
 		if (typeof value === "number" && Number.isInteger(value) && value >= 0) limits[key] = value;
+	}
+	for (const key of LIMIT_FLAGS) {
+		const value = record[key];
+		if (typeof value === "boolean") limits[key] = value;
 	}
 	return limits;
 }
@@ -242,10 +252,16 @@ export function createDaemon(options: DaemonOptions): Daemon {
 	 * one session it is addressed to, which is the delivery. Both frames are this daemon's; only
 	 * the second may raise a turn, so the two cannot be one push.
 	 */
-	const announce = (job: JobRecord): void => {
+	const broadcastRow = (job: JobRecord): void => {
 		for (const conn of connections) {
 			if (conn.sessionId === null) continue;
 			push(conn, { v: PROTOCOL_VERSION, event: "row", job });
+		}
+	};
+
+	const announce = (job: JobRecord): void => {
+		broadcastRow(job);
+		for (const conn of connections) {
 			if (conn.sessionId === job.sessionId) push(conn, { v: PROTOCOL_VERSION, event: "outcome", job });
 		}
 	};
@@ -266,6 +282,9 @@ export function createDaemon(options: DaemonOptions): Daemon {
 		settled: (adopted) => announce(rowOf(adopted)),
 		arm: seams.arm,
 		maxJobs: limits.maxJobs,
+		now: seams.now,
+		kill: (pid, signal) => seams.killTree(pid, signal, signal === "SIGKILL"),
+		graceMs: limits.killGraceMs,
 	});
 	/** Arm the idle exit, or clear it: a job and a connection are each a reason to stay. */
 	const scheduleIdle = (): void => {
@@ -370,7 +389,7 @@ export function createDaemon(options: DaemonOptions): Daemon {
 			pid: started.pid,
 			startToken: started.pid === null ? null : (seams.startToken(started.pid) ?? null),
 			detached: request.detached ?? limits.detachedByDefault,
-			wake: request.wake === true,
+			wake: request.wake ?? limits.wakeOnFinish,
 			stdin,
 			sessionId,
 			deadlineAt,
@@ -391,7 +410,9 @@ export function createDaemon(options: DaemonOptions): Daemon {
 		await flushExit(id);
 		const stored = await records.read(id);
 		if (stored === undefined) return { ok: false, refusal: `${id} ended before its record was written.` };
-		return { ok: true, result: rowOf(stored) };
+		const row = rowOf(stored);
+		broadcastRow(row);
+		return { ok: true, result: row };
 	};
 
 	const killJob = async (request: Extract<JobRequest, { op: "kill" }>): Promise<Outcome> => {
@@ -431,6 +452,9 @@ export function createDaemon(options: DaemonOptions): Daemon {
 				: stored.filter((job) => job.facts.id === request.id);
 		if (request.id !== undefined && targets.length === 0) {
 			return { ok: false, refusal: `no job ${request.id} in this store.` };
+		}
+		if (request.id !== undefined && targets[0]?.owner !== sessionId) {
+			return { ok: false, refusal: `job ${request.id} belongs to another session; claim it first.` };
 		}
 		for (const job of targets) {
 			if (job.exit !== null) continue;

@@ -9,7 +9,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { sectionDigests } from "../doc/digest.ts";
-import { composeSchemaTwo } from "../plan-compose.ts";
+import { composePlan } from "../plan-compose.ts";
 import { withPlanNotes } from "../plan-note.ts";
 import { reviewModel } from "./model.ts";
 
@@ -59,7 +59,7 @@ const BODY = [
 
 /** A stored plan's content: the body plus the ledger `write` would put on it. */
 function plan(body: string): string {
-	const composed = composeSchemaTwo({ content: body });
+	const composed = composePlan({ content: body });
 	if (!composed.ok) throw new Error(composed.message);
 	return composed.text;
 }

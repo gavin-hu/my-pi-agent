@@ -23,7 +23,7 @@ import {
 	SHAPE_RULES,
 } from "./doc/contract.ts";
 import { planModeContext } from "./index.ts";
-import { composeSchemaTwo, stampApproval, stampClose } from "./plan-compose.ts";
+import { composePlan, stampApproval, stampClose } from "./plan-compose.ts";
 import { readPlanDocument } from "./doc/projections.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
 import { DESCRIPTION, PlanParams } from "./tools.ts";
@@ -71,7 +71,7 @@ function kindBody(kind: string): string {
 
 /** A composed, approved file whose `## Verification` opens with a kind line. */
 function approvedKindFile(kind: string): string {
-	const composed = composeSchemaTwo({ content: kindBody(kind) });
+	const composed = composePlan({ content: kindBody(kind) });
 	expect(composed.ok).toBe(true);
 	if (!composed.ok) return "";
 	const stamped = stampApproval(composed.text, "2026-12-05T12:00:00.000Z");
@@ -212,7 +212,7 @@ describe("the kind a plan declares", () => {
 	});
 
 	test("accepts a kind line that names only one reading", () => {
-		const composed = composeSchemaTwo({
+		const composed = composePlan({
 			content: kindBody("keeps").replace(" · all green → all green", ""),
 		});
 		expect(composed.ok).toBe(true);
@@ -229,7 +229,7 @@ describe("the rules a section's own shape earns", () => {
 	}
 
 	const refusal = (content: string): string => {
-		const composed = composeSchemaTwo({ content });
+		const composed = composePlan({ content });
 		return composed.ok ? "" : composed.message;
 	};
 
@@ -268,20 +268,20 @@ describe("the rules a section's own shape earns", () => {
 	});
 
 	test("composes the title as the file's H1, keeps a body's own, and lets the H1 name the file", () => {
-		const titled = composeSchemaTwo({ content: bodyWithout("none"), title: "A plan" });
+		const titled = composePlan({ content: bodyWithout("none"), title: "A plan" });
 		expect(titled.ok).toBe(true);
 		if (!titled.ok) return;
 		expect(titled.body.startsWith("# A plan\n")).toBe(true);
 		expect(titled.name).toBe("A plan");
 
-		const kept = composeSchemaTwo({ content: `# A plan\n\n${bodyWithout("none")}`, title: "A plan" });
+		const kept = composePlan({ content: `# A plan\n\n${bodyWithout("none")}`, title: "A plan" });
 		expect(kept.ok && kept.body.split("# A plan").length).toBe(2);
 		expect(kept.ok && kept.name).toBe("A plan");
 
 		// The body that names itself is the name: its heading outvotes the `title` a caller passed,
 		// and `write` files the plan under it rather than refusing the document for naming itself
 		// once (#1743).
-		const disagreed = composeSchemaTwo({
+		const disagreed = composePlan({
 			content: `# Another plan\n\n${bodyWithout("none")}`,
 			title: "A plan",
 		});
@@ -308,7 +308,7 @@ describe("three plans of three kinds", () => {
 			ofKind("— reproduces: `bun test` · fails at readLedger → passes"),
 			ofKind("— keeps: `bun test` · all green → all green"),
 		].map((content) => {
-			const composed = composeSchemaTwo({ content, title: "One change" });
+			const composed = composePlan({ content, title: "One change" });
 			expect(composed.ok).toBe(true);
 			return composed.ok ? composed.body : "";
 		});
@@ -355,7 +355,7 @@ describe("what the close compares", () => {
 	});
 
 	test("a close carries the deviation the landing found, beside what it left unproven", () => {
-		const composed = composeSchemaTwo({ content: bodyWithout("none"), title: "A plan" });
+		const composed = composePlan({ content: bodyWithout("none"), title: "A plan" });
 		expect(composed.ok).toBe(true);
 		if (!composed.ok) return;
 		const stamped = stampClose(
@@ -377,12 +377,12 @@ describe("what the close compares", () => {
 
 describe("the refusal a missing section earns", () => {
 	test("accepts the body every case below removes one section from", () => {
-		expect(composeSchemaTwo({ content: bodyWithout("none") }).ok).toBe(true);
+		expect(composePlan({ content: bodyWithout("none") }).ok).toBe(true);
 	});
 
 	test("names each required section, one at a time", () => {
 		for (const title of REQUIRED_SECTIONS) {
-			const composed = composeSchemaTwo({ content: bodyWithout(title) });
+			const composed = composePlan({ content: bodyWithout(title) });
 			expect(composed.ok).toBe(false);
 			if (!composed.ok) expect(composed.message).toContain(`## ${title}`);
 		}

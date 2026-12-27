@@ -414,7 +414,7 @@ export function mailSegment(snapshot: StatusSnapshot, theme: Theme): Segment | n
  * The records nothing could price: the identity line's second decision.
  *
  * A total that leaves records out is a reading a reader cannot use, and it is a gap they act on
- * (`/bytefly prices` names each model's key) rather than a measurement — so it sits in the run that
+ * (the unpriced notice names each model's key) rather than a measurement — so it sits in the run that
  * starts with an alert, not inside the price. It compacts to `?3` and never leaves, because a silent
  * bar was the whole reason the count exists.
  */

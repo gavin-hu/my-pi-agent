@@ -18,7 +18,7 @@
 import { dialogScript, keysDialogScript } from "@gavin-hu/pi-bytefly/lib/surface/page/dialog.ts";
 import { THEME_TOGGLE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { WEB_CONFIRM_JS } from "./web-confirm.ts";
-import { MORE_ACTIONS_MAX, PLAN_COLLAPSE_MAX } from "./web-page.ts";
+import { MORE_ACTIONS_MAX, PLAN_COLLAPSE_MAX } from "./styles.ts";
 
 export const WEB_BOOT_JS = String.raw`  // Approving runs the plan and cannot be undone from the page, so the header
   // button and the a key open the confirmation instead of posting. The dialog

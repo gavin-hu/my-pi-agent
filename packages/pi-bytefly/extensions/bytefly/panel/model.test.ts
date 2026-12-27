@@ -1,14 +1,12 @@
 /**
  * The panel's pure model: the filter over both layers, the settings listing, the
- * prices report, the cell semantics, and the entries and key table the screen
- * dispatches through.
+ * cell semantics, and the entries and key table the screen dispatches through.
  */
 
 import { describe, expect, test } from "bun:test";
 import { settingViews, type SettingsSnapshot } from "../settings/catalogue.ts";
 import { NO_FILTER, isFiltering, settingMatches } from "./filter.ts";
 import { formatSettingsListing } from "./format.ts";
-import { pricesReport, REPORTED_MODELS } from "./prices.ts";
 import {
 	entryKey,
 	globalCell,
@@ -89,48 +87,6 @@ describe("the listings", () => {
 		expect(text.split("\n")[0]).toBe(`bytefly: Settings · Global · ${views.length} settings`);
 		expect(text).toContain("  Startup screen: Off");
 		expect(text).toContain("  Currency: CNY (¥)");
-	});
-});
-
-describe("the prices report", () => {
-	const CURRENCY = { code: "CNY" as const, decimals: 2 };
-	const PRICED = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0.5, unpriced: 0, unpricedModels: [] };
-
-	test("answers one sentence when every record was priced", () => {
-		expect(pricesReport(PRICED, CURRENCY)).toEqual([
-			"bytefly: every record in this session has a rate — nothing to add.",
-		]);
-	});
-
-	test("names the unpriced keys, counts the records, and collapses the tail", () => {
-		const report = pricesReport(
-			{
-				...PRICED,
-				unpriced: 3,
-				unpricedModels: [
-					{ key: "anthropic/claude-fable-5", records: 2 },
-					{ key: "x/y\u001b", records: 1 },
-				],
-			},
-			CURRENCY,
-		);
-		expect(report[0]).toBe("bytefly: ¥0.50 priced · 3 records in 2 models have no rate");
-		expect(report[1]).toContain("anthropic/claude-fable-5 · 2 records");
-		expect(report[2]).not.toContain("\u001b");
-		expect(report.at(-1)).toContain("price.rates");
-
-		const many = pricesReport(
-			{
-				...PRICED,
-				unpriced: REPORTED_MODELS + 1,
-				unpricedModels: Array.from({ length: REPORTED_MODELS + 1 }, (_, index) => ({
-					key: `m${index}/x`,
-					records: 1,
-				})),
-			},
-			CURRENCY,
-		);
-		expect(many.join("\n")).toContain("+1 more");
 	});
 });
 

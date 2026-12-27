@@ -42,12 +42,13 @@ export const CardParams = Type.Object({
 	}),
 	id: Type.Optional(
 		Type.String({
-			description: 'The card id every verb after `list`, `add` and `sweep` names, e.g. "4" or "#4".',
+			description:
+				'The card id: required by every verb except `list`, `add` and `sweep`; `sweep` also accepts it; e.g. "4" or "#4".',
 		}),
 	),
 	lane: Type.Optional(
 		StringEnum(LANES, {
-			description: "`list`: only this lane, and not skip the `done` cards.",
+			description: "`list`: only this lane; naming a lane keeps its `done` cards visible.",
 		}),
 	),
 	mine: Type.Optional(Type.Boolean({ description: "`list`: only the cards this session holds." })),
@@ -85,7 +86,7 @@ export const CardParams = Type.Object({
 	),
 	reason: Type.Optional(
 		Type.String({
-			description: `\`park\`: escalation reason (${ESCALATION_REASONS.join("|")}) when the park asks the person.`,
+			description: `\`park\`: escalation reason (${ESCALATION_REASONS.join("|")}); required when the park asks the person or the seat parks under \`lead\` authority.`,
 		}),
 	),
 	instruction: Type.Optional(

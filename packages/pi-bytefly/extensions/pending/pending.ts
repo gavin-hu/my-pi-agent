@@ -98,7 +98,7 @@ export function pendingText(bursts: readonly PendingBurst[]): string | undefined
 	if (ordered.length === 0) return undefined;
 	const shown = ordered.slice(0, SOURCE_LINES);
 	const more = ordered.length - shown.length;
-	const bodies = allotBodies(ordered).map((body) => `> ${clipText(sanitizeLine(body), BODY_CHARS)}`);
+	const bodies = allotBodies(shown).map((body) => `> ${clipText(sanitizeLine(body), BODY_CHARS)}`);
 	return [
 		PENDING_CONTEXT_MARKER,
 		...shown.map(sourceLine),

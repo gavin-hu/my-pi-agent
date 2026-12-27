@@ -57,6 +57,8 @@ export interface JobLog {
 	readonly fd: number;
 	/** The copy→truncate window in bytes, which a `logs` header states once. */
 	window(): number;
+	/** Whether a trim has left a retained segment, so the header states a real loss. */
+	trimmed(): boolean;
 	/** Trim when the live segment passed the cap: the window used, or 0 when nothing was trimmed. */
 	trim(): number;
 	/** The sanitized tail, filled from `log.1` first when the live segment is short. */
@@ -165,6 +167,7 @@ export function openJobLog(dir: string, maxLogBytes: () => number): JobLog {
 		rotated,
 		fd,
 		window: () => trimWindow(maxLogBytes()),
+		trimmed: () => existsSync(rotated),
 		trim,
 		tail: (lines) => {
 			const live = readSegment(path, lines);
@@ -217,8 +220,17 @@ export async function logsOf(
 	if (held !== undefined) {
 		held.trim();
 		const tail = held.tail(count);
-		const result: LogsResult = { job: deps.rowOf(stored), lines: tail.lines, more: tail.more, window: held.window() };
+		const result: LogsResult = {
+			job: deps.rowOf(stored),
+			lines: tail.lines,
+			more: tail.more,
+			window: held.trimmed() ? held.window() : 0,
+		};
 		return { ok: true, result };
+	}
+	// A settled job's log may be gone; reading must not create an empty file in its directory.
+	if (!existsSync(join(deps.records.pathOf(request.id), LOG_NAME))) {
+		return { ok: true, result: { job: deps.rowOf(stored), lines: [], more: false, window: 0 } };
 	}
 	let fresh: JobLog;
 	try {
@@ -229,7 +241,12 @@ export async function logsOf(
 	try {
 		fresh.trim();
 		const tail = fresh.tail(count);
-		const result: LogsResult = { job: deps.rowOf(stored), lines: tail.lines, more: tail.more, window: fresh.window() };
+		const result: LogsResult = {
+			job: deps.rowOf(stored),
+			lines: tail.lines,
+			more: tail.more,
+			window: fresh.trimmed() ? fresh.window() : 0,
+		};
 		return { ok: true, result };
 	} finally {
 		fresh.close();

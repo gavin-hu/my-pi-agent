@@ -1,7 +1,6 @@
 /**
- * The `/bytefly` command: registration, completions, argument refusals, the settings
- * listing, the prices report, the update/upgrade verbs, theme narrowing and the single
- * dock mount in a tui session.
+ * The `/bytefly` command: registration, the bare surface, argument refusals, the
+ * settings listing, theme narrowing and the single dock mount in a tui session.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -16,7 +15,6 @@ import type { SettingsRuntime, SettingsRuntimeDeps } from "../settings/runtime.t
 import { openingScope, writeScope } from "../settings/scope.ts";
 import type { HostTheme } from "../settings/themes.ts";
 import { SHIPPED_THEMES_DIR } from "../settings/themes.ts";
-import type { UpdateOutcome } from "../update/state.ts";
 import { registerPanel, type PanelCommandDeps } from "./commands.ts";
 
 const roots: string[] = [];
@@ -90,20 +88,14 @@ interface Command {
 interface HarnessOptions {
 	mode?: string;
 	trusted?: boolean;
-	entries?: unknown[];
 	themes?: HostTheme[];
-	confirmAnswer?: boolean;
 	deps?: Partial<PanelCommandDeps>;
-	recheck?: () => Promise<UpdateOutcome>;
-	apply?: () => Promise<UpdateOutcome>;
 }
 
 interface Harness {
 	command: Command;
 	notices: Array<{ message: string; kind: string }>;
-	confirms: number;
 	customs: number;
-	reloads: number;
 	agentDir: string;
 	run(args: string): Promise<void>;
 	renderMount(width: number): string[];
@@ -114,7 +106,7 @@ async function harness(options: HarnessOptions = {}): Promise<Harness> {
 	const cwd = tempDir("project");
 	const commands = new Map<string, Command>();
 	const notices: Array<{ message: string; kind: string }> = [];
-	const state = { confirms: 0, customs: 0, reloads: 0 };
+	const state = { customs: 0 };
 	let mounted: Component | undefined;
 	const pi = {
 		registerCommand: (name: string, command: Command) => {
@@ -127,19 +119,10 @@ async function harness(options: HarnessOptions = {}): Promise<Harness> {
 	const ctx = {
 		cwd,
 		mode: options.mode ?? "print",
-		model: undefined,
 		isProjectTrusted: () => options.trusted ?? true,
-		sessionManager: { getEntries: () => options.entries ?? [] },
-		reload: async () => {
-			state.reloads += 1;
-		},
 		ui: {
 			notify: (message: string, kind?: string) => {
 				notices.push({ message, kind: kind ?? "info" });
-			},
-			confirm: async () => {
-				state.confirms += 1;
-				return options.confirmAnswer ?? false;
 			},
 			getAllThemes: () => options.themes ?? [],
 			custom: async (factory: unknown) => {
@@ -155,27 +138,15 @@ async function harness(options: HarnessOptions = {}): Promise<Harness> {
 			},
 		},
 	} as unknown as ExtensionCommandContext;
-	registerPanel(pi, {
-		update: {
-			recheck: options.recheck ?? (async () => ({ kind: "current" })),
-			apply: options.apply ?? (async () => ({ kind: "updated", pending: false })),
-		},
-		settings: options.deps?.settings ?? surface,
-	});
+	registerPanel(pi, { settings: options.deps?.settings ?? surface });
 	const command = commands.get("bytefly");
 	if (command === undefined) throw new Error("bytefly command not registered");
 	return {
 		command,
 		notices,
 		agentDir,
-		get confirms() {
-			return state.confirms;
-		},
 		get customs() {
 			return state.customs;
-		},
-		get reloads() {
-			return state.reloads;
 		},
 		run: (args) => withEnv(agentDir, () => command.handler(args, ctx)),
 		renderMount: (width) => {
@@ -185,30 +156,20 @@ async function harness(options: HarnessOptions = {}): Promise<Harness> {
 	};
 }
 
-function labels(h: Harness, prefix: string): string[] {
-	return (h.command.getArgumentCompletions?.(prefix) ?? []).map((entry) => entry.label);
-}
-
 describe("the /bytefly command", () => {
-	test("registers one command whose completions offer only the first-token words", async () => {
+	test("registers one bare command with no argument completions", async () => {
 		const h = await harness();
 		expect(h.command.description).toContain("settings center");
-		expect(labels(h, "")).toEqual(["prices", "settings", "update", "upgrade"]);
-		expect(labels(h, "se")).toEqual(["settings"]);
-		expect(h.command.getArgumentCompletions?.("set")?.[0]?.value).toBe("settings ");
-		expect(labels(h, "up")).toEqual(["update", "upgrade"]);
-		expect(h.command.getArgumentCompletions?.("settings ")).toBeNull();
-		expect(h.command.getArgumentCompletions?.("plan")).toBeNull();
+		expect(h.command.getArgumentCompletions).toBeUndefined();
 	});
 
-	test("refuses unknown arguments, naming the sanitized word and the accepted words", async () => {
+	test("refuses any argument, naming the sanitized word and /bytefly", async () => {
 		const h = await harness();
-		await h.run("skills");
-		expect(h.notices.at(-1)?.message).toContain('unknown argument "skills"');
-		expect(h.notices.at(-1)?.message).toContain("/bytefly [settings|update|upgrade|prices]");
-
-		await h.run("settings plan");
-		expect(h.notices.at(-1)?.message).toContain('unknown argument "plan"');
+		for (const word of ["settings", "update", "upgrade", "prices", "skills"]) {
+			await h.run(word);
+			expect(h.notices.at(-1)?.message).toContain(`unknown argument "${word}"`);
+			expect(h.notices.at(-1)?.message).toContain("use /bytefly");
+		}
 
 		await h.run("bad\u001b[31m");
 		expect(h.notices.at(-1)?.message).not.toContain("\u001b");
@@ -224,29 +185,8 @@ describe("the /bytefly command", () => {
 		expect(text).toContain("Currency: CNY (¥)");
 
 		writeScope(h.agentDir, "global");
-		await h.run("settings");
+		await h.run("");
 		expect(h.notices.at(-1)?.message).toContain("bytefly: Settings · Global");
-	});
-
-	test("names the models a session could not price and says so when every record was priced", async () => {
-		const at = "2026-10-26T08:00:00.000Z";
-		const record = (model: string, input: number) => ({
-			type: "usage",
-			provider: "anthropic",
-			model,
-			usage: { input, output: 0, cacheRead: 0, cacheWrite: 0 },
-			timestamp: at,
-		});
-		const unpriced = await harness({ entries: [record("claude-fable-5", 1_000), record("claude-fable-5", 1_000)] });
-		await unpriced.run("prices");
-		const report = unpriced.notices.at(-1)?.message ?? "";
-		expect(report).toContain("2 records in 1 model have no rate");
-		expect(report).toContain("anthropic/claude-fable-5 · 2 records");
-		expect(report).toContain("price.rates");
-
-		const clean = await harness({ entries: [] });
-		await clean.run("prices");
-		expect(clean.notices.at(-1)?.message).toBe("bytefly: every record in this session has a rate — nothing to add.");
 	});
 
 	test("offers only this package's shipped themes to the settings runtime", async () => {
@@ -265,38 +205,8 @@ describe("the /bytefly command", () => {
 				},
 			},
 		});
-		await h.run("settings");
+		await h.run("");
 		expect(themes).toEqual(["bytefly-dark"]);
-	});
-
-	test("answers update from the re-check and upgrade behind a confirmation", async () => {
-		const updated = await harness({ recheck: async () => ({ kind: "current" }) });
-		await updated.run("update");
-		expect(updated.notices.at(-1)?.message).toContain("up to date");
-
-		let applied = 0;
-		const cancelled = await harness({
-			confirmAnswer: false,
-			apply: async () => {
-				applied += 1;
-				return { kind: "updated", pending: false };
-			},
-		});
-		await cancelled.run("upgrade");
-		expect(applied).toBe(0);
-		expect(cancelled.confirms).toBe(1);
-		expect(cancelled.notices.at(-1)?.message).toContain("update cancelled");
-
-		const confirmed = await harness({
-			confirmAnswer: true,
-			apply: async () => {
-				applied += 1;
-				return { kind: "updated", pending: false };
-			},
-		});
-		await confirmed.run("upgrade");
-		expect(applied).toBe(1);
-		expect(confirmed.notices.at(-1)?.message).toContain("every configured package is updated");
 	});
 
 	test("mounts the dock once in tui and budgets it above the footer", async () => {

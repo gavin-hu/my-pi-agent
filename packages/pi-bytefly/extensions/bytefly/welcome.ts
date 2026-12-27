@@ -3,8 +3,8 @@
  * (`quietStartup: true`) nor a bytefly theme is told where those two rows live.
  *
  * Shown once per agent directory, in interactive sessions only, and never
- * written into the settings files: the notice names the door (`/bytefly
- * settings`, then `/reload`) rather than taking it. A read-only agent directory
+ * written into the settings files: the notice names the door (`/bytefly`, then
+ * `/reload`) rather than taking it. A read-only agent directory
  * leaves the marker absent, so the worst case is one notice per session rather
  * than an error.
  */

@@ -95,13 +95,13 @@ export default function bytefly(pi: ExtensionAPI, deps: ByteflyDeps = {}): void 
 	registerToolBlocks(pi, pad, rail);
 	registerTurnSeparator(pi, pad);
 	registerWorkingTimer(pi);
-	// The returned handle is what `/bytefly update` re-runs, so the update surface is
-	// registered before the panel that offers the command.
-	const update = registerUpdate(pi, updates, { ...deps.update, onUpdate: () => header.refresh() });
+	// The update surface paints the header marker and posts the session notice; the
+	// panel below only opens the settings center.
+	registerUpdate(pi, updates, { ...deps.update, onUpdate: () => header.refresh() });
 	// Pi's own release notice is the second source of a header marker, so it shares
 	// the one repaint hook rather than installing a header of its own.
 	registerPiRelease(pi, piUpdates, { ...deps.release, onUpdate: () => header.refresh() });
-	registerPanel(pi, { update });
+	registerPanel(pi);
 	// Shift+Tab is a chord Pi reserves for the thinking cycle, so the mode key is
 	// an editor rather than a shortcut. The module starts loading with the extension,
 	// before Pi paints the frame it installs into: a cold import awaited in the

@@ -356,7 +356,7 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
 .pack--wechat .pack__info{min-width:0}
 .phone{margin:0;justify-self:center}
 .shot--phone{
-  width:min(300px,78vw);aspect-ratio:390/844;
+  box-sizing:content-box;width:min(284px,calc(78vw - 16px));aspect-ratio:390/844;
   border-radius:36px;padding:8px;background:var(--raised);
   box-shadow:inset 0 0 0 1px var(--inset-chip);
 }
@@ -526,15 +526,21 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
             <p class="desc">Plan a task into a reviewed plan file, hand the work to specialist subagents and background jobs, and keep the checkout on its own git worktree. A bad turn is one /rewind away, durable notes carry context across sessions, and the shared kit draws every browser page the other packs serve.</p>
             <ul class="chips" aria-label="Extensions">
               <li class="chip chip--accent">bytefly</li>
+              <li class="chip">serve</li>
+              <li class="chip">question</li>
               <li class="chip">plan</li>
               <li class="chip">todo</li>
               <li class="chip">goal</li>
               <li class="chip">subagent</li>
               <li class="chip">job</li>
+              <li class="chip">pending</li>
               <li class="chip">web-access</li>
               <li class="chip">git</li>
               <li class="chip">file-read</li>
+              <li class="chip">file-open</li>
               <li class="chip">memory</li>
+              <li class="chip">context</li>
+              <li class="chip">capability</li>
             </ul>
           </div>
           <div class="pack__aside">
@@ -718,7 +724,7 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
         <div class="step">
           <span class="step__n">02</span>
           <h3>Add bytefly</h3>
-          <p>One command adds the core loop and every browser surface.</p>
+          <p>One command adds the core loop and the shared library; the code and team packs add their browser pages.</p>
           <div class="cmd">
             <span class="cmd__prompt" aria-hidden="true">$</span>
             <code class="cmd__code">pi install npm:@gavin-hu/pi-bytefly</code>

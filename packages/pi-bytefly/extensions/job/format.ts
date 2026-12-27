@@ -264,8 +264,8 @@ export function formatCallText(action: string, args: Record<string, unknown>): s
 }
 
 /** The comparator for a list nobody asked about: the same ranks, newest first inside one. */
-export const compareJobs = (a: JobRecord, b: JobRecord): number =>
-	attentionRank(a) - attentionRank(b) || b.startedAt - a.startedAt;
+export const compareJobs = (a: JobRecord, b: JobRecord, ownSessionId?: string): number =>
+	attentionRank(a, ownSessionId) - attentionRank(b, ownSessionId) || b.startedAt - a.startedAt;
 
 /**
  * A settled job whose outcome this session was never told about.

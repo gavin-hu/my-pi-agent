@@ -11,7 +11,7 @@ import { describe, expect, test } from "bun:test";
 import { PLAN_SECTIONS, REQUIRED_SECTIONS } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 import { sectionProblems } from "./doc/contract.ts";
 import { readPlanDocument } from "./doc/projections.ts";
-import { composeSchemaTwo, stampApproval } from "./plan-compose.ts";
+import { composePlan, stampApproval } from "./plan-compose.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
 
 const OPTIONAL = ["Alternatives", "Rules", "Contracts", "Risks"];
@@ -80,7 +80,7 @@ describe("the optional sections", () => {
 	test("each one may be omitted, and the composition shows no gap for it", () => {
 		for (const title of OPTIONAL) {
 			const body = withoutSection(FULL, title);
-			const composed = composeSchemaTwo({ content: body });
+			const composed = composePlan({ content: body });
 			expect(composed.ok, title).toBe(true);
 			expect(sectionProblems(body, "write").join("\n")).not.toContain(`## ${title}`);
 			expect(sectionProblems(body, "review").join("\n")).not.toContain(`## ${title}`);
@@ -90,7 +90,7 @@ describe("the optional sections", () => {
 	test("all four may be omitted at once: the four required sections compose cleanly", () => {
 		let body = FULL;
 		for (const title of OPTIONAL) body = withoutSection(body, title);
-		const composed = composeSchemaTwo({ content: body });
+		const composed = composePlan({ content: body });
 		expect(composed.ok).toBe(true);
 		if (!composed.ok) return;
 		const read = readPlanDocument(composed.text);
@@ -104,7 +104,7 @@ describe("the optional sections", () => {
 
 	test("each required section is still refused when missing", () => {
 		for (const title of REQUIRED_SECTIONS) {
-			const composed = composeSchemaTwo({ content: withoutSection(FULL, title) });
+			const composed = composePlan({ content: withoutSection(FULL, title) });
 			expect(composed.ok, title).toBe(false);
 			if (!composed.ok) expect(composed.message).toContain(`## ${title}`);
 		}
@@ -112,18 +112,18 @@ describe("the optional sections", () => {
 
 	test("a present optional section is still shape-checked by the review", () => {
 		const proseRisks = FULL.replace("— none: docs only.", "Nothing much.");
-		expect(composeSchemaTwo({ content: proseRisks }).ok).toBe(true);
+		expect(composePlan({ content: proseRisks }).ok).toBe(true);
 		expect(sectionProblems(proseRisks, "review").join("\n")).toContain("states no risk");
 
 		const proseContracts = FULL.replace("— none: no interface moves.", "Nothing at the boundary.");
-		expect(composeSchemaTwo({ content: proseContracts }).ok).toBe(true);
+		expect(composePlan({ content: proseContracts }).ok).toBe(true);
 		expect(sectionProblems(proseContracts, "review").join("\n")).toContain("settles nothing");
 	});
 
 	test("the signature covers the minimal plan's present sections, and an optional section is signed when present", () => {
 		let minimal = FULL;
 		for (const title of OPTIONAL) minimal = withoutSection(minimal, title);
-		const composed = composeSchemaTwo({ content: minimal });
+		const composed = composePlan({ content: minimal });
 		expect(composed.ok).toBe(true);
 		if (!composed.ok) return;
 		const stamped = stampApproval(composed.text, "2026-12-26T00:00:00.000Z");
@@ -138,7 +138,7 @@ describe("the optional sections", () => {
 		expect(Object.keys(signed).sort()).toEqual(["context", "files", "outcome", "steps", "verification"]);
 		expect(signaturesAgree(signed, signatureMap(read.document.body))).toBe(true);
 
-		const withRisk = composeSchemaTwo({ content: FULL });
+		const withRisk = composePlan({ content: FULL });
 		expect(withRisk.ok).toBe(true);
 		if (!withRisk.ok) return;
 		expect(Object.keys(signatureMap(withRisk.body)).sort()).toEqual([
