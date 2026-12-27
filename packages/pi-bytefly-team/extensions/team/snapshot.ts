@@ -10,8 +10,8 @@
 
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import type { TeamRead } from "@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts";
+import type { RosterSession } from "./session/roster.ts";
+import type { TeamRead } from "./session/roster-read.ts";
 import type { Card } from "./board/card";
 import type { Skip } from "./board/mark";
 import { CARDS_DIR_NAME } from "./board/path";
@@ -260,7 +260,7 @@ export function createSnapshot(context: SnapshotContext): Snapshot {
  * cadence still builds its frame.
  */
 export async function stampBus(dir: string): Promise<string> {
-	const { busPaths } = await import("@gavin-hu/pi-bytefly/lib/record/session/layout.ts");
+	const { busPaths } = await import("./session/layout.ts");
 	const paths = busPaths(dir);
 	const parts: string[] = [
 		await stampOfDir(paths.dir),

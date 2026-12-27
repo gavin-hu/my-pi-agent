@@ -8,8 +8,8 @@
 
 import { cardRef, type Card, holds } from "../board/card";
 import { liveRequest } from "../board/sign";
-import { type MailLedger, type WaitingMail, answered } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
-import { type RosterSession, rosterStateOf } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { type MailLedger, type WaitingMail, answered } from "../session/ledger.ts";
+import { type RosterSession, rosterStateOf } from "../session/roster.ts";
 import type { SessionPresence } from "../roster/who.ts";
 import { byCodepoint, ROLE_INBOX_PREFIX } from "../role/role-address.ts";
 

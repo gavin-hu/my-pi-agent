@@ -11,7 +11,7 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { attempt } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import { SESSION_TTL_MS } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { SESSION_TTL_MS } from "./session/roster.ts";
 import { type Card } from "./board/card";
 import { cardRef } from "./board/card";
 import { reasonFor } from "./card/reason.ts";

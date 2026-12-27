@@ -20,10 +20,10 @@ import {
 	replaceJson,
 	writeJsonAtomic,
 } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import { busPaths, storedName } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
+import { busPaths, storedName } from "../session/layout.ts";
 import { loadOrRepair } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
-import { type HostIdentity, type HostRecord } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
-import type { BusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { type HostIdentity, type HostRecord } from "../session/hosts.ts";
+import type { BusMessage } from "../session/mail.ts";
 import { holdsMessage } from "../inbox/mail.ts";
 import type { ClaimsStore } from "./claims-store.ts";
 import type { MailStore } from "./mail-store.ts";
@@ -44,7 +44,7 @@ const STANDING_SWEEP_MS = 60_000;
 
 /** The modules this entry defers: one `import()` literal each, so every site awaits one load (#1211). */
 export const recordTypes = () => loadOrRepair(import("../session/records.ts"));
-export const hostTypes = () => loadOrRepair(import("@gavin-hu/pi-bytefly/lib/record/session/hosts.ts"));
+export const hostTypes = () => loadOrRepair(import("../session/hosts.ts"));
 export const tempSweep = () => loadOrRepair(import("../session/temps.ts"), NO_SWEEP);
 
 export interface BusStoreOptions {

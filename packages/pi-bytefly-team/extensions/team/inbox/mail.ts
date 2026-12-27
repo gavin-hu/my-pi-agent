@@ -16,7 +16,7 @@ import {
 	isBusMessage,
 	listArrivals,
 	type MessageKind,
-} from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+} from "../session/mail.ts";
 
 /** The kinds this build reads, in one list, so a guard and a label table cannot disagree. */
 export const MESSAGE_KINDS: readonly MessageKind[] = ["message", "event", "ask", "handoff"];

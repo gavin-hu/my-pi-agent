@@ -14,7 +14,7 @@
 
 import { rm, stat } from "node:fs/promises";
 import { publishNew, readDocument, readDocuments, readJsonResult } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import { busPaths } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
+import { busPaths } from "../session/layout.ts";
 import type { ClaimSeams } from "./store.ts";
 import type { ClaimConflict, ClaimRecord } from "./types.ts";
 

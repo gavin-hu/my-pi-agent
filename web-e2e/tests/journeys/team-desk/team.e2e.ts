@@ -20,8 +20,8 @@ import {
 	HOSTS_DIR_NAME,
 	MAIL_DIR_NAME,
 	MEMBERS_DIR_NAME,
-} from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
-import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+} from "@gavin-hu/pi-bytefly-team/extensions/team/session/layout.ts";
+import type { RosterSession } from "@gavin-hu/pi-bytefly-team/extensions/team/session/roster.ts";
 import { UNTOUCHED_MS } from "@gavin-hu/pi-bytefly-team/extensions/team/board/round.ts";
 import { NOW, openTeamBoard, type PageDisplay, type TeamBoardSession } from "../../../fixtures/board.ts";
 import {

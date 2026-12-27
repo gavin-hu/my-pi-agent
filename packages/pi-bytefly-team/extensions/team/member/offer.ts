@@ -8,8 +8,8 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { RosterSession, RosterSeams } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import { rosterStateOf, SESSION_TTL_MS } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { RosterSession, RosterSeams } from "../session/roster.ts";
+import { rosterStateOf, SESSION_TTL_MS } from "../session/roster.ts";
 import { membershipAt } from "../roster/join.ts";
 import { stateOfRecord } from "../roster/who.ts";
 import type { Register } from "../session/client.ts";

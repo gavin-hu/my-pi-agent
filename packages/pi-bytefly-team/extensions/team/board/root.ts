@@ -37,7 +37,7 @@ import {
 	MAIL_DIR_NAME,
 	MEMBERS_DIR_NAME,
 	legacyBusDir,
-} from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
+} from "../session/layout.ts";
 import { repoStoreDir } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 
 /** The directory under `repos/<id>/` a repository's round is filed in. */

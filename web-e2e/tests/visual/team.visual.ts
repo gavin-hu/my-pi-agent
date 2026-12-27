@@ -17,9 +17,9 @@ const clock = { now: () => NOW };
 const idOf = (actor: { id?: string; label: string }): string => actor.id ?? actor.label;
 
 const FILES = [
-	"packages/pi-bytefly/lib/record/session/ledger.ts",
-	"packages/pi-bytefly/lib/record/session/ledger.test.ts",
-	"packages/pi-bytefly/lib/record/session/mail.ts",
+	"packages/pi-bytefly-team/extensions/team/session/ledger.ts",
+	"packages/pi-bytefly-team/extensions/team/session/ledger.test.ts",
+	"packages/pi-bytefly-team/extensions/team/session/mail.ts",
 ];
 
 describe("the team surface's visual matrix", () => {

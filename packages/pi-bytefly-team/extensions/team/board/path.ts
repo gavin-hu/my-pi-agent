@@ -15,7 +15,7 @@
  */
 
 import { join } from "node:path";
-import { PRESENCE_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
+import { PRESENCE_DIR_NAME } from "../session/layout.ts";
 
 /** The directory under the agent directory that holds every board. */
 export const BOARD_DIR_NAME = "board";

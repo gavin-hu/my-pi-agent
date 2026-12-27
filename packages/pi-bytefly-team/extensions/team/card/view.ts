@@ -1,10 +1,10 @@
 /** The snapshot: the one shape the page knows, built on the server from cards, seat and bus. */
 
 import { homedir } from "node:os";
-import type { HostRecord } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
-import { SESSION_TTL_MS } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { HostRecord } from "../session/hosts.ts";
+import { SESSION_TTL_MS } from "../session/roster.ts";
 import { presenceOf, type SessionPresence } from "../roster/who.ts";
-import type { WaitingPage, WaitingRecipient } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
+import type { WaitingPage, WaitingRecipient } from "../session/ledger.ts";
 import { type MailDebt, owedOf } from "../dispatch/dispatch-rules.ts";
 import { type ActivityFeed, activityOf } from "./activity.ts";
 import { type Card, laneSince, signatureOf } from "../board/card";

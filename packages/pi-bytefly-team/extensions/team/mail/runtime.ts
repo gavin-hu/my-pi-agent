@@ -4,7 +4,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { HostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
+import type { HostIdentity } from "../session/hosts.ts";
 import { messageId, type ShownAsk } from "../inbox/mail.ts";
 import {
 	type RosterSeams,
@@ -12,7 +12,7 @@ import {
 	recordFacts,
 	rosterStateOf,
 	SESSION_TTL_MS,
-} from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+} from "../session/roster.ts";
 import { peerRowOf } from "../roster/who.ts";
 import { isPidAlive, startTokenOf } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import { defaultInterval } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
@@ -427,7 +427,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			const { withDetails } =
 				input.details === undefined
 					? { withDetails: undefined }
-					: await import("@gavin-hu/pi-bytefly/lib/record/session/details.ts");
+					: await import("../session/details.ts");
 			const merged =
 				input.details === undefined || withDetails === undefined
 					? undefined

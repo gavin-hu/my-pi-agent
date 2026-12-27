@@ -9,7 +9,7 @@ import { isAbsolute, relative, resolve, sep } from "node:path";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { EMPTY_PATH, outsideRepository, overLimit, tooManyPaths } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
 import { memberOf } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
-import { type BusMessage, type MessageKind } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { type BusMessage, type MessageKind } from "../session/mail.ts";
 import { inboxAsk, shownAsk, MAX_MESSAGE_TEXT, MESSAGE_KINDS, type ShownAsk } from "../inbox/mail.ts";
 import type { EscalationReason } from "../board/escalation";
 import { normalizeReason } from "../escalation/ledger.ts";
@@ -81,7 +81,7 @@ export const UNHELD_GRACE_MS = 60 * 60_000;
  */
 export const NO_SWEEP = { dropStaleTemps: async (): Promise<void> => undefined };
 
-import type { SessionMode } from "@gavin-hu/pi-bytefly/lib/record/session/record.ts";
+import type { SessionMode } from "../session/record.ts";
 
 /**
  * The mode a record says its session was started in. `lib/record/session/layout.ts` owns the word, because
@@ -110,7 +110,7 @@ type SessionAction =
  * reader and writer of a message file. Re-exported so this extension keeps importing its
  * protocol's vocabulary from its protocol.
  */
-export type { MessageKind } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+export type { MessageKind } from "../session/mail.ts";
 
 const ACTIONS: readonly SessionAction[] = [
 	"join",

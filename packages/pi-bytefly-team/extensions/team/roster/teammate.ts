@@ -16,7 +16,7 @@
  * and the words an id reads as since #1825; this module keeps the shared seam other entries read.
  */
 
-import type { SessionDetails } from "@gavin-hu/pi-bytefly/lib/record/session/details.ts";
+import type { SessionDetails } from "../session/details.ts";
 
 /** The details key the team owns: one key per owner, so the payload can grow without a rename. */
 export const TEAM_KEY = "team";

@@ -14,7 +14,7 @@
  */
 
 import { join } from "node:path";
-import { formatAge } from "../../base/text.ts";
+import { formatAge } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { SessionDetails } from "./details.ts";
 import type { HostRecord } from "./hosts.ts";
 import type { OverdueAsks, WaitingPage } from "./ledger.ts";
@@ -150,7 +150,7 @@ async function readRecords(dir: string): Promise<RecordedSession[] | undefined> 
 	const { MEMBERS_DIR_NAME } = await import("./layout.ts");
 	const { parseSessionRecord, seenOf } = await import("./record.ts");
 	const { watchingOf } = await import("./mail.ts");
-	const { readDocuments } = await import("../../host/files.ts");
+	const { readDocuments } = await import("@gavin-hu/pi-bytefly/lib/host/files.ts");
 	const { records, missing } = await readDocuments(join(dir, MEMBERS_DIR_NAME), parseSessionRecord);
 	if (missing) return undefined;
 	return records.map((record) => {

@@ -47,8 +47,8 @@ import {
 	type Membership,
 	type MembershipSeams,
 	membershipOf,
-} from "@gavin-hu/pi-bytefly/lib/record/session/membership.ts";
-import { type RosterSession, rosterStateOf } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+} from "../session/membership.ts";
+import { type RosterSession, rosterStateOf } from "../session/roster.ts";
 import { teammateOf } from "./name.ts";
 import { NO_BUS_ERROR, type Register, type Registered, type RegisterInput } from "../session/client.ts";
 import { stateOfRecord, type TeamState, type TeamStanding } from "./who.ts";

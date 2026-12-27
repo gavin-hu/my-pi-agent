@@ -6,7 +6,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { RosterSession } from "../session/roster.ts";
 import type { TeamWindow } from "../member/window.ts";
 import { registerMember } from "../member/register.ts";
 import { createMemberTools, type JoinSession } from "./join.ts";

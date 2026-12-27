@@ -8,7 +8,7 @@ import { utimes } from "node:fs/promises";
 import { join } from "node:path";
 import { createBusStore } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/store.ts";
 import type { BusMessage } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/types.ts";
-import { MAIL_DIR_NAME, MEMBERS_DIR_NAME, storedName } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
+import { MAIL_DIR_NAME, MEMBERS_DIR_NAME, storedName } from "@gavin-hu/pi-bytefly-team/extensions/team/session/layout.ts";
 import { LEAD } from "./board-fixture.ts";
 import { notifyFixtureChange, notifyFixtureChangeSoon } from "./notify.ts";
 

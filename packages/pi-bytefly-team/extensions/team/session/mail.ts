@@ -24,7 +24,7 @@
 
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
-import { asRecord } from "../../base/value.ts";
+import { asRecord } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
 
 /** What a message is for: a note, a broadcast, a question, or work handed over. */
 export type MessageKind = "message" | "event" | "ask" | "handoff";
@@ -98,8 +98,8 @@ export interface Arrival {
 }
 
 /** The document layer: one file listed, one parsed. Deferred for the reason above. */
-async function docFiles(): Promise<typeof import("../../host/files.ts")> {
-	return import("../../host/files.ts");
+async function docFiles(): Promise<typeof import("@gavin-hu/pi-bytefly/lib/host/files.ts")> {
+	return import("@gavin-hu/pi-bytefly/lib/host/files.ts");
 }
 
 /**

@@ -37,7 +37,7 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import type { Membership } from "@gavin-hu/pi-bytefly/lib/record/session/membership.ts";
+import type { Membership } from "./session/membership.ts";
 import { causeOf } from "./roster/join.ts";
 import { type TeammateRow, wordFor } from "./roster/name.ts";
 import { lastModeState } from "@gavin-hu/pi-bytefly/lib/host/mode-state.ts";

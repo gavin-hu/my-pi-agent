@@ -6,15 +6,15 @@
  */
 
 import type { Actor } from "../board/contract";
-import type { SessionRecord } from "@gavin-hu/pi-bytefly/lib/record/session/record.ts";
-import type { ClaimRecord } from "../session/record.ts";
+import type { SessionRecord } from "../session/record.ts";
+import type { ClaimRecord } from "../session/pane.ts";
 /**
  * The mail shape is the bus's, and two readers outside the bus need it: the message's
  * fields, its guard, and the order a queue is read in live in `lib/record/session/mail.ts`, so the
  * page and the bus cannot hold two ideas of what a message is.
  */
-import type { BusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
-import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { BusMessage } from "../session/mail.ts";
+import type { RosterState } from "../session/roster.ts";
 import type { RoleAddress, RoleOutcome } from "../role/role-address.ts";
 import type { HumanEntry } from "../human/human-queue.ts";
 import type { ClaimConflict, DeliveryFailure } from "../session/client.ts";
@@ -26,10 +26,10 @@ import type { ClaimConflict, DeliveryFailure } from "../session/client.ts";
  * document's shape and the test that accepts it are one idea. This re-export is the same pattern
  * the line above uses for a message.
  */
-export type { ClaimRecord } from "../session/record.ts";
-export type { SessionMode, SessionRecord } from "@gavin-hu/pi-bytefly/lib/record/session/record.ts";
-export type { WatchMode } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
-export type { BusMessage, MessageKind } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+export type { ClaimRecord } from "../session/pane.ts";
+export type { SessionMode, SessionRecord } from "../session/record.ts";
+export type { WatchMode } from "../session/mail.ts";
+export type { BusMessage, MessageKind } from "../session/mail.ts";
 
 /**
  * One message file whose recipient no session record holds, and when it landed.

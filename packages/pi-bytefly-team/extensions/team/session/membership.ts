@@ -36,7 +36,7 @@
  * panes and states is a suite without a bus.
  */
 
-import type { LivenessFn, StartTokenFn } from "../../host/spawn.ts";
+import type { LivenessFn, StartTokenFn } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import { type RosterSession, type RosterState, rosterStateOf, SESSION_TTL_MS } from "./roster.ts";
 
 /** The asking session: the transcript the host filed it under, and the process that serves it. */

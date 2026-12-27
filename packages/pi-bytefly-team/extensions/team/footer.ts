@@ -142,10 +142,10 @@ async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: ExtensionCont
 		{ resolveEffectiveCwd },
 	] = await Promise.all([
 		import("./board/open.ts"),
-		import("@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts"),
-		import("@gavin-hu/pi-bytefly/lib/record/session/membership.ts"),
+		import("./session/roster-read.ts"),
+		import("./session/membership.ts"),
 		import("@gavin-hu/pi-bytefly/lib/record/session/self.ts"),
-		import("@gavin-hu/pi-bytefly/lib/record/session/hosts.ts"),
+		import("./session/hosts.ts"),
 		import("./board/settings"),
 		import("@gavin-hu/pi-bytefly/lib/host/env.ts"),
 	]);
@@ -206,8 +206,8 @@ function inboxCounter(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<numb
 		Promise.all([
 			import("./board/open.ts"),
 			import("@gavin-hu/pi-bytefly/lib/record/session/self.ts"),
-			import("@gavin-hu/pi-bytefly/lib/record/session/layout.ts"),
-			import("@gavin-hu/pi-bytefly/lib/record/session/mail.ts"),
+			import("./session/layout.ts"),
+			import("./session/mail.ts"),
 		]),
 	);
 	return async (ctx) => {

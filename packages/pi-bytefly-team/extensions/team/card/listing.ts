@@ -12,7 +12,7 @@
  * keeps its static graph small.
  */
 
-import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { RosterSession } from "../session/roster.ts";
 import type { BoardDeferred } from "../round.ts";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { planIsGone } from "./artifact.ts";

@@ -8,8 +8,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import { SESSION_TTL_MS } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { RosterSession } from "../session/roster.ts";
+import { SESSION_TTL_MS } from "../session/roster.ts";
 import { buildView } from "@gavin-hu/pi-bytefly-team/extensions/team/card/view.ts";
 
 const NOW = 5_000;

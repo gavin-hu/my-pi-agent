@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { claimsWithLiveLabels, paneOf, samePane } from "./record.ts";
+import { claimsWithLiveLabels, paneOf, samePane } from "./pane.ts";
 
 describe("claimsWithLiveLabels", () => {
 	/** A claim as the bus stores it: the label captured at the write, before any reader resolves it. */

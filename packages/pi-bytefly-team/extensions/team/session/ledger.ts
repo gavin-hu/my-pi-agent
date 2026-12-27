@@ -15,8 +15,8 @@
 
 import { readdir } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { readJsonAs } from "../../host/files.ts";
-import { sanitizeLine } from "../../base/text.ts";
+import { readJsonAs } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { busPaths, storedName } from "./layout.ts";
 import { type BusMessage, isBusMessage, type MessageKind, listArrivals } from "./mail.ts";
 

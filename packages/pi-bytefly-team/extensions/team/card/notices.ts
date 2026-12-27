@@ -25,7 +25,7 @@ import type { Actor } from "../board/contract";
 import type { SeatHolder } from "./seat-text.ts";
 import type { BoardStore } from "./door.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { RosterSession } from "../session/roster.ts";
 import { ALARM_REASON, peerAlarm } from "../roster/who.ts";
 import { type Deliver, type SendInput } from "../session/client.ts";
 import { type Recipient, recipientOf, seatRecipient } from "./recipient.ts";

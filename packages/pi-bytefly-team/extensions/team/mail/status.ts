@@ -17,8 +17,8 @@ import {
 	type MailRecord,
 	readMailLedger,
 	untoldIn,
-} from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
-import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+} from "../session/ledger.ts";
+import type { RosterState } from "../session/roster.ts";
 import { owedAsks } from "../dispatch/dispatch-rules.ts";
 import { readHumanQueue } from "../human/human-queue.ts";
 import { ROLE_WORDS, resolveRoleAddress, roleResolutionText } from "../role/role-address.ts";
