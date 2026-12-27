@@ -97,7 +97,7 @@ export default function capability(pi: ExtensionAPI): void {
 		// The tools this call can actually reach, read per call: a refusal names a reader only when the
 		// session offers it, which is what makes the sentence true rather than a promise (`#1611`).
 		const available = pi.getAllTools().map((tool) => tool.name);
-		const reason = refusal(fragment, hintFor(command), process.platform, available);
+		const reason = refusal(fragment, hintFor(fragment.source ?? fragment.quote), process.platform, available);
 		if (!state.prompted && ctx.mode === "tui" && ctx.hasUI) {
 			state = { ...state, prompted: true };
 			const answer = await ctx.ui
