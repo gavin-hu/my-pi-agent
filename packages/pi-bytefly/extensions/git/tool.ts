@@ -17,7 +17,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type, type Static } from "typebox";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { ENV_GIT_READ_ONLY, ENV_ROOT, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
-import { insideRepository } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
+import { defaultBranch, insideRepository } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import {
 	createExecRunner,
 	type GitResult,
@@ -171,10 +171,10 @@ const NETWORK_ACTIONS: ReadonlySet<string> = new Set(["fetch", "push"]);
  * The branch a landing publishes, and the one verb this tool refuses to publish.
  *
  * `card land` owns trunk: it merges a reviewed tree in a private arena and pushes under a lease. A
- * generic `push` to the same branch would be the one write no card proved, so the tool names it and
- * refuses rather than leaving it to a person's memory.
+ * generic `push` to the same branch would be the one write no card proved, so the tool names the
+ * repository's default branch and refuses rather than leaving it to a person's memory.
  */
-const LANDING_BRANCH = "main";
+const DEFAULT_LANDING_BRANCH = "main";
 
 const GIT_DESCRIPTION =
 	"Git without a shell: every argument is built from a field, never parsed, so a path cannot become a " +
@@ -223,7 +223,14 @@ export function registerGitTool(pi: ExtensionAPI): void {
 			if (blocked !== undefined) return refused(args, blocked);
 			let argv: string[];
 			try {
-				argv = gitArgv(args);
+				const pushed = typeof args.ref === "string" ? args.ref.replace(/^(?:refs\/heads\/|heads\/)/, "") : "";
+				const protectedBranch =
+					args.action === "push"
+						? pushed === DEFAULT_LANDING_BRANCH
+							? DEFAULT_LANDING_BRANCH
+							: ((await defaultBranch(run, cwd, { fallback: true }).catch(() => undefined)) ?? DEFAULT_LANDING_BRANCH)
+						: DEFAULT_LANDING_BRANCH;
+				argv = gitArgv(args, protectedBranch);
 			} catch (error) {
 				return refused(args, messageOf(error));
 			}
@@ -386,7 +393,7 @@ function printFlag(print: GitArgs["print"]): string {
  * or a sha, and the flags are this function's. There is no field that becomes `--force`, `-A`,
  * `--hard` or `--no-verify`, so the refusals the package states in prose are argv that cannot exist.
  */
-export function gitArgv(args: GitArgs): string[] {
+export function gitArgv(args: GitArgs, protectedBranch: string = DEFAULT_LANDING_BRANCH): string[] {
 	switch (args.action) {
 		case "show":
 			return [
@@ -468,9 +475,9 @@ export function gitArgv(args: GitArgs): string[] {
 				throw new Error("`git push` takes a branch name, not a refspec: pass the branch as `ref`.");
 			}
 			const short = branch.replace(/^(?:refs\/heads\/|heads\/)/, "");
-			if (short === LANDING_BRANCH) {
+			if (short === protectedBranch) {
 				throw new Error(
-					"`git push` refuses `main`: landing is `card land`'s, which merges a reviewed tree in a private arena and publishes it under a lease.",
+					`\`git push\` refuses \`${protectedBranch}\`: landing is \`card land\`'s, which merges a reviewed tree in a private arena and publishes it under a lease.`,
 				);
 			}
 			// The lease is the compare-and-swap: the remote ref may only be replaced by the caller that

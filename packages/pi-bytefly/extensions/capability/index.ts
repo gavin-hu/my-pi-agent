@@ -11,7 +11,10 @@
  * The rule is hard on programs and soft on substitution. Refusing `cat f.ts` to force `read` would put
  * a wall on every read, so what is refused is the *form* — code as an argument, a file written in
  * place, a program piped in from the network, a package run unpinned, or one of those inside a wrapper
- * — and "use the tool instead" is what the contract asks and what a refusal names.
+ * — and "use the tool instead" is what the contract asks and what a refusal names. In the TUI the
+ * first refusal opens one selector so the reader can allow the command once, allow fragments for
+ * the session, or turn the gate off without remembering a command; headless runs keep the text
+ * refusal.
  *
  * Two promises the hooks keep, both asserted by the suite: every sentence this extension puts in the
  * model's context is code-owned and built from the register, and the shell's own output is never
@@ -31,6 +34,7 @@ import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/li
 import { retainNewest } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
 import { type RouteMatch, routeNudge, routeOf, routeRules } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { BASH_TOOL, JOB_TOOL, POWERSHELL_TOOL, TOOL_SEARCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { gateChoice, GATE_CHOICES } from "./dialog.ts";
 import { type Failure, repair } from "./missing.ts";
 import { refusal } from "./packet.ts";
 import { contractText, environmentLine, hintFor } from "./register.ts";
@@ -46,12 +50,13 @@ const VERBS = ["on", "off", "snippets"] as const;
 interface State {
 	gate: boolean;
 	snippets: boolean;
+	prompted: boolean;
 }
 
 /** The factory: it only registers. Every hook reads the state the command sets. */
 export default function capability(pi: ExtensionAPI): void {
 	if (!isExtensionEnabled("capability")) return;
-	let state: State = { gate: true, snippets: false };
+	let state: State = { gate: true, snippets: false, prompted: false };
 	/**
 	 * The environment line, kept only while the answer is a commit-bearing repository: an unborn or
 	 * non-git directory may become a repository mid-session, so those are asked again next turn.
@@ -74,7 +79,7 @@ export default function capability(pi: ExtensionAPI): void {
 	};
 
 	pi.on("session_start", () => {
-		state = { gate: true, snippets: false };
+		state = { gate: true, snippets: false, prompted: false };
 		envCache = undefined;
 		nudged.clear();
 	});
@@ -83,7 +88,7 @@ export default function capability(pi: ExtensionAPI): void {
 		nudged.clear();
 	});
 
-	pi.on("tool_call", (event, ctx) => {
+	pi.on("tool_call", async (event, ctx) => {
 		if (!state.gate || state.snippets) return undefined;
 		const command = commandOf(event.toolName, event.input);
 		if (command === undefined) return undefined;
@@ -92,7 +97,24 @@ export default function capability(pi: ExtensionAPI): void {
 		// The tools this call can actually reach, read per call: a refusal names a reader only when the
 		// session offers it, which is what makes the sentence true rather than a promise (`#1611`).
 		const available = pi.getAllTools().map((tool) => tool.name);
-		return { block: true, reason: refusal(fragment, hintFor(command), process.platform, available) };
+		const reason = refusal(fragment, hintFor(command), process.platform, available);
+		if (!state.prompted && ctx.mode === "tui" && ctx.hasUI) {
+			state = { ...state, prompted: true };
+			const answer = await ctx.ui
+				.select(`Capability gate — \`${fragment.quote}\``, [...GATE_CHOICES])
+				.catch(() => undefined);
+			const choice = gateChoice(answer);
+			if (choice === "allow-once") return undefined;
+			if (choice === "allow-session") {
+				state = { ...state, snippets: true };
+				return undefined;
+			}
+			if (choice === "gate-off") {
+				state = { ...state, gate: false };
+				return undefined;
+			}
+		}
+		return { block: true, reason };
 	});
 
 	pi.on("tool_result", (event) => {

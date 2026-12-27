@@ -196,7 +196,7 @@ export function unverifiedSpotCheck(card: Card, cmd: string): string {
  * is refused outside `plan`), and the approval that costs: this is the sentence that says so first.
  */
 export function noVerifyCommand(card: Card): string {
-	return `${cardRef(card.id)}'s contract names no \`verify\` command, so there is no run for its spot-check: its holder's route — ${contractRoute(card)} The approval that drops is signed again with \`approve\` or \`/board sign ${card.id}\`.`;
+	return `${cardRef(card.id)}'s contract names no \`verify\` command, so there is no run for its spot-check: record a project check with \`/start verify\`, or name \`verify\` in the contract; its holder's route — ${contractRoute(card)} The approval that drops is signed again with \`approve\` or \`/board sign ${card.id}\`.`;
 }
 
 /**

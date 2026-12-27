@@ -1,7 +1,6 @@
 ---
 name: init
-description: "Initialize or refresh a project's agent instructions (AGENTS.md, or the root context file that shadows it: AGENTS.override.md, AGENTS.MD, CLAUDE.md) from repository evidence plus one short interview, reviewed as a plan before a line is written. Run /skill:init to start it."
-disable-model-invocation: true
+description: "Initialize or refresh a project's agent instructions (AGENTS.md, or the root context file that shadows it: AGENTS.override.md, AGENTS.MD, CLAUDE.md) from repository evidence plus one short interview, reviewed as a plan before a line is written. Use when a project has no instruction file or its instructions are stale; run /skill:init or let the agent invoke it."
 ---
 
 # Initialize agent instructions

@@ -15,7 +15,8 @@ pi install npm:@gavin-hu/my-pi-agent       # all four packs, one install
 ```
 
 It depends on `@gavin-hu/pi-bytefly`, so the install brings the shared library, `serve` and `git`.
-Then `/team join <label>` joins the round, and `/board` prints the board.
+`/board` prints the board in any git repository as a solo board; `/team join [<label>]` joins the
+round when you want peers, mail or the seat.
 
 ## What it ships
 
@@ -53,7 +54,8 @@ The `team` section of `bytefly.json`, the project's `.pi/` over the global one:
 - `wip.plan`, `wip.execute`, `wip.perOwner` — the limits, 3, 5 and 1 by default.
 - `pen.authority` — `person` (default), a human signs, or `lead`, the lead signs and lands.
 - `contract.deps`, `contract.tests`, `contract.paths` — each `open`, `lead` or `closed` (default).
-- `land.gate` — the project's check command, named when a red review is diagnosed; `land.mode` is
+- `land.gate` — the project's check command, inherited by a card's `verify` when its contract
+  omits it and named when a red review is diagnosed; `/start verify` records it. `land.mode` is
   `auto` (default), `remote` or `local`.
 - `mail.ttlMinutes`, `mail.unheldGraceMinutes`, `mail.clearOnRead` — a day, an hour, and off.
 - `worktree.required` — `true` requires a worktree for a card; false by default.
@@ -66,11 +68,14 @@ Project cells side by side. `pi config` lists extensions and switches one, and
 
 - **A git repository.** Outside one every door refuses with the same sentence — `team requires a
   git repository: <path> is not inside one — run \`git init\` there, or open Pi in a git project.`
-  — both tools stay out of the model's list, and no store or page opens. `plan`, `todo` and `goal`
-  still work there.
+  — both tools stay out of the model's list, and no store or page opens. `/start git` or the
+  first-write prompt initializes a plain directory on `main` with a baseline commit. `plan`,
+  `todo` and `goal` work without a repository too.
 - **The base**, for the library, `serve` and `git`; a port is needed only for `/board open`.
-- **A join.** On a loaded bus `card` and `team` stay hidden from the model until this session
-  joins — `/team join <label>`, or `/lead take` to hold the seat; a solo board stays open.
+- **A join for peers, not for solo work.** `card` and `team` are active in every git repository;
+  a solo session works the board without joining, and model plan entry does not require a card.
+  `/team join <label>` or `/lead take` joins the round for mail, the seat and peer handoff; landing
+  follows the repository's default branch (`main` or `master`).
 
 ## Learn more
 

@@ -1,0 +1,68 @@
+/**
+ * The composed readiness read: host facts plus the team's configured gate and the session's tools,
+ * with every probe read-only.
+ */
+
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { readProjectReadiness } from "./readiness.ts";
+
+let dir = "";
+let agentDir = "";
+let previousRoot: string | undefined;
+let previousCheckout: string | undefined;
+
+beforeEach(() => {
+	dir = mkdtempSync(join(tmpdir(), "pi-readiness-"));
+	agentDir = join(dir, "agent");
+	mkdirSync(agentDir, { recursive: true });
+	previousRoot = process.env.PI_WORKTREE_ROOT;
+	previousCheckout = process.env.PI_WORKTREE_MAIN;
+	delete process.env.PI_WORKTREE_ROOT;
+	delete process.env.PI_WORKTREE_MAIN;
+});
+
+afterEach(() => {
+	if (previousRoot === undefined) delete process.env.PI_WORKTREE_ROOT;
+	else process.env.PI_WORKTREE_ROOT = previousRoot;
+	if (previousCheckout === undefined) delete process.env.PI_WORKTREE_MAIN;
+	else process.env.PI_WORKTREE_MAIN = previousCheckout;
+	rmSync(dir, { recursive: true, force: true });
+});
+
+const pi: Pick<ExtensionAPI, "exec"> = {
+	exec: async () => ({ stdout: "", stderr: "", code: 1, killed: false, truncated: false }),
+};
+
+describe("readProjectReadiness", () => {
+	test("a bare directory reports missing facts without spawning git", async () => {
+		const readiness = await readProjectReadiness(pi, {
+			cwd: dir,
+			agentDir,
+			activeTools: [],
+			registeredTools: ["read", "card", "team"],
+			settings: {},
+		});
+		expect(readiness.facts.repo).toEqual({ kind: "none" });
+		expect(readiness.blockers.map((item) => item.id)).toEqual(["git", "agents", "verify", "team"]);
+		expect(readiness.items.find((item) => item.id === "team")?.detail).toBe("needs a git repository");
+	});
+
+	test("prefers team.land.gate and detects a package.json command; active tools are ok", async () => {
+		writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { test: "bun test" } }));
+		mkdirSync(join(dir, ".pi"), { recursive: true });
+		writeFileSync(join(dir, ".pi", "bytefly.json"), JSON.stringify({ team: { land: { gate: "bun run check" } } }));
+		const readiness = await readProjectReadiness(pi, {
+			cwd: dir,
+			agentDir,
+			activeTools: ["read", "card", "team"],
+			registeredTools: ["read", "card", "team"],
+			settings: {},
+		});
+		expect(readiness.facts.check).toEqual({ command: "bun run check", source: "team.land.gate" });
+		expect(readiness.items.find((item) => item.id === "team")?.state).toBe("ok");
+	});
+});

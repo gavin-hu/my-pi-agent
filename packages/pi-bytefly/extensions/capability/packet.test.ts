@@ -53,6 +53,7 @@ describe("every refusal", () => {
 			expect(lines[1]?.includes("`")).toBe(true);
 			expect(lines[2]).toContain("`question`");
 			expect(lines[2]).toContain("/capability snippets");
+			expect(lines[2]).toContain("/capability off");
 		});
 	}
 

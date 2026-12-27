@@ -125,22 +125,22 @@ describe("pricer", () => {
 		expect(price([record({ ...tokens, at: MONDAY_OFF_PEAK })]).cost).toBeCloseTo(5);
 	});
 
-	test("prices DeepSeek and its pro model from the built-in table with no config file", () => {
+	test("prices DeepSeek and its pro model from the default dollar table with no config file", () => {
 		const price = createPricer(config());
 		const tokens = { input: 1_000_000, output: 1_000_000 };
-		expect(price([record({ ...tokens, at: MONDAY_PEAK })]).cost).toBeCloseTo(10);
-		expect(price([record({ ...tokens, at: MONDAY_OFF_PEAK })]).cost).toBeCloseTo(5);
+		expect(price([record({ ...tokens, at: MONDAY_PEAK })]).cost).toBeCloseTo(1.5);
+		expect(price([record({ ...tokens, at: MONDAY_OFF_PEAK })]).cost).toBeCloseTo(0.75);
 		expect(
 			price([record({ model: "deepseek-v4-pro", input: 1_000_000, output: 1_000_000, at: MONDAY_PEAK })]).cost,
-		).toBeCloseTo(36);
+		).toBeCloseTo(5.28);
 	});
 
-	test("leaves a model with no matching rate out of the total", () => {
-		expect(createPricer(config())([record({ provider: "openai", model: "gpt-5", recordedCost: 0.31 })]).cost).toBe(0);
+	test("leaves a model with no matching rate out of the total in CNY", () => {
+		expect(createPricer(deepseek())([record({ provider: "openai", model: "gpt-5", recordedCost: 0.31 })]).cost).toBe(0);
 	});
 
 	test("counts the records CNY could not rate, and prices nothing for them", () => {
-		const totals = createPricer(config())([
+		const totals = createPricer(deepseek())([
 			record({ provider: "anthropic", model: "claude-sonnet-5", recordedCost: 0.42 }),
 			record({ input: 1_000_000, at: MONDAY_PEAK }),
 		]);
@@ -149,7 +149,7 @@ describe("pricer", () => {
 	});
 
 	test("names the model behind each unpriced record, as the key that would price it", () => {
-		const totals = createPricer(config())([
+		const totals = createPricer(deepseek())([
 			record({ provider: "openrouter", model: "anthropic/claude-fable-5", recordedCost: 0.2 }),
 			record({ provider: "openrouter", model: "anthropic/claude-fable-5", recordedCost: 0.2 }),
 			record({ provider: "openai", model: "gpt-5", recordedCost: 0.3 }),

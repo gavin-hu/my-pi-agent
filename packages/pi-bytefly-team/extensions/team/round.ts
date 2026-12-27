@@ -22,7 +22,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { busLoaded, createDeliver } from "./session/client.ts";
-import { CARD_TOOL, PLAN_TOOL, TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { CARD_TOOL, TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import type { Claims } from "../team/card/claims.ts";
@@ -75,7 +75,6 @@ export function createDeferred() {
 		claims: lazy(() => import("../team/card/claims.ts")),
 		dispatch: lazy(() => import("../team/card/dispatch.ts")),
 		ended: lazy(() => import("../team/ended.ts")),
-		enterGate: lazy(() => import("../team/enter-gate.ts")),
 		join: lazy(() => import("./roster/join.ts")),
 		landing: lazy(() => import("../team/card/landing.ts")),
 		leadContext: lazy(() => import("../team/lead-context.ts")),
@@ -394,24 +393,6 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 	};
 
 	/**
-	 * Why this session may not start planning, or `undefined` when the board is not its gate.
-	 *
-	 * Membership first, and it is the same fact that decides whether the tool is offered: the board
-	 * does not speak for a session it has no record of, and a board that does not speak must not
-	 * brick work that is not its own. With no bus loaded the board is solo and does speak; what is
-	 * left is `enter-gate.ts`'s one question.
-	 */
-	const enterRefusal = async (ctx: ExtensionContext, held: readonly Card[]): Promise<string | undefined> => {
-		const bus = busLoaded(pi);
-		if (bus) {
-			const { onTeam } = await deferred.join.get();
-			if (!(await onTeam(session, ctx))) return undefined;
-		}
-		const { planEntryRefusal } = await deferred.enterGate.get();
-		return planEntryRefusal(held, bus ? "team" : "solo");
-	};
-
-	/**
 	 * Why the lane refuses this call, or `undefined` when it has no card of this session's to judge.
 	 *
 	 * The seat answers first in the handler, so a refused lead never sees a card's sentence. Plan
@@ -443,13 +424,6 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		// gates nothing, which is the answer the table has always given.
 		const held = await heldForGate(ctx);
 		if (held === undefined) return undefined;
-		// Entering has two doors since #1641 — `enter`, and `write` before the mode, which answers the
-		// same question — so the gate watches *entering*, not a verb's name; the mode is off here.
-		const entering = (input as { action?: unknown } | undefined)?.action;
-		if (toolName === PLAN_TOOL && (entering === "enter" || entering === "write")) {
-			const refused = await enterRefusal(ctx, held);
-			if (refused !== undefined) return refused;
-		}
 		const store = await session.store(ctx.cwd);
 		const gate = await deferred.writeGate.get();
 		// The pin is `lib/policy.ts`'s body, the one plan mode also runs; the gate only decides when.

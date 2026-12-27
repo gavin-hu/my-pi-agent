@@ -20,9 +20,16 @@ pi install npm:@gavin-hu/my-pi-agent       # all four packs, one install
 depend on this pack, so installing any of them brings the shared library, `serve`, and these
 extensions with it. Then, from inside Pi, `/bytefly` opens the settings center.
 
-On a fresh install the screenshots' look is one step away: run `/bytefly`, turn on
-**Startup screen**, pick one of the bytefly **Themes**, then `/reload`. Both stay off by
-default because they change Pi's own header and theme settings.
+On a fresh install the screenshots' look is the package default: bytefly's `bytefly-warm` palette
+and header apply without writing Pi's settings, and an explicit theme or `quietStartup` still
+wins. Run `/bytefly` to change the look, the currency and the other preferences.
+
+In a new project `/start` prints the read-only checklist — git, `AGENTS.md`, the check command and
+the team — and the missing doors appear when they matter. The first write in a plain directory
+asks to initialize git on `main` with a baseline commit, `/start git` does the same on request,
+the `init` skill can be invoked by the agent to draft `AGENTS.md` (or with `/skill:init`), and
+`/start verify [<command>]` records the project check in `team.land.gate`, which a card contract
+inherits.
 
 ## What it ships
 
@@ -49,8 +56,8 @@ The sixteen extensions:
   compaction from the report.
 - `capability` — the tools the session holds, and a question instead of a script
   (`/capability [on | off | snippets]`).
-- `bytefly` — the header, the footer, the transcript blocks, notifications, and the settings
-  center (`/bytefly`).
+- `bytefly` — the header, the footer, the transcript blocks, notifications, the project
+  checklist (`/start`), and the settings center (`/bytefly`).
 
 ![The plan review page: sections, proof counts and reviewer notes beside the plan](../../site/assets/screens/base-plan-warm.webp)
 
@@ -59,7 +66,8 @@ Beside them six themes — the four seasons (`bytefly-spring`, `bytefly-summer`,
 (`/skill:<name>`):
 
 - `init` — write or refresh a project's `AGENTS.md` from the repository plus a short interview,
-  reviewed as a plan.
+  reviewed as a plan; the agent can invoke it when a project has no instruction file, or run
+  `/skill:init`.
 - `preview` — render the project's own components across a matrix of widths, states and themes,
   and return one pick.
 - `refactor` — audit for refactoring opportunities, or carry a chosen refactor.
@@ -81,13 +89,14 @@ The team rows are the team pack's; they stay listed and editable whether or not
 `@gavin-hu/pi-bytefly-team` is installed. A changed theme or startup screen takes effect after
 `/reload`.
 
-The footer prices a session in CNY at DeepSeek's published rates by default, so another model
-reads `unpriced` until you switch **Currency** to USD (Pi's own recorded cost) or add
-`price.rates` entries for its `provider/model` keys.
+The footer prices a session in USD from Pi's recorded cost by default, so every model Pi knows
+is priced; switch **Currency** to CNY in `/bytefly` to use DeepSeek's published yuan rates and
+add `price.rates` entries for another `provider/model` key.
 
 The capability gate is on by default: a shell call that spells a program as an argument or
-writes in place is refused with the tool to use instead. `/capability snippets` allows those
-forms for the session and `/capability off` stops the gate.
+writes in place is refused with the tool to use instead and, in the TUI, one selector on the
+first refusal (use the tool, allow once, allow this session, turn the gate off); `/capability
+snippets` allows those forms for the session and `/capability off` stops the gate.
 
 Every other key is a `bytefly.json` section: `serve`, `chrome`, `price`, `notify`, `plan`,
 `todo`, `subagent`, `job`, `file-read`, `memory`, `web-access`, `worktree` and `rewind`;

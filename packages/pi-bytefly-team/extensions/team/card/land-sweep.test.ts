@@ -43,6 +43,7 @@ function landingRunner(repo: string, calls: string[][] = []): RunGit {
 			return { stdout: `${repo}/.git\n`, stderr: "", code: 0 };
 		}
 		if (args[0] === "rev-parse" && args[1] === "HEAD") return { stdout: `${HEAD}\n`, stderr: "", code: 0 };
+		if (args[0] === "rev-parse" && args.includes("--abbrev-ref")) return { stdout: "main\n", stderr: "", code: 0 };
 		if (args[0] === "rev-parse" && args[1] === "feature") {
 			return { stdout: "", stderr: "fatal: missing branch", code: 1 };
 		}

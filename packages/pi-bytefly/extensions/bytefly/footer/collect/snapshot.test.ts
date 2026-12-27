@@ -113,7 +113,7 @@ describe("createSnapshotReader", () => {
 			branch: "main",
 			thinkingLevel: "high",
 			providerCount: 3,
-			currency: { code: "CNY", decimals: 2 },
+			currency: { code: "USD", decimals: 3 },
 			cacheHitRate: null,
 			model: { id: "m", provider: "p", reasoning: false },
 			context: { tokens: 10, contextWindow: 1000, percent: 1 },
