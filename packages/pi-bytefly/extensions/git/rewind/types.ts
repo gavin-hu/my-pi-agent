@@ -34,7 +34,7 @@ export interface Snapshot {
 	branch?: string;
 	/** Commit HEAD pointed at when the snapshot was taken. */
 	head: string;
-	/** True when the working tree was clean and the ref reuses HEAD. */
+	/** True when the working tree matched HEAD's tree when the snapshot was taken. */
 	clean: boolean;
 	/** Whether untracked, non-ignored files were included. */
 	includeUntracked: boolean;

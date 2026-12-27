@@ -24,7 +24,7 @@ export interface RewindConfig {
 	showStatus: boolean;
 	/** Extra tool names to treat as mutating for automatic snapshots. */
 	watch: string[];
-	/** Tool names never to snapshot; the extension's own tools are always excluded. */
+	/** Tool names never to snapshot; the interactive question prompt is always excluded. */
 	ignore: string[];
 	/** Ref namespace for stored snapshots. */
 	refNamespace: string;

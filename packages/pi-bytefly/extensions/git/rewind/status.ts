@@ -30,14 +30,24 @@ export interface StatusChipDeps {
 }
 
 export function createStatusChip(deps: StatusChipDeps): StatusChip {
+	const hide = (ctx: ExtensionContext): void => {
+		try {
+			setChip(ctx.ui, STATUS_KEY, undefined);
+		} catch {
+			// UI may be unavailable.
+		}
+	};
+
 	const set = async (ctx: ExtensionContext): Promise<void> => {
 		try {
 			const root = await deps.rootFor(ctx);
-			if (!root) return;
-			if (!deps.configFor(root).showStatus) return;
+			if (!root || !deps.configFor(root).showStatus) {
+				hide(ctx);
+				return;
+			}
 			const count = userMessagesFromBranch(ctx.sessionManager.getBranch()).length;
 			if (count === 0) {
-				setChip(ctx.ui, STATUS_KEY, undefined);
+				hide(ctx);
 				return;
 			}
 			// The status bar compacts a two-token icon+count badge (`↺ 2`) to
@@ -57,11 +67,7 @@ export function createStatusChip(deps: StatusChipDeps): StatusChip {
 	};
 
 	const clear = (ctx: ExtensionContext): void => {
-		try {
-			setChip(ctx.ui, STATUS_KEY, undefined);
-		} catch {
-			// UI may be unavailable.
-		}
+		hide(ctx);
 	};
 
 	return { set, clear };
