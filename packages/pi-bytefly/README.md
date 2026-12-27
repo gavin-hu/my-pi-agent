@@ -50,7 +50,7 @@ The sixteen extensions:
 - `capability` — the tools the session holds, and a question instead of a script
   (`/capability [on | off | snippets]`).
 - `bytefly` — the header, the footer, the transcript blocks, notifications, and the settings
-  center (`/bytefly`, `/bytefly settings`).
+  center (`/bytefly`).
 
 ![The plan review page: sections, proof counts and reviewer notes beside the plan](../../site/assets/screens/base-plan-warm.webp)
 

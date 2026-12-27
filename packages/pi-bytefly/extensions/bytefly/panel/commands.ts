@@ -1,33 +1,21 @@
 /**
- * The `/bytefly` surface: one command, `/bytefly [settings] [update] [upgrade] [prices]`.
- *
- * Without a section word it opens the settings screen: the dock in `tui`, the grouped
- * settings listing elsewhere. `update` re-runs the published-version check and reports
- * what it found, which is the one place a request is made on demand; `upgrade` asks
- * Pi's own package manager to install what that check found, behind a confirmation,
- * so the two verbs stay one job each — ask, and act. `prices` answers a question about
- * this session's totals. The update handle is injected by the composition root, so the
- * screen keeps reading one state and the command paints the marker it finds.
+ * The `/bytefly` surface: one bare command that opens the settings center — the dock in
+ * `tui`, the grouped settings listing elsewhere. It takes no words and no flags; any
+ * argument is refused, because the screen is the whole surface.
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import pkg from "../../../package.json";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
-import { updateOutcomeText } from "../update/format.ts";
-import type { UpdateHandle } from "../update/register.ts";
-import { usageRecords } from "../footer/collect/entries.ts";
-import { loadByteflyConfig } from "../footer/price/config.ts";
-import { createPricer } from "../footer/price/price.ts";
 import type { SettingsRuntime, SettingsRuntimeDeps } from "../settings/runtime.ts";
 import type { SettingsStore, WriteScope } from "../settings/store.ts";
 import { loadDock } from "../footer/register.ts";
 
 /**
  * What `/bytefly` reads once it opens, imported on demand rather than at registration.
- * The listing, its prices, and the theme names are this command's alone, and a start
- * pays every static import of every entry.
+ * The listing and the theme names are this command's alone, and a start pays every
+ * static import of every entry.
  */
 type PanelKit = typeof import("./kit.ts");
 
@@ -44,47 +32,8 @@ function loadPanelKit(): Promise<PanelKit> {
 
 /** Host seams for the panel command, injected by tests and the composition root. */
 export interface PanelCommandDeps {
-	/** The update handle `registerUpdate` returns, for `/bytefly update`. */
-	update: UpdateHandle;
 	/** The Settings runtime seam. */
 	settings?: (deps: SettingsRuntimeDeps) => SettingsRuntime;
-}
-
-/** The values a bare `/bytefly <tab>` offers, in screen order. */
-const FIRST_TOKENS = ["prices", "settings", "update", "upgrade"] as const;
-
-/**
- * Argument completions. The host replaces the whole argument text with the
- * returned `value`, so a bare token returns the full word plus a space.
- */
-function completions(prefix: string): Array<{ value: string; label: string }> | null {
-	const [first = "", second, ...rest] = prefix.trimStart().split(/\s+/);
-	if (rest.length > 0 || second !== undefined) return null;
-	const options = FIRST_TOKENS.filter((option) => option.startsWith(first));
-	return options.length > 0 ? options.map((option) => ({ value: `${option} `, label: option })) : null;
-}
-
-/** Which bytefly surface the arguments select. */
-type PanelMode = "screen" | "update" | "upgrade" | "prices";
-
-/** `/bytefly [settings|update|upgrade|prices]`, parsed. */
-interface PanelArgs {
-	mode: PanelMode;
-	/** Trailing words the command does not accept, named in the warning. */
-	extra?: string;
-}
-
-/** Parse `/bytefly [settings|update|upgrade|prices]`; anything else is reported as an unknown argument. */
-function parseArgs(args: string): PanelArgs {
-	const parts = args.trim().split(/\s+/).filter(Boolean);
-	const [first, ...rest] = parts;
-	const extra = rest.length > 0 ? rest.join(" ") : undefined;
-	if (first === undefined || first === "settings")
-		return extra === undefined ? { mode: "screen" } : { mode: "screen", extra };
-	if (first === "update" || first === "upgrade" || first === "prices") {
-		return extra === undefined ? { mode: first } : { mode: first, extra };
-	}
-	return { mode: "screen", extra: parts.join(" ") };
 }
 
 /**
@@ -114,46 +63,11 @@ interface PanelRun {
 	settingsRoot: string;
 	/** The scope the last invocation left, when the agent dir has a record of one. */
 	remembered: WriteScope | undefined;
-	mode: PanelMode;
 }
 
 /** The mounted panel, so a notice before the screen exists still reaches the transcript. */
 interface PanelHolder {
 	current: InstanceType<typeof import("./tui.ts").PanelComponent> | undefined;
-}
-
-/** `/bytefly prices`: one question about the transcript, no resolution. */
-async function pricesAnswer(ctx: ExtensionCommandContext, cwd: string): Promise<void> {
-	const { pricesReport } = await loadPanelKit();
-	const config = loadByteflyConfig(cwd);
-	const active = ctx.model ? { provider: ctx.model.provider, model: ctx.model.id } : undefined;
-	const scanned = usageRecords(ctx.sessionManager.getEntries(), active);
-	ctx.ui.notify(pricesReport(createPricer(config)(scanned.records), config.currency).join("\n"), "info");
-}
-
-/** `/bytefly update` and `/bytefly upgrade`: the check, and the install it offers. */
-async function updateAnswer(
-	deps: PanelCommandDeps,
-	mode: "update" | "upgrade",
-	ctx: ExtensionCommandContext,
-): Promise<void> {
-	if (mode === "update") {
-		const outcome = await deps.update.recheck();
-		const { text, severity } = updateOutcomeText(outcome, pkg.version);
-		ctx.ui.notify(text, severity);
-		return;
-	}
-	const confirmed = await ctx.ui.confirm(
-		"Update packages?",
-		`Run Pi's package manager for every configured package, then reload to use it.`,
-	);
-	if (!confirmed) {
-		ctx.ui.notify("bytefly: update cancelled.", "info");
-		return;
-	}
-	const outcome = await deps.update.apply();
-	const { text, severity } = updateOutcomeText(outcome, pkg.version);
-	ctx.ui.notify(text, severity);
 }
 
 /** Settings outside `tui`: the grouped listing in the scope the screen opens on. */
@@ -233,23 +147,15 @@ async function mountPanel(
 	if (outcome === "applied") await ctx.reload();
 }
 
-/** Register the single `/bytefly` command. */
-export function registerPanel(pi: ExtensionAPI, deps: PanelCommandDeps): void {
+/** Register the single bare `/bytefly` command. */
+export function registerPanel(pi: ExtensionAPI, deps: PanelCommandDeps = {}): void {
 	const handler = async (args: string, ctx: ExtensionCommandContext): Promise<void> => {
-		const { mode, extra } = parseArgs(args);
-		if (extra !== undefined) {
-			ctx.ui.notify(
-				`bytefly: unknown argument "${sanitizeLine(extra)}"; use /bytefly [settings|update|upgrade|prices]`,
-				"warning",
-			);
+		const typed = args.trim();
+		if (typed !== "") {
+			ctx.ui.notify(`bytefly: unknown argument "${sanitizeLine(typed)}"; use /bytefly`, "warning");
 			return;
 		}
 		const cwd = ctx.cwd ?? process.cwd();
-		// `/bytefly prices` answers one question about the session and resolves nothing: it
-		// prices what the transcript already recorded and names what that left out. It runs
-		// in every mode, because the footer that would carry the same fact exists only in
-		// `tui`.
-		if (mode === "prices") return pricesAnswer(ctx, cwd);
 		const agentDir = getAgentDir();
 		const trusted = ctx.isProjectTrusted();
 		const themes = await settingsThemeNames(ctx);
@@ -277,14 +183,9 @@ export function registerPanel(pi: ExtensionAPI, deps: PanelCommandDeps): void {
 			agentDir,
 			trusted,
 			themes,
-			mode,
 			settingsRoot: cwd,
 			remembered,
 		};
-
-		// `/bytefly update` answers one question and resolves nothing; `upgrade` is the
-		// same subject one verb further, behind a confirmation because it writes.
-		if (mode === "update" || mode === "upgrade") return updateAnswer(deps, mode, ctx);
 
 		// The project document is the repository's, not the tree the shell sits in: a worktree's
 		// `.pi/bytefly.json` is not tracked, so a setting written there is one nothing reads. One
@@ -292,8 +193,8 @@ export function registerPanel(pi: ExtensionAPI, deps: PanelCommandDeps): void {
 		const { settingsRootFor } = await import("@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts");
 		run.settingsRoot = await settingsRootFor(pi, cwd);
 
-		// Settings and its store are the command's, not registration's: the price, update,
-		// and upgrade answers above resolve none of them.
+		// Settings and its store are the command's, not registration's: opening the
+		// screen resolves them, and a start pays nothing for it.
 		const makeSettings = deps.settings ?? (await import("../settings/runtime.ts")).createSettingsRuntime;
 		const { createAppStore } = await import("../settings/store.ts");
 
@@ -325,9 +226,7 @@ export function registerPanel(pi: ExtensionAPI, deps: PanelCommandDeps): void {
 	};
 
 	pi.registerCommand("bytefly", {
-		description:
-			"Open the bytefly settings center: /bytefly [settings] edits preferences; update, upgrade and prices answer the package and session questions",
-		getArgumentCompletions: completions,
+		description: "Open the bytefly settings center: Global and Project preferences side by side",
 		handler,
 	});
 }

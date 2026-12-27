@@ -3,7 +3,7 @@
  *
  * The 24-hour window is what makes a long-lived session different from a fresh
  * one: a session that starts inside the window reuses the last read instead of
- * repeating Pi's npm/git checks, and `/bytefly update` re-runs them on demand.
+ * repeating Pi's npm/git checks.
  * The entry is keyed by the working directory and the effective package sources,
  * so a project switch or an install/removal invalidates it instead of showing
  * another project's list.
