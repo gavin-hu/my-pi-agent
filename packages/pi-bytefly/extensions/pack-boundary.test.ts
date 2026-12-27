@@ -330,8 +330,6 @@ const ALLOWLIST: readonly string[] = [
 	facetFinding("extensions/bytefly/stage-packages.test.ts", "test-sibling", "team"),
 	facetFinding("extensions/bytefly/stage-packages.test.ts", "test-sibling", "wechat"),
 	facetFinding("extensions/bytefly/update/register.test.ts", "test-sibling", "team"),
-	"extensions/memory/store.ts → facet-record-path:lib/record/team/open.ts",
-	"extensions/memory/store.ts → facet-vocab:team",
 	"extensions/plan/board/live-plans.ts → facet-record-path:board",
 	"extensions/plan/board/live-plans.ts → facet-vocab:board",
 	"extensions/plan/board/live-plans.ts → facet-vocab:card",
