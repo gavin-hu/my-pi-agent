@@ -15,7 +15,8 @@ It writes nothing. That is the promise a reader has to be able to trust, so a re
 action for the user, never a step this skill takes.
 
 `next` picks the work, `board-triage` (from `@gavin-hu/pi-bytefly-team`) sequences the cards,
-`refactor` moves structure, `plan` approves a change. This one answers the question none of them asks.
+`review` (from `@gavin-hu/pi-bytefly-code`) checks a change before it lands, and `plan` approves a
+change. This one answers the question none of them asks.
 
 ## 1. Take the request
 
@@ -108,5 +109,5 @@ doctor — session ✕ · repo ?        pi 1.11.0
 - Not a fix: it never edits, prunes, releases, restarts, or signs.
 - Not a second test runner: it reads a stated verdict and never runs the gate.
 - Not another surface's health page: it hands the symptom over by name.
-- Not a repo audit for arbitrary projects: `next` picks work, `refactor` moves structure, and the
+- Not a repo audit for arbitrary projects: `next` picks work, `review` checks a change, and the
   repo half exists only in this package's own checkout.

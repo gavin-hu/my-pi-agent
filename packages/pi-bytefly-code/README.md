@@ -34,6 +34,11 @@ Its doors: `/browse [path | status | stop]`, `/review [preset | status | stop]`,
 
 ![The code page's Review view: a diff with comments anchored to the lines they read](../../site/assets/screens/code-review-warm.webp)
 
+The `review` skill — review a branch, diff or working tree before it lands: read the change
+against the project's instructions, plan acceptance and tests, and return ranked findings with
+`path:line` evidence. It can open the Review page for a person's line comments, and it is
+read-only: it never fixes or commits.
+
 ## Configure
 
 The `codebase.browse` and `codebase.review` blocks of `bytefly.json` (the old `file-browse` and

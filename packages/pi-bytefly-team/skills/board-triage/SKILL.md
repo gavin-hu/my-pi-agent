@@ -15,8 +15,8 @@ The project's own rules win over anything here. Read `AGENTS.md`, `CONTRIBUTING.
 board page before the first row: a project that states its own limits, gates, or commit
 rules is not overridden by a default in this skill.
 
-`next` answers what to do next from the conversation; `refactor` audits code for structural
-work. This skill is the board-wide sequencing between them: given many open cards, which
+`next` answers what to do next from the conversation; `review` checks a change before it
+lands. This skill is the board-wide sequencing between them: given many open cards, which
 order, and what the first wave is.
 
 ## Start here
@@ -164,7 +164,7 @@ instead of folding it into this session's sequence.
 - No board, or no open cards: say so and hand to `next`; there is no wave to plan.
 - `team` or `card` is not loaded: say so; this skill reads `card list`, `team state` and `card show`.
 - The request is one card: answer for that card and skip the wave plan.
-- The request is code structure — what to refactor, where the code is tangled: hand to `refactor`.
+- The request is code structure — where the code is tangled: hand to `next` for a structural audit.
 - Every open card is either in flight or waiting on a person: say so, name the gate each holds
   and who owes it, and stop; the next move is a review, a landing, or a decision, not a wave.
 - Every slot is taken — `plan` at its limit and `execute` with no headroom: say which card

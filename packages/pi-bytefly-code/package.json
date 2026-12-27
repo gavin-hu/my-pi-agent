@@ -11,6 +11,7 @@
   },
   "files": [
     "extensions/**",
+    "skills/**",
     "!**/*.test.ts",
     "!fixtures/**"
   ],
@@ -31,6 +32,9 @@
   "pi": {
     "extensions": [
       "./extensions/codebase/index.ts"
+    ],
+    "skills": [
+      "./skills"
     ],
     "image": "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/site/assets/screens/code-browse-warm.webp"
   }

@@ -119,6 +119,9 @@ describe("stageAll", () => {
 		const dir = dirOf(ALL_IN_ONE);
 		expect(existsSync(join(dir, "skills/board-triage/SKILL.md"))).toBe(true);
 		expect(existsSync(join(dir, "skills/doctor/SKILL.md"))).toBe(true);
+		expect(existsSync(join(dir, "skills/delegate/SKILL.md"))).toBe(true);
+		expect(existsSync(join(dir, "skills/review/SKILL.md"))).toBe(true);
+		expect(existsSync(join(dir, "skills/refactor/SKILL.md"))).toBe(false);
 		expect(existsSync(join(dir, "themes/bytefly-warm.json"))).toBe(true);
 	});
 
@@ -135,6 +138,18 @@ describe("stageAll", () => {
 });
 
 describe("stagePack", () => {
+	test("ships each pack's own skills in its own tarball", () => {
+		const base = dirOf(BASE);
+		const code = dirOf(CODE);
+		const team = dirOf(TEAM);
+		expect(existsSync(join(base, "skills/delegate/SKILL.md"))).toBe(true);
+		expect(existsSync(join(base, "skills/refactor/SKILL.md"))).toBe(false);
+		expect(existsSync(join(code, "skills/review/SKILL.md"))).toBe(true);
+		expect(existsSync(join(team, "skills/board-triage/SKILL.md"))).toBe(true);
+		expect(stagedManifest(CODE).pi?.skills).toEqual(["./skills"]);
+		expect(stagedManifest(CODE).files).toContain("skills/**");
+	});
+
 	test("gives every pack its manifest, README and LICENSE", () => {
 		for (const name of [BASE, CODE, TEAM, WECHAT]) {
 			const dir = dirOf(name);
