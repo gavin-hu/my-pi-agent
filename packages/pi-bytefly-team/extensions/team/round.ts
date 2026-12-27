@@ -22,7 +22,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { busLoaded, createDeliver } from "./session/client.ts";
-import { CARD_TOOL, TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { CARD_TOOL, TEAM_TOOL } from "./names.ts";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import type { Claims } from "../team/card/claims.ts";

@@ -13,7 +13,7 @@ import { type BusMessage, type MessageKind } from "@gavin-hu/pi-bytefly/lib/reco
 import { inboxAsk, shownAsk, MAX_MESSAGE_TEXT, MESSAGE_KINDS, type ShownAsk } from "../inbox/mail.ts";
 import type { EscalationReason } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
 import { normalizeReason } from "../escalation/ledger.ts";
-import { TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { TEAM_TOOL } from "../names.ts";
 import type { ClaimRecord } from "./types.ts";
 
 /**

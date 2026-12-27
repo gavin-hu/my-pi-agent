@@ -9,8 +9,8 @@
 import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import { Check } from "typebox/value";
-import { CARD_TOOL, TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import { CARD_VERBS, TEAM_VERBS, type Verbs, verbHelp } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { CARD_TOOL, TEAM_TOOL } from "./names.ts";
+import { CARD_VERBS, TEAM_VERBS, type Verbs, verbHelp } from "./verbs.ts";
 import { CardOutput } from "./card/output.ts";
 import { CardParams } from "./card/params.ts";
 import type { BoardStore } from "./card/door.ts";
