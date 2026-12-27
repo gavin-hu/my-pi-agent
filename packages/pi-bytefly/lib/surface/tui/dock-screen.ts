@@ -286,7 +286,7 @@ export abstract class DockListScreen<T> implements Component {
 	protected runVerb(run: PressRun): void {
 		void run()
 			.then((line) => this.notify(line))
-			.catch((error) => this.notify(messageOf(error)));
+			.catch((error) => this.notify(messageOf(error), "bad"));
 	}
 
 	invalidate(): void {}
