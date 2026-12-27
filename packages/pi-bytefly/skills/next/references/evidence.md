@@ -43,3 +43,23 @@ report's State paragraph, because the list rests on it.
 A roadmap, a changelog, a board and a plan all lag the tree. Every candidate is checked
 against the code before it is recommended: the gap between a document and the tree is a
 finding only once the tree has been read.
+
+## Structural read
+
+A structural candidate is one item in the list, not a separate audit. Use this read only when
+the request names structure, a tangled area, or no higher-tier item exists, and keep it read-only:
+
+| Signal | What to read | Confirm by |
+|---|---|---|
+| Duplication | Two or more copies of the same rule or loop; name both files and the shared seam | Read both copies and the history that split them — a copy that diverged for a contract reason is not duplication |
+| Size and seams | A file or function well above the scope's distribution; name the seams and callers that would move | Outline its seams and count the callers that would change; a large cohesive module is not a finding |
+| Coupling and boundaries | An import that crosses a boundary or layer, a cycle, or a module whose change forces unrelated edits | Read the callers and the layer rule; quote the boundary or cycle it breaks |
+| Drift | A README, guide or instruction that promises what the code no longer does, or a comment whose claim is stale | Read both the document line and the code line, and a caller that relies on it |
+| Churn with weak tests | A hot file from `git` tool `log` over a stated window with no test touching it | Read the churn list and the test proximity; state the window and what was not measured |
+
+Do not install a tool, and do not mix a behaviour change into a structural candidate. Prefer the
+project's own dead-code, complexity, duplicate or coverage tool when it exists and quote its
+command and output; otherwise compare against the rest of the scope and say that the comparison
+is what the candidate rests on. A bug found while reading is reported as a bug, never as a
+refactor. Each candidate carries `path:line`, why it matters, the seams, and the narrow verification
+command.
