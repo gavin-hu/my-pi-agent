@@ -8,10 +8,17 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext, ToolLoadout } from "@earendil-works/pi-coding-agent";
+import {
+	answerArtifactHeld,
+	answerArtifactLanded,
+	ARTIFACT_LANDED_CHANNEL,
+	type ArtifactLandedEvent,
+} from "@gavin-hu/pi-bytefly/lib/host/artifacts.ts";
+import { LEDGER_SCHEMA, readLedger, renderLedger } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import planMode from "./index.ts";
 import { planStoresPresent, sweepQuietly } from "./prune.ts";
@@ -186,6 +193,9 @@ function createFakeHost(options: { cwd: string; exec?: ExecHandler }): FakeHost 
 				listeners.set(channel, set);
 				return () => set.delete(handler);
 			},
+			emit: (channel: string, data: unknown) => {
+				for (const handler of [...(listeners.get(channel) ?? [])]) handler(data);
+			},
 		},
 		exec: async (command: string, args: string[], execOptions?: { cwd?: string }) => {
 			calls.push([command, ...args]);
@@ -245,6 +255,46 @@ function seedHeldCard(agentDir: string, repoId: string, planPath: string): void 
 			by: "test",
 		}),
 	);
+}
+
+const APPROVED_BODY = [
+	"# Landed close test",
+	"",
+	"## Goal",
+	"Close the ledger from a landing.",
+	"",
+	"## Context",
+	"A dated plan with no declared files.",
+	"",
+	"## Verification",
+	"- [ ] The suites pass — judged",
+	"",
+	"## Steps",
+	"1. Close the ledger — gate: judged",
+	"",
+].join("\n");
+
+function approvedPlanFile(): string {
+	return `${APPROVED_BODY}\n${renderLedger({
+		schema: LEDGER_SCHEMA,
+		revision: 1,
+		sections: {},
+		approved: { at: "2026-12-01T00:00:00.000Z", sections: {} },
+		deviations: [],
+	})}`;
+}
+
+function closedMergeOf(path: string): string | undefined {
+	const read = readLedger(readFileSync(path, "utf8"));
+	return read.ok ? read.ledger.closed?.merge : undefined;
+}
+
+async function waitUntil(check: () => boolean, turns = 200): Promise<void> {
+	for (let turn = 0; turn < turns; turn += 1) {
+		if (check()) return;
+		await new Promise<void>((resolve) => setImmediate(resolve));
+	}
+	throw new Error("the condition was not met");
 }
 
 describe("plan start sweeps", () => {
@@ -343,7 +393,7 @@ describe("plan start sweeps", () => {
 		expect(host.calls).toHaveLength(0);
 	});
 
-	test("startSweeps await waits for the real start pass, sparing a held plan", async () => {
+	test("startSweeps await prunes normally with no provider and never reads a sibling team board", async () => {
 		const repoSeam: StoreRepo = { root: repo, key: "e2e", fromGit: false };
 		const storeDir = join(agentDir, "repos", "local-e2e", "plans");
 		writePlanStoreFile(storeDir, "held.md", PLAN_BODY, OLD_SECONDS);
@@ -352,9 +402,90 @@ describe("plan start sweeps", () => {
 		const host = createFakeHost({ cwd: repo, exec: gitAnswers(repo) });
 		planMode(host.pi, { repo: repoSeam, startSweeps: "await" });
 		await host.emit("session_start", { reason: "startup" });
+		expect(existsSync(join(storeDir, "held.md"))).toBe(false);
+		expect(existsSync(join(storeDir, "old.md"))).toBe(false);
+		expect(host.calls).toHaveLength(0);
+	});
+
+	test("startSweeps await spares the plan a holder provider reports", async () => {
+		const repoSeam: StoreRepo = { root: repo, key: "e2e", fromGit: false };
+		const storeDir = join(agentDir, "repos", "local-e2e", "plans");
+		writePlanStoreFile(storeDir, "held.md", PLAN_BODY, OLD_SECONDS);
+		writePlanStoreFile(storeDir, "old.md", PLAN_BODY, OLD_SECONDS);
+		const host = createFakeHost({ cwd: repo, exec: gitAnswers(repo) });
+		let askedDir = "";
+		answerArtifactHeld(host.pi, "plan", (query) => {
+			askedDir = query.dir;
+			return new Set(["held.md"]);
+		});
+		planMode(host.pi, { repo: repoSeam, startSweeps: "await" });
+		await host.emit("session_start", { reason: "startup" });
+		expect(askedDir).toBe(storeDir);
 		expect(existsSync(join(storeDir, "held.md"))).toBe(true);
 		expect(existsSync(join(storeDir, "old.md"))).toBe(false);
 		expect(host.calls).toHaveLength(0);
+	});
+
+	test("startSweeps await refuses the pass when a holder provider refuses", async () => {
+		const repoSeam: StoreRepo = { root: repo, key: "e2e", fromGit: false };
+		const storeDir = join(agentDir, "repos", "local-e2e", "plans");
+		writePlanStoreFile(storeDir, "held.md", PLAN_BODY, OLD_SECONDS);
+		writePlanStoreFile(storeDir, "old.md", PLAN_BODY, OLD_SECONDS);
+		const host = createFakeHost({ cwd: repo, exec: gitAnswers(repo) });
+		answerArtifactHeld(host.pi, "plan", () => ({ refused: "the round could not be read" }));
+		planMode(host.pi, { repo: repoSeam, startSweeps: "await" });
+		await host.emit("session_start", { reason: "startup" });
+		expect(existsSync(join(storeDir, "held.md"))).toBe(true);
+		expect(existsSync(join(storeDir, "old.md"))).toBe(true);
+		expect(host.calls).toHaveLength(0);
+	});
+
+	test("an artifact.landed event of kind plan closes the ledger and another kind is ignored", async () => {
+		const repoSeam: StoreRepo = { root: repo, key: "e2e", fromGit: false };
+		const storeDir = join(agentDir, "repos", "local-e2e", "plans");
+		writePlanStoreFile(storeDir, "landed.md", approvedPlanFile(), OLD_SECONDS);
+		const host = createFakeHost({ cwd: repo, exec: gitAnswers(repo) });
+		planMode(host.pi, { repo: repoSeam, startSweeps: "off" });
+		await host.emit("session_start", { reason: "startup" });
+		host.pi.events.emit(ARTIFACT_LANDED_CHANNEL, {
+			kind: "other",
+			name: "landed.md",
+			merge: "b".repeat(40),
+			at: Date.UTC(2026, 0, 1),
+		});
+		await new Promise<void>((resolve) => setImmediate(resolve));
+		expect(closedMergeOf(join(storeDir, "landed.md"))).toBeUndefined();
+
+		host.pi.events.emit(ARTIFACT_LANDED_CHANNEL, {
+			kind: "plan",
+			name: "landed.md",
+			merge: "a".repeat(40),
+			at: Date.UTC(2026, 0, 2),
+			by: "tester",
+		} satisfies ArtifactLandedEvent);
+		await waitUntil(() => closedMergeOf(join(storeDir, "landed.md")) === "a".repeat(40));
+		expect(host.notices.some((notice) => notice.message.includes("closed by landing landed.md"))).toBe(true);
+	});
+
+	test("start-up catch-up closes historical landings a landed-artifact provider reports", async () => {
+		writeConfig(agentDir, { enabled: false });
+		const repoSeam: StoreRepo = { root: repo, key: "e2e", fromGit: false };
+		const storeDir = join(agentDir, "repos", "local-e2e", "plans");
+		writePlanStoreFile(storeDir, "historical.md", approvedPlanFile(), OLD_SECONDS);
+		const host = createFakeHost({ cwd: repo, exec: gitAnswers(repo) });
+		answerArtifactLanded(host.pi, "plan", () => [
+			{
+				kind: "plan",
+				name: "historical.md",
+				merge: "d".repeat(40),
+				at: Date.UTC(2026, 0, 3),
+				by: "tester",
+			} satisfies ArtifactLandedEvent,
+		]);
+		planMode(host.pi, { repo: repoSeam, startSweeps: "await" });
+		await host.emit("session_start", { reason: "startup" });
+		expect(closedMergeOf(join(storeDir, "historical.md"))).toBe("d".repeat(40));
+		expect(host.notices.some((notice) => notice.message.includes("caught up at this start"))).toBe(true);
 	});
 
 	test("sweepQuietly keeps an old plan when plan.enabled is false", async () => {

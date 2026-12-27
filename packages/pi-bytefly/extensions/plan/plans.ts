@@ -454,7 +454,7 @@ export function createPlanStore(
 				}
 				return stamped.text;
 			},
-			"No plan file there; the card's plan name resolved to nothing.",
+			"No plan file there; the plan name resolved to nothing.",
 		);
 	};
 

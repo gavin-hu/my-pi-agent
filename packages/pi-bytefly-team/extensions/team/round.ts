@@ -38,6 +38,7 @@ import type { LeadDeps, LeadRuntime } from "../team/runtime.ts";
 import { registerTools } from "../team/tools.ts";
 import { closedDoors, roundDoors } from "../team/doors.ts";
 import { registerLanded } from "./landed.ts";
+import { registerPlanArtifactProviders } from "./artifact/providers.ts";
 import type { TeamDoors } from "../team/mail/tools.ts";
 
 export interface BoardDeps {
@@ -113,6 +114,8 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 	// Register the landed transcript renderer at load so a resumed transcript draws its record before any
 	// landing is typed; it reads no store and binds no session.
 	registerLanded(pi);
+	// Answer base plan's neutral artifact collects from this round's cards; registration loads no store.
+	registerPlanArtifactProviders(pi);
 	const session =
 		deps.session ??
 		openBoardSession(pi, {

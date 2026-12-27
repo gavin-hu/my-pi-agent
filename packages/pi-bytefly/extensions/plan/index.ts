@@ -21,7 +21,7 @@ import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
 import { fileURLToPath } from "node:url";
 import { answerOn } from "@gavin-hu/pi-bytefly/lib/host/bus-request.ts";
-import type { CardLandedEvent } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import type { ArtifactLandedEvent } from "@gavin-hu/pi-bytefly/lib/host/artifacts.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { assertDeferredPresent } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
@@ -78,7 +78,7 @@ export function planModeContext(goal?: Goal | null): string {
 		"",
 		// One line for the whole policy: what is refused, and what asks a human instead. The three tiers
 		// are the record's (`policy.ts`), and this is the turn's reminder of what they mean in practice.
-		"- Nothing changes the tree: writes, edits, shells, jobs and git's writers are refused. `git fetch`, `web_search`, `web_fetch`, a board write and `memory` writes ask the human first; `memory list` reads, and a board write that runs a command is refused.",
+		"- Nothing changes the tree: writes, edits, shells, jobs and git's writers are refused. `git fetch`, `web_search`, `web_fetch`, a record write and `memory` writes ask the human first; `memory list` reads, and a record write that runs a command is refused.",
 		"- Read the repository with the `git` tool: it is active here and takes no shell.",
 		// One line, not the 170 the old one spent: the write→present lifecycle is the tool's own
 		// guideline, and the shape below is what a planning turn actually gets wrong.
@@ -97,30 +97,6 @@ export function planModeContext(goal?: Goal | null): string {
 }
 
 /**
- * The landing payload as this extension reads it: a card, a sha, an instant, and maybe a plan.
- *
- * The bus is data, and a payload is untrusted until it is read: a shape this build does not know is
- * dropped rather than guessed at, because a close written from a guess would be a lie in a ledger.
- */
-function cardLandedOf(payload: unknown): CardLandedEvent | undefined {
-	if (typeof payload !== "object" || payload === null) return undefined;
-	const fields = payload as Record<string, unknown>;
-	const { card, sha, at, plan, by } = fields;
-	if (typeof card !== "string" || card === "") return undefined;
-	if (typeof sha !== "string" || sha === "") return undefined;
-	if (typeof at !== "number" || !Number.isFinite(at)) return undefined;
-	if (plan !== undefined && (typeof plan !== "string" || plan === "")) return undefined;
-	if (by !== undefined && typeof by !== "string") return undefined;
-	return {
-		card,
-		sha,
-		at,
-		...(plan === undefined ? {} : { plan }),
-		...(by === undefined ? {} : { by }),
-	};
-}
-
-/**
  * What a landing's close wrote: the file it stamped, and the checks it left open, in words.
  *
  * The sentence that reports a close is the caller's, because the two callers report differently: an
@@ -134,7 +110,7 @@ interface LandedClose {
 }
 
 /**
- * Stamp the close a landing answered, into the ledger of the plan its card records.
+ * Stamp the close a landing answered, into the ledger of the plan it names.
  *
  * The answer is derived from the body, not asked again: a claim the person ticked is proven, and
  * every claim still unticked is what the close names — by digest, so the record survives the list
@@ -146,7 +122,7 @@ interface LandedClose {
  * event for a plan a catch-up already stamped — owes the file no write.
  *
  * A caught-up close also asks for `approved`, because that is the state a missing seam produces. An
- * unsigned plan is another story — a card closed by instruction, or a plan written by a build before
+ * unsigned plan is another story — a plan closed by instruction, or a plan written by a build before
  * approval existed — and stamping one closed would change what `/plans` says about a plan nobody
  * signed.
  */
@@ -185,15 +161,15 @@ export async function filesDeviationAt(
 async function closeFromLanding(
 	runtime: ReturnType<typeof createPlanRuntime>,
 	ctx: ExtensionContext,
-	landed: CardLandedEvent & { plan: string },
+	landed: ArtifactLandedEvent,
 	options: { caughtUp?: boolean; pi?: ExtensionAPI } = {},
 ): Promise<LandedClose | undefined> {
-	const file = await runtime.plans.read(ctx.cwd, landed.plan);
+	const file = await runtime.plans.read(ctx.cwd, landed.name);
 	if (!file) {
-		// A catch-up walks a board's whole history, where most cards name plans the store has swept:
+		// A catch-up walks a history, where most landings name plans the store has swept:
 		// news worth a line for one announced landing is noise for a pass over the archive.
 		if (options.caughtUp !== true) {
-			ctx.ui.notify(`plan: card #${landed.card} landed, but its plan ${landed.plan} is not in the store`, "warning");
+			ctx.ui.notify(`plan: landing ${landed.name} names a plan that is not in the store`, "warning");
 		}
 		return undefined;
 	}
@@ -207,14 +183,14 @@ async function closeFromLanding(
 	// What the plan declared it would touch, against what the merge's own diff touched: the one
 	// comparison that makes "what will be different" checkable after the fact. Silent when git
 	// answers nothing — a merge this build cannot read is not evidence of a deviation.
-	const deviation = await filesDeviationAt(options.pi, ctx.cwd, file.content, landed.sha);
+	const deviation = await filesDeviationAt(options.pi, ctx.cwd, file.content, landed.merge);
 	try {
 		await runtime.plans.close(
 			ctx.cwd,
-			landed.plan,
+			landed.name,
 			{
 				at: new Date(landed.at).toISOString(),
-				merge: landed.sha,
+				merge: landed.merge,
 				...(landed.by === undefined ? {} : { by: landed.by }),
 				unproven,
 			},
@@ -222,7 +198,7 @@ async function closeFromLanding(
 		);
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error);
-		ctx.ui.notify(`plan: could not close ${file.relativePath} from card #${landed.card}: ${message}`, "warning");
+		ctx.ui.notify(`plan: could not close ${file.relativePath} from landing ${landed.name}: ${message}`, "warning");
 		return undefined;
 	}
 	return {
@@ -236,17 +212,17 @@ async function closeFromLanding(
  *
  * The close is an event, and an event is only heard by a build that has the seam: a pane older than
  * the merge that added it closes its card and leaves the plan `approved` for ever, which is #1303's
- * record and #1362's bug. The board's own card still names the plan and the merge, so the repair
- * needs no event — it reads the board beside this store, both piles a landed card can be in, and
- * stamps what a landing would have.
+ * record and #1362's bug. The landed-artifact provider still names the plan and the merge for a
+ * historical landing, so the repair needs no event — it asks the neutral provider for the rows it
+ * remembers and stamps what a landing would have.
  *
  * The backlog this repairs is real: on the board this was written against, 87 plans sat approved and
  * never closed under landed cards. So the pass reports once, with the count, rather than a line per
  * plan: a start is not the place to scroll.
  *
- * Two costs, both bounded: the board's two pile scans (the read `board read` makes, and the quiet
- * sweep's held set makes one of them), and one plan read per landing whose plan the store still
- * holds. A plan already closed, unsigned, or one this build cannot read, is skipped silently.
+ * Two costs, both bounded: the provider's historical read and one plan read per landing whose plan
+ * the store still holds. A plan already closed, unsigned, or one this build cannot read, is skipped
+ * silently.
  */
 async function catchUpCloses(
 	runtime: ReturnType<typeof createPlanRuntime>,
@@ -254,36 +230,24 @@ async function catchUpCloses(
 	storeDir: string,
 	pi?: ExtensionAPI,
 ): Promise<void> {
-	// The board read is the sweep module's, which already holds this entry's one `import()` of it: a
-	// second site in another module of this entry is the pair #1193 is about.
 	const { landedPlans } = await runtime.deferred.prune.get();
 	const closed: LandedClose[] = [];
-	for (const plan of await landedPlans(storeDir)) {
-		const stamped = await closeFromLanding(
-			runtime,
-			ctx,
-			{
-				card: plan.card,
-				sha: plan.sha,
-				at: plan.at,
-				plan: plan.name,
-				...(plan.by === undefined ? {} : { by: plan.by }),
-			},
-			{ caughtUp: true, ...(pi === undefined ? {} : { pi }) },
-		);
+	for (const landed of await landedPlans(storeDir, pi)) {
+		if (landed.kind !== "plan") continue;
+		const stamped = await closeFromLanding(runtime, ctx, landed, {
+			caughtUp: true,
+			...(pi === undefined ? {} : { pi }),
+		});
 		if (stamped !== undefined) closed.push(stamped);
 	}
 	if (closed.length === 0) return;
 	const first = closed[0];
 	if (closed.length === 1 && first !== undefined) {
-		ctx.ui.notify(
-			`plan: ${first.relativePath} closed by its card's landing — ${first.left}; caught up at this start`,
-			"info",
-		);
+		ctx.ui.notify(`plan: ${first.relativePath} closed by its landing — ${first.left}; caught up at this start`, "info");
 		return;
 	}
 	ctx.ui.notify(
-		`plan: ${closed.length} plans closed by their cards' landings — caught up at this start after landings this build could not hear`,
+		`plan: ${closed.length} plans closed by their landings — caught up at this start after landings this build could not hear`,
 		"info",
 	);
 }
@@ -305,7 +269,7 @@ export async function runStartPasses(
 	if (!(await planStoresPresent(getAgentDir()))) return;
 	const storeDir = await runtime.plans.dirFor(ctx.cwd);
 	await Promise.all([
-		sweepQuietly(storeDir, { cwd: ctx.cwd }).catch(() => undefined),
+		sweepQuietly(storeDir, { cwd: ctx.cwd, ...(pi === undefined ? {} : { pi }) }).catch(() => undefined),
 		catchUpCloses(runtime, ctx, storeDir, pi).catch(() => undefined),
 	]);
 }
@@ -398,10 +362,10 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	// user's answer, so a toggle answers with the state it left.
 	const unsubscribes: Array<() => void> = [];
 	const listenForRequests = async (): Promise<void> => {
-		// The channel literal loads with the session rather than at registration: it is one fact
+		// The artifact contract loads with the session rather than at registration: it is one fact
 		// nothing reads before a start, and the bus contract would otherwise be a module the entry
 		// pays for on every launch.
-		const { CARD_LANDED_CHANNEL } = await import("@gavin-hu/pi-bytefly/lib/host/events.ts");
+		const { ARTIFACT_LANDED_CHANNEL, readArtifactLanded } = await import("@gavin-hu/pi-bytefly/lib/host/artifacts.ts");
 		for (const unsubscribe of unsubscribes) unsubscribe();
 		unsubscribes.length = 0;
 		// The channel's own fact is the context it answers through; the rest of the guard — an object
@@ -420,22 +384,22 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 				answers,
 			),
 		);
-		// A landing is the plan's close now: the board announces the merge and the plan it names, and
-		// this — the one writer of a ledger — stamps the answer into that file. A plan that cannot be
-		// read, or a card that names none, is a notice and never a throw: the landing already happened.
+		// A landing is the plan's close now: the neutral artifact event announces the merge and the
+		// artifact it names, and this — the one writer of a ledger — stamps the answer into the plan
+		// ledger for kind `plan`. A plan that cannot be read, or a kind this store does not own, is a
+		// notice and never a throw: the landing already happened.
 		unsubscribes.push(
-			pi.events.on(CARD_LANDED_CHANNEL, (payload: unknown) => {
-				const landed = cardLandedOf(payload);
+			pi.events.on(ARTIFACT_LANDED_CHANNEL, (payload: unknown) => {
+				const landed = readArtifactLanded(payload);
 				const ctx = sessionCtx;
-				if (landed === undefined || landed.plan === undefined || ctx === undefined) return;
+				if (landed === undefined || landed.kind !== "plan" || ctx === undefined) return;
 				// The close is the plan's, the sentence is this caller's: one landing names one plan, while
 				// the catch-up at a start reports a whole backlog in a line.
-				const named = { ...landed, plan: landed.plan };
-				void closeFromLanding(runtime, ctx, named, { pi })
+				void closeFromLanding(runtime, ctx, landed, { pi })
 					.then((closed) => {
 						if (closed === undefined) return;
 						ctx.ui.notify(
-							`plan: ${closed.relativePath} closed by card #${named.card} at ${named.sha.slice(0, 7)} — ${closed.left}`,
+							`plan: ${closed.relativePath} closed by landing ${landed.name} at ${landed.merge.slice(0, 7)} — ${closed.left}`,
 							"info",
 						);
 					})

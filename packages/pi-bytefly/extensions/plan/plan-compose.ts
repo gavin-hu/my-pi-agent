@@ -203,7 +203,6 @@ export function composePlan(input: ComposeInput): ComposeResult {
 	const ledger = {
 		schema: LEDGER_SCHEMA,
 		...(previousLedger?.id === undefined ? {} : { id: previousLedger.id }),
-		...(previousLedger?.card === undefined ? {} : { card: previousLedger.card }),
 		revision: (before === undefined ? 0 : before.ledger.revision) + 1,
 		sections,
 		...(approved === undefined || !signaturesAgree(approved.sections, sections) ? {} : { approved }),

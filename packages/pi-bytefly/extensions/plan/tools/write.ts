@@ -116,7 +116,7 @@ export async function executeWrite(
 		// sweep did, so the pass is best-effort, bounded, and silent about itself. The directory is
 		// the one `write` just resolved (a cache hit in the store), so this never re-asks git.
 		const storeDir = await runtime.plans.dirFor(ctx.cwd);
-		await (await deferred.prune.get()).sweepQuietly(storeDir, { cwd: ctx.cwd }).catch(() => undefined);
+		await (await deferred.prune.get()).sweepQuietly(storeDir, { cwd: ctx.cwd, pi }).catch(() => undefined);
 		// A refinement says where the text it replaced went: a reviewer's comment that was
 		// carried to a block that moved can be checked against what she actually read.
 		const kept =

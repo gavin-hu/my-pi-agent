@@ -25,7 +25,6 @@ const SECTIONS = { steps: "9e3b7d1", outcome: "3f9a1c2" };
 const LEDGER: PlanLedger = {
 	schema: LEDGER_SCHEMA,
 	id: 231,
-	card: "gavin#1183",
 	revision: 2,
 	sections: SECTIONS,
 	approved: { at: "2026-12-03T02:59:50.816Z", by: "gavin", sections: SECTIONS },
@@ -340,6 +339,21 @@ describe("what the ledger refuses", () => {
 		expect(error.field).toBe("promise");
 		expect(error.message).toBe("the ledger has no `promise`");
 		expect(text.split("\n")[error.line - 1]).toBe('  "promise": "abc",');
+	});
+
+	test("a legacy card key is accepted for the compatibility window and dropped on the next write", () => {
+		const legacy = plan().replace('"revision": 2,', '"revision": 2,\n  "card": "gavin#1183",');
+		const read = readLedger(legacy);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.ledger).toEqual(LEDGER);
+		expect("card" in read.ledger).toBe(false);
+		const migrated = renderLedger(read.ledger);
+		expect(migrated).not.toContain('"card"');
+		const reread = readLedger(migrated);
+		expect(reread.ok).toBe(true);
+		if (!reread.ok) return;
+		expect(reread.ledger).toEqual(LEDGER);
 	});
 
 	test("a schema this build does not write is refused rather than guessed", () => {
