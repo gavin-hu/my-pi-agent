@@ -1,5 +1,5 @@
 /**
- * Composing a schema-2 plan file from what a caller passed (pure).
+ * Composing a plan file from what a caller passed (pure).
  *
  * Three callers reach this: a first write (a body and a title), a refinement naming the plan it
  * changes, and a caller handing the whole file back. All three end as the same thing — markdown a
@@ -177,7 +177,7 @@ function withFileChanges(body: string): { body: string } | { message: string } {
  * write that accepted it would put one above a body this build signs. That is the one shape this
  * composer answers before it parses anything.
  */
-export function composeSchemaTwo(input: ComposeInput): ComposeResult {
+export function composePlan(input: ComposeInput): ComposeResult {
 	if (opensPromiseBlock(input.content)) {
 		return refusalOf(PROMISE_BLOCK_REFUSAL);
 	}

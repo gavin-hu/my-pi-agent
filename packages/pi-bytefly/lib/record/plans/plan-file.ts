@@ -1,14 +1,15 @@
 /**
  * The one plan file this build reads, and the one reader that says so (pure).
  *
- * A plan is markdown that ends in a ledger, and there is one schema of each: a body this build writes
- * and a `schema: 3` machine half. Every caller asks here rather than testing for a fence itself,
+ * A plan is markdown that ends in a ledger, and this build reads one schema of each: a body it writes
+ * and the `LEDGER_SCHEMA` machine half. Every caller asks here rather than testing for a fence itself,
  * because a second test for "which shape is this" is a second answer to a question a file answers once.
  *
  * Two older shapes are refused, by name and with the rewrite in the sentence: the schema-1 promise
- * block a v1 build opened with, and a `schema: 2` ledger. Neither is migrated. A signature over a
- * section's heading cannot be made to mean the same thing over its id, so a schema-2 approval would be
- * a claim nobody could check — the plan is written again, and this reader says so on line 1.
+ * block a v1 build opened with, and any ledger whose schema this build does not read. Neither is
+ * migrated. A signature over an older schema cannot be made to mean the same thing over the current
+ * section identities, so an older approval would be a claim nobody could check — the plan is written
+ * again, and this reader says so on line 1.
  */
 
 import { hasLedger, LEDGER_SCHEMA, type LedgerError, type PlanLedger, type PlanState, readLedger } from "./ledger.ts";

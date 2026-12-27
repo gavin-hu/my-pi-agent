@@ -40,7 +40,7 @@ export interface ShapeRule {
 	/**
 	 * The minimal body this section accepts, so the teaching is executable.
 	 *
-	 * The eight are assembled into one plan by `shape.test.ts` and written through `composeSchemaTwo`:
+	 * The eight are assembled into one plan by `shape.test.ts` and written through `composePlan`:
 	 * a prompt, a description or a page that teaches a shape the gate refuses is then a red run rather
 	 * than a refusal a writer meets at 00:16.
 	 */
