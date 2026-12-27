@@ -53,7 +53,8 @@ The `team` section of `bytefly.json`, the project's `.pi/` over the global one:
 - `names` — the labels a join draws; `gavin`, `tom`, `jack`, `mike` and `sam` by default.
 - `wip.plan`, `wip.execute`, `wip.perOwner` — the limits, 3, 5 and 1 by default.
 - `pen.authority` — `person` (default), a human signs, or `lead`, the lead signs and lands.
-- `contract.deps`, `contract.tests`, `contract.paths` — each `open`, `lead` or `closed` (default).
+- `contract.deps`, `contract.tests`, `contract.paths` — each `open`, `lead` or `closed` (default),
+  recorded on the contract and shown on the card; never executed automatically.
 - `land.mode` — `auto` (default), `remote` or `local`. The check command itself is base's neutral
   `project.check`, recorded by the `project` tool's `verify` action after one confirmation and
   inherited by a card's `verify` when its contract omits it.

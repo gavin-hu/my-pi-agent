@@ -67,29 +67,11 @@ export function normalizeAuthority(raw: unknown, base: BoardAuthority = DEFAULT_
 }
 
 /**
- * The command a repository's own gate runs, when it says: the diagnosis a red check earns.
- *
- * Absent by default, because it is the repository's fact and not the board's guess — a board that
- * invented one would run another project's suite. Stated once in `bytefly.json`, it buys the better
- * sentence on a failure and nothing else: the review runs the card's own check whether this is set or
- * not, and no pre-run is spelled here.
+ * The command a repository's own check runs, when base's `project.check` names one: the diagnosis a
+ * red check earns. The team section no longer carries a gate key; `card/gate.ts` reads the neutral
+ * setting and `project.check` is the one home.
  */
 export type BoardGate = string | undefined;
-
-/** Nowhere states its gate until a file does. */
-export const DEFAULT_GATE: BoardGate = undefined;
-
-/** How long one gate command may be: a line, not a script. */
-export const MAX_GATE_COMMAND = 200;
-
-/** The gate a file asks for; anything that is not a line is the absent default, not an error. */
-export function normalizeGate(raw: unknown, base: BoardGate = DEFAULT_GATE): BoardGate {
-	if (raw === undefined) return base;
-	if (typeof raw !== "string") return DEFAULT_GATE;
-	const text = raw.trim();
-	if (text === "" || text.length > MAX_GATE_COMMAND || text.includes("\n")) return DEFAULT_GATE;
-	return text;
-}
 
 /** Which trunk a landing publishes to: auto picks remote when origin exists, local otherwise. */
 export type LandingMode = "auto" | "remote" | "local";
@@ -115,9 +97,8 @@ export interface TeamContractConfig {
 	paths: ContractRule;
 }
 
-/** The repository's own merge gate and the trunk mode, stated under the round's land rule. */
+/** Which trunk the round's landing publishes to. */
 export interface TeamLandConfig {
-	gate?: BoardGate;
 	mode: LandingMode;
 }
 
@@ -178,7 +159,7 @@ export const DEFAULT_TEAM_CONFIG: TeamConfig = {
 	wip: DEFAULT_WIP,
 	pen: { authority: DEFAULT_AUTHORITY },
 	contract: { deps: "closed", tests: "closed", paths: "closed" },
-	land: { gate: DEFAULT_GATE, mode: DEFAULT_LANDING_MODE },
+	land: { mode: DEFAULT_LANDING_MODE },
 	mail: { ttlMinutes: 1_440, unheldGraceMinutes: 60, clearOnRead: false },
 	worktree: { required: DEFAULT_WORKTREE_REQUIRED },
 };
@@ -234,14 +215,11 @@ function normalizeRule(raw: unknown, base: ContractRule): ContractRule {
 	return raw === undefined ? base : "closed";
 }
 
-/** One team's land rule: a gate line and its landing mode. */
+/** One team's land rule: only the trunk mode; a residual gate leaf is ignored. */
 function normalizeLandConfig(raw: unknown, base: TeamLandConfig): TeamLandConfig {
 	const record = asRecord(raw);
 	if (!record) return base;
-	return {
-		gate: normalizeGate(record.gate, base.gate),
-		mode: normalizeLandingMode(record.mode, base.mode),
-	};
+	return { mode: normalizeLandingMode(record.mode, base.mode) };
 }
 
 /** One team's mail: two clamped ages and a switch that turns on only at the literal true. */

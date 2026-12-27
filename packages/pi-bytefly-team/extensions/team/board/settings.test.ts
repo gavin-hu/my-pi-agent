@@ -30,15 +30,15 @@ describe("team.land.mode", () => {
 		expect(normalizeLandingMode(undefined, "remote")).toBe("remote");
 	});
 
-	test("normalizeTeamConfig reads land.mode over the base leaf by leaf", () => {
+	test("normalizeTeamConfig reads land.mode over the base leaf by leaf and ignores a retired gate leaf", () => {
 		const base = normalizeTeamConfig({ land: { gate: "bun run check", mode: "local" } });
-		expect(base.land).toEqual({ gate: "bun run check", mode: "local" });
+		expect(base.land).toEqual({ mode: "local" });
 
 		const overridden = normalizeTeamConfig({ land: { mode: "remote" } }, base);
-		expect(overridden.land).toEqual({ gate: "bun run check", mode: "remote" });
+		expect(overridden.land).toEqual({ mode: "remote" });
 
 		const broken = normalizeTeamConfig({ land: { mode: "elsewhere" } }, base);
-		expect(broken.land).toEqual({ gate: "bun run check", mode: "auto" });
+		expect(broken.land).toEqual({ mode: "auto" });
 	});
 });
 

@@ -137,7 +137,8 @@ writes: a file is opened here to be read, and nowhere else.
 The `team` section of `bytefly.json`, and the shape and default each setting is read into: `TeamConfig`
 carries `names`, `wip` (`WipLimits` with `DEFAULT_WIP` and `MAX_WIP`), `pen` (`BoardAuthority` /
 `DEFAULT_AUTHORITY` / `normalizeAuthority`),
-`contract` (`ContractRule` defaults, closed), `land` (`BoardGate` / `DEFAULT_GATE` / `normalizeGate`) and
+`contract` (`ContractRule` defaults, closed), `land` (`mode` only; the repository's check command is
+base's neutral `project.check`, read through `card/gate.ts`) and
 `mail` (`TeamMailConfig`, minutes). `DEFAULT_TEAM_CONFIG`, `MAX_TEAMMATES`, `normalizeTeamConfig` and
 `readTeamConfig` are the section's face, with `effectiveAuthority` clamping a card's
 contract under the board's ceiling. A missing key keeps its default and every number is clamped, so a typo

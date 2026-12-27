@@ -130,8 +130,16 @@ export const CardParams = Type.Object({
 		}),
 	),
 	authority: Type.Optional(Type.String({ description: "`contract`: `person`/`lead`, clamped under the board." })),
-	deps: Type.Optional(Type.String({ description: "`contract`: `open`/`lead`/`closed`, default `closed`." })),
-	tests: Type.Optional(Type.String({ description: "`contract`: `open`/`lead`/`closed`, default `closed`." })),
+	deps: Type.Optional(
+		Type.String({
+			description: "`contract`: recorded word `open`/`lead`/`closed` (default `closed`); shown, not executed.",
+		}),
+	),
+	tests: Type.Optional(
+		Type.String({
+			description: "`contract`: recorded word `open`/`lead`/`closed` (default `closed`); shown, not executed.",
+		}),
+	),
 	title: Type.Optional(
 		Type.String({
 			maxLength: MAX_TITLE,
@@ -143,7 +151,8 @@ export const CardParams = Type.Object({
 			type: ["array", "string"],
 			items: { type: "string", maxLength: MAX_PATH },
 			maxItems: MAX_PATHS,
-			description: "`add`/`edit`: path hints (prefixes); `[]` clears; `contract`: `open`/`lead`/`closed`.",
+			description:
+				"`add`/`edit`: path hints (prefixes); `[]` clears; `contract`: recorded word `open`/`lead`/`closed` (default `closed`), not executed.",
 		}),
 	),
 	priority: Type.Optional(
