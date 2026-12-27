@@ -569,7 +569,7 @@ describe("git structured failure and output", () => {
 		const { tools, calls } = gitPi([]);
 		const result = await toolOf(tools, "git").execute(
 			"call",
-			{ action: "push", ref: "main" },
+			{ action: "push", ref: "feature:main" },
 			undefined,
 			undefined,
 			cwdCtx,
@@ -580,7 +580,7 @@ describe("git structured failure and output", () => {
 			action: "push",
 			argv: [],
 			exitCode: 1,
-			error: expect.stringContaining("refuses `main`"),
+			error: expect.stringContaining("not a refspec"),
 		});
 	});
 
