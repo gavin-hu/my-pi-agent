@@ -8,6 +8,7 @@ import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-c
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
+import { collectSettingsContributions, type SettingsContribution } from "@gavin-hu/pi-bytefly/lib/host/settings.ts";
 import type { SettingsRuntime, SettingsRuntimeDeps } from "../settings/runtime.ts";
 import type { SettingsStore, WriteScope } from "../settings/store.ts";
 import { loadDock } from "../footer/register.ts";
@@ -63,6 +64,8 @@ interface PanelRun {
 	settingsRoot: string;
 	/** The scope the last invocation left, when the agent dir has a record of one. */
 	remembered: WriteScope | undefined;
+	/** Rows contributed by loaded facet packs. */
+	contributions: readonly SettingsContribution[];
 }
 
 /** The mounted panel, so a notice before the screen exists still reaches the transcript. */
@@ -86,6 +89,7 @@ async function settingsText(
 		trusted: run.trusted,
 		themes: run.themes,
 		remembered: run.remembered,
+		contributions: run.contributions,
 		onError: (message) => surfaceNotice(message, "warning"),
 	});
 	const scope = settings.scope();
@@ -185,6 +189,7 @@ export function registerPanel(pi: ExtensionAPI, deps: PanelCommandDeps = {}): vo
 			themes,
 			settingsRoot: cwd,
 			remembered,
+			contributions: collectSettingsContributions(pi),
 		};
 
 		// The project document is the repository's, not the tree the shell sits in: a worktree's
@@ -214,6 +219,7 @@ export function registerPanel(pi: ExtensionAPI, deps: PanelCommandDeps = {}): vo
 				trusted,
 				themes,
 				remembered,
+				contributions: run.contributions,
 				remember: (scope) => writeScope(agentDir, scope),
 				onError: settingsNotice,
 			});

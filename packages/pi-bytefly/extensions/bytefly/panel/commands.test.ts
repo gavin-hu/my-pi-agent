@@ -9,8 +9,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionCommandContext, Theme } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
+import type { SettingsContribution } from "@gavin-hu/pi-bytefly/lib/host/settings.ts";
+import { registerSettingsContribution } from "@gavin-hu/pi-bytefly/lib/host/settings.ts";
 import { FOOTER_ROWS } from "../footer/render/lines.ts";
-import { settingViews } from "../settings/catalogue.ts";
+import { settingRows, settingViews } from "../settings/catalogue.ts";
 import type { SettingsRuntime, SettingsRuntimeDeps } from "../settings/runtime.ts";
 import { openingScope, writeScope } from "../settings/scope.ts";
 import type { HostTheme } from "../settings/themes.ts";
@@ -67,7 +69,7 @@ function surface(deps: SettingsRuntimeDeps): SettingsRuntime {
 			deps.remember?.(next);
 		},
 		projectAvailable: () => deps.trusted,
-		views: (viewScope) => settingViews(snapshot, viewScope),
+		views: (viewScope) => settingViews(snapshot, viewScope, settingRows(deps.contributions ?? [])),
 		change: async () => {},
 		setValue: async () => true,
 		reset: async () => true,
@@ -90,6 +92,7 @@ interface HarnessOptions {
 	trusted?: boolean;
 	themes?: HostTheme[];
 	deps?: Partial<PanelCommandDeps>;
+	contributions?: readonly SettingsContribution[];
 }
 
 interface Harness {
@@ -108,14 +111,27 @@ async function harness(options: HarnessOptions = {}): Promise<Harness> {
 	const notices: Array<{ message: string; kind: string }> = [];
 	const state = { customs: 0 };
 	let mounted: Component | undefined;
+	const listeners = new Map<string, Set<(data: unknown) => void>>();
+	const events = {
+		on: (channel: string, handler: (data: unknown) => void) => {
+			const set = listeners.get(channel) ?? new Set();
+			set.add(handler);
+			listeners.set(channel, set);
+			return () => set.delete(handler);
+		},
+		emit: (channel: string, data: unknown) => {
+			for (const handler of listeners.get(channel) ?? []) handler(data);
+		},
+	};
 	const pi = {
 		registerCommand: (name: string, command: Command) => {
 			commands.set(name, command);
 		},
-		events: { on: () => () => {}, emit: () => {} },
+		events,
 		exec: async () => ({ stdout: "", stderr: "", code: 0 }),
 		getSettings: () => ({}),
 	} as unknown as ExtensionAPI;
+	for (const contribution of options.contributions ?? []) registerSettingsContribution(pi, contribution);
 	const ctx = {
 		cwd,
 		mode: options.mode ?? "print",
@@ -180,13 +196,40 @@ describe("the /bytefly command", () => {
 		const h = await harness();
 		await h.run("");
 		const text = h.notices.at(-1)?.message ?? "";
-		expect(text).toContain("bytefly: Settings · Project · 14 settings");
+		expect(text).toContain("bytefly: Settings · Project · 9 settings");
 		expect(text).toContain("Startup screen: Off");
 		expect(text).toContain("Currency: USD ($)");
 
 		writeScope(h.agentDir, "global");
 		await h.run("");
 		expect(h.notices.at(-1)?.message).toContain("bytefly: Settings · Global");
+	});
+
+	test("collects facet settings rows over the bus and lists them", async () => {
+		const contribution: SettingsContribution = {
+			rows: [
+				{
+					id: "extra.flag",
+					group: "Extras",
+					label: "Extra flag",
+					description: "A contributed flag.",
+					source: "bytefly",
+					kind: "boolean",
+					fallback: "false",
+					json: "boolean",
+					options: [
+						{ value: "false", label: "Off" },
+						{ value: "true", label: "On" },
+					],
+					config: { section: "extra", path: ["flag"] },
+				},
+			],
+		};
+		const h = await harness({ contributions: [contribution] });
+		await h.run("");
+		const text = h.notices.at(-1)?.message ?? "";
+		expect(text).toContain("bytefly: Settings · Project · 10 settings");
+		expect(text).toContain("Extra flag: Off");
 	});
 
 	test("offers only this package's shipped themes to the settings runtime", async () => {

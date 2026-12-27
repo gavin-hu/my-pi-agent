@@ -14,7 +14,6 @@
 import type { ListCursor } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
 import { settingMatches, type PanelFilter } from "../filter.ts";
 import type { SettingsSurface } from "../../settings/runtime.ts";
-import { SETTING_ROWS } from "../../settings/catalogue.ts";
 import type { WriteScope } from "../../settings/store.ts";
 import { applyEditKey, type EditingState } from "./editing.ts";
 import { settingEntries, settingPairs, type PanelEntry, type SettingPair } from "./entries.ts";
@@ -118,7 +117,7 @@ export class SettingsSection {
 	handleEditingInput(data: string): void {
 		const editing = this.editing;
 		if (!editing) return;
-		const max = SETTING_ROWS.find((row) => row.id === editing.id)?.text?.maxLength;
+		const max = this.views().find((pair) => pair.global.id === editing.id)?.global.maxLength;
 		const action = applyEditKey(data, editing, max);
 		if (action.kind === "commit") {
 			this.commitEdit();

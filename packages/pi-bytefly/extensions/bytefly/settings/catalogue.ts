@@ -9,29 +9,27 @@
  * The catalogue is the shortlist a session changes, not the whole document: every
  * row is one a workflow differs on, and each states its own rule so a value the
  * screen accepts is a value the loader keeps. The catalogue order is the screen's
- * order, and it is capped by {@link MAX_SETTING_ROWS}, so a new row has to displace one —
- * while a shorter terminal scrolls the list rather than the frame. Everything else stays
+ * order: base rows first, then each loaded facet pack's contributed rows, and it
+ * is capped by {@link MAX_SETTING_ROWS} over the assembled list — while a shorter
+ * terminal scrolls the list rather than the frame. Everything else stays
  * `bytefly.json` — a table (`price.rates`), a schedule
  * (`price.peak`), and the tuning numbers and labels this screen deliberately does
  * not carry — documented in the loader modules and reachable from the JSON
  * pane of any row whose section is still on the list.
  *
- * Two sections have a normalizer here, so the screen shows what the notifier and
- * the footer keep. The two owned by other extensions (`rewind`
- * and `job`) are read as the file states them, because importing their
- * normalizer would be one extension importing another's module; each such row
- * declares the loader's default so the pair stays together.
+ * Sections base owns through a normalizer show what their loader keeps. Other
+ * rows — including every facet-contributed row — are read through their declared
+ * validation rule, so base renders and validates them without importing another
+ * extension's normalizer.
  */
 
+import type {
+	SettingOption,
+	SettingRowContribution,
+	SettingsContribution,
+} from "@gavin-hu/pi-bytefly/lib/host/settings.ts";
 import { configSection, configValueAt } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
-import {
-	DEFAULT_AUTHORITY,
-	DEFAULT_TEAM_CONFIG,
-	DEFAULT_WIP,
-	MAX_WIP,
-	normalizeTeamConfig,
-} from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
-import { countRule, splitList, teammatesRule, type TextRule } from "./rules.ts";
+import { declaredLeaf, splitList, validateText } from "./rules.ts";
 import {
 	CURRENCY_DEFAULTS,
 	DEFAULT_BYTEFLY_CONFIG,
@@ -41,78 +39,30 @@ import {
 import type { CurrencyCode } from "../footer/price/types.ts";
 import { DEFAULT_NOTIFY_CONFIG, normalizeNotifyConfig } from "../notify/config.ts";
 import type { Settings, WriteScope } from "./store.ts";
-import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
-
-/** Where a preference is stored. */
-type SettingSource = "app" | "bytefly";
-
-/** The row control a preference uses. */
-type SettingKind = "boolean" | "enum" | "text";
 
 /** Where the effective value came from. */
 type SettingOrigin = "default" | "global" | "project" | "inherited";
 
-/**
- * The heading a row sits under. The screen draws one heading per group, so the catalogue
- * reads as four short lists: what a session is set up with, what it tells you about, what
- * it keeps, and what its round holds.
- */
-export type SettingGroup = "General" | "Notifications" | "Session" | "Team";
-
-/** One curated value a row can take. */
-interface SettingOption {
-	value: string;
-	label: string;
-}
-
-/** The `bytefly.json` sections a row still reaches, in catalogue order. */
-export const CONFIG_SECTIONS = ["notify", "price", "rewind", "job", "team"] as const;
-
-/** One of those sections. A closed set: a row folds in a section only if its name is here. */
-export type ConfigSectionName = (typeof CONFIG_SECTIONS)[number];
+/** The heading a row sits under. The screen draws one heading per group, in row order. */
+export type SettingGroup = string;
 
 /** Where a `bytefly.json` row lives: a section, and the path to its leaf. */
 interface SettingConfig {
-	section: ConfigSectionName;
+	section: string;
 	path: readonly string[];
 }
 
 /** One `bytefly.json` leaf a row writes alongside its own. */
 interface SettingLeaf {
-	section: ConfigSectionName;
+	section: string;
 	path: readonly string[];
 	value: unknown;
 }
 
 /** The static definition of one preference. */
-export interface SettingDescriptor {
-	/** Stable identity, also the focus key. */
-	id: string;
-	/** The heading this row is listed under. */
-	group: SettingGroup;
-	label: string;
-	description: string;
-	source: SettingSource;
-	kind: SettingKind;
+export interface SettingDescriptor extends SettingRowContribution {
 	/** Curated values, in cycle order; empty for a text row. */
 	options: readonly SettingOption[];
-	/** For `kind: "text"`: the length limit and any rule the value must satisfy. */
-	text?: TextRule;
-	/** The value shown when neither file sets the key. */
-	fallback: string;
-	/** The JSON type the row stores; string when omitted. */
-	json?: "boolean" | "number" | "list";
-	/** For `bytefly` rows: the section and leaf path this row edits. */
-	config?: SettingConfig;
-	/**
-	 * A personal-file choice: Global is the only scope that writes it.
-	 *
-	 * `source` says which file holds the row; this says the screen offers one place to
-	 * write it. A set-once-per-machine value read from a file the reader is not editing
-	 * is one they cannot verify from here, so Project lists it to read and the runtime
-	 * refuses the write.
-	 */
-	globalOnly?: true;
 	/**
 	 * Extra leaves written with this row's own, for a value that implies another.
 	 * Kept on the row so the writer stays generic and the rule is stated once.
@@ -151,25 +101,18 @@ const ON_OFF: readonly SettingOption[] = [
 	{ value: "true", label: "On" },
 ];
 
-/** Who answers the board's pen: the words the loader reads, in the order a screen offers them. */
-const AUTHORITY: readonly SettingOption[] = [
-	{ value: "person", label: "A person signs" },
-	{ value: "lead", label: "The lead signs for itself" },
-];
-
 /**
- * How many rows the catalogue may hold.
+ * How many rows the assembled catalogue may hold: base rows plus every facet's contributions.
  *
- * One number, held exactly in both directions, the way a named module
- * holds its height: a row added without one removed fails, and so does one removed without the
- * number following. It is not a shelf — the ceiling and the catalogue are the same size, so the
- * next preference arrives by displacing one, which is the decision the screen's shortness asks
- * for rather than a line nobody re-read.
+ * One number, held exactly in both directions at the full team-loaded surface, the way a named
+ * module holds its height: a row added without one removed fails, and so does one removed without
+ * the number following. Base alone holds fewer, and a facet's rows arrive only when that pack is
+ * loaded.
  */
 export const MAX_SETTING_ROWS = 14;
 
 /**
- * The catalogue, in screen order.
+ * The base catalogue, in screen order.
  *
  * Every scope lists every row: the screen is the catalogue, and hiding a
  * row from a scope is how a reader loses the way to reach it. The three rows under
@@ -178,7 +121,7 @@ export const MAX_SETTING_ROWS = 14;
  * them and the screen draws them disabled instead. The list is capped, and the cap
  * with its reason is stated where the screen's height is.
  */
-export const SETTING_ROWS: readonly SettingDescriptor[] = [
+export const BASE_SETTING_ROWS: readonly SettingDescriptor[] = [
 	{
 		id: "byteflyUi",
 		group: "General",
@@ -301,73 +244,31 @@ export const SETTING_ROWS: readonly SettingDescriptor[] = [
 		options: ON_OFF,
 		config: { section: "rewind", path: ["autoSnapshots"] },
 	},
-	{
-		id: "team.wip.plan",
-		group: "Team",
-		label: "Plan limit",
-		description: "How many cards the board lets a repository plan at once, 1 to 20; `bytefly.json` `team.wip.plan`.",
-		source: "bytefly",
-		kind: "text",
-		fallback: String(DEFAULT_WIP.plan),
-		json: "number",
-		options: [],
-		text: countRule(1, MAX_WIP),
-		config: { section: "team", path: ["wip", "plan"] },
-	},
-	{
-		id: "team.wip.execute",
-		group: "Team",
-		label: "Execute limit",
-		description:
-			"How many cards the board lets a repository execute at once, 1 to 20; `bytefly.json` `team.wip.execute`.",
-		source: "bytefly",
-		kind: "text",
-		fallback: String(DEFAULT_WIP.execute),
-		json: "number",
-		options: [],
-		text: countRule(1, MAX_WIP),
-		config: { section: "team", path: ["wip", "execute"] },
-	},
-	{
-		id: "team.wip.perOwner",
-		group: "Team",
-		label: "Cards per session",
-		description: "How many cards one session may hold in flight at once, 1 to 20; `bytefly.json` `team.wip.perOwner`.",
-		source: "bytefly",
-		kind: "text",
-		fallback: String(DEFAULT_WIP.perOwner),
-		json: "number",
-		options: [],
-		text: countRule(1, MAX_WIP),
-		config: { section: "team", path: ["wip", "perOwner"] },
-	},
-	{
-		id: "team.pen.authority",
-		group: "Team",
-		label: "Who signs",
-		description:
-			"Whether a person answers the board's pen or the lead does: `person` (the default) needs a keyboard for every sign, land and decision, `lead` lets the lead run unattended. `bytefly.json` `team.pen.authority`.",
-		source: "bytefly",
-		kind: "enum",
-		fallback: DEFAULT_AUTHORITY,
-		options: AUTHORITY,
-		config: { section: "team", path: ["pen", "authority"] },
-	},
-	{
-		id: "team.names",
-		group: "Team",
-		label: "Names",
-		description:
-			"Who is on the team, comma separated: the footer draws a session's name only when it is one of these, and a session with no name of its own draws the first free one; empty means no names at all. `bytefly.json` `team.names`.",
-		source: "bytefly",
-		kind: "text",
-		fallback: DEFAULT_TEAM_CONFIG.names.join(","),
-		json: "list",
-		options: [],
-		text: teammatesRule(),
-		config: { section: "team", path: ["names"] },
-	},
 ];
+
+/**
+ * Assemble the catalogue: base rows followed by every loaded pack's contributed rows.
+ *
+ * A duplicated id or a catalogue over {@link MAX_SETTING_ROWS} is refused loudly rather than
+ * silently dropping a row the screen would disappear.
+ */
+export function settingRows(contributions: readonly SettingsContribution[] = []): readonly SettingDescriptor[] {
+	const rows: SettingDescriptor[] = [
+		...BASE_SETTING_ROWS,
+		...contributions.flatMap((contribution) =>
+			contribution.rows.map((row) => ({ ...row, options: row.options ?? [] })),
+		),
+	];
+	const ids = new Set<string>();
+	for (const row of rows) {
+		if (ids.has(row.id)) throw new Error(`Duplicate setting row ${row.id}.`);
+		ids.add(row.id);
+	}
+	if (rows.length > MAX_SETTING_ROWS) {
+		throw new Error(`Settings catalogue holds at most ${MAX_SETTING_ROWS} rows; got ${rows.length}.`);
+	}
+	return rows;
+}
 
 /** The one refusal for a Project write while the project is untrusted. */
 export const UNTRUSTED_SETTINGS_NOTE = "Project is not trusted; settings can only be changed in Global scope.";
@@ -375,18 +276,11 @@ export const UNTRUSTED_SETTINGS_NOTE = "Project is not trusted; settings can onl
 /**
  * Why a text row cannot store `raw`, or `undefined` when it can.
  *
- * The limits are the loaders' own (the board's WIP range, the team's cap and label
- * length) so the editor cannot save a value the next read shortens. A row that is not
- * text is refused here rather than in the caller, so a programmatic `setValue` gets the
- * same reason the screen would show.
+ * A row that is not text is refused here rather than in the caller, so a programmatic `setValue`
+ * gets the same reason the screen would show.
  */
 export function textError(row: SettingDescriptor, raw: string): string | undefined {
-	const rule = row.text;
-	if (!rule) return `${row.label} is not a text setting.`;
-	if (raw.length > rule.maxLength) {
-		return overLimit(row.label, raw.length, rule.maxLength);
-	}
-	return rule.validate?.(raw);
+	return validateText(row, raw);
 }
 
 /** The Theme row's values: `system` first, then the names the caller offers. */
@@ -397,11 +291,12 @@ function themeOptions(themes: readonly string[]): readonly SettingOption[] {
 
 /** The display label for `raw`, or the raw value when it is a valid custom one. */
 function labelFor(row: SettingDescriptor, raw: string): string {
-	// An empty team is a value rather than a blank row: the file states nobody, and the loader's
-	// default fills the row only while the file says nothing at all.
-	if (row.id === "team.names" && splitList(raw).length === 0) return "(no one)";
-	// A list reads as a list: the file joins it with a comma, a reader sees the names apart.
-	if (row.json === "list") return splitList(raw).join(", ");
+	// A list reads as a list: the file joins it with a comma, a reader sees the entries apart.
+	if (row.json === "list") {
+		const entries = splitList(raw);
+		// An empty list is a stated value, not a blank row.
+		return entries.length === 0 ? (row.emptyLabel ?? "(none)") : entries.join(", ");
+	}
 	const option = row.options.find((entry) => entry.value === raw);
 	if (option) return option.label;
 	// A stored light/dark pair is Pi's automatic mode, not a missing theme.
@@ -447,24 +342,15 @@ type SectionReader = (
 	path: readonly string[],
 ) => unknown;
 
-/** The sections bytefly owns, each read through its own normalizer so the screen shows what the loader keeps. */
-const SECTION_READERS: Partial<Record<ConfigSectionName, SectionReader>> = {
+/** The sections base owns through a normalizer, so the screen shows what their loader keeps. */
+const SECTION_READERS: Partial<Record<string, SectionReader>> = {
 	notify: (globalRaw, projectRaw, path) =>
 		configValueAt(normalizeNotifyConfig(projectRaw, normalizeNotifyConfig(globalRaw, DEFAULT_NOTIFY_CONFIG)), path),
 	price: (globalRaw, projectRaw, path) =>
 		configValueAt(normalizeByteflyConfig(projectRaw, normalizeByteflyConfig(globalRaw, DEFAULT_BYTEFLY_CONFIG)), path),
-	team: (globalRaw, projectRaw, path) =>
-		configValueAt(normalizeTeamConfig(projectRaw, normalizeTeamConfig(globalRaw, DEFAULT_TEAM_CONFIG)), path),
 };
 
-/**
- * Read a leaf whose owning extension owns the normalizer.
- *
- * A section without a reader here belongs to another extension, and importing its
- * normalizer would be one extension importing another's module. So the row states
- * the loader's default in `fallback`, keeping the two together, and the visible cost is that a hand-edited value outside the
- * loader's clamp shows as written until it is reset.
- */
+/** Read a leaf whose section has no reader here; its descriptor's rule normalizes it. */
 function rawLeaf(snapshot: SettingsSnapshot, config: SettingConfig, scope: WriteScope): unknown {
 	const projectLeaf =
 		scope === "project" ? configValueAt(configSection(snapshot.project, config.section), config.path) : undefined;
@@ -497,16 +383,20 @@ function byteflyValue(
 	const leaf = reader ? reader(globalRaw, projectRaw, config.path) : rawLeaf(snapshot, config, scope);
 	return {
 		// A normalizer is total, so its fallback only covers a future row whose
-		// normalizer has no default yet; a raw read needs it when neither document
-		// states the key.
-		value: leaf === undefined ? row.fallback : String(leaf),
+		// normalizer has no default yet. A descriptor-read leaf is normalized by
+		// its own declared rule, so base never imports another pack's normalizer.
+		value: reader ? (leaf === undefined ? row.fallback : String(leaf)) : declaredLeaf(row, leaf),
 		origin: originFor(config, snapshot, scope),
 	};
 }
 
-/** Build the rows for `scope` from a snapshot. */
-export function settingViews(snapshot: SettingsSnapshot, scope: WriteScope): SettingView[] {
-	return SETTING_ROWS.map((row) => {
+/** Build the rows for `scope` from a snapshot; base rows alone when no pack contributed. */
+export function settingViews(
+	snapshot: SettingsSnapshot,
+	scope: WriteScope,
+	rows: readonly SettingDescriptor[] = BASE_SETTING_ROWS,
+): SettingView[] {
+	return rows.map((row) => {
 		const options = row.id === "theme" ? themeOptions(snapshot.themes) : row.options;
 		const { value, origin } = row.source === "app" ? appValue(snapshot, row) : byteflyValue(snapshot, row, scope);
 		const readOnly = row.globalOnly === true && scope !== "global";
@@ -525,7 +415,7 @@ export function nextValue(row: SettingDescriptor, current: string): SettingOptio
 }
 
 /** The JSON value a raw option stores, per the row's declared JSON type. */
-export function storedValue(row: SettingDescriptor, raw: string): unknown {
+export function storedValue(row: { readonly json?: "boolean" | "number" | "list" }, raw: string): unknown {
 	switch (row.json) {
 		case "boolean":
 			return raw === "true";

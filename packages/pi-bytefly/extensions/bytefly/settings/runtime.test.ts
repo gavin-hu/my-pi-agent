@@ -9,12 +9,92 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { writeFileLabel } from "./pending.ts";
+import type { SettingsContribution } from "@gavin-hu/pi-bytefly/lib/host/settings.ts";
 import type { Settings, SettingsFailure, SettingsStore } from "./store.ts";
-import { SETTING_ROWS } from "./catalogue.ts";
+import { BASE_SETTING_ROWS, settingRows } from "./catalogue.ts";
 import { configPath, createSettingsRuntime, type SettingsRuntime } from "./runtime.ts";
 import type { WriteScope } from "./store.ts";
 
 const UNTRUSTED = "Project is not trusted; settings can only be changed in Global scope.";
+
+/** The team pack's contributed rows, mirrored here to exercise a contributed group generically. */
+const TEAM_FIXTURE: SettingsContribution = {
+	rows: [
+		{
+			id: "team.wip.plan",
+			group: "Team",
+			label: "Plan limit",
+			description: "How many cards the board lets a repository plan at once, 1 to 20; `bytefly.json` `team.wip.plan`.",
+			source: "bytefly",
+			kind: "text",
+			fallback: "3",
+			json: "number",
+			options: [],
+			maxLength: 2,
+			validation: { kind: "integer", min: 1, max: 20 },
+			config: { section: "team", path: ["wip", "plan"] },
+		},
+		{
+			id: "team.wip.execute",
+			group: "Team",
+			label: "Execute limit",
+			description:
+				"How many cards the board lets a repository execute at once, 1 to 20; `bytefly.json` `team.wip.execute`.",
+			source: "bytefly",
+			kind: "text",
+			fallback: "5",
+			json: "number",
+			options: [],
+			maxLength: 2,
+			validation: { kind: "integer", min: 1, max: 20 },
+			config: { section: "team", path: ["wip", "execute"] },
+		},
+		{
+			id: "team.wip.perOwner",
+			group: "Team",
+			label: "Cards per session",
+			description:
+				"How many cards one session may hold in flight at once, 1 to 20; `bytefly.json` `team.wip.perOwner`.",
+			source: "bytefly",
+			kind: "text",
+			fallback: "1",
+			json: "number",
+			options: [],
+			maxLength: 2,
+			validation: { kind: "integer", min: 1, max: 20 },
+			config: { section: "team", path: ["wip", "perOwner"] },
+		},
+		{
+			id: "team.pen.authority",
+			group: "Team",
+			label: "Who signs",
+			description: "Whether a person answers the board's pen or the lead does.",
+			source: "bytefly",
+			kind: "enum",
+			fallback: "person",
+			options: [
+				{ value: "person", label: "A person signs" },
+				{ value: "lead", label: "The lead signs for itself" },
+			],
+			config: { section: "team", path: ["pen", "authority"] },
+		},
+		{
+			id: "team.names",
+			group: "Team",
+			label: "Names",
+			description: "Who is on the team, comma separated.",
+			source: "bytefly",
+			kind: "text",
+			fallback: "gavin,tom,jack,mike,sam",
+			json: "list",
+			options: [],
+			maxLength: 840,
+			validation: { kind: "list", maxItems: 20, maxItemLength: 40, unique: true },
+			emptyLabel: "(no one)",
+			config: { section: "team", path: ["names"] },
+		},
+	],
+};
 
 const roots: string[] = [];
 
@@ -90,6 +170,7 @@ interface HarnessOptions {
 	app?: Settings;
 	global?: Record<string, unknown>;
 	project?: Record<string, unknown>;
+	contributions?: readonly SettingsContribution[];
 }
 
 /** One runtime over fresh directories, with its settings files seeded as asked. */
@@ -113,6 +194,7 @@ function harness(options: HarnessOptions = {}): Harness {
 		remember: (scope) => rememberedWrites.push(scope),
 		onError: (message) => errors.push(message),
 		themes: options.themes ?? [],
+		contributions: options.contributions ?? [TEAM_FIXTURE],
 	});
 	runtime.onChange(() => {
 		changes += 1;
@@ -128,7 +210,7 @@ describe("the rows a scope shows", () => {
 		const h = harness({ themes: ["bytefly-warm", "bytefly-cool", "system"] });
 		const views = h.runtime.views("global");
 
-		expect(views.map((entry) => entry.id)).toEqual(SETTING_ROWS.map((row) => row.id));
+		expect(views.map((entry) => entry.id)).toEqual(settingRows([TEAM_FIXTURE]).map((row) => row.id));
 		expect(view(h.runtime, "global", "notify.enabled")).toMatchObject({
 			value: "false",
 			valueLabel: "Off",
@@ -143,6 +225,13 @@ describe("the rows a scope shows", () => {
 			"bytefly-warm",
 			"bytefly-cool",
 		]);
+	});
+
+	test("base alone lists only the base rows and no contributed group", () => {
+		const h = harness({ contributions: [] });
+		const views = h.runtime.views("global");
+		expect(views.map((entry) => entry.id)).toEqual(BASE_SETTING_ROWS.map((row) => row.id));
+		expect(views.some((entry) => entry.id === "team.wip.plan")).toBe(false);
 	});
 
 	test("draws the three personal-file rows read-only in Project scope", () => {

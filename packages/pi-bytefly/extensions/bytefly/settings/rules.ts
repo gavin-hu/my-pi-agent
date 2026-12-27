@@ -1,69 +1,125 @@
 /**
- * The rule a text row states: what a value must be for the row to store it.
+ * The declarative rule a setting row states: what a value must be for the row to store it, and
+ * how a stated value reads without importing its owner's normalizer.
  *
- * A rule lives beside the catalogue but not inside it, because each row's arithmetic is one
- * paragraph and the two together would push the catalogue past the module bar. Every limit here is the loader's own — the WIP range and the
- * team's cap — so a value the screen accepts is a value the loader keeps.
+ * Every rule is data from the contribution contract; this module turns it into the refusal a
+ * screen shows and the normalized leaf the screen reads. Nothing here names another extension or
+ * its records.
  */
 
-import { MAX_LABEL } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
-import { MAX_TEAMMATES } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
+import { clampInteger } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
+import type { SettingOption, SettingValidation } from "@gavin-hu/pi-bytefly/lib/host/settings.ts";
 
-/** What a text row accepts, checked before a write so the file cannot hold less. */
-export interface TextRule {
-	/** Longest accepted value, in the units the loader slices with. */
-	maxLength: number;
-	/** Why `raw` cannot be stored, or `undefined` when it can. */
-	validate?: (raw: string) => string | undefined;
+/** The fields a text row needs to validate a typed value. */
+export interface TextSetting {
+	label: string;
+	kind: "boolean" | "enum" | "text";
+	maxLength?: number;
+	validation?: SettingValidation;
 }
 
-/**
- * A text rule for a whole number inside an inclusive range: the board's three WIP limits, at the
- * `1..MAX_WIP` the loader clamps to, so the screen cannot save a number the board would shorten.
- */
-export function countRule(min: number, max: number): TextRule {
-	return {
-		maxLength: 2,
-		validate(raw) {
+/** The fields a bytefly row needs to read a stated leaf. */
+export interface DeclaredSetting extends TextSetting {
+	fallback: string;
+	json?: "boolean" | "number" | "list";
+	options: readonly SettingOption[];
+	emptyLabel?: string;
+}
+
+/** Why `raw` cannot be stored for this text row, or `undefined` when it can. */
+export function validateText(row: TextSetting, raw: string): string | undefined {
+	if (row.kind !== "text") return `${row.label} is not a text setting.`;
+	if (row.maxLength !== undefined && raw.length > row.maxLength) {
+		return overLimit(row.label, raw.length, row.maxLength);
+	}
+	const validation = row.validation;
+	if (validation === undefined) return undefined;
+	switch (validation.kind) {
+		case "integer": {
 			const text = raw.trim();
-			if (!/^\d+$/.test(text)) return `Use a whole number, ${min} to ${max}.`;
+			if (!/^\d+$/.test(text)) return `Use a whole number, ${validation.min} to ${validation.max}.`;
 			const value = Number(text);
-			if (value < min || value > max) return `Out of range: ${min} to ${max}.`;
+			if (value < validation.min || value > validation.max) {
+				return `Out of range: ${validation.min} to ${validation.max}.`;
+			}
 			return undefined;
-		},
-	};
+		}
+		case "list": {
+			const entries = splitList(raw);
+			const maxItemLength = validation.maxItemLength;
+			if (maxItemLength !== undefined) {
+				const long = entries.find((entry) => entry.length > maxItemLength);
+				if (long !== undefined) {
+					return overLimit(`an entry "${long}"`, long.length, maxItemLength);
+				}
+			}
+			if (validation.maxItems !== undefined && entries.length > validation.maxItems) {
+				return `A list holds at most ${validation.maxItems} entries.`;
+			}
+			if (validation.unique === true && new Set(entries).size !== entries.length) {
+				return "An entry is stated twice.";
+			}
+			return undefined;
+		}
+		case "enum": {
+			const value = raw.trim();
+			return validation.values.includes(value) ? undefined : `Use one of: ${validation.values.join(", ")}.`;
+		}
+		case "regex": {
+			const pattern = new RegExp(validation.pattern, validation.flags);
+			return pattern.test(raw) ? undefined : (validation.message ?? `${row.label} does not match the required format.`);
+		}
+	}
+}
+
+/** The value a row shows for a leaf read outside its own normalizer, normalized by its rule. */
+export function declaredLeaf(row: DeclaredSetting, leaf: unknown): string {
+	if (leaf === undefined) return row.fallback;
+	const validation = row.validation;
+	if (validation?.kind === "integer") {
+		return String(clampInteger(leaf, Number(row.fallback), validation.min, validation.max));
+	}
+	if (validation?.kind === "enum") {
+		const value = String(leaf);
+		return validation.values.includes(value) ? value : row.fallback;
+	}
+	if (row.kind === "enum" && row.options.length > 0) {
+		const value = String(leaf);
+		return row.options.some((option) => option.value === value) ? value : row.fallback;
+	}
+	if (row.json === "list" || validation?.kind === "list") {
+		const text = Array.isArray(leaf)
+			? leaf.filter((entry): entry is string => typeof entry === "string").join(",")
+			: String(leaf);
+		let entries = splitList(text);
+		if (validation?.kind === "list") {
+			if (validation.maxItemLength !== undefined) {
+				entries = entries.map((entry) => entry.slice(0, validation.maxItemLength));
+			}
+			if (validation.unique === true) entries = [...new Set(entries)];
+			if (validation.maxItems !== undefined) entries = entries.slice(0, validation.maxItems);
+		}
+		return entries.join(",");
+	}
+	if (validation?.kind === "regex") {
+		const value = String(leaf);
+		const pattern = new RegExp(validation.pattern, validation.flags);
+		return pattern.test(value) ? value : row.fallback;
+	}
+	if (row.json === "boolean") {
+		if (leaf === true || leaf === "true") return "true";
+		if (leaf === false || leaf === "false") return "false";
+		return row.fallback;
+	}
+	return String(leaf);
 }
 
 /**
- * A text rule for the team: labels, comma separated.
+ * A row's list value: the comma-separated text the editor holds, as the entries it states.
  *
- * The rule is the loader's, stated in the screen's words: a name is a label, so it is one line of
- * at most `MAX_LABEL` and the list holds at most `MAX_TEAMMATES`; a name stated twice is refused
- * because a team is a set. An empty list is allowed — it is how a project says its team is nobody,
- * which is what the footer draws nothing for — so the only things to refuse are a name too long
- * and a repeat.
- */
-export function teammatesRule(): TextRule {
-	return {
-		// Every name at its longest, with the separator it would follow.
-		maxLength: MAX_TEAMMATES * (MAX_LABEL + 2),
-		validate(raw) {
-			const names = splitList(raw);
-			const long = names.find((name) => name.length > MAX_LABEL);
-			if (long !== undefined) return overLimit(`a teammate name "${long}"`, long.length, MAX_LABEL);
-			if (names.length > MAX_TEAMMATES) return `A team holds at most ${MAX_TEAMMATES} names.`;
-			if (new Set(names).size !== names.length) return "A teammate is named twice.";
-			return undefined;
-		},
-	};
-}
-
-/**
- * A row's list value: the comma-separated text the editor holds, as the names it states.
- *
- * Lower-cased and trimmed on the way in, because a name is addressed without case and the
- * file should read the way the vocabulary spells it.
+ * Lower-cased and trimmed on the way in, because a list is addressed without case and the
+ * file should read the way its vocabulary spells it.
  */
 export function splitList(raw: string): string[] {
 	return raw
