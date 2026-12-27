@@ -15,6 +15,7 @@ import { formatChangeSummary, formatRestoreText, previewDiffText } from "../text
 import { PathPickerComponent } from "../view/path-picker.ts";
 import type { ChangedPath } from "../text/paths.ts";
 import type { RewindRuntime } from "../state/runtime.ts";
+import type { Snapshot } from "../types.ts";
 import { rewindScopes, type RewindPoint, type RewindScope } from "../state/timeline.ts";
 import { loadDockSlot } from "./commands.ts";
 
@@ -51,19 +52,114 @@ async function chooseScope(
 	return index >= 0 ? scopes[index] : undefined;
 }
 
-/** Build the combined confirm body, including the diff preview when code moves. */
+/** Build a confirm body with the change summary, diff preview, and a closing note. */
 function confirmBody(
-	scope: RewindScope,
+	description: string,
 	changeSummary: string | undefined,
 	diff: string | undefined,
 	subset?: { selected: number; total: number },
+	note?: string,
 ): string {
-	const lines = [scopeDescription(scope)];
+	const lines = [description];
 	if (subset) lines.push(`Restoring ${subset.selected} of ${subset.total} changed files.`);
 	if (changeSummary) lines.push(`${changeSummary} since the snapshot. HEAD is untouched.`);
 	if (diff) lines.push("", previewDiffText(diff));
-	if (scope !== "code") lines.push("", "This prompt returns to the editor so you can edit and resubmit.");
+	if (note) lines.push("", note);
 	return lines.join("\n");
+}
+
+interface PreparedRestore {
+	plan: import("../transport/restore.ts").RestorePlan;
+	selection?: string[];
+	/** Changed paths before narrowing, for the subset notice. */
+	total: number;
+}
+
+/** Plan a restore and ask for an optional path subset; undefined on plan failure or cancel. */
+async function prepareRestore(
+	pi: ExtensionAPI,
+	runtime: RewindRuntime,
+	ctx: ExtensionCommandContext,
+	root: string,
+	snapshot: Snapshot,
+): Promise<PreparedRestore | undefined> {
+	const result = await runtime.plan(root, snapshot);
+	if (!result.ok) {
+		ctx.ui.notify(result.reason, "warning");
+		return undefined;
+	}
+	let plan = result.plan;
+	let selection: string[] | undefined;
+	const total = plan.paths.length;
+	if (plan.paths.length > 0) {
+		const choice = await choosePaths(pi, ctx, plan.paths);
+		if (choice.kind === "cancel") {
+			ctx.ui.notify("Rewind cancelled.", "info");
+			return undefined;
+		}
+		if (choice.kind === "some") {
+			selection = choice.paths;
+			const narrowed = await runtime.plan(root, snapshot, selection);
+			if (!narrowed.ok) {
+				ctx.ui.notify(narrowed.reason, "warning");
+				return undefined;
+			}
+			plan = narrowed.plan;
+		}
+	}
+	return { plan, selection, total };
+}
+
+/** Apply one planned restore; on failure notifies and returns undefined. */
+async function performRestore(
+	runtime: RewindRuntime,
+	ctx: ExtensionCommandContext,
+	root: string,
+	snapshot: Snapshot,
+	selection?: string[],
+): Promise<{ text: string; safety?: string } | undefined> {
+	try {
+		const restored = await runtime.restore(ctx, root, snapshot, runtime.configFor(root), selection);
+		await runtime.setStatus(ctx);
+		return { text: formatRestoreText(restored), safety: restored.safety };
+	} catch (error) {
+		ctx.ui.notify(`Rewind failed: ${error instanceof Error ? error.message : String(error)}`, "error");
+		return undefined;
+	}
+}
+
+/** Restore a stored snapshot directly (code only), for `/rewind --undo` and `/rewind <id>`. */
+export async function restoreSnapshot(
+	pi: ExtensionAPI,
+	runtime: RewindRuntime,
+	ctx: ExtensionCommandContext,
+	root: string,
+	snapshot: Snapshot,
+	request: { title: string; description: string },
+): Promise<boolean> {
+	const prepared = await prepareRestore(pi, runtime, ctx, root, snapshot);
+	if (!prepared) return false;
+	const safetyNote = runtime.configFor(root).safetySnapshot
+		? "A safety snapshot captures the current state first."
+		: undefined;
+	const approved = await ctx.ui.confirm(
+		request.title,
+		confirmBody(
+			request.description,
+			formatChangeSummary(prepared.plan.changed, prepared.plan.removed),
+			prepared.plan.diff,
+			prepared.selection ? { selected: prepared.plan.paths.length, total: prepared.total } : undefined,
+			safetyNote,
+		),
+	);
+	if (!approved) {
+		ctx.ui.notify("Rewind cancelled.", "info");
+		return false;
+	}
+	const restored = await performRestore(runtime, ctx, root, snapshot, prepared.selection);
+	if (!restored) return false;
+	ctx.ui.notify(restored.text, "info");
+	return true;
 }
 
 /** What the path step decided: the whole tree, a chosen subset, or nothing. */
@@ -135,44 +231,18 @@ export async function rewindTo(
 		return false;
 	}
 
-	let plan;
-	/** The subset to restore, when the path step narrowed the plan. */
-	let selection: string[] | undefined;
-	let total = 0;
-	if (snapshot && root) {
-		const result = await runtime.plan(root, snapshot);
-		if (!result.ok) {
-			ctx.ui.notify(result.reason, "warning");
-			return false;
-		}
-		plan = result.plan;
-		total = plan.paths.length;
-		if (plan.paths.length > 0) {
-			const choice = await choosePaths(pi, ctx, plan.paths);
-			if (choice.kind === "cancel") {
-				ctx.ui.notify("Rewind cancelled.", "info");
-				return false;
-			}
-			if (choice.kind === "some") {
-				selection = choice.paths;
-				const narrowed = await runtime.plan(root, snapshot, selection);
-				if (!narrowed.ok) {
-					ctx.ui.notify(narrowed.reason, "warning");
-					return false;
-				}
-				plan = narrowed.plan;
-			}
-		}
-	}
+	const prepared = snapshot && root ? await prepareRestore(pi, runtime, ctx, root, snapshot) : undefined;
+	if (snapshot && root && !prepared) return false;
 
 	const label = point.summary || point.prompt || "this prompt";
 	const approved = await ctx.ui.confirm(
 		`Rewind to "${label}"?`,
 		confirmBody(
-			scope,
-			plan ? formatChangeSummary(plan.changed, plan.removed) : undefined,
-			plan?.diff,
-			selection ? { selected: plan?.paths.length ?? 0, total } : undefined,
+			scopeDescription(scope),
+			prepared ? formatChangeSummary(prepared.plan.changed, prepared.plan.removed) : undefined,
+			prepared?.plan.diff,
+			prepared?.selection ? { selected: prepared.plan.paths.length, total: prepared.total } : undefined,
+			scope !== "code" ? "This prompt returns to the editor so you can edit and resubmit." : undefined,
 		),
 	);
 	if (!approved) {
@@ -181,15 +251,12 @@ export async function rewindTo(
 	}
 
 	const notes: string[] = [];
-	if (snapshot && root) {
-		try {
-			const restored = await runtime.restore(ctx, root, snapshot, runtime.configFor(root), selection);
-			await runtime.setStatus(ctx);
-			notes.push(formatRestoreText(restored));
-		} catch (error) {
-			ctx.ui.notify(`Rewind failed: ${error instanceof Error ? error.message : String(error)}`, "error");
-			return false;
-		}
+	let safety: string | undefined;
+	if (snapshot && root && prepared) {
+		const restored = await performRestore(runtime, ctx, root, snapshot, prepared.selection);
+		if (!restored) return false;
+		notes.push(restored.text);
+		safety = restored.safety;
 	}
 
 	if (scope !== "code") {
@@ -199,7 +266,8 @@ export async function rewindTo(
 		const alreadyAtLeaf = ctx.sessionManager.getLeafId() === point.entryId;
 		const result = await ctx.navigateTree(point.entryId);
 		if (result.cancelled) {
-			ctx.ui.notify(`${notes.join(" ")} Conversation rewind cancelled.`.trim(), "warning");
+			const undo = safety ? " Run /rewind --undo to restore the pre-restore safety snapshot." : "";
+			ctx.ui.notify(`${notes.join(" ")} Conversation rewind cancelled.${undo}`.trim(), "warning");
 			return notes.length > 0;
 		}
 		if (alreadyAtLeaf) {

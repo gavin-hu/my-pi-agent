@@ -36,9 +36,45 @@ async function choosePoint(ctx: ExtensionCommandContext, points: RewindPoint[]):
 	return points[labels.indexOf(chosen)];
 }
 
-/** Open the timeline and rewind to the chosen point. */
-async function openRewind(pi: ExtensionAPI, runtime: RewindRuntime, ctx: ExtensionCommandContext): Promise<void> {
+/** Open the timeline, or restore a named snapshot when an argument names one. */
+async function openRewind(
+	pi: ExtensionAPI,
+	runtime: RewindRuntime,
+	ctx: ExtensionCommandContext,
+	rawArgs: string,
+): Promise<void> {
 	const root = await runtime.rootFor(ctx);
+	const arg = rawArgs.trim();
+	if (arg) {
+		if (arg.startsWith("--") && arg !== "--undo") {
+			ctx.ui.notify("Usage: /rewind [--undo | <snapshot-id>]", "warning");
+			return;
+		}
+		if (!ctx.hasUI) {
+			ctx.ui.notify("Restoring a snapshot needs an interactive session.", "warning");
+			return;
+		}
+		if (!root) {
+			ctx.ui.notify("Not inside a git repository.", "warning");
+			return;
+		}
+		const snapshots = await runtime.list(root);
+		const wanted =
+			arg === "--undo"
+				? snapshots.find((snapshot) => snapshot.reason === "pre-restore")
+				: snapshots.find((snapshot) => snapshot.id === arg.replace(/^#/, ""));
+		if (!wanted) {
+			ctx.ui.notify(arg === "--undo" ? "No rewind to undo." : `No snapshot #${arg} found.`, "warning");
+			return;
+		}
+		const kind = wanted.reason === "pre-restore" ? "pre-restore safety snapshot" : "automatic snapshot";
+		const { restoreSnapshot } = await import("./rewind.ts");
+		await restoreSnapshot(pi, runtime, ctx, root, wanted, {
+			title: arg === "--undo" ? "Undo the last rewind?" : `Restore snapshot #${wanted.id}?`,
+			description: `Restores ${kind} #${wanted.id}. The conversation stays where it is.`,
+		});
+		return;
+	}
 	const snapshots = root ? await runtime.list(root) : [];
 	const points = buildRewindPoints(ctx.sessionManager.getBranch(), snapshots, ctx.sessionManager.getSessionId());
 
@@ -78,8 +114,8 @@ export const loadDockSlot = () => import("@gavin-hu/pi-bytefly/lib/surface/tui/d
 export function registerCommands(pi: ExtensionAPI, runtime: RewindRuntime): void {
 	pi.registerCommand("rewind", {
 		description: "Rewind the working tree and/or conversation to an earlier prompt",
-		handler: async (_args, ctx) => {
-			await openRewind(pi, runtime, ctx);
+		handler: async (args, ctx) => {
+			await openRewind(pi, runtime, ctx, args);
 		},
 	});
 }
