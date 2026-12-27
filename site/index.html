@@ -54,6 +54,9 @@
     if(valid[stored]) palette=stored;
   }catch(e){}
   document.documentElement.setAttribute("data-theme",palette);
+  var colors={cool:"#0d1117","cool-light":"#ffffff",warm:"#1a1817","warm-light":"#fbf6ef"};
+  var themeMeta=document.querySelector('meta[name="theme-color"]');
+  if(themeMeta) themeMeta.setAttribute("content",colors[palette]||"#fbf6ef");
   var hero=palette.indexOf("cool")===0?"assets/screens/bytefly-cool.webp":"assets/screens/bytefly-warm.webp";
   var preload=document.createElement("link");
   preload.rel="preload";
@@ -185,6 +188,9 @@ body{
   -webkit-font-smoothing:antialiased;
   text-rendering:optimizeLegibility;
 }
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip{position:absolute;left:8px;top:-48px;z-index:40;padding:10px 14px;border-radius:var(--radius-sm);background:var(--accent);color:var(--on-accent);font:600 12px/1 var(--font-mono)}
+.skip:focus{top:8px;outline:2px solid var(--text);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
 }
@@ -370,6 +376,8 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
 /* wechat band: text left, phone right */
 .pack--wechat .pack__body{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,320px);gap:56px;align-items:center}
 .pack--wechat .pack__info{min-width:0}
+.pack--wechat .pack__aside{margin-top:22px;max-width:420px}
+.pack--wechat .reqs{margin:4px 0 0}
 .phone{margin:0;justify-self:center}
 .shot--phone{
   box-sizing:content-box;width:min(284px,calc(78vw - 16px));aspect-ratio:390/844;
@@ -440,9 +448,10 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
   `async` keeps a slow vendor off the critical path. GoatCounter is cookieless — which is why the
   footer says there is no banner to agree to.
 -->
-<script data-goatcounter="https://gavin-hu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script data-goatcounter="https://gavin-hu.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
+<a class="skip" href="#top">Skip to content</a>
 
 <header class="nav">
   <div class="wrap nav__in">
@@ -487,7 +496,7 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
         <div class="cmd">
           <span class="cmd__prompt" aria-hidden="true">$</span>
           <code class="cmd__code">pi install npm:@gavin-hu/pi-bytefly</code>
-          <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly">copy</button>
+          <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly" aria-label="Copy bytefly install command">copy</button>
         </div>
         <p class="hero__meta">Requires <a href="https://pi.dev" rel="noopener">Pi</a> and <code>git</code> on PATH · 4 packs · 19 extensions · 7 skills · 6 themes</p>
       </div>
@@ -574,13 +583,13 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
             <div class="cmd">
               <span class="cmd__prompt" aria-hidden="true">$</span>
               <code class="cmd__code">pi install npm:@gavin-hu/pi-bytefly</code>
-              <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly">copy</button>
+              <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly" aria-label="Copy core pack install command">copy</button>
             </div>
           </div>
         </div>
         <div class="shots">
           <figure class="shot-row">
-            <figcaption class="cap"><b>plan review</b>approve, refine or leave notes on the plan file before it runs</figcaption>
+            <figcaption class="cap"><b>plan review</b> approve, refine or leave notes on the plan file before it runs</figcaption>
             <a class="shot shot--16x9" href="assets/screens/base-plan-cool.webp" target="_blank" rel="noopener">
               <img class="shot__img" loading="lazy" decoding="async" width="1920" height="1080"
                    alt="The plan review page for this site's plan: sections, proof counts and three reviewer notes beside the document."
@@ -615,13 +624,13 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
             <div class="cmd">
               <span class="cmd__prompt" aria-hidden="true">$</span>
               <code class="cmd__code">pi install npm:@gavin-hu/pi-bytefly-code</code>
-              <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly-code">copy</button>
+              <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly-code" aria-label="Copy code pack install command">copy</button>
             </div>
           </div>
         </div>
         <div class="shots">
           <figure class="shot-row">
-            <figcaption class="cap"><b>browse the tree</b>file tree, rendered markdown and highlighted source</figcaption>
+            <figcaption class="cap"><b>browse the tree</b> file tree, rendered markdown and highlighted source</figcaption>
             <a class="shot shot--16x9" href="assets/screens/code-browse-cool.webp" target="_blank" rel="noopener">
               <img class="shot__img" loading="lazy" decoding="async" width="1920" height="1080"
                    alt="The code browse page: a repository tree beside the rendered goal extension source file."
@@ -635,7 +644,7 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
             </a>
           </figure>
           <figure class="shot-row">
-            <figcaption class="cap"><b>review the diff</b>a two-file change with comments anchored to the line</figcaption>
+            <figcaption class="cap"><b>review the diff</b> a two-file change with comments anchored to the line</figcaption>
             <a class="shot shot--16x9" href="assets/screens/code-review-cool.webp" target="_blank" rel="noopener">
               <img class="shot__img" loading="lazy" decoding="async" width="1920" height="1080"
                    alt="The code review page: a diff on the plan review page with three inline comments and a changed-files rail."
@@ -669,13 +678,13 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
             <div class="cmd">
               <span class="cmd__prompt" aria-hidden="true">$</span>
               <code class="cmd__code">pi install npm:@gavin-hu/pi-bytefly-team</code>
-              <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly-team">copy</button>
+              <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly-team" aria-label="Copy team pack install command">copy</button>
             </div>
           </div>
         </div>
         <div class="shots">
           <figure class="shot-row">
-            <figcaption class="cap"><b>the board</b>five lanes, one card waiting to be signed</figcaption>
+            <figcaption class="cap"><b>the board</b> five lanes, one card waiting to be signed</figcaption>
             <a class="shot shot--16x9" href="assets/screens/team-works-cool.webp" target="_blank" rel="noopener">
               <img class="shot__img" loading="lazy" decoding="async" width="1920" height="1080"
                    alt="The team board page: Backlog, Plan, Execute, Blocked and Done lanes populated with bytefly cards and a waiting strip above."
@@ -689,7 +698,7 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
             </a>
           </figure>
           <figure class="shot-row">
-            <figcaption class="cap"><b>session mail</b>threads tied to cards, the open thread on the right</figcaption>
+            <figcaption class="cap"><b>session mail</b> threads tied to cards, the open thread on the right</figcaption>
             <a class="shot shot--16x9" href="assets/screens/team-mails-cool.webp" target="_blank" rel="noopener">
               <img class="shot__img" loading="lazy" decoding="async" width="1920" height="1080"
                    alt="The mails desk: three threads on the left and the landing-page thread open on the right with three messages."
@@ -714,14 +723,14 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
             <ul class="chips" aria-label="Extensions">
               <li class="chip chip--accent">wechat</li>
             </ul>
-            <div class="pack__aside" style="margin-top:22px;max-width:420px">
+            <div class="pack__aside">
               <span class="pack__label">install the wechat pack</span>
               <div class="cmd">
                 <span class="cmd__prompt" aria-hidden="true">$</span>
                 <code class="cmd__code">pi install npm:@gavin-hu/pi-bytefly-wechat</code>
-                <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly-wechat">copy</button>
+                <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly-wechat" aria-label="Copy WeChat pack install command">copy</button>
               </div>
-              <p class="reqs" style="margin:4px 0 0">One account, one owner — the bridge replies only to you.</p>
+              <p class="reqs">One account, one owner — the bridge replies only to you.</p>
             </div>
           </div>
           <figure class="phone">
@@ -787,7 +796,7 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
           <div class="cmd">
             <span class="cmd__prompt" aria-hidden="true">$</span>
             <code class="cmd__code">pi install npm:@gavin-hu/pi-bytefly</code>
-            <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly">copy</button>
+            <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly" aria-label="Copy quick start install command">copy</button>
           </div>
         </div>
         <div class="step">
@@ -810,6 +819,8 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
       <div class="foot__links">
         <a href="https://github.com/gavin-hu/my-pi-agent" rel="noopener">GitHub</a>
         <a href="https://www.npmjs.com/package/@gavin-hu/pi-bytefly" rel="noopener">npm</a>
+        <a href="https://github.com/gavin-hu/my-pi-agent/blob/main/README.md" rel="noopener">README</a>
+        <a href="https://github.com/gavin-hu/my-pi-agent/blob/main/README.zh-CN.md" rel="noopener" lang="zh-Hans">简体中文</a>
         <a href="https://github.com/gavin-hu/my-pi-agent/blob/main/CHANGELOG.md" rel="noopener">CHANGELOG</a>
         <a href="https://pi.dev" rel="noopener">built for Pi</a>
         <small>MIT</small>
@@ -818,6 +829,8 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
     <p class="foot__note">Pageviews are counted by <a href="https://www.goatcounter.com" rel="noopener">GoatCounter</a> — no cookies, so no banner.</p>
   </div>
 </footer>
+
+<p class="sr-only" role="status" aria-live="polite" id="copy-status"></p>
 
 <script>
 (function(){
@@ -831,10 +844,13 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
     };
   }
   var current=parse(valid[root.getAttribute("data-theme")] ? root.getAttribute("data-theme") : "warm-light");
+  var colors={cool:"#0d1117","cool-light":"#ffffff",warm:"#1a1817","warm-light":"#fbf6ef"};
   function key(s){ return s.family + (s.appearance==="light" ? "-light" : ""); }
   function apply(){
     var p=key(current);
     root.setAttribute("data-theme",p);
+    var themeMeta=document.querySelector('meta[name="theme-color"]');
+    if(themeMeta) themeMeta.setAttribute("content",colors[p]||"#fbf6ef");
     try{ localStorage.setItem(KEY,p); }catch(e){}
     document.querySelectorAll("button[data-family]").forEach(function(b){
       b.setAttribute("aria-pressed", String(b.getAttribute("data-family")===current.family));
@@ -885,11 +901,17 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
   }
   document.querySelectorAll(".copy").forEach(function(btn){
     btn.addEventListener("click",function(){
+      var status=document.getElementById("copy-status");
       copyText(btn.getAttribute("data-copy")||"",function(){
         var was=btn.textContent;
         btn.textContent="copied";
         btn.classList.add("copy--done");
-        setTimeout(function(){ btn.textContent=was; btn.classList.remove("copy--done"); },1500);
+        if(status) status.textContent="Copied install command";
+        setTimeout(function(){
+          btn.textContent=was;
+          btn.classList.remove("copy--done");
+          if(status) status.textContent="";
+        },1500);
       });
     });
   });
