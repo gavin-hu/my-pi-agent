@@ -507,7 +507,7 @@ async function sweepArenas(options: { root: string; repo: string; run: RunGit; t
 	const cutoff = Date.now() - ARENA_STALE_MS;
 	for (const entry of entries) {
 		if (entry === token) continue;
-		const path = join(root, entry);
+		const path = posixPath(join(root, entry));
 		const info = statSync(path, { throwIfNoEntry: false });
 		if (info === undefined || !info.isDirectory() || info.mtimeMs >= cutoff) continue;
 		if (readToken(path) === undefined) continue;
