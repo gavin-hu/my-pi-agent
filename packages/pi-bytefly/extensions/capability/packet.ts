@@ -23,10 +23,10 @@ import type { Family, Fragment } from "./shape.ts";
 /** What the line says the call was, per family: the first fact a refusal owes. */
 const OPENING: Record<Family, string> = {
 	program: "is a program, not a command.",
-	"in-place edit": "writes a file in place.",
+	"in-place edit": "writes a file from the shell.",
 	"pipe to shell": "runs whatever the network sends.",
 	"unpinned runner": "runs a package that names no version.",
-	unwrapped: "hides a program behind a wrapper.",
+	unwrapped: "hides a command behind a wrapper.",
 	"whole-disk walk": "walks every volume.",
 };
 

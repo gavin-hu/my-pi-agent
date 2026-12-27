@@ -24,7 +24,7 @@ passes alone was load.
 |---|---|
 | `bun run format` | Rewrite formatting with Biome |
 | `bun run check:format` | Check formatting with Biome |
-| `bun run check:types` | `tsc --noEmit` for the root and both e2e projects (the root is incremental into `.pi/cache/`) |
+| `bun run check:types` | `bun check --no-script -i` for the root and both e2e projects (Bun's type checker; caches under `.pi/cache/`) |
 | `bun test --timeout=60000` | The tests alone, serially with the gate's case budget |
 | `bun test --timeout=60000 <dir>` | One slice — `bun test --timeout=60000 packages/pi-bytefly/extensions/plan/` |
 | `bun run --filter web-e2e install:browsers` | Install Playwright's pinned Chromium (`--with-deps` on Linux adds its system libraries) |

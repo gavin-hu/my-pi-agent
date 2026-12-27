@@ -85,6 +85,7 @@ describe("routeOf", () => {
 		[["-C", "dir", "worktree", "list"], WORKTREE_TOOL, "worktree", undefined],
 		[["add", "a.ts"], GIT_TOOL, "add", "add"],
 		[["push", "origin", "feat"], GIT_TOOL, "push", "push"],
+		[["fetch", "upstream", "main"], GIT_TOOL, "fetch", "fetch"],
 		[["log", "-C"], GIT_TOOL, "log", "log"],
 	];
 

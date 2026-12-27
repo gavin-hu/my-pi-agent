@@ -2,9 +2,9 @@
  * Runtime services shared by the command and event wiring.
  *
  * Owns the effective root and config caches and the snapshot/list/plan/restore
- * operations. Snapshot and restore are staged through the serialized queue in
- * `queue.ts`, because `GIT_INDEX_FILE` lives on `process.env` for the duration
- * of a git call; read-only listings are not queued because they never set it.
+ * operations. Snapshot and restore share one per-process temporary index file and
+ * therefore run through the serialized queue in `queue.ts`; read-only listings do
+ * not use the temporary index and are not queued.
  * The temp-index lifecycle and the status chip live in their own modules.
  */
 
@@ -68,8 +68,7 @@ export function createRuntime(pi: ExtensionAPI): RewindRuntime {
 	const rootCache = new Map<string, string | undefined>();
 	const indexStore = createTempIndexStore(runGit);
 
-	// Staging operations share one queue: `GIT_INDEX_FILE` is set process-wide
-	// for the duration of a git call, so two of them must not interleave.
+	// Staging operations share one per-process temporary index file, so two of them must not interleave.
 	const queue = createOperationQueue();
 
 	const effectiveCwd = (ctx: ExtensionContext): string => resolveEffectiveCwd(ctx.cwd);

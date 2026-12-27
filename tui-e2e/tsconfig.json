@@ -3,6 +3,7 @@
   "compilerOptions": {
     "noEmit": true,
     "incremental": false,
+    "tsBuildInfoFile": "../.pi/cache/tui-e2e.tsbuildinfo",
     "types": ["bun"]
   },
   "include": ["config.ts", "driver", "fixtures", "tests"]

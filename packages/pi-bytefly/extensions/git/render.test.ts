@@ -5,7 +5,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { renderGitResult } from "./render.ts";
+import { gitCallSubject, renderGitResult } from "./render.ts";
 import { formatGitResult, type GitDetails } from "./tool.ts";
 
 const theme = {
@@ -21,6 +21,33 @@ function draw(details: GitDetails, expanded = false): readonly string[] {
 	});
 	return component.render(80);
 }
+
+describe("git call line grammar", () => {
+	test("names the value operands a call typed", () => {
+		expect(
+			gitCallSubject({ action: "commit", message: "fix", paths: ["a.ts"], expected: "abc1234", amend: true }),
+		).toBe('commit "fix" a.ts expected abc1234 amend');
+		expect(gitCallSubject({ action: "log", ref: "main", path: "src", limit: 5, stat: true })).toBe(
+			"log main src limit 5 stat",
+		);
+		expect(gitCallSubject({ action: "cat-file", ref: "HEAD:a.ts", print: "size" })).toBe(
+			"cat-file HEAD:a.ts print size",
+		);
+	});
+
+	test("names the boolean operands a call typed", () => {
+		expect(gitCallSubject({ action: "rev-parse", ref: "main", short: true })).toBe("rev-parse main short");
+		expect(gitCallSubject({ action: "describe", ref: "v1", tags: true, always: true })).toBe("describe v1 tags always");
+		expect(gitCallSubject({ action: "diff", ref: "HEAD", path: "a.ts", staged: true, stat: true })).toBe(
+			"diff HEAD a.ts staged stat",
+		);
+	});
+
+	test("sanitizes the new operands", () => {
+		const line = gitCallSubject({ action: "commit", message: "m", paths: ["a.ts"], expected: "abc1234\nnext" });
+		expect(line).not.toContain("\n");
+	});
+});
 
 describe("git result grammar", () => {
 	test("draws moved-ref badges without restating the call line", () => {

@@ -36,10 +36,9 @@ export interface RunGitOptions {
 	 */
 	signal?: AbortSignal;
 	/**
-	 * Extra environment for this call (used for `GIT_INDEX_FILE`). `pi.exec` has
-	 * no env option, so the runner applies these to `process.env` for the
-	 * duration of the call and restores them afterwards. That is process-wide:
-	 * callers that set `env` must serialize their git calls.
+	 * Extra environment for this call (used for `GIT_INDEX_FILE`). `pi.exec` has no env option, so
+	 * the runner overlays `process.env` only while `pi.exec` starts its child and restores it in the
+	 * same turn: the child reads the overlay at spawn, and no other task can observe it.
 	 */
 	env?: Record<string, string>;
 }
@@ -85,37 +84,60 @@ export interface ExecRunnerOptions {
 	readonly timeoutMs?: number;
 }
 
+/**
+ * Start one `pi.exec` call with a per-call environment overlay.
+ *
+ * `pi.exec` has no env option, and keeping the overlay on `process.env` across the awaited call
+ * would make it visible to every sibling `bash`, extension hook or rewind snapshot spawned in that
+ * window. Pi's `exec` starts the child synchronously before returning its promise, and Node copies
+ * the environment at spawn, so the overlay only needs to live across the call itself: set it,
+ * invoke `pi.exec`, and restore it before the promise settles. No `await` sits in between, so no
+ * other task can observe another call's `GIT_INDEX_FILE` or `GIT_TERMINAL_PROMPT`.
+ */
+function execGit(
+	pi: Pick<ExtensionAPI, "exec">,
+	args: string[],
+	options: { cwd: string; timeout?: number; signal?: AbortSignal; maxBuffer?: number },
+	env: GitEnv | undefined,
+): ReturnType<ExtensionAPI["exec"]> {
+	if (env === undefined) return pi.exec("git", args, options);
+	const saved: Array<[string, string | undefined]> = [];
+	try {
+		for (const [key, value] of Object.entries(env)) {
+			saved.push([key, process.env[key]]);
+			process.env[key] = value;
+		}
+		return pi.exec("git", args, options);
+	} finally {
+		for (const [key, value] of saved) {
+			if (value === undefined) delete process.env[key];
+			else process.env[key] = value;
+		}
+	}
+}
+
 /** Run git through `pi.exec`, mapping `timeoutMs` to Pi's `timeout` option. */
 export function createExecRunner(pi: Pick<ExtensionAPI, "exec">, runner: ExecRunnerOptions = {}): RunGit {
 	return async (args, options) => {
 		const timeoutMs = options.timeoutMs ?? runner.timeoutMs;
-		const saved: Array<[string, string | undefined]> = [];
-		if (options.env) {
-			for (const [key, value] of Object.entries(options.env)) {
-				saved.push([key, process.env[key]]);
-				process.env[key] = value;
-			}
-		}
-		try {
-			const result = await pi.exec("git", args, {
+		const result = await execGit(
+			pi,
+			args,
+			{
 				cwd: options.cwd,
 				...(timeoutMs !== undefined ? { timeout: timeoutMs } : {}),
 				...(options.signal === undefined ? {} : { signal: options.signal }),
 				...(options.maxBuffer === undefined ? {} : { maxBuffer: options.maxBuffer }),
-			});
-			return {
-				stdout: result.stdout,
-				stderr: result.stderr,
-				code: result.code,
-				killed: result.killed,
-				...(result.truncated ? { truncated: true } : {}),
-			};
-		} finally {
-			for (const [key, value] of saved) {
-				if (value === undefined) delete process.env[key];
-				else process.env[key] = value;
-			}
-		}
+			},
+			options.env,
+		);
+		return {
+			stdout: result.stdout,
+			stderr: result.stderr,
+			code: result.code,
+			killed: result.killed,
+			...(result.truncated ? { truncated: true } : {}),
+		};
 	};
 }
 

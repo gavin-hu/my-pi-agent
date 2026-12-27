@@ -24,7 +24,6 @@
 <meta name="twitter:description" content="Plan before you write, delegate to subagents, keep every checkout in a worktree, and remember across sessions. Four Pi packages, one repository.">
 <meta name="twitter:image" content="https://gavin-hu.github.io/my-pi-agent/assets/og-card.png">
 <meta name="twitter:image:alt" content="bytefly — a Claude Code alternative, published as Pi packages">
-<link rel="preload" as="image" href="assets/screens/bytefly-warm.webp" type="image/webp">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -48,12 +47,23 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <script>
 (function(){
+  var valid={cool:1,"cool-light":1,warm:1,"warm-light":1};
+  var palette="warm-light";
   try{
-    var valid={cool:1,"cool-light":1,warm:1,"warm-light":1};
     var stored=localStorage.getItem("bytefly-site-theme");
-    var palette=valid[stored]?stored:"warm-light";
-    document.documentElement.setAttribute("data-theme",palette);
+    if(valid[stored]) palette=stored;
   }catch(e){}
+  document.documentElement.setAttribute("data-theme",palette);
+  var colors={cool:"#0d1117","cool-light":"#ffffff",warm:"#1a1817","warm-light":"#fbf6ef"};
+  var themeMeta=document.querySelector('meta[name="theme-color"]');
+  if(themeMeta) themeMeta.setAttribute("content",colors[palette]||"#fbf6ef");
+  var hero=palette.indexOf("cool")===0?"assets/screens/bytefly-cool.webp":"assets/screens/bytefly-warm.webp";
+  var preload=document.createElement("link");
+  preload.rel="preload";
+  preload.as="image";
+  preload.href=hero;
+  preload.type="image/webp";
+  (document.head||document.documentElement).appendChild(preload);
 })();
 </script>
 <style>
@@ -178,6 +188,9 @@ body{
   -webkit-font-smoothing:antialiased;
   text-rendering:optimizeLegibility;
 }
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip{position:absolute;left:8px;top:-48px;z-index:40;padding:10px 14px;border-radius:var(--radius-sm);background:var(--accent);color:var(--on-accent);font:600 12px/1 var(--font-mono)}
+.skip:focus{top:8px;outline:2px solid var(--text);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
 }
@@ -218,7 +231,7 @@ code{font-family:var(--font-mono)}
   box-shadow:inset 0 -1px 0 var(--border);
 }
 @supports not (background:color-mix(in srgb, red 90%, blue)){ .nav{background:var(--canvas)} }
-.nav__in{display:flex;align-items:center;gap:18px;min-height:58px;flex-wrap:wrap;padding:8px 0}
+.nav__in{display:flex;align-items:center;gap:18px;min-height:58px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
 .brand{display:inline-flex;align-items:center;gap:10px;color:var(--text);font:800 17px/1 var(--font-ui);letter-spacing:-.01em}
 .brand:hover{text-decoration:none}
 .brand__mark{display:inline-block;width:22px;height:14px;background:linear-gradient(135deg,var(--accent),var(--signature) 60%,var(--sand));border-radius:3px}
@@ -234,6 +247,7 @@ code{font-family:var(--font-mono)}
 .seg__btn{
   appearance:none;background:transparent;color:var(--muted);
   font:600 12px/1 var(--font-mono);
+  display:inline-flex;align-items:center;justify-content:center;
   padding:7px 11px;border-radius:var(--pill);cursor:pointer;
 }
 .seg__btn:hover{color:var(--text)}
@@ -264,20 +278,22 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
   --win-canvas:#0d1117;
   --win-ink:#8b949e;
   --win-border:#2b3036;
+  --win-pad:10px;
   border-radius:12px;overflow:hidden;background:var(--win-canvas);
+  padding:0 var(--win-pad) var(--win-pad);
   box-shadow:inset 0 0 0 1px var(--inset-chip);
 }
 :root[data-theme="warm"] .win,
 :root[data-theme="warm-light"] .win{--win-bar:#2d2925;--win-canvas:#1a1817;--win-ink:#a8a49c;--win-border:#453f39}
-.win__bar{position:relative;display:flex;align-items:center;justify-content:center;height:38px;background:var(--win-bar);box-shadow:inset 0 -1px 0 var(--win-border)}
-.win__dots{position:absolute;left:14px;top:50%;transform:translateY(-50%);display:inline-flex;gap:8px}
-.win__dots i{display:block;width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.16)}
+.win__bar{position:relative;display:flex;align-items:center;justify-content:center;height:28px;margin:0 calc(var(--win-pad) * -1) var(--win-pad);background:var(--win-bar);box-shadow:inset 0 -1px 0 var(--win-border)}
+.win__dots{position:absolute;left:16px;top:50%;transform:translateY(-50%);display:inline-flex;gap:8px}
+.win__dots i{display:block;width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.16)}
 .win__dots i:nth-child(1){background:#ff5f57}
 .win__dots i:nth-child(2){background:#febc2e}
 .win__dots i:nth-child(3){background:#28c840}
 .win__title{display:inline-flex;align-items:center;gap:8px;max-width:72%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:600 12px/1 var(--font-mono);letter-spacing:.02em;color:var(--win-ink)}
 .win__folder{width:14px;height:14px;flex:none;color:var(--sand)}
-.win .shot{border-radius:0;box-shadow:none;background:var(--win-canvas)}
+.win .shot{border-radius:var(--radius-sm);box-shadow:none;background:var(--win-canvas)}
 .win .shot:hover{box-shadow:inset 0 0 0 1px var(--accent)}
 
 /* command bar */
@@ -305,7 +321,15 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
 
 /* sections */
 .section{padding:56px 0 8px}
+.why__lede{margin:-8px 0 28px;max-width:72ch;font-size:16px;line-height:1.55;color:var(--muted)}
 .hl-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;padding-bottom:24px}
+.faq{padding-bottom:24px}
+.faq__list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px}
+.faq__item{min-width:0;border-radius:var(--radius-sm);background:var(--surface);box-shadow:inset 0 0 0 1px var(--inset-chip);padding:0 16px}
+.faq__item summary{cursor:pointer;padding:14px 0;font:700 15px/1.4 var(--font-ui);color:var(--text)}
+.faq__item summary::marker{color:var(--sand)}
+.faq__item[open] summary{padding-bottom:10px}
+.faq__item p{margin:0 0 14px;max-width:60ch;font-size:14px;line-height:1.6;color:var(--muted)}
 .hl__n{display:block;margin:0 0 10px;padding-bottom:8px;box-shadow:0 2px 0 var(--border);font:700 12px/1 var(--font-mono);letter-spacing:.1em;color:var(--sand)}
 .hl h3{margin:0 0 8px;font:700 16px/1.3 var(--font-ui);letter-spacing:-.01em}
 .hl p{margin:0;font-size:14px;line-height:1.55;color:var(--muted)}
@@ -354,13 +378,15 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
 /* wechat band: text left, phone right */
 .pack--wechat .pack__body{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,320px);gap:56px;align-items:center}
 .pack--wechat .pack__info{min-width:0}
+.pack--wechat .pack__aside{margin-top:22px;max-width:420px}
+.pack--wechat .reqs{margin:4px 0 0}
 .phone{margin:0;justify-self:center}
 .shot--phone{
   box-sizing:content-box;width:min(284px,calc(78vw - 16px));aspect-ratio:390/844;
   border-radius:36px;padding:8px;background:var(--raised);
   box-shadow:inset 0 0 0 1px var(--inset-chip);
 }
-.shot--phone .shot__img{width:100%;height:100%;border-radius:28px;object-fit:cover;object-position:top center}
+.shot--phone .shot__img{width:100%;height:auto;border-radius:28px}
 .shot--phone .shot__placeholder{border-radius:28px;inset:8px}
 .phone figcaption{margin-top:14px;text-align:center;font:600 11px/1.5 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
 
@@ -397,6 +423,8 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
   .hero__shot{order:2}
   h1{max-width:20ch}
   .hl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .faq__list{grid-template-columns:1fr;gap:12px}
+  .nav__sections{display:none}
   .pack__head{grid-template-columns:1fr;gap:22px;align-items:start}
   .pack--wechat .pack__body{grid-template-columns:1fr;gap:36px}
   .phone{justify-self:start}
@@ -404,9 +432,13 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
 }
 @media (max-width:660px){
   :root{--gutter:20px}
-  .nav__in{gap:10px;padding:10px 0}
-  .nav__links{gap:12px}
-  .nav__links a.opt{display:none}
+  .nav__in{gap:10px;padding-top:10px;padding-bottom:10px}
+  .win{--win-pad:8px}
+  .brand small{display:none}
+  .nav__links{display:none}
+  .ctrls{gap:8px}
+  .seg__btn{font-size:11px;padding:8px 8px;min-height:36px}
+  .copy{min-height:36px}
   .ctrl__label{display:none}
   .hl-grid{grid-template-columns:1fr}
   .pack h2{max-width:none}
@@ -420,13 +452,19 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
   `async` keeps a slow vendor off the critical path. GoatCounter is cookieless — which is why the
   footer says there is no banner to agree to.
 -->
-<script data-goatcounter="https://gavin-hu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script data-goatcounter="https://gavin-hu.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
+<a class="skip" href="#top">Skip to content</a>
 
 <header class="nav">
   <div class="wrap nav__in">
     <a class="brand" href="#top"><span class="brand__mark" aria-hidden="true"></span>bytefly <small>for pi</small></a>
+    <nav class="nav__links nav__sections" aria-label="Page sections">
+      <a href="#why">Why</a>
+      <a href="#packs">Packs</a>
+      <a href="#start">Quick start</a>
+    </nav>
     <span class="nav__spacer"></span>
     <div class="ctrls">
       <div class="ctrl" role="group" aria-label="Theme family">
@@ -462,7 +500,7 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
         <div class="cmd">
           <span class="cmd__prompt" aria-hidden="true">$</span>
           <code class="cmd__code">pi install npm:@gavin-hu/pi-bytefly</code>
-          <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly">copy</button>
+          <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly" aria-label="Copy bytefly install command">copy</button>
         </div>
         <p class="hero__meta">Requires <a href="https://pi.dev" rel="noopener">Pi</a> and <code>git</code> on PATH · 4 packs · 19 extensions · 7 skills · 6 themes</p>
       </div>
@@ -487,35 +525,36 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
 
     <div class="rule"></div>
 
-    <section class="section" aria-labelledby="why-title">
+    <section class="section" id="why" aria-labelledby="why-title">
       <h2 class="sec-cap" id="why-title">Why bytefly</h2>
+      <p class="why__lede">bytefly starts where Claude Code does — one session in your terminal — then adds four packs around it: the loop, the browser, the team and your phone.</p>
       <div class="hl-grid">
         <div class="hl">
           <span class="hl__n">01</span>
-          <h3>Plan, then execute.</h3>
-          <p>A read-only mode turns a task into a reviewed plan file that the agent then follows step by step.</p>
+          <h3>Plan, delegate, rewind, remember.</h3>
+          <p>The core loop: a reviewed plan before writes, specialist subagents and background jobs, a git worktree with one-command /rewind, and durable markdown notes.</p>
         </div>
         <div class="hl">
           <span class="hl__n">02</span>
-          <h3>Delegate and parallelize.</h3>
-          <p>Specialist subagents run in their own Pi processes, and long builds move to background jobs.</p>
+          <h3>The repository is a page.</h3>
+          <p>Browse the tree beside rendered markdown and highlighted source, then review a diff with comments anchored to the line they were written on.</p>
         </div>
         <div class="hl">
           <span class="hl__n">03</span>
-          <h3>Never wreck the checkout.</h3>
-          <p>Work moves onto its own branch in a git worktree, and each prompt's first change is snapshotted — a bad turn is one /rewind away.</p>
+          <h3>Several sessions, one repository.</h3>
+          <p>A shared board of cards, a plan approved by a person before it runs, path claims that keep sessions out of each other's files, and threaded session mail.</p>
         </div>
         <div class="hl">
           <span class="hl__n">04</span>
-          <h3>Remember across sessions.</h3>
-          <p>Durable notes live in plain markdown you can read, edit and search.</p>
+          <h3>Your phone can join.</h3>
+          <p>One WeChat chat bridged to the live session — a message from your phone is a turn in the same transcript, and dialogs can ask on the phone.</p>
         </div>
       </div>
     </section>
 
     <div class="rule"></div>
 
-    <section class="packs" aria-labelledby="packs-title">
+    <section class="packs" id="packs" aria-labelledby="packs-title">
       <h2 class="sec-cap" id="packs-title">The four packs</h2>
 
       <article class="pack" id="pack-bytefly">
@@ -548,13 +587,13 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
             <div class="cmd">
               <span class="cmd__prompt" aria-hidden="true">$</span>
               <code class="cmd__code">pi install npm:@gavin-hu/pi-bytefly</code>
-              <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly">copy</button>
+              <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly" aria-label="Copy core pack install command">copy</button>
             </div>
           </div>
         </div>
         <div class="shots">
           <figure class="shot-row">
-            <figcaption class="cap"><b>plan review</b>approve, refine or leave notes on the plan file before it runs</figcaption>
+            <figcaption class="cap"><b>plan review</b> approve, refine or leave notes on the plan file before it runs</figcaption>
             <a class="shot shot--16x9" href="assets/screens/base-plan-cool.webp" target="_blank" rel="noopener">
               <img class="shot__img" loading="lazy" decoding="async" width="1920" height="1080"
                    alt="The plan review page for this site's plan: sections, proof counts and three reviewer notes beside the document."
@@ -589,13 +628,13 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
             <div class="cmd">
               <span class="cmd__prompt" aria-hidden="true">$</span>
               <code class="cmd__code">pi install npm:@gavin-hu/pi-bytefly-code</code>
-              <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly-code">copy</button>
+              <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly-code" aria-label="Copy code pack install command">copy</button>
             </div>
           </div>
         </div>
         <div class="shots">
           <figure class="shot-row">
-            <figcaption class="cap"><b>browse the tree</b>file tree, rendered markdown and highlighted source</figcaption>
+            <figcaption class="cap"><b>browse the tree</b> file tree, rendered markdown and highlighted source</figcaption>
             <a class="shot shot--16x9" href="assets/screens/code-browse-cool.webp" target="_blank" rel="noopener">
               <img class="shot__img" loading="lazy" decoding="async" width="1920" height="1080"
                    alt="The code browse page: a repository tree beside the rendered goal extension source file."
@@ -609,7 +648,7 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
             </a>
           </figure>
           <figure class="shot-row">
-            <figcaption class="cap"><b>review the diff</b>a two-file change with comments anchored to the line</figcaption>
+            <figcaption class="cap"><b>review the diff</b> a two-file change with comments anchored to the line</figcaption>
             <a class="shot shot--16x9" href="assets/screens/code-review-cool.webp" target="_blank" rel="noopener">
               <img class="shot__img" loading="lazy" decoding="async" width="1920" height="1080"
                    alt="The code review page: a diff on the plan review page with three inline comments and a changed-files rail."
@@ -643,13 +682,13 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
             <div class="cmd">
               <span class="cmd__prompt" aria-hidden="true">$</span>
               <code class="cmd__code">pi install npm:@gavin-hu/pi-bytefly-team</code>
-              <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly-team">copy</button>
+              <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly-team" aria-label="Copy team pack install command">copy</button>
             </div>
           </div>
         </div>
         <div class="shots">
           <figure class="shot-row">
-            <figcaption class="cap"><b>the board</b>five lanes, one card waiting to be signed</figcaption>
+            <figcaption class="cap"><b>the board</b> five lanes, one card waiting to be signed</figcaption>
             <a class="shot shot--16x9" href="assets/screens/team-works-cool.webp" target="_blank" rel="noopener">
               <img class="shot__img" loading="lazy" decoding="async" width="1920" height="1080"
                    alt="The team board page: Backlog, Plan, Execute, Blocked and Done lanes populated with bytefly cards and a waiting strip above."
@@ -663,7 +702,7 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
             </a>
           </figure>
           <figure class="shot-row">
-            <figcaption class="cap"><b>session mail</b>threads tied to cards, the open thread on the right</figcaption>
+            <figcaption class="cap"><b>session mail</b> threads tied to cards, the open thread on the right</figcaption>
             <a class="shot shot--16x9" href="assets/screens/team-mails-cool.webp" target="_blank" rel="noopener">
               <img class="shot__img" loading="lazy" decoding="async" width="1920" height="1080"
                    alt="The mails desk: three threads on the left and the landing-page thread open on the right with three messages."
@@ -688,23 +727,23 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
             <ul class="chips" aria-label="Extensions">
               <li class="chip chip--accent">wechat</li>
             </ul>
-            <div class="pack__aside" style="margin-top:22px;max-width:420px">
+            <div class="pack__aside">
               <span class="pack__label">install the wechat pack</span>
               <div class="cmd">
                 <span class="cmd__prompt" aria-hidden="true">$</span>
                 <code class="cmd__code">pi install npm:@gavin-hu/pi-bytefly-wechat</code>
-                <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly-wechat">copy</button>
+                <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly-wechat" aria-label="Copy WeChat pack install command">copy</button>
               </div>
-              <p class="reqs" style="margin:4px 0 0">One account, one owner — the bridge replies only to you.</p>
+              <p class="reqs">One account, one owner — the bridge replies only to you.</p>
             </div>
           </div>
           <figure class="phone">
-            <a class="shot shot--phone" href="assets/screens/wechat-phone.png" target="_blank" rel="noopener">
+            <a class="shot shot--phone" href="assets/screens/wechat-phone.webp" target="_blank" rel="noopener">
               <img class="shot__img" loading="lazy" decoding="async" width="1170" height="2532"
                    alt="A real iPhone screenshot of the WeChat chat bridged to a bytefly session."
-                   src="assets/screens/wechat-phone.png"
+                   src="assets/screens/wechat-phone.webp"
                    onerror="this.closest('.shot').classList.add('shot--missing')">
-              <span class="shot__placeholder" aria-hidden="true">assets/screens/wechat-phone.png</span>
+              <span class="shot__placeholder" aria-hidden="true">assets/screens/wechat-phone.webp</span>
             </a>
             <figcaption>WeChat — the same session, in your pocket</figcaption>
           </figure>
@@ -712,9 +751,41 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
       </article>
     </section>
 
-    <div class="rule" style="margin-top:48px"></div>
+    <div class="rule"></div>
 
-    <section class="start" aria-labelledby="start-title">
+    <section class="section faq" id="questions" aria-labelledby="questions-title">
+      <h2 class="sec-cap" id="questions-title">Questions</h2>
+      <div class="faq__list">
+        <details class="faq__item">
+          <summary>Is bytefly a fork of Claude Code?</summary>
+          <p>No. It installs as Pi packages on top of a working Pi installation; nothing is forked and no installed Pi file is written to.</p>
+        </details>
+        <details class="faq__item">
+          <summary>What is Pi?</summary>
+          <p>Pi is the terminal coding agent bytefly builds on — install it from <a href="https://pi.dev" rel="noopener">pi.dev</a>. bytefly adds its extensions, skills and themes through Pi's own package and command surface.</p>
+        </details>
+        <details class="faq__item">
+          <summary>Do I need all four packs?</summary>
+          <p>No. The core pack works on its own; the code, team and WeChat packs each add one surface. Install the core, then add any of the other packs you want.</p>
+        </details>
+        <details class="faq__item">
+          <summary>How do several sessions share a repository?</summary>
+          <p>The team pack adds the board, the cards and the mail between sessions. Every card's plan is approved by a person before it runs, and a path claim keeps two sessions out of each other's files.</p>
+        </details>
+        <details class="faq__item">
+          <summary>What does the WeChat pack need?</summary>
+          <p>One WeChat account, one owner. The bridge replies only to you and joins the Pi session already open in your terminal.</p>
+        </details>
+        <details class="faq__item">
+          <summary>Which systems does it run on?</summary>
+          <p>macOS, Linux and Windows run the same check suite in CI. <code>git</code> must be on PATH for worktree and rewind. MIT licensed.</p>
+        </details>
+      </div>
+    </section>
+
+    <div class="rule"></div>
+
+    <section class="start" id="start" aria-labelledby="start-title">
       <h2 class="sec-cap" id="start-title">Quick start</h2>
       <div class="steps">
         <div class="step">
@@ -725,17 +796,17 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
         <div class="step">
           <span class="step__n">02</span>
           <h3>Add bytefly</h3>
-          <p>One command adds the core loop and the shared library; the code and team packs add their browser pages.</p>
+          <p>One command adds the core loop and the shared library. Add the <a href="#pack-code">code</a>, <a href="#pack-team">team</a> or <a href="#pack-wechat">WeChat</a> packs the same way when you want their surfaces.</p>
           <div class="cmd">
             <span class="cmd__prompt" aria-hidden="true">$</span>
             <code class="cmd__code">pi install npm:@gavin-hu/pi-bytefly</code>
-            <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly">copy</button>
+            <button type="button" class="copy" data-copy="pi install npm:@gavin-hu/pi-bytefly" aria-label="Copy quick start install command">copy</button>
           </div>
         </div>
         <div class="step">
           <span class="step__n">03</span>
-          <h3>Open the settings center</h3>
-          <p>Start Pi inside a repository and run <code>/bytefly</code> to edit bytefly's curated preferences in Global and Project; <code>pi config</code> manages extensions and skills.</p>
+          <h3>Run a first task</h3>
+          <p>Start Pi inside a git repository and run <code>/plan &lt;task&gt;</code> (or launch with <code>--plan</code>); approve the plan and the run follows it. <code>/bytefly</code> opens the settings center when you want to change preferences.</p>
         </div>
       </div>
       <p class="reqs">Requires <code>git</code> on PATH for worktree and rewind. macOS, Linux and Windows run the same check suite in CI. MIT licensed.</p>
@@ -752,6 +823,8 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
       <div class="foot__links">
         <a href="https://github.com/gavin-hu/my-pi-agent" rel="noopener">GitHub</a>
         <a href="https://www.npmjs.com/package/@gavin-hu/pi-bytefly" rel="noopener">npm</a>
+        <a href="https://github.com/gavin-hu/my-pi-agent/blob/main/README.md" rel="noopener">README</a>
+        <a href="https://github.com/gavin-hu/my-pi-agent/blob/main/README.zh-CN.md" rel="noopener" lang="zh-Hans">简体中文</a>
         <a href="https://github.com/gavin-hu/my-pi-agent/blob/main/CHANGELOG.md" rel="noopener">CHANGELOG</a>
         <a href="https://pi.dev" rel="noopener">built for Pi</a>
         <small>MIT</small>
@@ -760,6 +833,8 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
     <p class="foot__note">Pageviews are counted by <a href="https://www.goatcounter.com" rel="noopener">GoatCounter</a> — no cookies, so no banner.</p>
   </div>
 </footer>
+
+<p class="sr-only" role="status" aria-live="polite" id="copy-status"></p>
 
 <script>
 (function(){
@@ -773,10 +848,13 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
     };
   }
   var current=parse(valid[root.getAttribute("data-theme")] ? root.getAttribute("data-theme") : "warm-light");
+  var colors={cool:"#0d1117","cool-light":"#ffffff",warm:"#1a1817","warm-light":"#fbf6ef"};
   function key(s){ return s.family + (s.appearance==="light" ? "-light" : ""); }
   function apply(){
     var p=key(current);
     root.setAttribute("data-theme",p);
+    var themeMeta=document.querySelector('meta[name="theme-color"]');
+    if(themeMeta) themeMeta.setAttribute("content",colors[p]||"#fbf6ef");
     try{ localStorage.setItem(KEY,p); }catch(e){}
     document.querySelectorAll("button[data-family]").forEach(function(b){
       b.setAttribute("aria-pressed", String(b.getAttribute("data-family")===current.family));
@@ -827,11 +905,17 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
   }
   document.querySelectorAll(".copy").forEach(function(btn){
     btn.addEventListener("click",function(){
+      var status=document.getElementById("copy-status");
       copyText(btn.getAttribute("data-copy")||"",function(){
         var was=btn.textContent;
         btn.textContent="copied";
         btn.classList.add("copy--done");
-        setTimeout(function(){ btn.textContent=was; btn.classList.remove("copy--done"); },1500);
+        if(status) status.textContent="Copied install command";
+        setTimeout(function(){
+          btn.textContent=was;
+          btn.classList.remove("copy--done");
+          if(status) status.textContent="";
+        },1500);
       });
     });
   });

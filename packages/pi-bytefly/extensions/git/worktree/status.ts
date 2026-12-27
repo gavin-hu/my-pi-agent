@@ -172,8 +172,8 @@ export async function worktreeSnapshot(pi: ExtensionAPI, ctx: ExtensionContext):
 			return { entry, status: await statusOf(pi, entry, { baseRef, record: records.get(entry.path) }) };
 		};
 		// Each row is up to four git reads; four at a time keeps the list in the order
-		// git reports while overlapping the waits. `statusOf` passes no `env`, which is
-		// what makes concurrent git calls safe here (see `RunGitOptions.env`).
+		// git reports while overlapping the waits. Per-call env overrides are scoped to
+		// the spawn, so concurrent reads cannot observe another call's environment.
 		managed.push(...(await mapConcurrent(entries, 4, row)));
 	}
 
