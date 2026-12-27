@@ -14,10 +14,13 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { dirname, join, relative, sep } from "node:path";
 
-const PACKAGES_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+/** The repository root: this suite sits in `scripts/`. */
+const REPO = join(import.meta.dir, "..");
+
+/** Every pack lives under `packages/`. */
+const PACKAGES_ROOT = join(REPO, "packages");
 
 /** Directory segments named by exclusion or residue rather than by a subject. */
 const BANNED = ["domain", "core", "common", "shared", "utils", "helpers", "misc", "internal", "lib", "model"];
@@ -145,7 +148,7 @@ function crossExtensionImports(packagesRoot: string): string[] {
 		const own = join(file.pack.extensions, file.ext);
 		for (const specifier of specifiersOf(file.source)) {
 			if (specifier.startsWith(".")) {
-				const target = resolve(dirname(file.absolute), specifier);
+				const target = join(dirname(file.absolute), specifier);
 				if (inside(target, own)) continue;
 				const foreign = packs.find((pack) => inside(target, pack.extensions));
 				if (foreign !== undefined)

@@ -28,8 +28,8 @@ function ownRow(): PackageUpdate {
 
 function otherRow(): PackageUpdate {
 	return {
-		source: "npm:@gavin-hu/pi-bytefly-team",
-		displayName: "@gavin-hu/pi-bytefly-team",
+		source: "npm:left-pad",
+		displayName: "left-pad",
 		type: "npm",
 		scope: "user",
 	};

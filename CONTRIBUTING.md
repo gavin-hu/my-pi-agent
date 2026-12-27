@@ -40,6 +40,11 @@ passes alone was load.
 | `bun run e2e:visual` | The visual matrix in the pinned Playwright container |
 | `bun run e2e:visual:update` | Regenerate the visual baselines in the pinned Playwright container |
 
+Cross-pack and packaging checks live at the repository root under `scripts/` — the release
+table, the publish stager, the packaged skill surface, the page mount scan and extension
+isolation — so `packages/pi-bytefly` ships and tests standalone; a suite that reads a sibling
+pack or the root manifests belongs there rather than in a pack.
+
 The landing gate is the direct chain `bun run check`: format, types and the whole test suite
 serially, the same command CI runs. The e2e suites live in `tui-e2e/` and `web-e2e/` — `*.e2e.ts`
 for the smoke and journey cases, plus `*.visual.ts` for the visual matrix — outside `bun run
@@ -127,7 +132,8 @@ imperative, add a short why-body for a non-trivial change, and use no emojis.
 
 1. Add the entrypoint to the `pi` manifest of the pack that owns it, and to the root
    [`package.json`](./package.json) beside it.
-2. Write capability suites beside the owning extension under `extensions/<name>/`.
+2. Write capability suites beside the owning extension under `extensions/<name>/` (a suite that
+   reads sibling packs or the root release table goes in root `scripts/`).
 3. Add the extension to the catalog in both entry READMEs and update
    [`pi-bytefly/lib/host/tool-names.ts`](./packages/pi-bytefly/lib/host/tool-names.ts) if it shares a tool name.
 
@@ -264,7 +270,8 @@ root. The job authenticates over OIDC, so no publish token is stored. Read
    - Bump `version` in all five manifests together —
      [`packages/pi-bytefly/package.json`](./packages/pi-bytefly/package.json) and its three
      facet packs plus [`package.json`](./package.json) — along with the four workspace
-     entries in `bun.lock`; every name carries the same number. Move the derived `Unreleased`
+     entries in `bun.lock`; every name carries the same number, held by
+     [`scripts/release.test.ts`](./scripts/release.test.ts). Move the derived `Unreleased`
      entries in [`CHANGELOG.md`](./CHANGELOG.md) under `## [X.Y.Z] - YYYY-MM-DD`, leave
      `[Unreleased]` in place and empty, and repoint the link refs at its foot.
    - Bump every `@vX.Y.Z` install pin in the same commit — both entry READMEs.

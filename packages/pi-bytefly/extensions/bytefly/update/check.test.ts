@@ -213,7 +213,7 @@ describe("update wording", () => {
 		expect((notice.details.items ?? []).map((row) => row.label)).toEqual(["pi", "update", "changelog"]);
 	});
 
-	test("a package row is this package's by one of its five names or by the repository's git identity", () => {
+	test("a package row is this package's by its own name or by the repository's git identity", () => {
 		expect(isOwnRelease(update())).toBe(true);
 		const own = "github.com/gavin-hu/my-pi-agent";
 		expect(isOwnRelease({ source: `git:${own}`, displayName: own, type: "git", scope: "user" })).toBe(true);

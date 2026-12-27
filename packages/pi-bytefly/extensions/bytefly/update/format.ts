@@ -15,8 +15,8 @@ import { isOwnRelease } from "../release.ts";
 import type { PackageUpdate, PiRelease } from "./types.ts";
 
 /**
- * Whether a row is this pack: one of its five npm names, or this repository by
- * git. Re-exported so the update surface still asks one question of one door.
+ * Whether a row is this package: its own npm name, or this repository by git.
+ * Re-exported so the update surface still asks one question of one door.
  */
 export { isOwnRelease };
 
