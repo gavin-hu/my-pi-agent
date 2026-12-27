@@ -30,7 +30,6 @@ import {
 	emptyDispatch,
 	escalationText,
 	parseDispatchDocument,
-	parseDispatchFile,
 	pruneResolved,
 	wakeText,
 } from "./dispatch-rules.ts";
