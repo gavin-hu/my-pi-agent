@@ -93,9 +93,12 @@ describe("readiness text", () => {
 		expect(doorOf("git-commit")).not.toContain("/start");
 		expect(doorOf("git-install")).toContain("install git");
 		expect(doorOf("set-check")).not.toContain("/start");
+		expect(doorOf("provide-check")).toContain("check command");
+		expect(doorOf("provide-check")).not.toContain("/start");
 		expect(contextDoorOf("git-init")).toContain("project");
 		expect(contextDoorOf("git-install")).toContain("install git");
 		expect(contextDoorOf("set-check")).toContain("project");
+		expect(contextDoorOf("provide-check")).toContain("command");
 	});
 
 	test("notice keeps three blockers and points at doctor for the full check", () => {
@@ -144,6 +147,17 @@ describe("registerProjectReadiness", () => {
 		expect(context.message.content).toContain("git is not installed or not on PATH");
 		expect(context.message.content).toContain("install git");
 		expect(context.message.content).not.toContain("git-init");
+	});
+
+	test("keeps a missing check out of the visible notice and asks the agent for a command", async () => {
+		const fake = harness();
+		await fake.emit("session_start");
+		const notice = fake.sent[0] as { content: string };
+		expect(notice.content).not.toContain("no check command found");
+		const context = (await fake.emit("before_agent_start")) as { message: { content: string } };
+		expect(context.message.content).toContain("no check command found");
+		expect(context.message.content).toContain("ask the user for the check command");
+		expect(context.message.content).toContain('project({ action: "verify", command })');
 	});
 
 	test("refreshes the hidden context when a fact changes", async () => {

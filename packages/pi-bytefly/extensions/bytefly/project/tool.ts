@@ -216,6 +216,7 @@ export function registerProjectTool(pi: ExtensionAPI, deps: ProjectToolDeps = {}
 			"When [project readiness] lists a missing git repository or baseline commit, call project with action git after the user confirms instead of asking the user to type a shell command.",
 			"When [project readiness] says git is not installed or not on PATH, tell the user to install git and restart Pi; do not call project with action git, since it cannot initialize a repository.",
 			"When a card needs a check command and project readiness shows none recorded, call project with action verify; pass command only when the project states a non-detected one.",
+			"When [project readiness] says no check command was found, ask the user for the check command and pass `command` to project verify; never invent one.",
 		],
 		parameters: ProjectParams,
 		outputSchema: ProjectResult,
