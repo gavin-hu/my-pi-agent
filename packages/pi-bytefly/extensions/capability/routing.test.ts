@@ -11,12 +11,10 @@ import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { routeNudge, routeOf, routeRule } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import {
-	CODE_REVIEW_TOOL,
 	GIT_TOOL,
 	JOB_TOOL,
 	OPEN_PATH_TOOL,
 	READ_DOC_TOOL,
-	SEND_WECHAT_TOOL,
 	TOOL_SEARCH_TOOL,
 	WEB_FETCH_TOOL,
 	WEB_SEARCH_TOOL,
@@ -66,8 +64,6 @@ const ALL_TOOLS: readonly FakeTool[] = [
 	{ name: WEB_FETCH_TOOL, exposure: "deferred" },
 	{ name: WEB_SEARCH_TOOL, exposure: "deferred" },
 	{ name: OPEN_PATH_TOOL, exposure: "codemode" },
-	{ name: SEND_WECHAT_TOOL, exposure: "deferred" },
-	{ name: CODE_REVIEW_TOOL, exposure: "codemode" },
 	{ name: TOOL_SEARCH_TOOL, exposure: "model-only" },
 ];
 const ACTIVE_TOOLS: readonly string[] = [GIT_TOOL, WORKTREE_TOOL, JOB_TOOL, TOOL_SEARCH_TOOL];

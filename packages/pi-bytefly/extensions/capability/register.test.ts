@@ -25,7 +25,8 @@ describe("the environment line", () => {
 		const line = environmentLine({ kind: "none" });
 		expect(line.startsWith("env      ")).toBe(true);
 		expect(line).toContain("plan and todo");
-		expect(line).toContain("team");
+		expect(line).toContain("round");
+		expect(line).not.toContain("team");
 	});
 
 	test("names the commit an unborn repository owes before worktree or landing", () => {
