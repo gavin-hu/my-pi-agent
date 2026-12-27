@@ -3,7 +3,7 @@
  * JSON write, so a reader never sees a partial file.
  */
 
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { tempDir } from "../../../fixtures/env.ts";
@@ -35,6 +35,14 @@ describe("credentials", () => {
 		// where Node reports one mode for every file.
 		expect(readdirSync(dirname(path))).toEqual(["credentials.json"]);
 		expect(readCredentials(path).account).toEqual(bot());
+	});
+
+	test.skipIf(process.platform === "win32")("creates and narrows its directory to the owner", () => {
+		const dir = join(tempDir("wechat-credentials-dir-"), "wechat");
+		mkdirSync(dir, { recursive: true });
+		chmodSync(dir, 0o755);
+		writeCredentials(join(dir, "credentials.json"), { account: bot() });
+		expect(statSync(dir).mode & 0o777).toBe(0o700);
 	});
 
 	test("a second save replaces the file in place", () => {

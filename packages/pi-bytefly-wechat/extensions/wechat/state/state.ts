@@ -8,7 +8,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { writeJsonFile } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { DIR_MODE, writeJsonFile } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import type { BotCredentials, MessageTarget, OwnerRecord, SeenMessage, WechatState } from "../types.ts";
 import { wechatDir } from "./credentials.ts";
 
@@ -81,7 +81,7 @@ export function readState(path: string): WechatState {
  * credentials beside it.
  */
 export function writeState(path: string, state: WechatState): void {
-	writeJsonFile(path, state, { mode: 0o600 });
+	writeJsonFile(path, state, { mode: 0o600, dirMode: DIR_MODE });
 }
 
 /** The conversation's record: the reply token and the last inbound time. */

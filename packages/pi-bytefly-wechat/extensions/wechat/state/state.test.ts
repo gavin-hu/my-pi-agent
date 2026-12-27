@@ -5,7 +5,7 @@
  * behaviour, and the worker suite is a named height that may only fall.
  */
 
-import { readdirSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { modeOfOwnerOnlyWrite, tempDir } from "../../../fixtures/env.ts";
@@ -94,6 +94,14 @@ describe("state", () => {
 		expect(state.seen).toHaveLength(SEEN_MAX);
 		expect(seenMessage(state, 0)).toBe(false);
 		expect(seenMessage(state, SEEN_MAX + 9)).toBe(true);
+	});
+
+	test.skipIf(process.platform === "win32")("creates and narrows the state directory to the owner", () => {
+		const dir = join(tempDir("wechat-state-dir-"), "wechat");
+		mkdirSync(dir, { recursive: true });
+		chmodSync(dir, 0o755);
+		writeState(join(dir, "state.json"), { cursor: "c1" });
+		expect(statSync(dir).mode & 0o777).toBe(0o700);
 	});
 
 	test("round-trips seen ids and drops malformed entries", () => {

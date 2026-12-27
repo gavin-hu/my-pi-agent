@@ -37,6 +37,7 @@ async function admit(
 	url: string,
 	cipher: Buffer,
 	dir = tempDir("wechat-inbound-"),
+	maxMediaBytes = 20 * 1024 * 1024,
 ): Promise<Admitted> {
 	const { client } = makeClient([], { media: { [url]: cipher } });
 	const queued: ChatItem[] = [];
@@ -45,7 +46,7 @@ async function admit(
 	const deps: InboundDeps = {
 		client: () => client,
 		signal: () => undefined,
-		maxMediaBytes: () => 20 * 1024 * 1024,
+		maxMediaBytes: () => maxMediaBytes,
 		mediaDir: () => dir,
 		now: () => 1000,
 		notify: (message) => notices.push(message),
@@ -118,6 +119,23 @@ describe("a file the CDN deduplicated", () => {
 		expect(second.notices).toEqual([
 			"WeChat stored this repeat of rows.csv under a different key; used the copy saved earlier.",
 		]);
+	});
+
+	test("refuses a repeat whose saved copy is past the media cap", async () => {
+		const first = await admit(
+			{ peer: "owner", text: "", media: [fileRef(plain, "rows.csv")], language: "en" },
+			"https://cdn/f",
+			encrypt(plain),
+		);
+		const second = await admit(
+			{ peer: "owner", text: "look", media: [fileRef(plain, "rows.csv", otherKey)], language: "en" },
+			"https://cdn/f",
+			encrypt(plain),
+			first.dir,
+			4,
+		);
+		expect(second.item?.text).toBe("look\n[WeChat media skipped: 1]");
+		expect(second.notices.join("\n")).toContain("past the 4-byte media limit");
 	});
 
 	test("says why it cannot be read when no copy was kept", async () => {
