@@ -39,7 +39,7 @@ import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
  * The name is never truncated. An address a peer types is exact, and `gavin…` is an address that names
  * somebody else; when the bar cannot hold the name the cell steps to its mark, and only then leaves.
  *
- * Its cell drops at `FOOTER_LADDER.leadCell`, the rung that clears the places: the name is the one
+ * Its cell drops at `FOOTER_LADDER.leadingCell`, the rung that clears the places: the name is the one
  * thing on this bar nothing else can re-derive, but a bar too narrow to carry it is also too narrow to
  * carry a mark with no name in it.
  *
@@ -55,15 +55,15 @@ export function teammateSegment(
 	// No name, no cell. A session on no team has no teammate to name, and the seat alone would be a mark
 	// with no subject: the bar states the seat only beside the name of the session holding it.
 	if (!text) return null;
-	const seat = statuses.has(STATUS_KEYS.leadMode);
-	const mark = seat ? paint(theme, "accent", GLYPHS.lead) : paint(theme, "meta", GLYPHS.joined);
+	const seat = statuses.has(STATUS_KEYS.heldMode);
+	const mark = seat ? paint(theme, "accent", GLYPHS.flag) : paint(theme, "meta", GLYPHS.paired);
 	return {
 		id: "teammate",
 		text: `${mark} ${paint(theme, "meta", text)}`,
 		// It does not step to its mark: `⋈` with no name is the same mark with no subject the gate above
 		// refuses, so the cell leaves whole — before the path, so the name never outlives its places.
 		shifts: [],
-		drop: FOOTER_LADDER.leadCell,
+		drop: FOOTER_LADDER.leadingCell,
 		separator: separatorInk(theme),
 	};
 }
@@ -86,9 +86,9 @@ export function mailSegment(name: string | null, count: number, theme: Theme): F
 	// Mail is a teammate fact: a session on no team has no inbox this bar should speak for, so the badge
 	// asks the same question the teammate cell does rather than counting files nobody was addressed by.
 	if (!name || count <= 0) return null;
-	const badge = `${GLYPHS.mail} ${count}`;
+	const badge = `${GLYPHS.envelope} ${count}`;
 	const text = paint(theme, "wait", badge);
-	const tight = paint(theme, "wait", `${GLYPHS.mail}${count}`);
+	const tight = paint(theme, "wait", `${GLYPHS.envelope}${count}`);
 	return {
 		id: "mail",
 		text,

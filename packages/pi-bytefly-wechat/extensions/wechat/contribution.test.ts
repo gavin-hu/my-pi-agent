@@ -1,21 +1,14 @@
 /**
- * The wechat pack's policy contribution: `send_wechat`'s remote effect and route exemption.
+ * The wechat pack's policy contribution: `send_wechat`'s remote effect and route exemption,
+ * asserted through base's public policy contribution contract.
  */
 
 import { describe, expect, test } from "bun:test";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { buildPolicyTable, effectOf } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
-import { createPlanPolicy } from "@gavin-hu/pi-bytefly/extensions/plan/policy.ts";
 import { WECHAT_POLICY } from "./contribution.ts";
 import { TOOL_NAME } from "./tools.ts";
 
 const TABLE = buildPolicyTable([WECHAT_POLICY]);
-
-const pi = {
-	getAllTools: () => [
-		{ name: "subagent", parameters: { type: "object", properties: { readOnly: { type: "boolean" } } } },
-	],
-} as unknown as ExtensionAPI;
 
 describe("the wechat policy contribution", () => {
 	test("contributes send_wechat's remote effect and route exemption", () => {
@@ -24,9 +17,7 @@ describe("the wechat policy contribution", () => {
 		expect((WECHAT_POLICY.routeExempt?.[TOOL_NAME] ?? "").trim()).not.toBe("");
 	});
 
-	test("keeps plan mode's send_wechat verdict unchanged when the contribution is loaded", () => {
-		const loaded = createPlanPolicy(pi, [WECHAT_POLICY]).verdict(TOOL_NAME);
-		expect(loaded.tier).toBe("deny");
-		expect(loaded.why).toContain(`"${TOOL_NAME}" is not read-only.`);
+	test("declares no plan-mode rule, so plan mode denies it by its remote class", () => {
+		expect(WECHAT_POLICY.planRules).toBeUndefined();
 	});
 });

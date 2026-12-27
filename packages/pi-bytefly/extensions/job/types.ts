@@ -7,15 +7,14 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { JOB_ACTIONS, type JobAction } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import type { JobsConfig } from "./config.ts";
 
 export const JOB_STATUSES = ["running", "exited", "killed", "failed", "unknown"] as const;
 
 export type JobStatus = (typeof JOB_STATUSES)[number];
 
-export const JOB_ACTIONS = ["start", "list", "status", "logs", "send", "kill", "wait", "clear"] as const;
-
-export type JobAction = (typeof JOB_ACTIONS)[number];
+export { JOB_ACTIONS, type JobAction };
 
 export const KILL_SIGNALS = ["SIGTERM", "SIGKILL", "SIGINT"] as const;
 
