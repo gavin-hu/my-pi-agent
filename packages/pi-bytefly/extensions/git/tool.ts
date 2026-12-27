@@ -131,7 +131,8 @@ export const GitParams = Type.Object({
 		Type.String({
 			pattern: GIT_REF_PATTERN,
 			maxLength: MAX_REF,
-			description: "`commit`, `push`: the sha you read — `amend` refuses if the tip moved, a push replaces only that.",
+			description:
+				"`commit`, `push`: the sha you read — a full or abbreviated commit id; `amend` refuses if the tip moved, a push replaces only that.",
 		}),
 	),
 	amend: Type.Optional(Type.Boolean({ description: "`commit`: rewrite the tip instead of adding to it." })),
@@ -303,13 +304,22 @@ async function amendDrift(run: RunGit, args: GitArgs, cwd: string): Promise<stri
 	if (expected === "") {
 		return "`git commit` with `amend` needs the `expected` sha it read: an amend rewrites a commit, so it names the one it replaces.";
 	}
+	// A commit output or UI badge spells the sha abbreviated, so `expected` may be any hex prefix git
+	// resolves; a ref like `HEAD` would resolve to whatever the tip is now and defeat the check.
+	if (!/^[0-9a-fA-F]{4,64}$/.test(expected)) {
+		return `\`git commit\` with \`amend\` needs \`expected\` to be the commit sha it read (hex, at least 4 characters), not \`${expected}\`.`;
+	}
 	// The read queries defer: a registration graph pays for what it evaluates, and this one is reached
 	// only on the write path, so the module a reader loads once is not a module every entry loads.
 	const { revParse, short } = await import("@gavin-hu/pi-bytefly/lib/host/git/read.ts");
 	const at = await revParse(run, cwd, "HEAD");
 	if (at === undefined) return "`git commit` with `amend` found no commit to rewrite.";
-	if (at !== expected) {
-		return `HEAD is at ${short(at)}, not ${short(expected)}: the commit moved since you read it, so the amend would rewrite one you never saw.`;
+	const read = await revParse(run, cwd, expected);
+	if (read === undefined) {
+		return `\`git commit\` with \`amend\` cannot resolve \`expected\` ${short(expected)}: read \`rev-parse\` for the tip and pass the sha you read.`;
+	}
+	if (at !== read) {
+		return `HEAD is at ${short(at)}, not ${short(read)}: the commit moved since you read it, so the amend would rewrite one you never saw.`;
 	}
 	return undefined;
 }
