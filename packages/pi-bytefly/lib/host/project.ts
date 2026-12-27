@@ -8,10 +8,33 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { asRecord } from "../base/value.ts";
-import type { ProjectCheck, ProjectRepo } from "../base/project.ts";
-import { projectDocumentRoot } from "./config.ts";
+import { normalizeProjectCheck, PROJECT_SECTION, type ProjectCheck, type ProjectRepo } from "../base/project.ts";
+import { loadConfigSection, projectDocumentRoot } from "./config.ts";
 import { defaultBranch, repoStateFor, type RepoStateProbeOptions } from "./git/read.ts";
 import { createExecRunner } from "./git/runner.ts";
+
+/** The base-owned project settings section: the recorded check command and nothing else yet. */
+export interface ProjectConfig {
+	/** The command a person confirmed as this project's check, absent until recorded. */
+	check?: string;
+}
+
+/** Nowhere states a project check until a file does. */
+export const DEFAULT_PROJECT_CONFIG: ProjectConfig = {};
+
+/** The project settings a section asks for; a missing check keeps the base, an invalid one clears it. */
+export function normalizeProjectConfig(
+	raw: Record<string, unknown> | undefined,
+	base: ProjectConfig = DEFAULT_PROJECT_CONFIG,
+): ProjectConfig {
+	if (!raw) return base;
+	return { check: normalizeProjectCheck(raw.check, base.check) };
+}
+
+/** Load the project check setting from the global and project `bytefly.json` documents. */
+export function loadProjectConfig(cwd: string, options: { agentDir?: string } = {}): ProjectConfig {
+	return loadConfigSection(cwd, PROJECT_SECTION, DEFAULT_PROJECT_CONFIG, normalizeProjectConfig, options);
+}
 
 /** The instruction files Pi loads, in the order it chooses the first that exists. */
 export const INSTRUCTION_FILES = ["AGENTS.override.md", "AGENTS.md", "AGENTS.MD", "CLAUDE.md", "CLAUDE.MD"] as const;

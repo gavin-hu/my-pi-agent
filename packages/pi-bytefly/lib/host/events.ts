@@ -16,6 +16,7 @@
  * `file-browse` follows, and base policy asks every facet for its policy contribution.
  */
 
+import type { ProjectRepo, ReadinessItem } from "../base/project.ts";
 import type { PolicyContribution } from "./policy/contribution.ts";
 
 /** EventBus channel: base policy asks every loaded extension for its contribution at session start. */
@@ -25,6 +26,25 @@ export const POLICY_CONTRIBUTION_CHANNEL = "my-pi-agent/policy-contribution";
 export interface PolicyContributionEvent {
 	/** Add one facet's policy contribution. */
 	add(contribution: PolicyContribution): void;
+}
+
+/** EventBus channel: project readiness asks every loaded extension for its rows. */
+export const READINESS_COLLECT_CHANNEL = "my-pi-agent/readiness-collect";
+
+/** The base facts a readiness contribution may read without probing them again. */
+export interface ReadinessCollectFacts {
+	cwd: string;
+	agentDir?: string;
+	repo: ProjectRepo;
+	activeTools?: readonly string[];
+	registeredTools?: readonly string[];
+}
+
+/** Payload on {@link READINESS_COLLECT_CHANNEL}: the one door a pack answers through. */
+export interface ReadinessCollectEvent {
+	facts: ReadinessCollectFacts;
+	/** Add one row this pack owns. */
+	add(row: ReadinessItem): void;
 }
 
 /** EventBus channel: a source owes the model something and is asking for a turn. */

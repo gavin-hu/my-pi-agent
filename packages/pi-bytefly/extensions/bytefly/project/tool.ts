@@ -1,7 +1,7 @@
 /**
  * The `project` tool: the two confirmed readiness activations the agent can perform after the
  * user's answer. `git` initializes a non-repository or creates an unborn repository's baseline;
- * `verify` records the project check command in `team.land.gate`.
+ * `verify` records the project check command in `project.check`.
  *
  * Both confirm once through `ctx.ui.confirm` before writing. A decline, headless call, or failed
  * command writes nothing and says why; the readiness probe remains the only reader of the facts.
@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { CONFIG_DIR_NAME, type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { JsonValue } from "@earendil-works/pi-ai";
 import { Type, type Static } from "typebox";
+import { MAX_PROJECT_CHECK, PROJECT_CHECK_KEY, PROJECT_SECTION } from "@gavin-hu/pi-bytefly/lib/base/project.ts";
 import { projectDocumentRoot, writeConfigValueAt } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
 import { detectCheckCommand, probeRepo } from "@gavin-hu/pi-bytefly/lib/host/project.ts";
 import {
@@ -22,7 +23,6 @@ import { createExecRunner } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
 import { PROJECT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import { failedResult, textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
-import { MAX_GATE_COMMAND } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import {
 	callLine,
 	detailsOrLine,
@@ -41,7 +41,7 @@ export const ProjectParams = Type.Object({
 	}),
 	command: Type.Optional(
 		Type.String({
-			maxLength: MAX_GATE_COMMAND,
+			maxLength: MAX_PROJECT_CHECK,
 			description: "`verify`: the check command; omit it to use the command detected from the project's manifest.",
 		}),
 	),
@@ -165,12 +165,12 @@ async function verifyActivation(
 			error: "Add a check script to the project or pass `command`.",
 		};
 	}
-	if (command.length > MAX_GATE_COMMAND || command.includes("\n")) {
+	if (command.length > MAX_PROJECT_CHECK || command.includes("\n")) {
 		return {
 			action: "verify",
 			ok: false,
 			message: "The check command must be one line of at most 200 characters.",
-			error: `The command is not a single line of at most ${MAX_GATE_COMMAND} characters.`,
+			error: `The command is not a single line of at most ${MAX_PROJECT_CHECK} characters.`,
 		};
 	}
 	if (!ctx.hasUI) {
@@ -178,15 +178,15 @@ async function verifyActivation(
 			action: "verify",
 			ok: false,
 			message: "Recording the project check needs a TUI confirmation.",
-			error: `Set team.land.gate = ${command} in ${target} yourself.`,
+			error: `Set project.check = ${command} in ${target} yourself.`,
 		};
 	}
 	const confirmed = await ctx.ui
-		.confirm("Record the project check command?", `Write team.land.gate = ${command} to ${target}`)
+		.confirm("Record the project check command?", `Write project.check = ${command} to ${target}`)
 		.catch(() => false);
 	if (!confirmed) return { action: "verify", ok: false, message: "Cancelled; nothing was written." };
 	try {
-		writeConfigValueAt(target, "team", ["land", "gate"], command);
+		writeConfigValueAt(target, PROJECT_SECTION, [PROJECT_CHECK_KEY], command);
 	} catch (error) {
 		return {
 			action: "verify",
@@ -204,7 +204,7 @@ async function verifyActivation(
 	return {
 		action: "verify",
 		ok: true,
-		message: `Recorded team.land.gate = ${command} in ${target}`,
+		message: `Recorded project.check = ${command} in ${target}`,
 		command,
 		path: target,
 	};
@@ -218,14 +218,14 @@ export function registerProjectTool(pi: ExtensionAPI, deps: ProjectToolDeps = {}
 		description:
 			"Project readiness activation: `git` initializes a non-git directory on main (ignoring .pi/ privately) " +
 			"or creates an unborn repository's baseline commit; `verify` detects a check command or takes `command` " +
-			"and records it as team.land.gate in the project's .pi/bytefly.json. A missing git on PATH is refused " +
+			"and records it as project.check in the project's .pi/bytefly.json. A missing git on PATH is refused " +
 			"with the install door; both actions confirm once in the TUI and write nothing when declined, headless, " +
 			"or the command is absent.",
 		promptSnippet: "Confirm a missing project readiness fact (git repository or check command).",
 		promptGuidelines: [
 			"When [project readiness] lists a missing git repository or baseline commit, call project with action git after the user confirms instead of asking the user to type a shell command.",
 			"When [project readiness] says git is not installed or not on PATH, tell the user to install git and restart Pi; do not call project with action git, since it cannot initialize a repository.",
-			"When a card needs a check command and project readiness shows none recorded, call project with action verify; pass command only when the project states a non-detected one.",
+			"When the project needs a check command and project readiness shows none recorded, call project with action verify; pass command only when the project states a non-detected one.",
 			"When [project readiness] says no check command was found, ask the user for the check command and pass `command` to project verify; never invent one.",
 		],
 		parameters: ProjectParams,

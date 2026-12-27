@@ -30,7 +30,7 @@ context. The first write in a plain directory asks to initialize git on `main` w
 commit; if `git` is missing from `PATH`, readiness reports that blocker and asks for the install
 instead of offering an initialization that cannot run. The `project` tool lets the agent confirm
 the same git activation (or an unborn repository's baseline) and record the project check in
-`team.land.gate` after one confirmation.
+`project.check` after one confirmation.
 The `init` skill can be invoked by the agent to draft `AGENTS.md` (or with `/skill:init`).
 `/skill:doctor` prints the full read-only checklist, and a second session on the same repository
 gets one offer to join the round.
@@ -103,7 +103,7 @@ writes in place is refused with the tool to use instead and, in the TUI, one sel
 first refusal (use the tool, allow once, allow this session, turn the gate off); `/capability
 snippets` allows those forms for the session and `/capability off` stops the gate.
 
-Every other key is a `bytefly.json` section: `serve`, `chrome`, `price`, `notify`, `plan`,
+Every other key is a `bytefly.json` section: `project`, `serve`, `chrome`, `price`, `notify`, `plan`,
 `todo`, `subagent`, `job`, `file-read`, `memory`, `web-access`, `worktree` and `rewind`;
 `/bytefly` opens the settings center, `pi config` lists extensions and skills and switches one,
 and `PI_DISABLED_EXTENSIONS` names an extension to skip for a run
