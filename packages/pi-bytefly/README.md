@@ -132,7 +132,7 @@ and `PI_DISABLED_EXTENSIONS` names an extension to skip for a run
 
 ## What it needs
 
-- **Pi 1.11.0 or newer** — the runtime dependencies (`unpdf`, `mammoth`, `tabularjs`) come with
+- **Pi 1.12.0 or newer** — the runtime dependencies (`unpdf`, `mammoth`, `tabularjs`) come with
   the package.
 - **`git` on `PATH`** for `worktree` and `rewind`, and a git checkout for the `git` tool.
 - **A browser or renderer** for the `preview` skill's shots; without one it hands you one URL

@@ -1,7 +1,7 @@
 ---
 name: delegate
 description: "Delegate work to isolated subagents and background jobs: split independent tasks, write bounded briefs for explorer, planner, worker and reviewer, compose workflows with steps, and integrate only verified results. Use when a search spans several files, an implementation or review can run in its own context, or a long command should keep running while the session continues."
-compatibility: "Pi >= 1.11.0; the `subagent` extension for subagents and the `job` extension for background commands, both shipped with this package; a child inherits the session's model and thinking level unless its agent sets one."
+compatibility: "Pi >= 1.12.0; the `subagent` extension for subagents and the `job` extension for background commands, both shipped with this package; a child inherits the session's model and thinking level unless its agent sets one."
 ---
 
 # Delegate, then verify

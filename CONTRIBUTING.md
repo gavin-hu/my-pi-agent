@@ -266,7 +266,7 @@ migration. Security fixes and an incompatible upstream Pi release may shorten th
 the change and its migration are still stated in the changelog. A record written by a newer
 schema is refused rather than rewritten; an older one is read or migrated without loss.
 
-The supported Pi host floor is `1.11.0`: the gate runs against the locked Pi peers, while the
+The supported Pi host floor is `1.12.0`: the gate runs against the locked Pi peers, while the
 weekly `compat` job runs the same gate against the newest published peers. Host packages stay
 `"*"` in `peerDependencies` because Pi supplies them; raising the documented floor is a minor
 change and is announced in the changelog and the base pack README.

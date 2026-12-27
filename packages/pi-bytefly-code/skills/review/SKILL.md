@@ -1,7 +1,7 @@
 ---
 name: review
 description: "Review a branch, diff or working tree before it lands: read the change against the project's instructions, plan acceptance and tests, use the code Review page when a person's line comments help, and return ranked findings with path:line evidence; read-only, it never fixes or commits."
-compatibility: "Pi >= 1.11.0; the `codebase` extension for the code Review page (`code_review`, `/review`), and a git checkout for the comparison; the `reviewer` subagent is optional when the `subagent` extension is loaded."
+compatibility: "Pi >= 1.12.0; the `codebase` extension for the code Review page (`code_review`, `/review`), and a git checkout for the comparison; the `reviewer` subagent is optional when the `subagent` extension is loaded."
 ---
 
 # Review the change before it lands
