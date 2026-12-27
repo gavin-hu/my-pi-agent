@@ -3,7 +3,7 @@
 bytefly's code pack: the repository as a page — browse, diff and review, with comments that stay
 on the line.
 
-![The code page's Browse view: a repository tree beside the rendered source of one file](../../site/assets/screens/code-browse-warm.png)
+![The code page's Browse view: a repository tree beside the rendered source of one file](../../site/assets/screens/code-browse-warm.webp)
 
 ## Install
 
@@ -32,7 +32,7 @@ Its doors: `/browse [path | status | stop]`, `/review [preset | status | stop]`,
 `code_review` tool for the session — `open`, `status`, `comments` (the notes a reviewer sent) and
 `close`.
 
-![The code page's Review view: a diff with comments anchored to the lines they read](../../site/assets/screens/code-review-warm.png)
+![The code page's Review view: a diff with comments anchored to the lines they read](../../site/assets/screens/code-review-warm.webp)
 
 ## Configure
 

@@ -12,8 +12,14 @@ import type { PackageUpdate } from "./update/types.ts";
 
 const REPO_ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 
-function manifest(path: string): { name: string } {
-	return JSON.parse(readFileSync(join(REPO_ROOT, path, "package.json"), "utf8")) as { name: string };
+interface Manifest {
+	readonly name: string;
+	readonly peerDependencies?: Readonly<Record<string, string>>;
+	readonly devDependencies?: Readonly<Record<string, string>>;
+}
+
+function manifest(path: string): Manifest {
+	return JSON.parse(readFileSync(join(REPO_ROOT, path, "package.json"), "utf8")) as Manifest;
 }
 
 describe("the five published names", () => {
@@ -29,6 +35,48 @@ describe("the five published names", () => {
 
 	test("derives this repository's git identity from the manifest", () => {
 		expect(REPOSITORY).toBe("github.com/gavin-hu/my-pi-agent");
+	});
+});
+
+describe("the Pi host contract", () => {
+	const HOST = [
+		"@earendil-works/pi-agent-core",
+		"@earendil-works/pi-ai",
+		"@earendil-works/pi-coding-agent",
+		"@earendil-works/pi-tui",
+	] as const;
+	const MANIFESTS = [
+		"",
+		"packages/pi-bytefly",
+		"packages/pi-bytefly-code",
+		"packages/pi-bytefly-team",
+		"packages/pi-bytefly-wechat",
+	] as const;
+
+	test("keeps every host package a wildcard peer in all five manifests", () => {
+		for (const path of MANIFESTS) {
+			const peers = manifest(path).peerDependencies ?? {};
+			for (const name of HOST) expect(peers[name], `${path || "."} ${name}`).toBe("*");
+		}
+	});
+
+	test("states the locked devDependency floor in the base README and the policy", () => {
+		const dev = manifest("").devDependencies ?? {};
+		const floors = HOST.map((name) => {
+			const range = dev[name];
+			expect(range, name).toBeDefined();
+			const match = /^\D*(\d+\.\d+\.\d+)/u.exec(range ?? "");
+			expect(match, range).not.toBeNull();
+			return match?.[1] ?? "";
+		});
+		expect(new Set(floors).size).toBe(1);
+		const floor = floors[0] ?? "";
+		expect(readFileSync(join(REPO_ROOT, "packages/pi-bytefly/README.md"), "utf8")).toContain(
+			`**Pi ${floor} or newer**`,
+		);
+		expect(readFileSync(join(REPO_ROOT, "CONTRIBUTING.md"), "utf8")).toContain(
+			`The supported Pi host floor is \`${floor}\``,
+		);
 	});
 });
 
