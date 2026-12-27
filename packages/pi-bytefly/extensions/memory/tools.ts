@@ -109,7 +109,7 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 		description:
 			"Short durable notes recalled automatically in later sessions, scoped to this project (the default) or " +
 			"globally, and injected before each run.",
-		promptSnippet: "Save, change, remove, merge, or list a durable note recalled in later sessions.",
+		promptSnippet: "Add, update, forget, merge, or list a durable note recalled in later sessions.",
 		promptGuidelines: [
 			"Use memory for short, durable facts the user asks you to remember; one fact per call, and merge duplicates instead of stacking near-copies.",
 			"Name a `key` for a belief that changes over time, so a later add supersedes the old value instead of stacking a version.",

@@ -24,7 +24,7 @@ export const WebSearchParams = Type.Object({
 		Type.Integer({
 			minimum: 1,
 			maximum: MAX_RESULTS,
-			description: `Number of results to return (1-${MAX_RESULTS}). Defaults to the configured value.`,
+			description: `Number of results to return (1-${MAX_RESULTS}), capped at the configured maxResults and defaulting to it.`,
 		}),
 	),
 });
