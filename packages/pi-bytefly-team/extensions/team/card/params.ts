@@ -30,7 +30,7 @@ import { CARD_TYPES, PRIORITIES } from "@gavin-hu/pi-bytefly/lib/record/board/ma
 import { MAX_CONTRACT } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { MAX_LABEL } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
-import { CARD_ACTIONS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { CARD_ACTIONS } from "../verbs.ts";
 
 /** The parameters: the collection's filters, a card's id, and every field the verbs read. */
 export const CardParams = Type.Object({

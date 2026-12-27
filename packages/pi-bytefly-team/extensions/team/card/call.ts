@@ -24,7 +24,7 @@ import { attempt } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { createDeliver, type Deliver } from "../session/client.ts";
 import type { ToolFailure, ToolResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
-import { type AnyVerb, normalize, VERBS, type Verbs } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { type AnyVerb, normalize, VERBS, type Verbs } from "../verbs.ts";
 import type { BoardDeferred } from "../round.ts";
 import { strayFieldOf } from "../stray.ts";
 import type { BoardDetails, CardOp, VerifyRun } from "./answer.ts";

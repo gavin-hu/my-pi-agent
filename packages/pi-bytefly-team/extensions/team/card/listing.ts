@@ -26,7 +26,7 @@ import type { TeammateRow } from "../roster/tab.ts";
 import { formatArchive, formatBoard, formatBoardScreen, formatCard } from "./row.ts";
 import { refusal } from "./answer.ts";
 import type { CardArgs } from "./params.ts";
-import type { AnyVerb, CardAction } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import type { AnyVerb, CardAction } from "../verbs.ts";
 import type { BoardDetails } from "./answer.ts";
 
 /**
