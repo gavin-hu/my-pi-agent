@@ -42,7 +42,9 @@ interface Harness {
 	emit(event: string, ctx?: unknown, payload?: unknown): Promise<unknown>;
 }
 
-function harness(options: { mode?: string; settings?: Record<string, unknown> } = {}): Harness {
+function harness(
+	options: { mode?: string; settings?: Record<string, unknown>; gitAvailable?: () => boolean } = {},
+): Harness {
 	const handlers = new Map<string, Handler[]>();
 	const sent: unknown[] = [];
 	const tools = [{ name: "read" }, { name: "card" }, { name: "team" }];
@@ -60,7 +62,10 @@ function harness(options: { mode?: string; settings?: Record<string, unknown> } 
 		getAllTools: () => tools,
 		exec: async () => ({ stdout: "", stderr: "", code: 1, killed: false, truncated: false }),
 	} as unknown as ExtensionAPI;
-	registerProjectReadiness(pi, { agentDir });
+	registerProjectReadiness(pi, {
+		agentDir,
+		...(options.gitAvailable === undefined ? {} : { gitAvailable: options.gitAvailable }),
+	});
 	const ctx = {
 		cwd: dir,
 		mode: options.mode ?? "tui",
@@ -86,8 +91,10 @@ describe("readiness text", () => {
 	test("names an agent door for each action and never names /start", () => {
 		expect(doorOf("git-init")).not.toContain("/start");
 		expect(doorOf("git-commit")).not.toContain("/start");
+		expect(doorOf("git-install")).toContain("install git");
 		expect(doorOf("set-check")).not.toContain("/start");
 		expect(contextDoorOf("git-init")).toContain("project");
+		expect(contextDoorOf("git-install")).toContain("install git");
 		expect(contextDoorOf("set-check")).toContain("project");
 	});
 
@@ -126,6 +133,17 @@ describe("registerProjectReadiness", () => {
 		expect(first.message.content).not.toContain("look");
 		expect(first.message.content).not.toContain("price");
 		expect(await fake.emit("before_agent_start")).toBeUndefined();
+	});
+
+	test("names missing git as an install blocker instead of a repo to initialize", async () => {
+		const fake = harness({ gitAvailable: () => false });
+		await fake.emit("session_start");
+		expect(fake.sent[0]).toMatchObject({ content: expect.stringContaining("git is not installed or not on PATH") });
+		expect(fake.sent[0]).toMatchObject({ content: expect.stringContaining("install git, then restart Pi") });
+		const context = (await fake.emit("before_agent_start")) as { message: { content: string } };
+		expect(context.message.content).toContain("git is not installed or not on PATH");
+		expect(context.message.content).toContain("install git");
+		expect(context.message.content).not.toContain("git-init");
 	});
 
 	test("refreshes the hidden context when a fact changes", async () => {

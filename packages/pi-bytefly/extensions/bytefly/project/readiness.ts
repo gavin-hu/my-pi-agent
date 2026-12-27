@@ -13,9 +13,10 @@ import { registerProjectTool } from "./tool.ts";
 /** The custom type the hidden readiness context carries, so the context hook can prune stale copies. */
 export const PROJECT_CONTEXT_TYPE = "bytefly-project-readiness";
 
-/** Host seams for tests: the agent directory explicit settings are read from. */
+/** Host seams for tests: the agent directory explicit settings are read from and the git probe. */
 export interface ProjectReadinessDeps {
 	readonly agentDir?: string;
+	readonly gitAvailable?: () => boolean;
 }
 
 /** The door a person reads for an unmet row. */
@@ -25,6 +26,8 @@ export function doorOf(action: ReadinessAction | undefined): string {
 			return "ask me to initialize git";
 		case "git-commit":
 			return "ask me to make the first commit";
+		case "git-install":
+			return "install git, then restart Pi";
 		case "init-instructions":
 			return "`/skill:init` (writes it after plan approval)";
 		case "set-check":
@@ -40,6 +43,8 @@ export function contextDoorOf(action: ReadinessAction | undefined): string {
 		case "git-init":
 		case "git-commit":
 			return '`project({ action: "git" })`';
+		case "git-install":
+			return "ask the user to install git, then restart Pi";
 		case "init-instructions":
 			return "invoke the `init` skill";
 		case "set-check":
@@ -109,13 +114,14 @@ async function readinessOf(
 		settings,
 		currency: loadByteflyConfig(ctx.cwd).currency.code,
 		...(model === undefined ? {} : { model }),
+		...(deps.gitAvailable === undefined ? {} : { gitAvailable: deps.gitAvailable }),
 	});
 }
 
 /** Register the session notice, hidden readiness context and the project activation tool. */
 export function registerProjectReadiness(pi: ExtensionAPI, deps: ProjectReadinessDeps = {}): void {
 	let lastContext: string | undefined;
-	registerProjectTool(pi);
+	registerProjectTool(pi, deps.gitAvailable === undefined ? {} : { gitAvailable: deps.gitAvailable });
 
 	pi.on("session_start", async (_event, ctx) => {
 		lastContext = undefined;
