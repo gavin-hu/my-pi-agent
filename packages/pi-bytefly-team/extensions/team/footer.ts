@@ -3,7 +3,7 @@
  *
  * Base's footer knows neither the roster nor the mailbox: it collects this contribution over the
  * neutral footer contract and paints the two cells at their slots. The reads live here — the
- * membership rule `lib/record/session/membership.ts` states, the row's recorded name with the
+ * membership rule `extensions/team/session/membership.ts` states, the row's recorded name with the
  * configured `team.names` fallback, and a count of the inbox's files that never consumes mail — and
  * the modules behind them load with `import()` on the first refresh, so a session that never draws
  * the footer pays nothing for them.
@@ -119,7 +119,7 @@ export async function teammateNameOf(
 }
 
 /**
- * The chip's answer: `lib/record/session/membership.ts`'s, and the row's word only while it is a membership.
+ * The chip's answer: `extensions/team/session/membership.ts`'s, and the row's word only while it is a membership.
  *
  * One rule, asked by the bar and by `/lead` alike — which is the point: a name drawn from a record
  * whose process has ended was a chip the gate would refuse, and this reader used to take the row's

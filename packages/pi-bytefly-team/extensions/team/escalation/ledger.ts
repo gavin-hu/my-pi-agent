@@ -2,7 +2,7 @@
  * The escalation ledger: the normalizers that validate a code or a park, and the one file per entry
  * under `<team>/escalations/`.
  *
- * The vocabulary lives in `lib/record/board/escalation.ts`, the shared part every entry imports; the
+ * The vocabulary lives in `extensions/team/board/escalation.ts`, the shared part every entry imports; the
  * ledger is team-only work, so its writing and reading live here (#1825). A session that parks a card
  * on a person's pen, a lead that refuses its own decision and a send addressed to `person` all record
  * through this module, and `team state` reads the same files back.

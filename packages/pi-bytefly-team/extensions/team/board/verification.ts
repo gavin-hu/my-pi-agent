@@ -78,7 +78,7 @@ export interface Verification {
 	 * The size gates the retired pre-run answered, on the signs that recorded one (#481).
 	 *
 	 * Nothing writes this now: the pre-run became a `gate` diagnosis. Kept because old records carry it
-	 * and the round still prints it (`lib/record/team/round-text.ts`), which a review card must not move.
+	 * and the round still prints it (`extensions/team/round/round-text.ts`), which a review card must not move.
 	 */
 	sizeGates?: SizeGatesOutcome;
 	/**

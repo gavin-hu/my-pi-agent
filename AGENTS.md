@@ -64,9 +64,9 @@ A landing is a merge, not a rebase and not a release.
   Pi loads each extension with its own module cache, so module-level state is one copy per
   entry.
 - The `lib/` layers are its paths, low to high: `base`, `host`, then `record/`'s own rungs —
-  `session`, `store`, `goal`/`todo`/`plans` at one height, `board`, `team`, `workflow` — then
-  `surface`. An import reaches its own rank or any rank below; an extension reaches the domain
-  only through `WORKFLOW_PUBLIC`.
+  `session`, `store`, `goal`/`todo`/`plans` at one height, `workflow` — then `surface`. An import
+  reaches its own rank or any rank below; an extension reaches base only through its public
+  `@gavin-hu/pi-bytefly/lib/…` subpaths.
   `base/` is the floor and is pure: no Pi and no I/O, so `files`, `timers` and `git` live in
   `host/` (the machine) — a floor that read a file could not be lifted out of this package.
 - A `lib/` module's home is derived from who reaches it: two entries share it, one entry

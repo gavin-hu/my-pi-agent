@@ -1,19 +1,16 @@
-# board — the record
+# board — the team pack's card record and store
 
-[`../session/`](../session/) is the floor — the bus's records, its reads and the caller contract. This
-directory is the record above it: what a card is, what it promises, who signed it, and the files a board
-is made of. [`../team/`](../team/) is the vocabulary above both, and [`../workflow/`](../workflow/) the
-rules, doors and shapes every surface renders.
+[`../session/`](../session/) is the bus record layer's home. This directory is the board's record and
+store: what a card is, what it promises, who signed it, the files a board is made of, and the round's one
+root (`root.ts`, `open.ts`). The id allocator, board write lock and card writer live here too (#1824),
+as do the escalation ledger I/O and the interventions report under [`../escalation/`](../escalation/)
+(#1825). The team's key on a session record is [`../roster/teammate.ts`](../roster/teammate.ts).
 
-The direction is one way: nothing here reaches `team/`,
-`workflow/`, an extension or a surface. The one exception is [`../session/who.ts`](../session/who.ts),
-whose words the signature's record compares (`sign.ts`) and the settings read a team's names with
-(`settings.ts`) — a label is one word in the tree, and a second copy of the rule that compares two would
-be a second answer.
-
-The id allocator, board write lock and card writer moved to
-`packages/pi-bytefly-team/extensions/team/board/` (#1824); the escalation ledger I/O, normalizers and
-interventions report moved to `extensions/team/escalation/` (#1825).
+The direction is one way: nothing here reaches an extension or a surface. The one exception is base's
+shared identity module
+[`record/session/who.ts`](../../../../pi-bytefly/lib/record/session/who.ts), whose words the signature's
+record compares (`sign.ts`) and the settings read a team's names with (`settings.ts`) — a label is one
+word in the tree, and a second copy of the rule that compares two would be a second answer.
 
 | Module | Responsibility |
 |---|---|
@@ -26,6 +23,8 @@ interventions report moved to `extensions/team/escalation/` (#1825).
 | [`pile.ts`](./pile.ts) | Reading: one file's gate, and the pile a board is. |
 | [`settings.ts`](./settings.ts) | The `board`, `pen` and `team` sections of `bytefly.json`, and the shape each setting is read into. |
 | [`sign.ts`](./sign.ts) | The signature's record, who may write one, and which one still speaks. |
+| [`root.ts`](./root.ts) | The round's one root: `TEAM_DIR_NAME`, `TEAM_FILE`, `SEAT_FILE`, `PAGE_FILE`, `DISPATCH_FILE`, `TeamPaths`/`teamPaths`, `teamDirFor`, `roundDirBesidePlans`, `adoptionSources` and its adopt entries. |
+| [`open.ts`](./open.ts) | Opening it, with its `repo` seam: `openTeamStore`, `TeamLocation`, `TeamRepo`, `OpenTeamOptions`, `teamNeedsGit`/`teamNeedsGitOnPath`/`teamGitRefusal`. |
 
 ### card.ts
 
@@ -42,7 +41,7 @@ Three rules are here because two surfaces need each and a second copy would be a
 `matchesQuery` with `MATCHES_QUERY_JS` (the `list` query and the page's filter box), `holds` with `cardRef`
 / `signatureOf` / `cardRefOf` (naming a card, and noticing that it changed), and `dependsOf` with
 `laneSince`. The id's *spelling* is here too — `canonicalCardId`, `normalizeCardId`, `cardRef`, `cardArg` —
-while the allocator is `extensions/team/board/id.ts`'s: the record owns how a caller names one, the
+while the allocator is `./id.ts`'s: the record owns how a caller names one, the
 counter owns which number is next.
 
 It must not drift from [`pile.ts`](./pile.ts): this module decides the shape every read is held to,
@@ -105,11 +104,11 @@ Every name in a board's directory — `<agent-dir>/board/<repo-key>/cards/0004.j
 `boardDirFor` and `fileNameFor`, plus `presenceDirFor` for the one place outside the store a board keeps
 state. `cards/` is the board, `archive/` is where a finished card is set aside, `ended/` keeps a `drop`'s
 record alone, and the counter beside them is named here beside them; the allocator that opens it lives in
-`extensions/team/board/id.ts`.
+`./id.ts`.
 
 Nothing is opened, stat'd or written here, which is why the floor's modules can agree about the layout
 without any of them reading the disk. The names it does not spell are the card writer's bytes
-(`extensions/team/board/write.ts`). The lock's directory is this machine's — keyed like every other
+(`./write.ts`). The lock's directory is this machine's — keyed like every other
 per-repository location, so a worktree and its checkout reach one lock, and outside the shared store so a
 peer on another machine is not mistaken for a local holder.
 

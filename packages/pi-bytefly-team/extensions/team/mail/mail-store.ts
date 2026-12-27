@@ -1,13 +1,13 @@
 /**
  * The bus's mail, as files: paging an inbox, discarding what a person clears, ending the notes a read
  * told when the section says so, and ending what the message TTL has taken. Counting is not here —
- * `lib/record/session/mail.ts`'s ledger is the one reader of "written and not told", so a number and the
+ * `extensions/team/session/mail.ts`'s ledger is the one reader of "written and not told", so a number and the
  * queue it describes agree.
  *
  * Split out of `store.ts` when that module reached the line bar, and reached through a deferred
  * import rather than a static one — that entry has exactly the static module budget it is allowed,
  * and one more evaluation breaks it. Nothing here imports a module of this
- * extension: the layout and the writes come from `lib/record/session/layout.ts` and `lib/host/files.ts`, which
+ * extension: the layout and the writes come from `extensions/team/session/layout.ts` and `lib/host/files.ts`, which
  * the entry loads anyway, so this file is loaded only when the first read needs it.
  *
  * Pure I/O over one directory, as the store is: no state of its own, and no clock but the one a
@@ -28,9 +28,9 @@ import type { CursorSource, Direction, DiscardResult, KeptMail, PeekOptions } fr
 /**
  * The message id a file name holds.
  *
- * It lives here, beside its only caller, rather than with the readers in `lib/record/session/mail.ts`
+ * It lives here, beside its only caller, rather than with the readers in `extensions/team/session/mail.ts`
  * where it started: this is the one use of the bus's suffix that is synchronous, so a static
- * import of `lib/record/session/layout.ts` would keep the whole file layer in the registration graph of
+ * import of `extensions/team/session/layout.ts` would keep the whole file layer in the registration graph of
  * every entry that loads the mail readers — which is the edge that module's deferral removes.
  * Do not move it back for tidiness: the module it would return to cannot defer the constant.
  */

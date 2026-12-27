@@ -341,21 +341,6 @@ describe("what the ledger refuses", () => {
 		expect(text.split("\n")[error.line - 1]).toBe('  "promise": "abc",');
 	});
 
-	test("a legacy card key is accepted for the compatibility window and dropped on the next write", () => {
-		const legacy = plan().replace('"revision": 2,', '"revision": 2,\n  "card": "gavin#1183",');
-		const read = readLedger(legacy);
-		expect(read.ok).toBe(true);
-		if (!read.ok) return;
-		expect(read.ledger).toEqual(LEDGER);
-		expect("card" in read.ledger).toBe(false);
-		const migrated = renderLedger(read.ledger);
-		expect(migrated).not.toContain('"card"');
-		const reread = readLedger(migrated);
-		expect(reread.ok).toBe(true);
-		if (!reread.ok) return;
-		expect(reread.ledger).toEqual(LEDGER);
-	});
-
 	test("a schema this build does not write is refused rather than guessed", () => {
 		const error = refusalOf(plan().replace(`"schema": ${LEDGER_SCHEMA}`, '"schema": 2'));
 		expect(error.field).toBe("schema");

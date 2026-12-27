@@ -10,7 +10,7 @@ import type { SessionRecord } from "../session/record.ts";
 import type { ClaimRecord } from "../session/pane.ts";
 /**
  * The mail shape is the bus's, and two readers outside the bus need it: the message's
- * fields, its guard, and the order a queue is read in live in `lib/record/session/mail.ts`, so the
+ * fields, its guard, and the order a queue is read in live in `extensions/team/session/mail.ts`, so the
  * page and the bus cannot hold two ideas of what a message is.
  */
 import type { BusMessage } from "../session/mail.ts";

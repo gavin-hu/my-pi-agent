@@ -1,5 +1,5 @@
 /**
- * A roster record: one session as `lib/record/session/roster.ts` reads it off the bus.
+ * A roster record: one session as `extensions/team/session/roster.ts` reads it off the bus.
  *
  * Two suites need one — the roster's own, and the board's addressee — and the copies had already
  * agreed on the wrong thing to duplicate: which fields a *fresh* record carries is a fact about the

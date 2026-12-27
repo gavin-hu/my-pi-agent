@@ -1,7 +1,7 @@
 /**
  * The inbox's own half of the mail vocabulary: message ids, the text cap, and the ask helpers.
  *
- * `lib/record/session/mail.ts` keeps the seam every bus reader needs — the message shape, its guard,
+ * `extensions/team/session/mail.ts` keeps the seam every bus reader needs — the message shape, its guard,
  * and the order a queue is read in. What only the team extension's doors and tools ask for lives
  * here: minting an id, folding a keyed resend, naming the asks a read keeps answerable, and wording
  * an ask's text (#1825).

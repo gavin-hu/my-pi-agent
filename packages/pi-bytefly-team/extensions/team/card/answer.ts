@@ -393,7 +393,7 @@ export interface HolderFact {
 /**
  * Whether the card's ledger is missing the record of a notice somebody owed it.
  *
- * The body lives in `lib/record/board/sign.ts` (#1553), because the round asks it too; it is re-exported
+ * The body lives in `extensions/team/board/sign.ts` (#1553), because the round asks it too; it is re-exported
  * here so the board's own callers keep one import site.
  */
 export { isUntold } from "../board/sign";

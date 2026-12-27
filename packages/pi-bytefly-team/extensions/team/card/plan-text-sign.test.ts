@@ -2,7 +2,7 @@
  * One rule decides whether an approval still speaks.
  *
  * The card this suite proves (#1326): today two rules answer the question — the evidence digest
- * (`lib/record/board/sign.ts`) and the re-record that wipes the sign (`lib/record/board/contract.ts`). The
+ * (`extensions/team/board/sign.ts`) and the re-record that wipes the sign (`extensions/team/board/contract.ts`). The
  * rule is the digest alone, and the digest covers the plan's words as well as the promise.
  */
 

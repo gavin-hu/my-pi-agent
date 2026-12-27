@@ -3,7 +3,7 @@
  * escalations grouped by reason with each reason's per-card counts.
  *
  * Pure: it reads the ledger records a caller already has and answers one string; the ledger and its
- * vocabulary live beside it in `ledger.ts` and `lib/record/board/escalation.ts` (#1825).
+ * vocabulary live beside it in `ledger.ts` and `extensions/team/board/escalation.ts` (#1825).
  */
 
 import { ESCALATION_REASONS, type EscalationReason } from "../board/escalation";

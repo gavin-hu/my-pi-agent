@@ -166,7 +166,7 @@ export interface BoardStore {
 /**
  * The round's root for a working directory, which the store and the bus's directory both ask.
  *
- * The one deferral site for `lib/record/team/open.ts` in this entry (#1193): every other caller
+ * The one deferral site for `extensions/team/board/open.ts` in this entry (#1193): every other caller
  * reaches this function rather than loading the module a second time.
  */
 export async function openRound(
@@ -199,7 +199,7 @@ export async function openBoard(
 	const agentDir = options.agentDir ?? getAgentDir();
 	// The identity two machines agree on, the one root the round files its state in, and any store an
 	// older build left under either earlier spelling taken across once — shared with the bus, the
-	// round's window and the footer (`lib/record/team/open.ts`).
+	// round's window and the footer (`extensions/team/board/open.ts`).
 	const base = resolveEffectiveCwd(cwd);
 	const repo = options.repo ?? (await repoKeyFor(pi, base));
 	const located = await openRound(pi, base, agentDir, { repo });

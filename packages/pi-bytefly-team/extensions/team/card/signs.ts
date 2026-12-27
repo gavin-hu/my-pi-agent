@@ -98,7 +98,7 @@ export function announced(card: Card, op: Extract<CardOp, { kind: "announced" }>
 /**
  * The request a card owes a sign for, and the lane's own word for it.
  *
- * The bodies live in `lib/record/board/sign.ts` (#1553), because the round asks them too; they are
+ * The bodies live in `extensions/team/board/sign.ts` (#1553), because the round asks them too; they are
  * re-exported here so every board caller keeps one import site. What a sign *writes*, and the refusals
  * that guard it, stay below.
  */

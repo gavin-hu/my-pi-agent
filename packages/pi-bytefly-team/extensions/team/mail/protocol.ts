@@ -31,7 +31,7 @@ export const TOOL_NAME = TEAM_TOOL;
 export const COMMAND_NAME = "mails";
 /**
  * The caps and the default this protocol settles for itself — the text cap is not one: it is the
- * envelope's own `MAX_MESSAGE_TEXT`, in `lib/record/session/mail.ts`.
+ * envelope's own `MAX_MESSAGE_TEXT`, in `extensions/team/session/mail.ts`.
  *
  * `MAX_PATHS` is exported because the tool's schema publishes it: the host refuses a longer list
  * before `execute`, while the request path a command takes still reads it here. `MIN_PATHS` is the
@@ -84,7 +84,7 @@ export const NO_SWEEP = { dropStaleTemps: async (): Promise<void> => undefined }
 import type { SessionMode } from "../session/record.ts";
 
 /**
- * The mode a record says its session was started in. `lib/record/session/layout.ts` owns the word, because
+ * The mode a record says its session was started in. `extensions/team/session/layout.ts` owns the word, because
  * the record's shape and the guard that accepts it live together there; re-exported so this
  * extension keeps importing its protocol's vocabulary from its protocol.
  */
@@ -106,7 +106,7 @@ type SessionAction =
 	| "discard";
 
 /**
- * The mail's kinds, and the field they are written in, are `lib/record/session/mail.ts`'s — the one
+ * The mail's kinds, and the field they are written in, are `extensions/team/session/mail.ts`'s — the one
  * reader and writer of a message file. Re-exported so this extension keeps importing its
  * protocol's vocabulary from its protocol.
  */
@@ -287,7 +287,7 @@ export function owedBy(fields: SendFields): string | undefined {
  *
  * The inbox is asked because a reply is answered by the mail it answers, and the record a `read`
  * keeps because the file may be gone — a person's `x` or the TTL — while the session was still
- * shown the ask. Both lookups live in `lib/record/session/mail.ts` so that this sentence and the two
+ * shown the ask. Both lookups live in `extensions/team/session/mail.ts` so that this sentence and the two
  * words cannot disagree about which id was looked for (card #1047).
  */
 export function unaskedReply(
@@ -447,7 +447,7 @@ function escapes(rel: string): boolean {
 /**
  * Resolve `to` to active sessions; `*` is broadcast and excludes the sender.
  *
- * Which record a name reaches is `lib/record/session/roster.ts`'s rule; this function only words its
+ * Which record a name reaches is `extensions/team/session/roster.ts`'s rule; this function only words its
  * answers, and refuses a stopped record rather than confirming mail nobody will read.
  */
 export function resolveRecipients(

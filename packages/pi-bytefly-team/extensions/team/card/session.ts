@@ -249,7 +249,7 @@ export interface BoardSessionOptions {
 /**
  * Where this repository's round files its records.
  *
- * Answered by `lib/record/team/open.ts`, which is the one body that asks the identity: the bus's
+ * Answered by `extensions/team/board/open.ts`, which is the one body that asks the identity: the bus's
  * records are a directory of the round's root, and a second derivation here would make the root's
  * layout load-bearing for the roster. The wrapper that lived here took the board store's directory
  * for the same answer, which is why a footer could not read a roster without opening a board

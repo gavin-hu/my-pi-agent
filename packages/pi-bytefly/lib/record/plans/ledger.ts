@@ -390,20 +390,6 @@ function notesOf(value: unknown): PlanNote[] | string | undefined {
 }
 
 /**
- * LEGACY COMPATIBILITY READER — delete with the final decoupling card.
- *
- * Schema 5 ledgers written before the artifact protocol could carry a `card` key beside `id`. It is
- * accepted on read for one compatibility window and omitted by the next write, so stored plans
- * migrate on their next save; nothing this build writes emits it. This is the only reader that
- * knows the key, and no other unknown key is tolerated.
- */
-function withoutLegacyCardKey(fields: Record<string, unknown>): Record<string, unknown> {
-	if (!("card" in fields)) return fields;
-	const { card: _legacyCard, ...rest } = fields;
-	return rest;
-}
-
-/**
  * A plan file's ledger, or the line to fix.
  *
  * Refusals carry the line and the field, because the one person who reads this text is the one
@@ -454,7 +440,7 @@ export function readLedger(text: string): LedgerRead {
 	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
 		return { ok: false, error: { line: start, message: "the ledger must be one JSON object" } };
 	}
-	const fields = withoutLegacyCardKey(parsed as Record<string, unknown>);
+	const fields = parsed as Record<string, unknown>;
 	const unknown = unknownKey(start, json, fields);
 	if (unknown !== undefined) return { ok: false, error: unknown };
 	if (fields.schema !== LEDGER_SCHEMA) {
