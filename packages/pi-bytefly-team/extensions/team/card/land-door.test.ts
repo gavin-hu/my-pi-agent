@@ -32,9 +32,10 @@ const LINES = {
 const PLAN = { record: "plan.md" };
 
 function scratch(config: BoardConfig = boardConfig()) {
-	const dir = mkdtempSync(join(tmpdir(), "pi-land-door-"));
-	roots.push(dir);
-	const store = createStore(dir, { lockDir: join(dir, "presence"), config });
+	const root = mkdtempSync(join(tmpdir(), "pi-land-door-"));
+	roots.push(root);
+	const dir = join(root, "team");
+	const store = createStore(dir, { lockDir: join(root, "presence"), config });
 	return { dir, store };
 }
 

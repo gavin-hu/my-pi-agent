@@ -4,9 +4,10 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { readArtifactHeldMarks } from "@gavin-hu/pi-bytefly/lib/host/artifact-marks.ts";
 import { createCard } from "./rules.ts";
 import type { Actor } from "../board/contract.ts";
 import { cardRef, type Card } from "../board/card.ts";
@@ -25,14 +26,15 @@ const OTHER: Actor = { id: "s-other", label: "api-other" };
 const NOW = 10_000;
 
 function scratch(options: Parameters<typeof createStore>[1] = {}) {
-	const dir = mkdtempSync(join(tmpdir(), "pi-card-door-"));
-	roots.push(dir);
+	const root = mkdtempSync(join(tmpdir(), "pi-card-door-"));
+	roots.push(root);
+	const dir = join(root, "team");
 	const store = createStore(dir, {
-		lockDir: join(dir, "presence"),
+		lockDir: join(root, "presence"),
 		config: boardConfig(),
 		...options,
 	});
-	return { dir, store };
+	return { root, dir, store };
 }
 
 function cardPath(dir: string, id: string): string {
@@ -139,6 +141,34 @@ describe("mutate", () => {
 		const result = await store.mutate("3", { kind: "note", text: "x" }, LEAD, NOW + 5);
 		expect(result.ok).toBe(false);
 		if (!result.ok) expect(result.error).toContain("is there and this build cannot read it");
+	});
+
+	test("contract and drop keep the sibling plan store's held marks in step", async () => {
+		const { root, store } = scratch();
+		const planDir = join(root, "plans");
+		mkdirSync(planDir, { recursive: true });
+		writeFileSync(join(planDir, "plan.md"), "# plan\n", "utf-8");
+		const card = await store.create({ title: "One", paths: [] }, LEAD, NOW);
+		const claimed = await store.mutate(card.id, { kind: "claim" }, CORE, NOW + 1);
+		if (!claimed.ok) throw new Error(claimed.error);
+		const contracted = await store.mutate(
+			card.id,
+			{
+				kind: "contract",
+				artifact: { record: "plan.md" },
+				goal: "g",
+				acceptance: "a",
+				scopeOut: "s",
+				verify: "bun run check",
+			},
+			CORE,
+			NOW + 2,
+		);
+		if (!contracted.ok) throw new Error(contracted.error);
+		expect([...(await readArtifactHeldMarks(planDir, "plan"))]).toEqual(["plan.md"]);
+		const dropped = await store.mutate(card.id, { kind: "drop" }, CORE, NOW + 3);
+		if (!dropped.ok) throw new Error(dropped.error);
+		expect([...(await readArtifactHeldMarks(planDir, "plan"))]).toEqual([]);
 	});
 
 	test("a no-op operation writes nothing and leaves the revision alone", async () => {

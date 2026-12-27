@@ -46,7 +46,8 @@ contributes nothing:
 - [`host/settings.ts`](./host/settings.ts) — declarative rows in `/bytefly`.
 - [`host/readiness.ts`](./host/readiness.ts) — a facet's row in project readiness.
 - [`host/artifacts.ts`](./host/artifacts.ts) — the held/landed protocol between a base store and a
-  facet that records the artifact's use.
+  facet that records the artifact's use; [`host/artifact-marks.ts`](./host/artifact-marks.ts) keeps
+  the held names a facet wrote in the store so a sweep with no provider loaded still spares them.
 - [`surface/tui/footer-slot.ts`](./surface/tui/footer-slot.ts) — footer cells and their refresh.
 
 Base owns the neutral contracts, its own tools, settings and records; a facet owns its tools,
@@ -92,6 +93,7 @@ answers empty and the base loop runs solo; with facets loaded base never reads t
 | [`host/env.ts`](./host/env.ts) | Env-var contracts: `ENV_ROOT`, `worktreeRoot`, `resolveEffectiveCwd`, `effectiveRealCwd`, `linkedWorktreeCheckout`, `extensionEnablement`, `ENV_DISABLED_EXTENSIONS`. |
 | [`host/events.ts`](./host/events.ts) | The inter-extension `pi.events` channels and payloads: `POLICY_CONTRIBUTION_CHANNEL`, `SETTINGS_CONTRIBUTION_CHANNEL`, `READINESS_COLLECT_CHANNEL`, `JOB_FINISHED_CHANNEL`, `SUBAGENT_FINISHED_CHANNEL`, `WORKTREE_CHANGED_CHANNEL`, and their event types. |
 | [`host/artifacts.ts`](./host/artifacts.ts) | The neutral artifact protocol: `ARTIFACT_HELD_CHANNEL`, `ARTIFACT_LANDED_COLLECT_CHANNEL`, `ARTIFACT_LANDED_CHANNEL`, their payloads, `readArtifactLanded`, and the collect/answer helpers. |
+| [`host/artifact-marks.ts`](./host/artifact-marks.ts) | The held-marks dotfile a store carries: `ARTIFACT_HELD_MARKS_FILE`, `artifactMarksPath`, `readArtifactHeldMarks`, `writeArtifactHeldMarks`. |
 | [`host/readiness.ts`](./host/readiness.ts) | The readiness contribution contract: `ReadinessContributor`, `collectReadinessContributions`, `registerReadinessContribution`. |
 | [`host/settings.ts`](./host/settings.ts) | The settings contribution contract: `SettingsContribution`, `SettingRowContribution`, `SettingValidation`, `collectSettingsContributions`, `registerSettingsContribution`. |
 | [`host/interaction.ts`](./host/interaction.ts) | The remote-interaction channel: `INTERACTION_TURN_KEY`, `markRemoteTurn`, `InteractionChannel`, `setPromptTimeout`, `isRemoteTurn`, `dialogLanguage`, `supportsCustomUI`, `askHuman`, `timeoutMs`. |

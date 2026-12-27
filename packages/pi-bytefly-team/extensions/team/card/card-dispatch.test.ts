@@ -5,6 +5,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
+import { dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -23,9 +24,10 @@ afterAll(() => {
 const NOW = 10_000;
 
 function scratch() {
-	const dir = mkdtempSync(join(tmpdir(), "pi-card-dispatch-"));
-	roots.push(dir);
-	const store = createStore(dir, { lockDir: join(dir, "presence"), config: boardConfig() });
+	const root = mkdtempSync(join(tmpdir(), "pi-card-dispatch-"));
+	roots.push(root);
+	const dir = join(root, "team");
+	const store = createStore(dir, { lockDir: join(root, "presence"), config: boardConfig() });
 	return { dir, store };
 }
 
@@ -51,7 +53,7 @@ function runtimeFor(store: ReturnType<typeof createStore>, dir: string, teamName
 		roster: async () => undefined,
 		ownRoster: async () => undefined,
 		holderLabel: async () => undefined,
-		planDir: async () => join(dir, "plans"),
+		planDir: async () => join(dirname(store.dir), "plans"),
 		cross: async () => undefined,
 	} as unknown as BoardSession;
 }

@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync }
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { writeArtifactHeldMarks } from "@gavin-hu/pi-bytefly/lib/host/artifact-marks.ts";
 import { answerArtifactHeld } from "@gavin-hu/pi-bytefly/lib/host/artifacts.ts";
 import type { PlanConfig } from "./config.ts";
 import { sweepOne } from "./prune.ts";
@@ -75,6 +76,31 @@ describe("plan sweep artifact providers", () => {
 		expect(report.removed).toBe(0);
 		expect(report.spared).toBe(1);
 		expect(report.kept).toBe(2);
+		expect(existsSync(newest)).toBe(true);
+		expect(existsSync(older)).toBe(true);
+	});
+
+	test("spares names written into the store's held marks when no provider is loaded", async () => {
+		const newest = seedPlan(dir, "newest.md");
+		const older = seedPlan(dir, "older.md");
+		await writeArtifactHeldMarks(dir, "plan", ["older.md"]);
+		const report = await sweepOne(dir, { config: CONFIG, nowMs: NOW_MS });
+		expect(report.removed).toBe(0);
+		expect(report.spared).toBe(1);
+		expect(report.kept).toBe(2);
+		expect(existsSync(newest)).toBe(true);
+		expect(existsSync(older)).toBe(true);
+	});
+
+	test("unions the provider's names with the stored marks", async () => {
+		const newest = seedPlan(dir, "newest.md");
+		const older = seedPlan(dir, "older.md");
+		await writeArtifactHeldMarks(dir, "plan", ["newest.md", "older.md"]);
+		const pi = fakePi();
+		answerArtifactHeld(pi, "plan", () => new Set());
+		const report = await sweepOne(dir, { config: CONFIG, nowMs: NOW_MS, pi });
+		expect(report.removed).toBe(0);
+		expect(report.spared).toBe(2);
 		expect(existsSync(newest)).toBe(true);
 		expect(existsSync(older)).toBe(true);
 	});
