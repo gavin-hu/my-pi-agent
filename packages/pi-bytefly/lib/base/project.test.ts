@@ -1,0 +1,66 @@
+/**
+ * The pure readiness model: each unmet fact produces one door, a clean project produces no blockers,
+ * and team rows are skipped when the pack is absent.
+ */
+
+import { describe, expect, test } from "bun:test";
+import { evaluateReadiness, type ProjectFacts } from "./project.ts";
+
+const CLEAN: ProjectFacts = {
+	repo: { kind: "repo", branch: "main", defaultBranch: "main" },
+	instructions: "/repo/AGENTS.md",
+	check: { command: "bun run check", source: "package.json" },
+	team: { installed: true, active: true },
+	look: { theme: "bytefly-warm", explicitTheme: true, explicitStartup: true },
+	price: { currency: "USD" },
+};
+
+describe("evaluateReadiness", () => {
+	test("a clean project has rows and no blockers", () => {
+		const readiness = evaluateReadiness(CLEAN);
+		expect(readiness.blockers).toEqual([]);
+		expect(readiness.items.map((item) => item.id)).toEqual(["git", "agents", "verify", "team", "look", "price"]);
+	});
+
+	test("a bare directory asks for git, an instruction file and a check", () => {
+		const readiness = evaluateReadiness({
+			...CLEAN,
+			repo: { kind: "none" },
+			instructions: undefined,
+			check: undefined,
+			team: { installed: true, active: false },
+			look: { explicitTheme: false, explicitStartup: false },
+		});
+		expect(readiness.blockers.map((item) => [item.id, item.action])).toEqual([
+			["git", "git-init"],
+			["agents", "init-instructions"],
+			["verify", "set-check"],
+			["team", "git-init"],
+		]);
+	});
+
+	test("an unborn repository asks for a commit, and a master default is named", () => {
+		const readiness = evaluateReadiness({
+			...CLEAN,
+			repo: { kind: "repo", branch: "master", defaultBranch: "master" },
+		});
+		expect(readiness.blockers).toEqual([]);
+		expect(readiness.items[0]?.detail).toBe("repository · master");
+		expect(evaluateReadiness({ ...CLEAN, repo: { kind: "unborn", branch: "main" } }).blockers[0]?.action).toBe(
+			"git-commit",
+		);
+	});
+
+	test("skips the team row when the pack is not installed", () => {
+		const readiness = evaluateReadiness({ ...CLEAN, team: undefined });
+		expect(readiness.items.some((item) => item.id === "team")).toBe(false);
+	});
+
+	test("shows the look default while keeping explicit settings visible", () => {
+		const readiness = evaluateReadiness({
+			...CLEAN,
+			look: { theme: "bytefly-warm", explicitTheme: false, explicitStartup: false },
+		});
+		expect(readiness.items.find((item) => item.id === "look")?.detail).toContain("default");
+	});
+});

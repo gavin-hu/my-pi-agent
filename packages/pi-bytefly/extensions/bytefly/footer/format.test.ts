@@ -5,12 +5,13 @@ import { compactStatus } from "./render/status.ts";
 
 describe("footer formatting", () => {
 	test("always renders the configured decimals and never reports a positive sub-unit as zero", () => {
-		expect(formatCost(0.31)).toBe("¥0.31");
-		expect(formatCost(1)).toBe("¥1.00");
-		expect(formatCost(12.5)).toBe("¥12.50");
-		expect(formatCost(0.04)).toBe("¥0.04");
-		expect(formatCost(0)).toBe("¥0.00");
-		expect(formatCost(0.004)).toBe("¥<0.01");
+		expect(formatCost(0.31)).toBe("$0.310");
+		expect(formatCost(1)).toBe("$1.000");
+		expect(formatCost(12.5)).toBe("$12.500");
+		expect(formatCost(0.04)).toBe("$0.040");
+		expect(formatCost(0)).toBe("$0.000");
+		expect(formatCost(0.0004)).toBe("$<0.001");
+		expect(formatCost(0.31, { code: "CNY", decimals: 2 })).toBe("¥0.31");
 		expect(formatCost(12.5, { code: "USD", decimals: 2 })).toBe("$12.50");
 		expect(formatCost(0.004, { code: "USD", decimals: 2 })).toBe("$<0.01");
 		expect(formatCost(0, { code: "USD", decimals: 2 })).toBe("$0.00");

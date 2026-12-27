@@ -50,7 +50,7 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/record/session/membership.ts";
 import { type RosterSession, rosterStateOf } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import { teammateOf } from "./name.ts";
-import { busLoaded, NO_BUS_ERROR, type Register, type Registered, type RegisterInput } from "../session/client.ts";
+import { NO_BUS_ERROR, type Register, type Registered, type RegisterInput } from "../session/client.ts";
 import { stateOfRecord, type TeamState, type TeamStanding } from "./who.ts";
 import type { NamePool, Wearer } from "./name.ts";
 import { type Retirement } from "./retirement.ts";
@@ -282,18 +282,13 @@ export async function onTeam(session: JoinSession, ctx: ExtensionContext): Promi
 	return (await membershipAt(session, ctx)).kind === "member";
 }
 
-/** One tool whose availability membership decides, and whether a bus-less solo board keeps it. */
+/** One tool whose availability the repository decides; membership no longer hides it. */
 export interface MemberToolSpec {
 	readonly name: string;
-	/** Offer the name even with no bus loaded: the board is a work list before it is a team. */
-	readonly solo: boolean;
 }
 
-/** The round's two tools: `card` survives a solo board, `team` exists only inside a team. */
-export const MEMBER_TOOL_SPECS: readonly MemberToolSpec[] = [
-	{ name: CARD_TOOL, solo: true },
-	{ name: TEAM_TOOL, solo: false },
-];
+/** The round's two tools: both live in every git repository, solo or joined. */
+export const MEMBER_TOOL_SPECS: readonly MemberToolSpec[] = [{ name: CARD_TOOL }, { name: TEAM_TOOL }];
 
 /** What the model's tool list is offered: a boundary reconcile, and an additions-only join hook. */
 export interface MemberTools {
@@ -330,7 +325,7 @@ export interface MemberToolsOptions {
  */
 export function createMemberTools(
 	pi: Pick<ExtensionAPI, "getActiveTools" | "setActiveTools" | "getAllTools">,
-	session: JoinSession,
+	_session: JoinSession,
 	options: MemberToolsOptions,
 ): MemberTools {
 	const specs = options.specs ?? MEMBER_TOOL_SPECS;
@@ -343,17 +338,15 @@ export function createMemberTools(
 	return {
 		async sync(ctx) {
 			const git = await options.hasGit(ctx).catch(() => false);
-			const bus = busLoaded(pi);
-			const member = git && bus ? await onTeam(session, ctx).catch(() => false) : false;
 			const names = registered();
 			const planning = isPlanModeEnabled(ctx.sessionManager.getBranch());
-			const wanted = (spec: MemberToolSpec): boolean => git && ((spec.solo && !bus) || member);
+			const wanted = (spec: MemberToolSpec): boolean => git && names.has(spec.name);
 			const active = pi.getActiveTools();
 			const drop = new Set(specs.filter((spec) => names.has(spec.name) && !wanted(spec)).map((spec) => spec.name));
 			const next = active.filter((name) => !drop.has(name));
 			if (!planning) {
 				for (const spec of specs) {
-					if (!names.has(spec.name) || !wanted(spec) || next.includes(spec.name)) continue;
+					if (!wanted(spec) || next.includes(spec.name)) continue;
 					next.push(spec.name);
 				}
 			}
@@ -363,12 +356,10 @@ export function createMemberTools(
 			if (isPlanModeEnabled(ctx.sessionManager.getBranch())) return;
 			if (!(await options.hasGit(ctx).catch(() => false))) return;
 			const names = registered();
-			const bus = busLoaded(pi);
 			const active = pi.getActiveTools();
 			const next = [...active];
 			for (const spec of specs) {
 				if (!names.has(spec.name) || next.includes(spec.name)) continue;
-				if (!bus && !spec.solo) continue;
 				next.push(spec.name);
 			}
 			write(next);

@@ -1,7 +1,8 @@
 /**
  * bytefly — the package's terminal chrome, organized by screen zone and
  * capability. Zones: `header/` (the themed startup mark and version), `footer/`
- * (the two-line, width-adaptive status bar with its price calculation),
+ * (the two-line, width-adaptive status bar with its price calculation), `project/`
+ * (the derived Project Start checklist, session notice and `/start`),
  * `transcript/` (`message/` the user-message nameplate, `notice/` the shared
  * transcript notice renderer, `block/` the unified tool-block frame, `separator/`
  * the transcript turn rule), `composer/` (`working/` the live run line on the
@@ -16,9 +17,9 @@
  * marker, notice, and tool blocks register at load and take effect wherever a
  * transcript renders. `pi config` turns bytefly's chrome off. The panel works
  * in every mode, and notify works wherever the environment can deliver it. The
- * footer is priced from DeepSeek's published rates by default and from
- * `bytefly.json` otherwise, the same file whose `notify` section configures
- * notifications.
+ * footer is priced in USD from Pi's recorded cost by default and from
+ * `bytefly.json` otherwise (CNY opts into the published yuan rates), the same
+ * file whose `notify` section configures notifications.
  *
  * Load with:  pi --extension ./extensions/bytefly
  */
@@ -40,7 +41,8 @@ import { registerPiRelease, type ReleaseDeps } from "./update/release.ts";
 import { registerUpdate, type UpdateDeps } from "./update/register.ts";
 import { createUpdateState } from "./update/state.ts";
 import { registerWorkingTimer } from "./composer/working/register.ts";
-import { registerWelcome, type WelcomeDeps } from "./welcome.ts";
+import { registerAppearance, type AppearanceDeps } from "./appearance.ts";
+import { registerProjectStart, type ProjectStartDeps } from "./project/start.ts";
 
 /** Host seams, injected by tests. */
 export interface ByteflyDeps {
@@ -54,8 +56,10 @@ export interface ByteflyDeps {
 	mode?: { load?: () => Promise<typeof import("./composer/mode/editor.ts")> };
 	/** Seam for the check-phase task that re-seats the editor after host teardown. */
 	defer?: Defer;
-	/** Seam for the one-time first-run notice's agent directory. */
-	welcome?: WelcomeDeps;
+	/** Seam for the project-start checklist's agent directory. */
+	projectStart?: ProjectStartDeps;
+	/** Seam for the package-default appearance and explicit-settings reads. */
+	appearance?: AppearanceDeps;
 }
 
 /**
@@ -77,8 +81,9 @@ export default function bytefly(pi: ExtensionAPI, deps: ByteflyDeps = {}): void 
 	// release notice writes the second store the same way.
 	const updates = createUpdateState();
 	const piUpdates = createUpdateState();
-	const header = registerHeader(pi, updates, piUpdates);
-	registerWelcome(pi, deps.welcome);
+	const header = registerHeader(pi, updates, piUpdates, deps.appearance);
+	registerAppearance(pi, deps.appearance);
+	registerProjectStart(pi, deps.projectStart);
 	// Notify first, so the footer's unpriced-models notice can raise one OS
 	// notification through the same capability the triggers use instead of a second
 	// dispatch path.

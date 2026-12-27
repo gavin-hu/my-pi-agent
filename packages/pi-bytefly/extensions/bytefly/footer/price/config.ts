@@ -7,11 +7,10 @@
  * Missing or malformed documents are ignored, and a value of the wrong type
  * falls back to the default instead of throwing.
  *
- * The built-in table is DeepSeek's published yuan pricing, with the peak
- * schedule that doubles the price during peak hours. It is the default value of
- * `rates`: `currency.code` chooses which table that is, and the peak schedule
- * applies to both. Only an unmatched model differs — `CNY` contributes no cost
- * for it, while `USD` adds Pi's recorded dollars.
+ * The built-in tables are DeepSeek's published yuan and dollar pricing, with the
+ * peak schedule that doubles the price during peak hours. The default currency is
+ * USD, where Pi's recorded dollars price every model; `CNY` is the opt-in table
+ * and contributes no cost for an unmatched model.
  */
 
 import { asRecord, clampInteger, clampNumber, cleanString } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
@@ -80,12 +79,12 @@ export const CURRENCY_DEFAULTS: Readonly<Record<CurrencyCode, Currency>> = {
 	USD: { code: "USD", decimals: 3 },
 };
 
-/** Yuan, the currency `DEFAULT_RATES` is stated in. */
-export const DEFAULT_CURRENCY: Currency = CURRENCY_DEFAULTS.CNY;
+/** Dollar, the currency Pi records every call in; CNY is the opt-in published-rates mode. */
+export const DEFAULT_CURRENCY: Currency = CURRENCY_DEFAULTS.USD;
 
 export const DEFAULT_BYTEFLY_CONFIG: ByteflyConfig = {
 	currency: DEFAULT_CURRENCY,
-	rates: DEFAULT_RATES,
+	rates: DEFAULT_RATES_BY_CURRENCY[DEFAULT_CURRENCY.code],
 	peak: DEFAULT_PEAK,
 };
 

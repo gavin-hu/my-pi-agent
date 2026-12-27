@@ -210,7 +210,7 @@ export const SETTING_ROWS: readonly SettingDescriptor[] = [
 		group: "General",
 		label: "Currency",
 		description:
-			"The currency the footer prices a session in, at that currency's published rates. Written to your personal `bytefly.json`.",
+			"The currency the footer prices a session in. USD uses Pi's recorded dollars; CNY uses the published rates. Written to your personal `bytefly.json`.",
 		source: "bytefly",
 		kind: "enum",
 		fallback: DEFAULT_CURRENCY.code,

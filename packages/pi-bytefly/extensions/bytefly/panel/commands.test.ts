@@ -182,7 +182,7 @@ describe("the /bytefly command", () => {
 		const text = h.notices.at(-1)?.message ?? "";
 		expect(text).toContain("bytefly: Settings · Project · 14 settings");
 		expect(text).toContain("Startup screen: Off");
-		expect(text).toContain("Currency: CNY (¥)");
+		expect(text).toContain("Currency: USD ($)");
 
 		writeScope(h.agentDir, "global");
 		await h.run("");

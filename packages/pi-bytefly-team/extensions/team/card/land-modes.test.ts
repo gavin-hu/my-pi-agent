@@ -27,16 +27,21 @@ function fakeRunner(handler: (args: string[], cwd: string) => FakeResult | undef
 	};
 }
 
-/** A runner that answers the one read mode resolution makes: `git config --get remote.origin.url`. */
-function originRunner(origin: string | undefined, seen: string[][] = []): RunGit {
+/** A runner that answers mode resolution: the remote url, the default branch, and the current branch. */
+function originRunner(origin: string | undefined, seen: string[][] = [], branch = "main"): RunGit {
+	const ok = (stdout: string) => ({ stdout, stderr: "", code: 0 });
+	const fail = { stdout: "", stderr: "", code: 1 };
 	return async (args) => {
 		seen.push(args);
+		const joined = args.join(" ");
 		if (args[0] === "config" && args[1] === "--get" && args[2] === "remote.origin.url") {
-			return origin === undefined
-				? { stdout: "", stderr: "", code: 1 }
-				: { stdout: `${origin}\n`, stderr: "", code: 0 };
+			return origin === undefined ? fail : ok(`${origin}\n`);
 		}
-		throw new Error(`unexpected git call: ${args.join(" ")}`);
+		if (joined === "symbolic-ref --quiet --short refs/remotes/origin/HEAD") return fail;
+		if (joined === `rev-parse --verify --quiet refs/heads/${branch}`) return ok("abc\n");
+		if (joined.startsWith("rev-parse --verify --quiet refs/heads/")) return fail;
+		if (joined === "rev-parse --abbrev-ref HEAD") return ok(`${branch}\n`);
+		throw new Error(`unexpected git call: ${joined}`);
 	};
 }
 
@@ -68,6 +73,12 @@ describe("landing trunk resolution", () => {
 			await resolveLandingTrunk(originRunner("git@github.com:gavin-hu/my-pi-agent.git"), "/repo", "local"),
 		).toEqual({
 			trunk: { mode: "local", branch: "main", ref: "refs/heads/main", label: "local main" },
+		});
+	});
+
+	test("auto follows a local master default when no main exists", async () => {
+		expect(await resolveLandingTrunk(originRunner(undefined, [], "master"), "/repo")).toEqual({
+			trunk: { mode: "local", branch: "master", ref: "refs/heads/master", label: "local master" },
 		});
 	});
 
@@ -216,9 +227,14 @@ describe("landCard on the local trunk", () => {
 	test("passes the resolved local trunk to resume, announces it, and never fetches", async () => {
 		const calls: FakeCall[] = [];
 		const run = fakeRunner((args) => {
+			const joined = args.join(" ");
 			if (args[0] === "config" && args[1] === "--get" && args[2] === "remote.origin.url") {
 				return { code: 1 };
 			}
+			if (joined === "symbolic-ref --quiet --short refs/remotes/origin/HEAD") return { code: 1 };
+			if (joined === "rev-parse --verify --quiet refs/heads/main") return { stdout: "abc\n" };
+			if (joined.startsWith("rev-parse --verify --quiet refs/heads/")) return { code: 1 };
+			if (joined === "rev-parse --abbrev-ref HEAD") return { stdout: "main\n" };
 			if (args[0] === "branch" && args[1] === "-d") return {};
 			return undefined;
 		}, calls);

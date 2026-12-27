@@ -42,8 +42,9 @@ const REPLACEMENT: Record<Family, string> = {
 	"whole-disk walk": "name the directory that holds it, or bound the walk with `-maxdepth`/`-xdev`.",
 };
 
-/** The last line: the door out, always the same two exits. */
-const DOOR = "if none fits: ask with `question`, or `/capability snippets` to allow fragments this session.";
+/** The last line: the door out, both exits named. */
+const DOOR =
+	"if none fits: ask with `question`; `/capability snippets` allows fragments this session; `/capability off` stops the gate.";
 
 /** The three lines for one refused call, with the register's install line when it has one. */
 export function refusal(
