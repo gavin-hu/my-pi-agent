@@ -285,7 +285,7 @@ export class WorktreeListComponent extends DockListScreen<WorktreeRow> {
 			this.resort();
 			this.notify(report.split("\n")[0] ?? "Pruned.");
 		} catch (error) {
-			this.notify(`Prune failed: ${messageOf(error)}`);
+			this.notify(`Prune failed: ${messageOf(error)}`, "bad");
 		} finally {
 			this.pruning = false;
 		}

@@ -70,13 +70,13 @@ is a plain `─` rule with a title.
 The focused row is accented, not merely marked — the `❯` says where the keys are, and
 the color says which row is live.
 
-A line that cannot fit is clipped, not wrapped: a summary that loses a cell ends in
-`…`, priced into the width, so a narrow terminal never reads as the whole thing. A
-resize is picked up on the next frame rather than at the next open.
+A line that cannot fit is clipped, not wrapped: a summary or hint row that loses a
+cell or a key ends in `…`, priced into the width, so a narrow terminal never reads
+as the whole thing. A resize is picked up on the next frame rather than at the next open.
 
 The keys are shared: `Esc` closes, `j`/`k` and the arrows scroll, `g`/`G` and
 `Home`/`End` jump. Every mouse interaction has a key path, and the hint row names the
-rest.
+rest; when the row runs out of columns, the dropped keys leave `…`.
 
 ### The ten-point block rubric
 
@@ -372,7 +372,7 @@ A list that **opens a pane over one row** — `/jobs`, `/watchers` —
 subclasses [`dock-screen.ts`](./dock-screen.ts) instead of
 re-assembling the frame. `DockListScreen` owns the two modes, the `IdCursor` and
 `LinePane`, the navigation and wheel keys, the y/N confirmation, the one-line
-feedback notice, and the range rows; the subclass supplies `rows`, `idOf`,
+feedback notice (which any key clears, in either mode), and the range rows; the subclass supplies `rows`, `idOf`,
 `rowLine`, `detailBlock`, `summaryCells`, `listHints(rows)`, `detailHints(row)`,
 `detailFor`, and `handleVerb`. Keep the ordering in `rows()` (the base re-reads
 it every render) and return it by stable id, so a live re-sort cannot move the
@@ -427,9 +427,9 @@ hint and the press are one decision.
 
 A destructive action asks through [`confirm.ts`](./confirm.ts):
 `ConfirmState.ask(prompt, accept)` holds the question, `resolve(data)` accepts on
-`y`/`Y`/Enter, dismisses on `n`/`N`/Esc/`q`, and returns `undefined` for any
-other key so a stray arrow cannot cancel the question. The prompt ends in
-`? y/N`.
+`y`/`Y`, dismisses on `n`/`N`/Esc/`q`, and returns `undefined` for any
+other key — `Enter` included — so neither a stray arrow nor a reflex Enter can
+answer the question. The prompt ends in `? y/N`.
 
 An act whose answer is text asks through [`compose.ts`](./compose.ts) instead:
 the screen calls `compose(prompt, submit)` and the field replaces the footer's hint

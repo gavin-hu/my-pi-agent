@@ -387,7 +387,7 @@ export class MemoryPickerComponent extends DockListScreen<Note> {
 		this.chain = this.chain
 			.then(action)
 			.catch((error: unknown) => {
-				this.notify(`Memory not saved: ${messageOf(error)}`);
+				this.notify(`Memory not saved: ${messageOf(error)}`, "bad");
 			})
 			.then(() => {
 				this.options.requestRender();
