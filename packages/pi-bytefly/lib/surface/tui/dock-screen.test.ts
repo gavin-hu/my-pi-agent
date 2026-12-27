@@ -107,6 +107,22 @@ async function flush(): Promise<void> {
 }
 
 describe("DockListScreen footer", () => {
+	test("clears a notice on the next key in list and detail modes", () => {
+		const f = fixture([]);
+		f.component.notify("list notice");
+		expect(f.render()).toContain("list notice");
+		f.component.handleInput("j");
+		expect(f.render()).not.toContain("list notice");
+		expect(f.render()).toContain("Esc close");
+
+		f.component.handleInput("\r");
+		f.component.notify("detail notice");
+		expect(f.render()).toContain("detail notice");
+		f.component.handleInput("j");
+		expect(f.render()).not.toContain("detail notice");
+		expect(f.render()).toContain("Esc back");
+	});
+
 	test("paints a failed verb in bad ink and a neutral say in meta", async () => {
 		const failed = fixture([
 			{

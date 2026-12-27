@@ -336,6 +336,11 @@ export abstract class DockListScreen<T> implements Component {
 			return;
 		}
 		if (asked === "consumed") return;
+		// Any key that reaches the screen dismisses a prior notice, so it does not linger in either mode.
+		if (this.feedback !== undefined) {
+			this.feedback = undefined;
+			this.options.requestRender();
+		}
 		// A screen's own row-level mode claims the key before navigation and before `Esc`.
 		if (this.onKey(data)) return;
 		if (this.mode === "list") this.handleListKey(data);
@@ -401,11 +406,6 @@ export abstract class DockListScreen<T> implements Component {
 		if (isDismissKey(data)) {
 			this.options.onClose();
 			return;
-		}
-		// Any other key dismisses a prior notice, so it does not linger.
-		if (this.feedback !== undefined) {
-			this.feedback = undefined;
-			this.options.requestRender();
 		}
 		// A key can arrive before the first render, when nothing has anchored the cursor yet: navigation
 		// starts at the first row, exactly as it does once the screen has been drawn.

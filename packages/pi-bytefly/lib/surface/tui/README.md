@@ -372,7 +372,7 @@ A list that **opens a pane over one row** — `/jobs`, `/watchers` —
 subclasses [`dock-screen.ts`](./dock-screen.ts) instead of
 re-assembling the frame. `DockListScreen` owns the two modes, the `IdCursor` and
 `LinePane`, the navigation and wheel keys, the y/N confirmation, the one-line
-feedback notice, and the range rows; the subclass supplies `rows`, `idOf`,
+feedback notice (which any key clears, in either mode), and the range rows; the subclass supplies `rows`, `idOf`,
 `rowLine`, `detailBlock`, `summaryCells`, `listHints(rows)`, `detailHints(row)`,
 `detailFor`, and `handleVerb`. Keep the ordering in `rows()` (the base re-reads
 it every render) and return it by stable id, so a live re-sort cannot move the
