@@ -40,20 +40,24 @@ export const JobParams = Type.Object({
 			description: "`start`: required. Shell command to run in the background.",
 		}),
 	),
-	cwd: Type.Optional(Type.String({ description: "Working directory; defaults to the session cwd." })),
+	cwd: Type.Optional(Type.String({ description: "`start`: working directory; defaults to the session cwd." })),
 	label: Type.Optional(
-		Type.String({ maxLength: MAX_LABEL, description: "Short display label; defaults to the command." }),
+		Type.String({ maxLength: MAX_LABEL, description: "`start`: short display label; defaults to the command." }),
 	),
-	wake: Type.Optional(Type.Boolean({ description: "Wake the agent with one triggered turn when the job finishes." })),
-	detached: Type.Optional(Type.Boolean({ description: "Leave the job running when the session ends." })),
+	wake: Type.Optional(
+		Type.Boolean({ description: "`start`: wake the agent with one triggered turn when the job finishes." }),
+	),
+	detached: Type.Optional(Type.Boolean({ description: "`start`: leave the job running when the session ends." })),
 	stdin: Type.Optional(
 		Type.Boolean({
 			description: "Give the job a stdin pipe so `send` can write to it (for `start`); not with `detached`.",
 		}),
 	),
-	id: Type.Optional(Type.String({ description: "`status`/`logs`/`send`/`kill`/`wait`: required. Job id, e.g. `j1`." })),
+	id: Type.Optional(
+		Type.String({ description: "`status`/`logs`/`send`/`kill`/`wait` (required), or `clear`: job id, e.g. `j1`." }),
+	),
 	lines: Type.Optional(
-		Type.Integer({ minimum: MIN_LOG_LINES, maximum: MAX_LOG_LINES, description: "Log lines to return." }),
+		Type.Integer({ minimum: MIN_LOG_LINES, maximum: MAX_LOG_LINES, description: "`logs`: log lines to return." }),
 	),
 	input: Type.Optional(
 		Type.String({

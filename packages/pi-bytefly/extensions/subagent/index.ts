@@ -59,7 +59,7 @@ const AGENT_NAMES = formatAgentNames(BUILTIN_AGENTS);
 const DESCRIPTION = [
 	"Delegate tasks to specialized subagents with isolated context windows.",
 	"Provide exactly one mode — `agent`+`task`, or `steps`.",
-	"Each runs in its own process, inheriting the current model and thinking level.",
+	"Each runs in its own process, inheriting the current model and thinking level unless the agent defines its own model.",
 	`Built-in agents: ${AGENT_NAMES}.`,
 ].join(" ");
 
