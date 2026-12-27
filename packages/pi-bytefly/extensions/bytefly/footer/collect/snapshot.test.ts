@@ -97,18 +97,14 @@ describe("createSnapshotReader", () => {
 		const read = createSnapshotReader(
 			CONFIG,
 			delegation,
-			() => "Ada",
 			() => "/home/u",
-			() => 2,
 			() => ({ ahead: 1, behind: 0 }),
 		);
 		expect(read.peek()).toBeUndefined();
 		const snapshot = read(ctx, footer());
 		expect(snapshot).toMatchObject({
-			teammateName: "Ada",
 			cwd: "/repo",
 			home: "/home/u",
-			mail: 2,
 			tracking: { ahead: 1, behind: 0 },
 			branch: "main",
 			thinkingLevel: "high",
@@ -128,7 +124,7 @@ describe("createSnapshotReader", () => {
 	test("memoizes by session, leaf, model and delegation version", () => {
 		const state = makeCtx({ entries: [USAGE_ENTRY] });
 		const delegation = createDelegationLedger();
-		const read = createSnapshotReader(CONFIG, delegation, undefined, () => "/home/u");
+		const read = createSnapshotReader(CONFIG, delegation, () => "/home/u");
 		read(state.ctx, footer());
 		read(state.ctx, footer());
 		expect(state.counts.entries).toBe(1);
@@ -163,8 +159,6 @@ describe("createSnapshotReader", () => {
 		const snapshot = read(ctx, footer());
 		expect(snapshot.context).toEqual({ tokens: null, contextWindow: 1000, percent: null });
 		expect(snapshot.home).toBe(homedir());
-		expect(snapshot.teammateName).toBeNull();
-		expect(snapshot.mail).toBe(0);
 		expect(snapshot.tracking).toBeNull();
 	});
 
