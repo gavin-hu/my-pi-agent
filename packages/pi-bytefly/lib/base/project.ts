@@ -56,7 +56,7 @@ export interface ProjectFacts {
 }
 
 /** The one action an unmet row offers. */
-export type ReadinessAction = "git-init" | "git-commit" | "init-instructions" | "set-check";
+export type ReadinessAction = "git-init" | "git-commit" | "git-install" | "init-instructions" | "set-check";
 
 export type ReadinessState = "ok" | "missing" | "unknown";
 
@@ -79,7 +79,14 @@ export interface ProjectReadiness {
 export function evaluateReadiness(facts: ProjectFacts): ProjectReadiness {
 	const items: ReadinessItem[] = [];
 	const git = facts.repo;
-	if (git.kind === "none") {
+	if (git.kind === "no-git") {
+		items.push({
+			id: "git",
+			state: "missing",
+			detail: "git is not installed or not on PATH",
+			action: "git-install",
+		});
+	} else if (git.kind === "none") {
 		items.push({
 			id: "git",
 			state: "missing",
@@ -137,6 +144,13 @@ export function evaluateReadiness(facts: ProjectFacts): ProjectReadiness {
 	if (facts.team?.installed === true) {
 		if (facts.team.active) {
 			items.push({ id: "team", state: "ok", detail: "card & team active" });
+		} else if (git.kind === "no-git") {
+			items.push({
+				id: "team",
+				state: "unknown",
+				detail: "needs git on PATH",
+				action: "git-install",
+			});
 		} else if (git.kind === "none") {
 			items.push({
 				id: "team",
