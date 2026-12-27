@@ -35,6 +35,10 @@ import { GitToolResult, toGitStructured } from "./result.ts";
 /** A revision token the schema accepts: no leading `-`, no whitespace, no shell punctuation. */
 const GIT_REF_PATTERN = "^[A-Za-z0-9_./@^~{}+:=][A-Za-z0-9_./@^~{}+:=,-]*$";
 
+/** A remote name: safe name characters, optional non-empty `/` segments, never a leading `-`. */
+const GIT_REMOTE_PATTERN = "^[A-Za-z0-9_][A-Za-z0-9._-]*(?:/[A-Za-z0-9_][A-Za-z0-9._-]*)*$";
+const GIT_REMOTE_NAME = new RegExp(GIT_REMOTE_PATTERN);
+
 /** A path passed after `--`: no control characters. */
 const GIT_PATH_PATTERN = "^[^\\u0000-\\u001f]*$";
 
@@ -76,6 +80,9 @@ const MAX_LOG_LIMIT = 200;
  */
 export const MAX_REF = 512;
 
+/** A remote name git is asked to use, published for the same reason {@link MAX_REF} is. */
+export const MAX_REMOTE = 256;
+
 /** A path git is asked to read or write, published for the same reason {@link MAX_REF} is. */
 export const MAX_PATH = 1024;
 
@@ -104,6 +111,13 @@ export const GitParams = Type.Object({
 			maxLength: MAX_REF,
 			description:
 				"`show`, `log`, `diff`, `blame`, `ls-tree`, `cat-file`, `rev-parse`, `merge-base`, `describe`, `restore`, `switch`, `branch`, `fetch`, `push`: a commit, tag, branch, remote ref, or `sha:path`; no leading `-`.",
+		}),
+	),
+	remote: Type.Optional(
+		Type.String({
+			pattern: GIT_REMOTE_PATTERN,
+			maxLength: MAX_REMOTE,
+			description: "`fetch`, `push`: the remote name (default `origin`); no leading `-`.",
 		}),
 	),
 	other: Type.Optional(
@@ -187,6 +201,7 @@ const GIT_GUIDELINES = [
 	routeRule(GIT_TOOL),
 	"A `commit` takes explicit `paths`; nothing stages the whole tree.",
 	"Write verbs change the tree; readers never do.",
+	"`commit` and `push` may run the repository's own hooks; the tool itself never starts a shell.",
 ];
 
 /**
@@ -207,6 +222,9 @@ export function registerGitTool(pi: ExtensionAPI, deps: GitToolDeps = {}): void 
 		promptGuidelines: GIT_GUIDELINES,
 		parameters: GitParams,
 		outputSchema: GitToolResult,
+		// Annotations are per tool, not per action: the union of the ten readers and seven writers is
+		// not read-only, can discard work (`restore`, `amend`) or move a remote ref (`push`), and
+		// reaches the network on `fetch`/`push`, so the conservative flags stay.
 		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
 		executionMode: "sequential",
 		async execute(_toolCallId, params, signal, onUpdate, ctx) {
@@ -361,6 +379,26 @@ function revisionOf(value: string | undefined, fallback: string, verb: string): 
 	return token;
 }
 
+/**
+ * A remote name as git will take it, or a model-readable refusal.
+ *
+ * The schema's pattern is the first guard; this is the second, so a direct caller of
+ * {@link gitArgv} cannot turn the field into an option or a refspec either. Omitting `remote` keeps
+ * `origin` as the default.
+ */
+function remoteOf(value: string | undefined, verb: string): string {
+	const remote = value ?? "origin";
+	if (remote === "") {
+		throw new Error(`\`git ${verb}\` needs a remote name; omit \`remote\` for \`origin\`.`);
+	}
+	if (!GIT_REMOTE_NAME.test(remote)) {
+		throw new Error(
+			`\`git ${verb}\` needs a remote name (letters, digits, \`.\`, \`_\`, \`-\`, or \`/\` segments; no leading \`-\`), not \`${remote}\`.`,
+		);
+	}
+	return remote;
+}
+
 /** `--` and a pathspec, when the call names one. */
 function pathOf(path: string | undefined): string[] {
 	return path === undefined || path === "" ? [] : ["--", path];
@@ -498,18 +536,21 @@ export function gitArgv(args: GitArgs): string[] {
 				revisionOf(args.ref, "", "branch"),
 				...(args.other === undefined ? [] : [revisionOf(args.other, "HEAD", "branch")]),
 			];
-		case "fetch":
-			return ["fetch", "--no-tags", "origin", ...(args.ref === undefined ? [] : [revisionOf(args.ref, "", "fetch")])];
+		case "fetch": {
+			const remote = remoteOf(args.remote, "fetch");
+			return ["fetch", "--no-tags", remote, ...(args.ref === undefined ? [] : [revisionOf(args.ref, "", "fetch")])];
+		}
 		case "push": {
 			const branch = revisionOf(args.ref, "", "push");
 			if (branch.includes(":")) {
 				throw new Error("`git push` takes a branch name, not a refspec: pass the branch as `ref`.");
 			}
+			const remote = remoteOf(args.remote, "push");
 			// The lease is the compare-and-swap: the remote ref may only be replaced by the caller that
 			// read the sha it holds, so a "force" is never "whatever is there now".
 			const lease =
 				args.expected === undefined ? [] : [`--force-with-lease=${branch}:${revisionOf(args.expected, "", "push")}`];
-			return ["push", ...lease, "origin", `${branch}:${branch}`];
+			return ["push", ...lease, remote, `${branch}:${branch}`];
 		}
 		default:
 			throw new Error(`Unknown git verb "${String((args as { action?: unknown }).action)}".`);

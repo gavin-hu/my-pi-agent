@@ -93,6 +93,12 @@ describe("plan mode's tiers", () => {
 		expect(policy.verdict("card", { action: "take", id: "1" }).tier).toBe("ask");
 	});
 
+	test("keeps a named remote under the verb's own tier", () => {
+		const policy = plan();
+		expect(policy.verdict("git", { action: "fetch", remote: "upstream" }).tier).toBe("ask");
+		expect(policy.verdict("git", { action: "push", remote: "upstream" }).tier).toBe("deny");
+	});
+
 	test("asks about a session write, files the answer under the call's key, and reads the list aloud", () => {
 		const verdict = plan().verdict("memory", { action: "add", note: "x" });
 		expect(verdict.tier).toBe("ask");

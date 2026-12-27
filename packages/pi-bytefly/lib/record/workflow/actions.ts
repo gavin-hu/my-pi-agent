@@ -107,8 +107,8 @@ export const GIT_VERBS: Verbs<GitAction> = {
 		restore: "puts paths back from a ref",
 		switch: "changes branch",
 		branch: "creates a branch",
-		fetch: "updates origin's refs",
-		push: "publishes a branch to origin",
+		fetch: "updates a remote's refs (origin by default)",
+		push: "publishes a branch to a remote (origin by default)",
 	},
 	fields: {
 		status: ["path"],
@@ -126,8 +126,8 @@ export const GIT_VERBS: Verbs<GitAction> = {
 		restore: ["ref", "paths", "staged"],
 		switch: ["ref"],
 		branch: ["ref", "other"],
-		fetch: ["ref"],
-		push: ["ref", "expected"],
+		fetch: ["ref", "remote"],
+		push: ["ref", "remote", "expected"],
 	},
 };
 
