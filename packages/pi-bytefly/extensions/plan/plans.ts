@@ -6,12 +6,12 @@
  * read the same artifact the model is working from and the plan survives
  * outside the conversation without a partial write ever being visible.
  *
- * Plans live under `<agent-dir>/plans/<repo-key>`, keyed by the repository's
- * common git directory, so every worktree and every session of one repository
- * reads one store — a plan approved in a worktree is the same plan from the main
- * checkout. Outside a repository they land under `<agent-dir>/plans`. An
- * extension tool sees the session cwd rather than the worktree the user entered,
- * so the active worktree is applied before any path is resolved.
+ * Plans live under `<agent-dir>/repos/<id>/plans`, keyed by the repository's shared
+ * identity, so every worktree and every session of one repository reads one store — a
+ * plan approved in a worktree is the same plan from the main checkout. A repository
+ * with no remote or commit (and a directory outside git) files under its local path
+ * key. An extension tool sees the session cwd rather than the worktree the user
+ * entered, so the active worktree is applied before any path is resolved.
  *
  * Plans are outside the project, so they are never untracked files and never appear in a rewind
  * snapshot. A store an older version kept under `<repo>/.pi/plans` is moved in once, and nothing is

@@ -15,6 +15,7 @@
  */
 
 import { join } from "node:path";
+import { PRESENCE_DIR_NAME } from "../session/layout.ts";
 
 /** The directory under the agent directory that holds every board. */
 export const BOARD_DIR_NAME = "board";
@@ -58,7 +59,7 @@ export function boardDirFor(agentDir: string, key: string): string {
  * mistaken for a local one.
  */
 export function presenceDirFor(agentDir: string, key: string): string {
-	return join(agentDir, "presence", key);
+	return join(agentDir, PRESENCE_DIR_NAME, key);
 }
 
 /** `<id>.json`, zero-padded to four digits so a directory lists in card order. */

@@ -19,6 +19,9 @@ import { JSON_SUFFIX } from "../../host/files.ts";
 /** The bus directory under the agent dir, `session-bus`. */
 export const BUS_DIR_NAME = "session-bus";
 
+/** The machine-local directory that must never replicate: the board's write lock, and this machine's identity. */
+export const PRESENCE_DIR_NAME = "presence";
+
 /**
  * The directory an older build filed the bus under: `<agent dir>/session-bus/<key>`.
  *

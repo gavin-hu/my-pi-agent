@@ -338,7 +338,3 @@ export function storeIdOf(identity: Pick<RepoIdentity, "id">, pathKey: string): 
 	return identity.id ?? `local-${pathKey}`;
 }
 
-/** `<agent-dir>/worktrees/<id>`: where this machine keeps a repository's checkouts. */
-export function worktreeRootFor(agentDir: string, id: string): string {
-	return join(agentDir, "worktrees", id);
-}
