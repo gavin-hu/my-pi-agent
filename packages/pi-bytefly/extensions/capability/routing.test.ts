@@ -193,6 +193,8 @@ describe("tool_result route nudge", () => {
 		expect(result(bashEvent("git diff"))).toBeUndefined();
 		const worktree = result(bashEvent("git worktree list"));
 		expect(worktree?.content?.[0]?.text).toBe(`ok\n\n${matchOf("git worktree list")}`);
+		const staged = harness().result(bashEvent("git add a.ts"));
+		expect(staged?.content?.[0]?.text).toBe(`ok\n\n${matchOf("git add a.ts")}`);
 		const failedGit = harness().result(
 			bashEvent("git log", { isError: true, content: [{ type: "text", text: "fatal: bad revision" }] }),
 		);
@@ -200,7 +202,7 @@ describe("tool_result route nudge", () => {
 	});
 
 	test("leaves unowned subcommands and quoted text alone", async () => {
-		for (const command of ["git add a.ts", "git branch", "git branch -d old", "git merge main", 'echo "git status"']) {
+		for (const command of ["git branch", "git branch -d old", "git merge main", 'echo "git status"']) {
 			const { result } = harness();
 			expect(result(bashEvent(command)), command).toBeUndefined();
 		}
