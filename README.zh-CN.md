@@ -7,6 +7,8 @@
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![built for Pi](https://img.shields.io/badge/built%20for-Pi-5A4FCF)](https://pi.dev)
 
+[**落地页**](https://gavin-hu.github.io/my-pi-agent/) —— 每个界面、四个分包与安装命令，都在同一页。
+
 **bytefly 是 Claude Code 的替代品，以 Pi 包的形式发布。** 基础包
 `@gavin-hu/pi-bytefly` 带着核心闭环 —— 先规划再落笔、把任务委派给专职进程、
 在 worktree 里护住检出区、跨会话记住事情、连通网络与文件。三个分面包各补一个界面：

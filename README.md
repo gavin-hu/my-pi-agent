@@ -7,6 +7,8 @@
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![built for Pi](https://img.shields.io/badge/built%20for-Pi-5A4FCF)](https://pi.dev)
 
+[**Landing page**](https://gavin-hu.github.io/my-pi-agent/) — every screen, the four packs and the install command on one page.
+
 **bytefly is a Claude Code alternative, published as Pi packages.** The base,
 `@gavin-hu/pi-bytefly`, carries the core loop — plan before you write, delegate to
 specialist processes, keep the checkout safe in a worktree, remember across sessions, and
