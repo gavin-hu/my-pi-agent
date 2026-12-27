@@ -42,7 +42,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { JOIN_DOORS } from "../round/round.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { isPlanModeEnabled } from "@gavin-hu/pi-bytefly/lib/host/mode-state.ts";
-import { CARD_TOOL, TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { CARD_TOOL, TEAM_TOOL } from "../names.ts";
 import {
 	type Membership,
 	type MembershipSeams,

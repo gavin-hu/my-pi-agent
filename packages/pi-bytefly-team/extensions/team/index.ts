@@ -20,7 +20,9 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { registerPolicyContribution } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
+import { TEAM_POLICY } from "./contribution.ts";
 import { registerMail, type SessionBusDeps } from "./mail/register.ts";
 import { registerMember, type TeamDeps } from "./member/register.ts";
 import { type BoardDeps, registerRound } from "./round.ts";
@@ -47,6 +49,8 @@ export default function team(pi: ExtensionAPI, deps: TeamEntryDeps = {}): void {
 	// `session-bus` keep closing what they closed for one release — and a session that switches the
 	// whole round off pays for none of them.
 	if (!isExtensionEnabled("team")) return;
+	// The pack's policy rows and action tables answer the base policy bus at session start.
+	registerPolicyContribution(pi, TEAM_POLICY);
 	// The membership half first, because it owns the tool-list reconcile and its `activate` seam is
 	// handed to each join/take path (#1869); the cards half hands the mail half its doors (#1607). Each
 	// half still reads its own old name inside its own gate, so switching one off closes exactly what

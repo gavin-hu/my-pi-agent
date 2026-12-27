@@ -15,12 +15,12 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { Deliver } from "./session/client.ts";
 import { createDispatchTrigger } from "./doors.ts";
-import { CARD_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { CARD_TOOL } from "./names.ts";
 import { ROUND_SCOPE } from "./round/round.ts";
 import type { BoardSession } from "./card/session.ts";
 import type { BoardDeferred } from "./round.ts";
 import type { VerifyRun } from "./card/answer.ts";
-import { CARD_VERBS, verbHelp } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { CARD_VERBS, verbHelp } from "./verbs.ts";
 import { mirrorResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { startToolProgress } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { type CardArgs, CardParams } from "./card/params.ts";

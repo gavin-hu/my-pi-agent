@@ -18,7 +18,7 @@ import { actorOf } from "./card/session.ts";
 import type { BoardDeferred } from "./round.ts";
 import { formatStillOn, leaveBlockers } from "./member/leave.ts";
 import type { TeamDoors } from "./mail/tools.ts";
-import { TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { TEAM_TOOL } from "./names.ts";
 
 /** Why `state` cannot answer here: the cards are the half that is off, and `pi config` is where it is on. */
 const CARDS_OFF =

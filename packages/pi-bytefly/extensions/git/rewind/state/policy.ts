@@ -10,7 +10,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { type Mode, stack } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import { type Mode, type PolicyTable, stack } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { QUESTION_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import type { RewindConfig } from "../config/config.ts";
 
@@ -30,9 +30,10 @@ export interface SnapshotPolicy {
 	shouldSnapshot(toolName: string): boolean;
 }
 
-export function createSnapshotPolicy(pi: ExtensionAPI, config: RewindConfig): SnapshotPolicy {
+export function createSnapshotPolicy(pi: ExtensionAPI, config: RewindConfig, table?: PolicyTable): SnapshotPolicy {
 	const policy = stack([readingMode], {
 		tools: (name) => pi.getAllTools().find((tool) => tool.name === name),
+		...(table === undefined ? {} : { table }),
 	});
 	const watch = new Set(config.watch);
 	const ignore = new Set([...config.ignore, ...SESSION_TOOLS]);

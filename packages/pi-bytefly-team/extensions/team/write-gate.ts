@@ -47,7 +47,6 @@ import { laneFacts } from "./card/view.ts";
 import { worktreeCardRefusal } from "./card/worktree.ts";
 import {
 	BASH_TOOL,
-	CARD_TOOL,
 	EDIT_TOOL,
 	GIT_TOOL,
 	GOAL_TOOL,
@@ -56,12 +55,12 @@ import {
 	QUESTION_TOOL,
 	READ_DOC_TOOL,
 	SUBAGENT_TOOL,
-	TEAM_TOOL,
 	TODO_TOOL,
 	WEB_FETCH_TOOL,
 	WEB_SEARCH_TOOL,
 	WRITE_TOOL,
 } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { CARD_TOOL, TEAM_TOOL } from "./names.ts";
 
 /** The Windows shell, which no list admits: the lane judges it as it judges `bash`. */
 export const POWERSHELL_TOOL = "powershell";

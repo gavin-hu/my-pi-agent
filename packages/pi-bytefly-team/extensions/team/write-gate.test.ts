@@ -12,7 +12,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { EFFECTS } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import { EFFECTS, buildPolicyTable } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import {
 	BASH_TOOL,
 	EDIT_TOOL,
@@ -23,13 +23,24 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { GIT_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { JOB_ACTIONS } from "@gavin-hu/pi-bytefly/extensions/job/types.ts";
+import { TEAM_POLICY } from "./contribution.ts";
 import { ACTION_JUDGED, TOOL_LANES, type GateDeps, gateRefusal } from "./write-gate.ts";
 
 const sorted = (values: Iterable<string>): string[] => [...values].sort();
 
 describe("the write gate's tool table", () => {
-	test("covers exactly the tools the shared effect table classifies", () => {
-		expect(sorted(Object.keys(TOOL_LANES))).toEqual(sorted(Object.keys(EFFECTS)));
+	test("covers exactly the tools the shared effect table classifies with the facet contributions loaded", () => {
+		const table = buildPolicyTable([
+			TEAM_POLICY,
+			{
+				effects: {
+					send_wechat: { class: "remote" },
+					code_review: { class: "board" },
+				},
+			},
+		]);
+		expect(sorted(Object.keys(EFFECTS))).not.toContain("card");
+		expect(sorted(Object.keys(TOOL_LANES))).toEqual(sorted(Object.keys(table.effects)));
 	});
 
 	test("gives the judged tools the shapes the gate reads", () => {

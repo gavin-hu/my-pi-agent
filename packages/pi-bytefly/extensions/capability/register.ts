@@ -265,7 +265,7 @@ export function environmentLine(state: Pick<RepoState, "kind" | "inWorktree">): 
 		state.kind === "no-git"
 			? "no-git — git is not on PATH; install git and restart Pi (plan and todo still work)"
 			: state.kind === "none"
-				? "none — plan and todo still work; team, worktree and git history are closed"
+				? "none — plan and todo still work; the round, worktree and git history are closed"
 				: state.kind === "unborn"
 					? "unborn — make a commit before worktree or landing"
 					: state.inWorktree === true

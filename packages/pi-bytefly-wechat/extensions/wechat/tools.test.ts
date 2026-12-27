@@ -7,7 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { Text, visibleWidth } from "@earendil-works/pi-tui";
 import type { ExtensionAPI, Theme } from "@earendil-works/pi-coding-agent";
-import { ROUTE_EXEMPT } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
+import { WECHAT_POLICY } from "./contribution.ts";
 import { registerTools } from "./tools.ts";
 
 interface CapturedTool {
@@ -115,10 +115,10 @@ describe("the send_wechat tool surface", () => {
 		expect("error" in output).toBe(true);
 	});
 
-	test("is a stated routing exemption, because no shell command does its job", () => {
+	test("is a stated routing exemption in its own policy contribution, because no shell command does its job", () => {
 		const tool = capture();
-		expect(Object.prototype.hasOwnProperty.call(ROUTE_EXEMPT, tool.name)).toBe(true);
-		expect((ROUTE_EXEMPT[tool.name] ?? "").trim()).not.toBe("");
+		expect(Object.prototype.hasOwnProperty.call(WECHAT_POLICY.routeExempt ?? {}, tool.name)).toBe(true);
+		expect((WECHAT_POLICY.routeExempt?.[tool.name] ?? "").trim()).not.toBe("");
 	});
 
 	test("a refused call is isError and mirrors its reason in structuredContent", async () => {

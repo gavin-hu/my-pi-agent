@@ -38,10 +38,11 @@
  */
 
 // The effect table and the mode stack live apart; this module is their one public door.
-export type { Effect } from "./policy/effect-table.ts";
+export type { Effect, PolicyTable } from "./policy/effect-table.ts";
 export {
 	EFFECTS,
 	WORKSPACE_READERS,
+	buildPolicyTable,
 	classOfTool,
 	effectOf,
 	isClassified,
@@ -52,5 +53,8 @@ export {
 	supportsReadOnlyDelegation,
 	takesPath,
 } from "./policy/effect-table.ts";
+export type { PolicyContribution } from "./policy/contribution.ts";
+export { collectPolicyContributions, registerPolicyContribution } from "./policy/contribution.ts";
+export { POLICY_CONTRIBUTION_CHANNEL } from "./events.ts";
 export type { Mode, Policy, Rule, Tier, ToolInfo, ToolLookup, Verdict } from "./policy/mode-stack.ts";
 export { TIER_ORDER, notReadOnly, stack } from "./policy/mode-stack.ts";

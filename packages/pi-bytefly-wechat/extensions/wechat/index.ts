@@ -16,6 +16,7 @@ import { type ExtensionAPI, type ExtensionContext, type Theme } from "@earendil-
 import { join } from "node:path";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
+import { registerPolicyContribution } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { isPidAlive } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import { ensureDeferredToolSearch } from "@gavin-hu/pi-bytefly/lib/host/tool-search.ts";
 import { GLYPHS, setChip, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
@@ -39,6 +40,7 @@ import { loadBinding, persistBinding, type WechatBinding } from "./state/binding
 import type { WechatInteractionChannel } from "./dialog/interaction.ts";
 import type { HostEventName, ChatTurn } from "./host/chat.ts";
 import { registerTools } from "./tools.ts";
+import { WECHAT_POLICY } from "./contribution.ts";
 
 /**
  * The chip text for a bridge state: a success chip while connected, and an error
@@ -82,6 +84,8 @@ function uiOf(ctx: ExtensionContext): Record<string, unknown> {
 
 export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 	if (!isExtensionEnabled("wechat")) return;
+	// The pack's policy row and route exemption answer the base policy bus.
+	registerPolicyContribution(pi, WECHAT_POLICY);
 
 	/** The bridge and the transport, loaded on the first start, never at registration. */
 	const bridgeModule = lazy(deps.loadBridge ?? (() => import("./bridge.ts")));

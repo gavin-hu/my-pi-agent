@@ -18,15 +18,16 @@
 
 import type { ExtensionAPI, ToolLoadout } from "@earendil-works/pi-coding-agent";
 import {
+	buildPolicyTable,
 	type Mode,
 	type Policy,
+	type PolicyContribution,
 	type Rule,
 	pinReadOnlyDelegation,
 	stack,
 } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { GIT_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import {
-	CODE_REVIEW_TOOL,
 	GIT_TOOL,
 	MEMORY_TOOL,
 	OPEN_PATH_TOOL,
@@ -89,7 +90,7 @@ const WEB_EGRESS_CLAUSE = "leaves the machine for a third party; nothing in the 
  * keeps at `deny`. `door` is `ask` rather than `allow`: an MCP tool's own `readOnlyHint` is testimony, so
  * a person says yes once and the yes is never remembered.
  */
-export function planMode(): Mode {
+export function planMode(extraRules: readonly Rule[] = []): Mode {
 	return {
 		name: "plan",
 		tiers: { none: "allow", session: "ask", board: "ask", tree: "deny", remote: "deny", process: "deny" },
@@ -104,9 +105,6 @@ export function planMode(): Mode {
 			// asking before showing a person a file they are reading is the one ask this mode would waste.
 			{ tool: OPEN_PATH_TOOL, tier: "allow", clause: "opens a file for the human to read." },
 			{ tool: MEMORY_TOOL, actions: ["list"], tier: "allow", clause: "`memory` `list` reads the notes." },
-			// A review starts the configured command in a worktree, and the board class it lands in cannot say
-			// that. Refused rather than asked, because nothing about running it is cheap to regret.
-			{ tool: CODE_REVIEW_TOOL, tier: "deny", clause: "`code_review` runs a review command in a worktree." },
 			{ tool: SUBAGENT_TOOL, tier: "allow", clause: SUBAGENT_CLAUSE, when: readOnlyDelegation },
 			{
 				tool: WEB_SEARCH_TOOL,
@@ -118,6 +116,7 @@ export function planMode(): Mode {
 				tier: "ask",
 				clause: `\`${WEB_FETCH_TOOL}\` ${WEB_EGRESS_CLAUSE}`,
 			},
+			...extraRules,
 		],
 		pin: pinDelegation,
 		hatch: BLOCKED_GUIDANCE,
@@ -150,9 +149,11 @@ function pinDelegation(
  * name (`tierOf`). The filter decides whether a tool stays active, and the gate decides whether a call
  * runs, and both read this one body — which is why they cannot disagree about `git`.
  */
-export function createPlanPolicy(pi: ExtensionAPI): Policy {
-	return stack([planMode()], {
+export function createPlanPolicy(pi: ExtensionAPI, contributions: readonly PolicyContribution[] = []): Policy {
+	const extraRules = contributions.flatMap((contribution) => contribution.planRules ?? []);
+	return stack([planMode(extraRules)], {
 		tools: (name) => pi.getAllTools().find((tool) => tool.name === name),
+		table: buildPolicyTable(contributions),
 	});
 }
 

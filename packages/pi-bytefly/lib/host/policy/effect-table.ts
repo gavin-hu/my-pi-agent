@@ -8,20 +8,10 @@
 
 import type { ExtensionAPI, ToolAnnotations } from "@earendil-works/pi-coding-agent";
 import type { EffectClass } from "../effects.ts";
-import {
-	CARD_VERBS,
-	GIT_VERBS,
-	isReadAction,
-	isWorkAction,
-	normalize,
-	TEAM_VERBS,
-	verbsOf,
-	type Verbs,
-} from "../../record/workflow/actions.ts";
+import { ROUTE_EXEMPT } from "../routing.ts";
+import { GIT_VERBS, isWorkAction, normalize, VERBS, verbsOf, type Verbs } from "../../record/workflow/actions.ts";
 import {
 	BASH_TOOL,
-	CARD_TOOL,
-	CODE_REVIEW_TOOL,
 	EDIT_TOOL,
 	GIT_TOOL,
 	GOAL_TOOL,
@@ -32,16 +22,15 @@ import {
 	POWERSHELL_TOOL,
 	QUESTION_TOOL,
 	READ_DOC_TOOL,
-	SEND_WECHAT_TOOL,
 	SUBAGENT_READ_ONLY_PARAM,
 	SUBAGENT_TOOL,
-	TEAM_TOOL,
 	TODO_TOOL,
 	WEB_FETCH_TOOL,
 	WEB_SEARCH_TOOL,
 	WORKTREE_TOOL,
 	WRITE_TOOL,
 } from "../tool-names.ts";
+import type { PolicyContribution } from "./contribution.ts";
 
 /**
  * Words that mark a parameter as able to name a place, from a key split on camelCase and
@@ -124,6 +113,16 @@ export interface Effect {
 	byAction?: (raw: unknown) => EffectClass;
 }
 
+/** The policy table a synchronous caller caches: base rows plus every facet's contribution. */
+export interface PolicyTable {
+	/** Tool name -> effect row. */
+	readonly effects: Readonly<Record<string, Effect>>;
+	/** Every action table, base and contributed, for the tree-work question. */
+	readonly verbs: readonly Verbs<string>[];
+	/** Routing exemptions, base and contributed. */
+	readonly routeExempt: Readonly<Record<string, string>>;
+}
+
 /**
  * Every tool this package can be asked about, one row each.
  *
@@ -150,34 +149,37 @@ export const EFFECTS: Readonly<Record<string, Effect>> = {
 	[PLAN_TOOL]: { class: "session" },
 	[MEMORY_TOOL]: { class: "session" },
 	[OPEN_PATH_TOOL]: { class: "session" },
-	// The round's records, in the agent directory.
-	[TEAM_TOOL]: {
-		class: "board",
-		// One tool over the round's ten verbs: `status` reads it, and the membership and the mail write it.
-		byAction: (raw) => (isReadAction(TEAM_VERBS, raw) ? "none" : "board"),
-	},
-	[CARD_TOOL]: {
-		class: "board",
-		// A card is one tool over eighteen verbs: the collection's `list` and a card's `show` read.
-		byAction: (raw) => (isReadAction(CARD_VERBS, raw) ? "none" : "board"),
-	},
-	[CODE_REVIEW_TOOL]: { class: "board" },
 	// A working tree.
 	[WRITE_TOOL]: { class: "tree" },
 	[EDIT_TOOL]: { class: "tree" },
 	[WORKTREE_TOOL]: { class: "tree" },
 	[SUBAGENT_TOOL]: { class: "tree" },
-	// A third party.
-	[SEND_WECHAT_TOOL]: { class: "remote" },
 	// A process this session starts.
 	[BASH_TOOL]: { class: "process" },
 	[POWERSHELL_TOOL]: { class: "process" },
 	[JOB_TOOL]: { class: "process" },
 };
 
+/** The table a synchronous call reads: the cached one, or base alone. */
+const tableOrBase = (table: PolicyTable | undefined): PolicyTable =>
+	table ?? { effects: EFFECTS, verbs: VERBS, routeExempt: ROUTE_EXEMPT };
+
+/** Merge contributions over base into one cached table. */
+export function buildPolicyTable(contributions: readonly PolicyContribution[] = []): PolicyTable {
+	const effects: Record<string, Effect> = { ...EFFECTS };
+	const verbs: Verbs<string>[] = [...VERBS];
+	const routeExempt: Record<string, string> = { ...ROUTE_EXEMPT };
+	for (const contribution of contributions) {
+		for (const [tool, effect] of Object.entries(contribution.effects ?? {})) effects[tool] = effect;
+		for (const actionTable of contribution.verbs ?? []) verbs.push(actionTable);
+		Object.assign(routeExempt, contribution.routeExempt);
+	}
+	return { effects, verbs, routeExempt };
+}
+
 /** The class of one tool's default call, or `undefined` for a tool the table does not know. */
-export function classOfTool(toolName: string): EffectClass | undefined {
-	return EFFECTS[toolName]?.class;
+export function classOfTool(toolName: string, table?: PolicyTable): EffectClass | undefined {
+	return tableOrBase(table).effects[toolName]?.class;
 }
 
 /**
@@ -187,8 +189,8 @@ export function classOfTool(toolName: string): EffectClass | undefined {
  * has to say why. A tool with a table and an action neither table names is its tool's class, because
  * a call the action cannot classify is not thereby a read.
  */
-export function effectOf(toolName: string, input?: unknown): EffectClass | undefined {
-	const effect = EFFECTS[toolName];
+export function effectOf(toolName: string, input?: unknown, table?: PolicyTable): EffectClass | undefined {
+	const effect = tableOrBase(table).effects[toolName];
 	if (effect === undefined) return undefined;
 	if (effect.byAction === undefined) return effect.class;
 	return effect.byAction((input as { action?: unknown } | undefined)?.action);
@@ -212,8 +214,8 @@ function gitVerbClass(raw: unknown): EffectClass {
 }
 
 /** Whether the table has a row for `toolName`. */
-export function isClassified(toolName: string): boolean {
-	return EFFECTS[toolName] !== undefined;
+export function isClassified(toolName: string, table?: PolicyTable): boolean {
+	return tableOrBase(table).effects[toolName] !== undefined;
 }
 
 /**
@@ -333,11 +335,16 @@ const TREE_WORK_CLASSES: ReadonlySet<EffectClass> = new Set(["tree", "process"])
  * name lists beside this table, which drifted — three tools its comment called work declared no hint
  * and counted as nothing — so the question lives here, where the names already are.
  */
-export function isWork(toolName: string, annotations?: ToolAnnotations, details?: unknown): boolean {
-	const verbs = verbsOf(toolName);
+export function isWork(
+	toolName: string,
+	annotations?: ToolAnnotations,
+	details?: unknown,
+	table?: PolicyTable,
+): boolean {
+	const verbs = verbsOf(toolName, tableOrBase(table).verbs);
 	if (verbs !== undefined) return isVerbWork(verbs, details);
 	if (toolName === SUBAGENT_TOOL) return isSubagentWork(details);
-	const kind = classOfTool(toolName);
+	const kind = classOfTool(toolName, table);
 	return kind === undefined ? annotations?.readOnlyHint === false : TREE_WORK_CLASSES.has(kind);
 }
 
@@ -347,7 +354,12 @@ export function isWork(toolName: string, annotations?: ToolAnnotations, details?
  * work, and none of them can be told from `rg` by its name, so a run that only started processes is
  * investigation until something else writes.
  */
-export function isFileWrite(toolName: string, annotations?: ToolAnnotations, details?: unknown): boolean {
-	if (classOfTool(toolName) === "process") return false;
-	return isWork(toolName, annotations, details);
+export function isFileWrite(
+	toolName: string,
+	annotations?: ToolAnnotations,
+	details?: unknown,
+	table?: PolicyTable,
+): boolean {
+	if (classOfTool(toolName, table) === "process") return false;
+	return isWork(toolName, annotations, details, table);
 }
