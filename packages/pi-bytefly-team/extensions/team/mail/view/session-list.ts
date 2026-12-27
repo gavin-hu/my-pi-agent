@@ -374,6 +374,6 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 		void this.callbacks
 			.toggleWatch(nextWatchMode(this.board?.status.watching))
 			.then((line) => this.notify(line))
-			.catch((error) => this.notify(messageOf(error)));
+			.catch((error) => this.notify(messageOf(error), "bad"));
 	}
 }
