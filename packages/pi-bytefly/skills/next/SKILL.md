@@ -57,6 +57,12 @@ Follow the project's own tool discipline and say what you could not read;
 what each proves. The tree is evidence in both sources: check every candidate against the code,
 and never let a clean conversation fall back to the tree to fill its list.
 
+When the request names structure — "where is this tangled", "what should I refactor" — use the
+structural read in [`references/evidence.md`](./references/evidence.md): one candidate per signal,
+with `path:line`, the confirmation read that is not the measurement, and the narrow verification
+command. A structural candidate is one item among the list, not a separate audit, and it never
+mixes a behaviour change into the same item.
+
 ## 4. Verify and filter
 
 A candidate is not a suggestion until it has one concrete artifact: a path with line numbers,
