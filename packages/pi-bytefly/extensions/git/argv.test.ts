@@ -127,9 +127,7 @@ describe("git write path guards", () => {
 
 	test("refuses pathspec magic and wildcards", () => {
 		for (const path of [":(top)", ":/", "**", "src/*.ts", "src/a?.ts", "src/a[0].ts"]) {
-			expect(() => gitArgv({ action: "commit", message: "msg", paths: [path] }), path).toThrow(
-				"needs literal paths",
-			);
+			expect(() => gitArgv({ action: "commit", message: "msg", paths: [path] }), path).toThrow("needs literal paths");
 		}
 	});
 
@@ -168,9 +166,14 @@ describe("git commit", () => {
 	});
 
 	test("adds --amend and never puts expected in argv", () => {
-		expect(
-			gitArgv({ action: "commit", message: "msg", paths: ["a.ts"], amend: true, expected: "abc1234" }),
-		).toEqual(["commit", "--amend", "-m", "msg", "--", "a.ts"]);
+		expect(gitArgv({ action: "commit", message: "msg", paths: ["a.ts"], amend: true, expected: "abc1234" })).toEqual([
+			"commit",
+			"--amend",
+			"-m",
+			"msg",
+			"--",
+			"a.ts",
+		]);
 	});
 
 	test("refuses a missing or blank message", () => {
@@ -241,9 +244,7 @@ describe("git branch, switch, fetch and push", () => {
 
 describe("required revisions and unknown verbs", () => {
 	test("names the missing revision differently from a leading dash", () => {
-		expect(() => gitArgv({ action: "switch" })).toThrow(
-			"needs a revision (a commit, tag, branch or remote ref)",
-		);
+		expect(() => gitArgv({ action: "switch" })).toThrow("needs a revision (a commit, tag, branch or remote ref)");
 		expect(() => gitArgv({ action: "switch", ref: "-x" })).toThrow('needs a revision that does not start with "-"');
 	});
 
