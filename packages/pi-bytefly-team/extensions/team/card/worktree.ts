@@ -32,8 +32,7 @@ export function claimTreeNote(state: Pick<RepoState, "kind" | "inWorktree">): st
  * no repository answer is silence, the gate's standing direction that what cannot be read gates nothing.
  */
 export function worktreePremise(state: Pick<RepoState, "kind" | "inWorktree">): string | undefined {
-	if (state.kind === "no-git")
-		return "git is not on PATH (install git and restart Pi before `worktree enter <name>`)";
+	if (state.kind === "no-git") return "git is not on PATH (install git and restart Pi before `worktree enter <name>`)";
 	if (state.kind === "unborn")
 		return 'this repository has no commit yet (create a baseline commit with `project({ action: "git" })` first so `worktree enter <name>` can branch from it)';
 	if (state.kind === "repo" && state.inWorktree !== true)

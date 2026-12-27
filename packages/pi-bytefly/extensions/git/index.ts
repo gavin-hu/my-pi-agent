@@ -45,7 +45,10 @@ export function registerProjectActivation(pi: ExtensionAPI, deps: ProjectActivat
 		if (offeredFor === root) return undefined;
 		offeredFor = root;
 		if (!(deps.gitAvailable ?? gitOnPath)()) {
-			ctx.ui.notify("Git is not installed or not on PATH — install git, then restart Pi to enable repository setup.", "warning");
+			ctx.ui.notify(
+				"Git is not installed or not on PATH — install git, then restart Pi to enable repository setup.",
+				"warning",
+			);
 			return undefined;
 		}
 		const ok = await ctx.ui.confirm(

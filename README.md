@@ -61,8 +61,10 @@ your settings; `/bytefly` changes the look, the currency and the other preferenc
 project needs no setup command: the session starts with the derived project readiness, and
 the missing doors are offered when they matter — the first write in a plain directory asks
 to initialize git on `main`, the agent can confirm git or the project check through the
-`project` tool, draft `AGENTS.md` through `init`, and a solo board works without a join. A
-second session on the same repository gets one offer to join the round; `/skill:doctor`
+`project` tool, draft `AGENTS.md` through `init`, and a solo board works without a join. If
+`git` is missing from `PATH`, readiness reports that blocker and asks for the install instead
+of offering an initialization or baseline commit that cannot run. A second session on the same
+repository gets one offer to join the round; `/skill:doctor`
 prints the full read-only checklist. `pi config` manages extensions and skills.
 
 ## What you get
