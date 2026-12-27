@@ -16,7 +16,13 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { registerCommands } from "./commands.ts";
 import { loadTodoConfig } from "./config.ts";
-import { isFileWrite, isWork } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import {
+	buildPolicyTable,
+	collectPolicyContributions,
+	isFileWrite,
+	isWork,
+	type PolicyTable,
+} from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { formatNudge } from "./nudge.ts";
 import { createTodoRuntime } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
@@ -33,6 +39,8 @@ function isTodoNudge(message: AgentMessage): message is AgentMessage & { customT
 export default function todo(pi: ExtensionAPI) {
 	if (!isExtensionEnabled("todo")) return;
 	const runtime = createTodoRuntime(pi);
+	// Facet contributions arrive at session start; base policy alone answers before then.
+	let policyTable: PolicyTable = buildPolicyTable();
 	// The retention rule, loaded by the first request that needs it: a `context`
 	// filter is not a surface a session start should pay for.
 	let retention: Promise<typeof import("@gavin-hu/pi-bytefly/lib/host/notice.ts")> | undefined;
@@ -42,6 +50,7 @@ export default function todo(pi: ExtensionAPI) {
 
 	// Load the widget config once per session, before the first reconstruction.
 	const startSession = async (ctx: ExtensionContext): Promise<void> => {
+		policyTable = buildPolicyTable(collectPolicyContributions(pi));
 		runtime.setConfig(loadTodoConfig(ctx.cwd));
 		await runtime.reconstruct(ctx);
 	};
@@ -67,8 +76,8 @@ export default function todo(pi: ExtensionAPI) {
 		// The result is the only place a call's own record of what it did survives to this
 		// event, which is why the board's read action is read from here.
 		const details = (event.result as { details?: unknown } | undefined)?.details;
-		if (!isWork(event.toolName, annotations, details)) return;
-		runtime.noteWork(isFileWrite(event.toolName, annotations, details));
+		if (!isWork(event.toolName, annotations, details, policyTable)) return;
+		runtime.noteWork(isFileWrite(event.toolName, annotations, details, policyTable));
 	});
 
 	// When the run is about to settle with unfinished work done since the last

@@ -32,7 +32,7 @@ import {
 	PLAN_TOGGLE_REQUEST,
 	type PlanModeRequest,
 } from "@gavin-hu/pi-bytefly/lib/host/mode-entry.ts";
-import { notReadOnly } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import { collectPolicyContributions, notReadOnly, type Policy } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { BASH_TOOL, PLAN_TOOL, QUESTION_TOOL, TODO_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { clip } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import { setChip, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
@@ -349,13 +349,19 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	// The record is the gate and the runtime's filter at once: `stack` composes the modes' tiers and
 	// appends the hatch a refusal ends with, so the mode's active set, the call that is refused and the
 	// line the model reads — including a hidden tool's direct call — all come from one body.
-	const policy = createPlanPolicy(pi);
+	// Facets answer the policy bus at session start; until then base policy alone answers and every
+	// facet tool is conservatively unclassified.
+	let policy = createPlanPolicy(pi);
+	const policyView: Pick<Policy, "allows" | "verdict"> = {
+		allows: (name) => policy.allows(name),
+		verdict: (name, input) => policy.verdict(name, input),
+	};
 	// The ask tier's own gate: one dialog per call, a no that holds for the turn, and a yes a person may
 	// make outlive it. Loaded on the first call that needs it, so a session that never reaches the ask
 	// tier pays nothing for the dialog and the extension's static graph keeps its budget.
 	let askGate: Promise<AskGate> | undefined;
 	const ask = (): Promise<AskGate> => (askGate ??= import("./ask.ts").then((module) => module.createAskGate(pi)));
-	const runtime = createPlanRuntime(pi, policy, {
+	const runtime = createPlanRuntime(pi, policyView, {
 		entryPath: extensionEntryPath(),
 		...(deps.repo === undefined ? {} : { repo: deps.repo }),
 	});
@@ -376,7 +382,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		session: () => sessionId,
 	});
 
-	registerTools(pi, runtime, { web, policy });
+	registerTools(pi, runtime, { web, policy: policyView });
 	registerCommands(pi, runtime);
 	registerPlansCommand(pi, runtime, web);
 
@@ -458,6 +464,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		// naming a file the tree no longer has: fail here, once, naming it, rather than in
 		// the tool call that would have loaded it.
 		assertDeferredPresent(import.meta.url, ["index.ts"]);
+		policy = createPlanPolicy(pi, collectPolicyContributions(pi));
 		// `serve` keys the socket, the remembered port, and the pin by this id, and draws
 		// the port chip in the context it filed with it: a review that asks under another
 		// one gets a port nobody names.

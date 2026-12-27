@@ -10,6 +10,11 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import {
+	buildPolicyTable,
+	collectPolicyContributions,
+	type PolicyTable,
+} from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { summarizePrompt } from "../text/format.ts";
 import { createSnapshotPolicy, type SnapshotPolicy } from "./policy.ts";
 import type { RewindRuntime } from "./runtime.ts";
@@ -37,6 +42,7 @@ export interface SnapshotRun {
 
 export function createSnapshotRun(pi: ExtensionAPI, runtime: RewindRuntime): SnapshotRun {
 	const policies = new Map<string, SnapshotPolicy>();
+	let policyTable: PolicyTable = buildPolicyTable();
 	let snapshotTakenForRun = false;
 	let pendingPrompt: string | undefined;
 	let warned = false;
@@ -49,7 +55,7 @@ export function createSnapshotRun(pi: ExtensionAPI, runtime: RewindRuntime): Sna
 	const policyFor = (root: string): SnapshotPolicy => {
 		let policy = policies.get(root);
 		if (!policy) {
-			policy = createSnapshotPolicy(pi, runtime.configFor(root));
+			policy = createSnapshotPolicy(pi, runtime.configFor(root), policyTable);
 			policies.set(root, policy);
 		}
 		return policy;
@@ -117,6 +123,7 @@ export function createSnapshotRun(pi: ExtensionAPI, runtime: RewindRuntime): Sna
 	};
 
 	const refresh = async (ctx: ExtensionContext): Promise<void> => {
+		policyTable = buildPolicyTable(collectPolicyContributions(pi));
 		runtime.invalidate();
 		policies.clear();
 		reset();
