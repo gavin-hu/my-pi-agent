@@ -195,9 +195,7 @@ describe("raising a turn", () => {
 		const host = mount();
 		await start(host);
 		addSource(host, "job").owes([pendingBurst({ wake: true })]);
-		addSource(host, "session-bus").owes([
-			pendingBurst({ source: "session-bus", wake: true, at: 2 }),
-		]);
+		addSource(host, "session-bus").owes([pendingBurst({ source: "session-bus", wake: true, at: 2 })]);
 
 		host.broadcast(PENDING_NUDGE_CHANNEL, {});
 		host.broadcast(PENDING_NUDGE_CHANNEL, {});

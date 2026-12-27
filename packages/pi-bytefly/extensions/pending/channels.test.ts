@@ -101,11 +101,11 @@ async function askTurn(host: FakeHost): Promise<NoticeMessage | undefined> {
 describe("the collect across sources", () => {
 	test("merges every source, oldest burst first", async () => {
 		const host = mount();
-		host.pi.events.on(PENDING_COLLECT_CHANNEL, (event: PendingCollectEvent) =>
-			event.add([pendingBurst({ source: "job", at: 30 })]),
+		host.pi.events.on(PENDING_COLLECT_CHANNEL, (data: unknown) =>
+			(data as PendingCollectEvent).add([pendingBurst({ source: "job", at: 30 })]),
 		);
-		host.pi.events.on(PENDING_COLLECT_CHANNEL, (event: PendingCollectEvent) =>
-			event.add([pendingBurst({ source: "session-bus", headline: "1 handoff", at: 10 })]),
+		host.pi.events.on(PENDING_COLLECT_CHANNEL, (data: unknown) =>
+			(data as PendingCollectEvent).add([pendingBurst({ source: "session-bus", headline: "1 handoff", at: 10 })]),
 		);
 
 		const lines = (await askTurn(host))?.content.split("\n") ?? [];
@@ -119,7 +119,7 @@ describe("the collect across sources", () => {
 		const armed = new Promise<void>((resolve) => {
 			armedResolve = resolve;
 		});
-		host.pi.events.on(PENDING_COLLECT_CHANNEL, (event: PendingCollectEvent) => event.add([pendingBurst()]));
+		host.pi.events.on(PENDING_COLLECT_CHANNEL, (data: unknown) => (data as PendingCollectEvent).add([pendingBurst()]));
 		registerPendingChannel(host.pi, {
 			source: "session-bus",
 			expand: "`team read`",
@@ -145,7 +145,8 @@ describe("the collect across sources", () => {
 		const host = mount();
 		let late: ((bursts: readonly PendingBurst[]) => void) | undefined;
 		let collects = 0;
-		host.pi.events.on(PENDING_COLLECT_CHANNEL, (event: PendingCollectEvent) => {
+		host.pi.events.on(PENDING_COLLECT_CHANNEL, (data: unknown) => {
+			const event = data as PendingCollectEvent;
 			collects += 1;
 			if (collects === 1) {
 				late = event.add;
@@ -165,11 +166,11 @@ describe("the collect across sources", () => {
 	test("a settle reaches only the source it names", async () => {
 		const host = mount();
 		const heard: string[] = [];
-		host.pi.events.on(PENDING_SETTLE_CHANNEL, (event: { source: string }) => {
-			if (event.source === "session-bus") heard.push("session-bus");
+		host.pi.events.on(PENDING_SETTLE_CHANNEL, (data: unknown) => {
+			if ((data as { source: string }).source === "session-bus") heard.push("session-bus");
 		});
-		host.pi.events.on(PENDING_COLLECT_CHANNEL, (event: PendingCollectEvent) =>
-			event.add([pendingBurst({ source: "session-bus", ids: ["m3"] })]),
+		host.pi.events.on(PENDING_COLLECT_CHANNEL, (data: unknown) =>
+			(data as PendingCollectEvent).add([pendingBurst({ source: "session-bus", ids: ["m3"] })]),
 		);
 
 		await askTurn(host);

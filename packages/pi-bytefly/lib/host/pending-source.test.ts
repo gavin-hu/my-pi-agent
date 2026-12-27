@@ -151,7 +151,11 @@ describe("answering the drain", () => {
 		host.broadcast(PENDING_SETTLE_CHANNEL, { source: "watch", ids: ["w3"], woke: false } satisfies PendingSettleEvent);
 		expect(marks).toEqual([]);
 
-		host.broadcast(PENDING_SETTLE_CHANNEL, { source: "job", ids: ["j1", "j2"], woke: true } satisfies PendingSettleEvent);
+		host.broadcast(PENDING_SETTLE_CHANNEL, {
+			source: "job",
+			ids: ["j1", "j2"],
+			woke: true,
+		} satisfies PendingSettleEvent);
 		expect(marks).toEqual([{ ids: ["j1", "j2"], woke: true }]);
 	});
 

@@ -101,7 +101,7 @@ describe("the entry", () => {
 	test("arms the nudge at registration and releases it on shutdown", async () => {
 		const host = fakeHost();
 		pending(host.pi);
-		host.pi.events.on(PENDING_COLLECT_CHANNEL, (event: PendingCollectEvent) => event.add([pendingBurst()]));
+		host.pi.events.on(PENDING_COLLECT_CHANNEL, (data: unknown) => (data as PendingCollectEvent).add([pendingBurst()]));
 
 		host.broadcast(PENDING_NUDGE_CHANNEL, {});
 		expect(host.sent).toHaveLength(1);
@@ -118,7 +118,7 @@ describe("the entry", () => {
 	test("a second session start re-arms one listener rather than two", async () => {
 		const host = fakeHost();
 		pending(host.pi);
-		host.pi.events.on(PENDING_COLLECT_CHANNEL, (event: PendingCollectEvent) => event.add([pendingBurst()]));
+		host.pi.events.on(PENDING_COLLECT_CHANNEL, (data: unknown) => (data as PendingCollectEvent).add([pendingBurst()]));
 
 		await host.emit("session_start", { type: "session_start", reason: "startup" }, {} as ExtensionContext);
 		await host.emit("session_start", { type: "session_start", reason: "reload" }, {} as ExtensionContext);

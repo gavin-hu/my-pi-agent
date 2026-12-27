@@ -8,11 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import {
-	PENDING_COLLECT_CHANNEL,
-	type PendingBurst,
-	type PendingCollectEvent,
-} from "./events.ts";
+import { PENDING_COLLECT_CHANNEL, type PendingBurst, type PendingCollectEvent } from "./events.ts";
 import { registerPendingChannel, type PendingSourceRuntime } from "./pending-source.ts";
 
 type OnHandler = (event: unknown, ctx: ExtensionContext) => unknown;
