@@ -1,13 +1,14 @@
 /**
- * The bus's answer surface: the six channels another extension asks it on.
+ * The bus's answer surface: the seven channels another extension asks it on.
  *
  * `board` and `team` sit above the bus and may not import it, and Pi loads each extension with its
  * own module cache, so a call between them is a request on `pi.events`. `lib/bus-request.ts` owns the
  * handshake; this module owns the answers, and they are one module because they are one subject and
  * one direction: a register and an unregister change this session's membership, a send carries the
- * message a signature or a notice is, a claim and a release are the paths a card holds, and the
- * roster is what a caller addresses a name from. One module rather than five also keeps the
- * `session-bus` entry's static graph inside the row it may only fall under.
+ * message a signature or a notice is, a claim and a release are the paths a card holds, the
+ * roster is what a caller addresses a name from, and the session label names a record for a
+ * caller outside the round. One module rather than five also keeps the `session-bus` entry's
+ * static graph inside the row it may only fall under.
  *
  * Every answer returns a result, including a failure, so a caller never waits on a listener that
  * threw. The *claim* is the answer, not the result: a listener that must start the bus answers with
@@ -29,6 +30,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { answerOn } from "@gavin-hu/pi-bytefly/lib/host/bus-request.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { SESSION_LABEL_REQUEST, type SessionLabelRequest } from "@gavin-hu/pi-bytefly/lib/record/session/label.ts";
 import {
 	type ClaimPathsResult,
 	type Peer,
@@ -67,6 +69,7 @@ export function registerRequests(
 	answerOn(pi, SESSION_CLAIM_REQUEST, claimed);
 	answerOn(pi, SESSION_RELEASE_REQUEST, released);
 	answerOn<Peer[] | undefined, SessionStatusRequest>(pi, SESSION_STATUS_REQUEST, roster);
+	answerOn<string | undefined, SessionLabelRequest>(pi, SESSION_LABEL_REQUEST, sessionLabel);
 
 	async function register(request: RegisterRequest): Promise<Registered> {
 		try {
@@ -127,6 +130,23 @@ export function registerRequests(
 		} catch {
 			// Nothing to say, which is not an empty team: the caller draws the two differently, and a
 			// failure here is already reported by whoever could not read the record.
+			return undefined;
+		}
+	}
+
+	/**
+	 * The label the roster records for a session, or `undefined` when it is not a member here.
+	 *
+	 * Asked by base memory to attribute a note without reaching into the round's store: a member's
+	 * record carries the word the team gave it, and a session the roster does not list has no answer
+	 * so the caller falls back to its own name.
+	 */
+	async function sessionLabel(request: SessionLabelRequest): Promise<string | undefined> {
+		try {
+			await bus.start(request.ctx);
+			const rows = (await bus.status()).sessions;
+			return rows.find((session) => session.id === request.sessionId)?.label;
+		} catch {
 			return undefined;
 		}
 	}
