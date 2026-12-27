@@ -28,6 +28,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `goal`: an active goal carries the completion protocol and the current todo summary, and a `done` write that would silently rename the tracked objective is refused.
 
+- `git`: the tool's seventeenth verb, a constrained `add`, stages explicit paths after `--` under the same policy table as the other write verbs, and `fetch` and `push` accept a validated `remote` defaulting to `origin`.
+
 - `codebase`: folder listings render root and ancestor breadcrumbs above the heading, so a reader can walk home at any width.
 
 - `capability`: routing rules the host cannot render are injected into the prompt, and a bash call whose command a tool owns receives one advisory reminder per route tool per session without being blocked.
@@ -64,6 +66,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `docs`: both entry READMEs link the landing page and state the pack contribution contracts and solo guarantees, and `CONTRIBUTING.md` defines the public contract and the 1.x stability policy.
 
+- `capability`: the shell gate is documented as a best-effort guardrail with a temporary-output exemption, PowerShell commands are not judged (only their results are repaired), and install hints check only the refused fragment.
+
+- `git`: `commit` and `push` state that they may run repository hooks, and the per-tool annotations stay conservative.
+
 - `ci`: the check runs against the raised Pi floor, with portable Windows fixtures and refreshed web visual baselines.
 
 ### Removed
@@ -90,6 +96,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `git`: `push` accepts any branch the caller names instead of refusing the default branch for `card land`, an unborn repository offers its baseline commit on the first write, and missing-git doors in the tools name the install instead of offering actions that cannot run.
 
+- `git`: the repository probe recognizes bare repositories, `restore` without a ref builds git's default index-to-worktree form, a dash-led revision is refused separately from a missing one, `amend` resolves abbreviated commit ids and refuses a mutable ref such as `HEAD`, write paths refuse `.`, escape paths, pathspec magic and wildcards, and the call line shows every typed operand including `expected`, `limit`, `print`, `always` and `short`.
+
+- `git`: per-call environment overlays live only across the synchronous spawn, so concurrent git calls, sibling shells and extension hooks can no longer observe another call's `GIT_INDEX_FILE` or `GIT_TERMINAL_PROMPT`.
+
 - `job`: `clear all` describes other sessions' settled jobs, `start` refuses `stdin` with `detached`, `kill` on a settled job is a no-op, `wait` stops repeating the last line, `logs` names trim loss only when a segment was lost, adopted deadlines survive a daemon restart, and clearing another session's job by id is refused until claimed.
 
 - `subagent`: a workflow reserves only its widest wave from the session child pool, a prose parent reports no JSON contract, delegated children are refused before agent lookup, and finished run records are cached across streamed updates.
@@ -101,6 +111,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `tools`: model-facing copy aligns with behavior across git, job, worktree, plan, team and capability, the `todo`, `plan`, `subagent` and `memory` schemas describe their fields (including published step-id bounds), and refusal hints name only tools the session offers.
 
 ### Security
+
+- `capability`: shell-shape bypasses are closed — leading syntax, nested substitutions and wrappers resolve to the command they run, attached code flags and `awk` in-place edits are caught, unpinned packages require a concrete version, and runnable scripts are bounded to the resolved checkout (symlink escapes and temp roots refused) while redirects into temp count as output.
 
 - `lib`: JSON reads report stat permission/loop and oversize errors instead of calling the file absent, and async store writers narrow an existing parent directory and remove their temp file on every failure path.
 
