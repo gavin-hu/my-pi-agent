@@ -6,6 +6,110 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-27
+
+### Added
+
+- `bytefly`: project readiness arrives without a setup command — a TUI notice names up to three unmet rows, the session context lists them, and the model-facing `project` tool initializes a plain directory on `main` (with a baseline commit and a private `.pi/` exclude) or records the detected or user-named check in `project.check` after one confirmation.
+
+- `bytefly`: a fresh install applies the bytefly palette and header as defaults without writing Pi's settings, and a first-run notice points at the Startup screen and theme when neither is set.
+
+- `team`: a second session on the same repository receives one join offer when the bus is loaded and a live peer exists, and staying solo writes nothing.
+
+- `team`: the board's write-lock wait is configurable as `team.lock.waitMs` — 750 ms by default, clamped 50..10000, with retries backing off from 2 to 25 ms.
+
+- `team`: the board page footer shows a view-aware key hint, and the live chip's tooltip names the stream state and the last frame age.
+
+- `team`: the team pack contributes its settings rows to `/bytefly` and its own project readiness row through base's contribution contracts.
+
+- `skills`: `delegate` in the base pack orchestrates subagents and background jobs, and `review` in the code pack reviews a branch, diff or working tree read-only before landing.
+
+- `plan`: `/plans S` reports orphan machine-local repository stores separately, asks before removing them alongside stale plans, and removes each orphan whole only on the confirmed pass.
+
+- `goal`: an active goal carries the completion protocol and the current todo summary, and a `done` write that would silently rename the tracked objective is refused.
+
+- `codebase`: folder listings render root and ancestor breadcrumbs above the heading, so a reader can walk home at any width.
+
+- `capability`: routing rules the host cannot render are injected into the prompt, and a bash call whose command a tool owns receives one advisory reminder per route tool per session without being blocked.
+
+- `site`: the landing page adds canonical/Open Graph/Twitter metadata, JSON-LD, `robots.txt`, `sitemap.xml`, a 1200x630 Open Graph card, an Apple touch icon and the WeChat phone screenshot, and serves its shots as WebP (5.2 MB to 2.1 MB).
+
+### Changed
+
+- `package`: the supported Pi host floor is 1.12.0, stated in the base README and the policy.
+
+- `bytefly`: `/bytefly` is a bare settings command opening a settings center that shows the Global and Project layers side by side, with `s` choosing the layer writes go to and Enter showing each layer's origin and file.
+
+- `bytefly`: a new session prices in USD from Pi's recorded cost by default (CNY is an opt-in), and the capability gate offers one first-refusal selector in the TUI — use the tool, allow once, allow this session, or turn the gate off.
+
+- `bytefly`: base owns neutral contracts for facet policy, settings rows, readiness rows, artifact providers and footer cells; the team, code and wechat packs contribute over the extension event bus, base no longer imports or names a facet (the boundary allowlist is empty), and the five-pack release table and cross-pack tests live in root `scripts/`.
+
+- `team`: `card` is active in every git repository for solo boards while `team` is reconciled with membership and offered only after joining or `/lead take`; the board and session records belong to the team pack, and the plan ledger no longer writes its `card` key (a legacy reader migrates it on the next save).
+
+- `team`: card-held plan names survive a plan sweep with no team extension loaded through a neutral held-artifacts dotfile.
+
+- `plan`: `Contracts` and `Risks` are optional sections, and the plan readers share the base heading and fence scanner.
+
+- `tools`: `job`, `subagent` and `worktree` register directly instead of behind `tool_search`, while `read_doc`, `web_search`, `web_fetch` and `send_wechat` stay deferred.
+
+- `wechat`: the stored `botAgent` field is dropped from `credentials.json` (legacy files parse with the key ignored), and the pack README states the single-conversation bridge, its control screen keys and the chat's commands.
+
+- `job`: `wakeOnFinish`, `detachedByDefault` and `maxLogLines` reach the daemon; the unused `repaintMs` is gone, and `enabled: false` stops the load from dialling or spawning.
+
+- `worktree`: a session started inside a linked worktree adopts it at session start, and `enter` from a linked worktree roots at the main checkout.
+
+- `codebase`: the browse tree draws folder glyphs in muted ink, the review rail keeps its count and progress on one row with a tick on reviewed rows, the comment rail owns its state edge without opacity, and the page's narrow header follows the 900 px fold.
+
+- `site`: the landing copy lists all sixteen base-pack extensions and stops claiming the base install brings every browser surface; the code pack screens are re-shot for the new rail and tree.
+
+- `docs`: both entry READMEs link the landing page and state the pack contribution contracts and solo guarantees, and `CONTRIBUTING.md` defines the public contract and the 1.x stability policy.
+
+- `ci`: the check runs against the raised Pi floor, with portable Windows fixtures and refreshed web visual baselines.
+
+### Removed
+
+- `skills`: the `refactor` skill and its references and inventory script are removed; `next` gains a read-only structural audit section.
+
+- `bytefly`: the control center's extension and skill toggles and the `/bytefly` arguments — `settings`, `skills`, `update`, `upgrade`, `prices` and any other word — are removed, along with the on-demand verbs and price report; `/bytefly` only opens the settings center, and `pi config` manages extensions and skills.
+
+- `team`: the legacy `team.land.gate` config leaf is ignored and left untouched; base's `project.check` is the only check command, and `contract.deps`, `contract.tests` and `contract.paths` are recorded and shown, never executed.
+
+### Fixed
+
+- `bytefly`: a rejected lazy load of the panel kit, roster reader, tracking module or inbox reader is forgotten and retried instead of disabling that surface for the rest of the process.
+
+- `lib`: a `y/N` confirmation accepts only `y`/`Y` and leaves Enter pending, truncated hint rows end in the drop marker, footer notices clear on any key in either mode, and failed screen actions, mail verbs, note saves and worktree prunes paint in error ink.
+
+- `context`: `/context` scrolls the report with the mouse wheel and clears its footer notice on the next key.
+
+- `codebase`: the browse shortcut sheet derives from one key map (dropping the dead raw toggle), the problem page's theme toggle is wired, the review toast respects reduced motion, the send dialog's actions read Send feedback and Keep editing, and spliced review clients bind their helper names locally under the host transpiler.
+
+- `wechat`: a queued message writes its seen id and reply token only at hand-off, a refused start forgets the stale bridge handle, quiet timers flush stalled buffers and only accepted parts count as delivered, server error text is sanitized, the lock refresh temp file is owner-only and removed on a failed rename, typing addresses the bridge's peer, and an all-malformed legacy credential map is left untouched instead of rewritten empty.
+
+- `team`: unreadable claim files and unreadable dispatch ledgers are preserved instead of overwritten, landing sweeps remove only temp names writers own or directories carrying a read `.pi-landing-token`, and arena sweep paths are normalized to POSIX on Windows.
+
+- `git`: `push` accepts any branch the caller names instead of refusing the default branch for `card land`, an unborn repository offers its baseline commit on the first write, and missing-git doors in the tools name the install instead of offering actions that cannot run.
+
+- `job`: `clear all` describes other sessions' settled jobs, `start` refuses `stdin` with `detached`, `kill` on a settled job is a no-op, `wait` stops repeating the last line, `logs` names trim loss only when a segment was lost, adopted deadlines survive a daemon restart, and clearing another session's job by id is refused until claimed.
+
+- `subagent`: a workflow reserves only its widest wave from the session child pool, a prose parent reports no JSON contract, delegated children are refused before agent lookup, and finished run records are cached across streamed updates.
+
+- `plan`: the schema refusal derives from the ledger schema (schema 5), refinement notes dropped with a removed section are counted and named, and shared heading and fence patterns come from base scan.
+
+- `memory`: a non-fact note shows its kind and a keyed note shows `key:` in recalled context like `/memory`, and the session label resolves through base's neutral session-label contract instead of the round's store.
+
+- `tools`: model-facing copy aligns with behavior across git, job, worktree, plan, team and capability, the `todo`, `plan`, `subagent` and `memory` schemas describe their fields (including published step-id bounds), and refusal hints name only tools the session offers.
+
+### Security
+
+- `lib`: JSON reads report stat permission/loop and oversize errors instead of calling the file absent, and async store writers narrow an existing parent directory and remove their temp file on every failure path.
+
+- `team`: card ids are normalized and non-digit ids refused, a card's plan digest uses a contained lookup with a size cap, `card present` refuses a root outside this repository's git common dir, and debris sweeps stay within names the writers own.
+
+- `codebase`: untracked and tree review reads reject a symlink out of the checkout, `/raw` answers 413 over `maxFileBytes` and streams no more than its announced size, the index digest hashes in 64 KiB chunks under a 64 MiB cap, per-file diffs carry a derived `maxBuffer` cap, browse file reads take at most the cap from one handle, and browse git reads use `--no-optional-locks` with a status timeout.
+
+- `wechat`: credential and state writes create or narrow the directory to 0700, media names are sanitized to one segment and checked again on save, the repeat read is size-capped and skips symlinks, and the lock refresh uses the shared temp name with stale-temp cleanup.
+
 ## [0.38.0] - 2026-12-25
 
 ### Added
@@ -10404,7 +10508,8 @@ one installable Pi package.
   the worktree it ran in, and the rewind end-to-end test seeds its snapshot with
   the native repo root.
 
-[Unreleased]: https://github.com/gavin-hu/my-pi-agent/compare/v0.38.0...HEAD
+[Unreleased]: https://github.com/gavin-hu/my-pi-agent/compare/v0.39.0...HEAD
+[0.39.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.37.1...v0.38.0
 [0.37.1]: https://github.com/gavin-hu/my-pi-agent/compare/v0.37.0...v0.37.1
 [0.37.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.36.1...v0.37.0
