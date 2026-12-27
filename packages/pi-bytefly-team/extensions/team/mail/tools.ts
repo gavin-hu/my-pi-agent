@@ -16,7 +16,7 @@ import type { ToolFailure, ToolResult } from "@gavin-hu/pi-bytefly/lib/host/tool
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { type Static, Type } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
-import { JOIN_LABEL } from "../round/round.ts";
+import { ROUND_CLOSED } from "../round/round.ts";
 import { TEAM_ACTIONS, TEAM_VERBS, VERBS, verbHelp } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { type NameAnswer, teamPatch } from "../roster/name.ts";
 import { notDeliveredLine, sendOutcome } from "../session/client.ts";
@@ -77,30 +77,48 @@ const REFERENCE_SCHEMA = { maxLength: MAX_REFERENCE, pattern: REFERENCE_PATTERN.
 export const TeamParams = Type.Object({
 	action: StringEnum(TEAM_ACTIONS, { description: "One of the verbs the description lists." }),
 	name: Type.Optional(
-		Type.String({ maxLength: MAX_LABEL, description: "`join`/`name`: the word this session answers to." }),
+		Type.String({
+			maxLength: MAX_LABEL,
+			description:
+				"`join`/`name`: the word this session answers to; must be one of the team's stated names (omit on `join` to draw a free one).",
+		}),
 	),
 	to: Type.Optional(
 		Type.String({
 			maxLength: MAX_LABEL,
-			description: "`send`: an address/id, `*`, or a role: `lead`, `reviewer`, `person`.",
+			description: '`send`: an address/id, `*` (only with `kind: "event"`), or a role: `lead`, `reviewer`, `person`.',
 		}),
 	),
-	text: Type.Optional(Type.String({ maxLength: MAX_MESSAGE_TEXT, description: "`send`: required." })),
+	text: Type.Optional(
+		Type.String({
+			maxLength: MAX_MESSAGE_TEXT,
+			description: "`send`: required except for `ask`, which may omit it for the default question.",
+		}),
+	),
 	kind: Type.Optional(
 		StringEnum(MESSAGE_KINDS, {
-			description: "Default: message; `ask` needs a watch and is answered with `replyTo`.",
+			description:
+				"Default: message. `ask` needs an armed watch and is answered with `replyTo`; `event` is the only kind a `*` broadcast accepts; `handoff` needs `about`.",
 		}),
 	),
 	reason: Type.Optional(
 		Type.String({
-			description: `\`send\`: escalation reason (${ESCALATION_REASONS.join("|")}) for a send to \`person\`.`,
+			description: `\`send\` to \`person\`: escalation reason (${ESCALATION_REASONS.join("|")}), required; refused for any other address.`,
 		}),
 	),
-	key: Type.Optional(Type.String({ description: "`send`: names the body; a resend folds in.", ...REFERENCE_SCHEMA })),
-	replyTo: Type.Optional(Type.String({ description: "`send`: an ask you saw.", ...REFERENCE_SCHEMA })),
+	key: Type.Optional(
+		Type.String({
+			description:
+				"`send` for `message`/`event`/`handoff`: names the body; a resend folds in. `ask` mints its own key.",
+			...REFERENCE_SCHEMA,
+		}),
+	),
+	replyTo: Type.Optional(
+		Type.String({ description: '`send` with `kind: "message"`: an ask you saw.', ...REFERENCE_SCHEMA }),
+	),
 	about: Type.Optional(
 		Type.String({
-			description: "`send`: a card or phrase.",
+			description: "`send`: a card or phrase; required for a `handoff`.",
 			maxLength: MAX_REFERENCE,
 		}),
 	),
@@ -112,8 +130,8 @@ export const TeamParams = Type.Object({
 		}),
 	),
 	limit: Type.Optional(Type.Integer({ minimum: 1, maximum: MAX_LIMIT, description: "`read`: page size (20)." })),
-	after: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`read`: newer." })),
-	before: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`read`: older." })),
+	after: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`read`: newer; not with `before`." })),
+	before: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`read`: older; not with `after`." })),
 	id: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`withdraw`: the id `send` answered with." })),
 	ids: Type.Optional(
 		Type.Array(Type.String(), { maxItems: MAX_DISCARD, description: "`discard`: ids `status` or `read` printed." }),
@@ -130,7 +148,7 @@ type SessionArgs = Static<typeof TeamParams>;
  * equality in `tools.test.ts` is the whole contract — free text cannot join the description without
  * becoming a verb's own doc.
  */
-export const TEAM_DESCRIPTION = `The round's membership doors work off-team — ${JOIN_LABEL}. ${verbHelp(TEAM_VERBS)}`;
+export const TEAM_DESCRIPTION = `${ROUND_CLOSED} ${verbHelp(TEAM_VERBS)}`;
 
 /** The one line in the system prompt's tools list: the nouns, and no verb a reader has to check. */
 export const TEAM_SNIPPET = "The round: people, paths, mail, and the seat's read.";
@@ -297,7 +315,7 @@ const SIBLINGS = VERBS.filter((table) => table.tool !== TEAM_VERBS.tool).map((ta
 
 /** Why a name cannot be decided here: the list and the retirements are the cards half's records. */
 const NAMES_OFF =
-	"the cards are off in this build — a name comes from `team.names`, which they hold. Turn the `team` extension on in `/bytefly`.";
+	"the cards are off in this build — a name comes from `team.names`, which they hold. Turn the `team` extension on with `pi config`.";
 
 /** What a door with nobody to ask says: the act is a person's, and the typed door is theirs. */
 const NEEDS_PERSON = (verb: string, door: string): string =>
@@ -470,7 +488,7 @@ export function registerTools(
 							if (doors === undefined) {
 								return errorResult(
 									action,
-									`the cards are off in this build — \`state\` reads them. Turn the \`team\` extension on in \`/bytefly\`.`,
+									`the cards are off in this build — \`state\` reads them. Turn the \`team\` extension on with \`pi config\`.`,
 								);
 							}
 							const read = await doors.state(ctx);

@@ -13,9 +13,10 @@
 import { join } from "node:path";
 import { CONFIG_DIR_NAME, type QuietStartup } from "@earendil-works/pi-coding-agent";
 import { readJson } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import { writeFileLabel, type PendingWrite } from "../resources/pending.ts";
-import { createPendingStore } from "../resources/pending-store.ts";
-import { landStore } from "../resources/store-write.ts";
+import { writeFileLabel, type PendingWrite } from "./pending.ts";
+import { createPendingStore } from "./pending-store.ts";
+import { landStore } from "./store-write.ts";
+import { openingScope } from "./scope.ts";
 import {
 	configSection,
 	configValueAt,
@@ -23,7 +24,7 @@ import {
 	unsetConfigValueAt,
 	writeConfigValuesAt,
 } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
-import type { SettingsStore, WriteScope } from "../resources/types.ts";
+import { PI_SETTINGS_FILE, type SettingsStore, type WriteScope } from "./store.ts";
 import {
 	type ConfigSectionName,
 	nextValue,
@@ -39,8 +40,8 @@ import {
 
 /** Host seams for the Settings runtime. */
 export interface SettingsRuntimeDeps {
-	/** The personal store, and the project store when the project is trusted. */
-	stores: { global: SettingsStore; project: SettingsStore };
+	/** The personal app-settings store. */
+	store: SettingsStore;
 	cwd: string;
 	agentDir: string;
 	/**
@@ -52,6 +53,10 @@ export interface SettingsRuntimeDeps {
 	 */
 	settingsRoot?: string;
 	trusted: boolean;
+	/** The scope the last invocation left, when the screen has a record of one. */
+	remembered?: WriteScope;
+	/** Record a flip, so the next `/bytefly` opens on it. */
+	remember?: (scope: WriteScope) => void;
 	/** Report a refused or failed write to the screen. */
 	onError?: (message: string) => void;
 	/** Theme names for the Theme row, already narrowed to this package's palettes; empty outside the TUI. */
@@ -60,6 +65,12 @@ export interface SettingsRuntimeDeps {
 
 /** What the panel needs from the runtime. */
 export interface SettingsSurface {
+	/** The active write layer: space, text edits and reset land here. */
+	scope(): WriteScope;
+	/** Flip the active write layer; refuses Project while the project is untrusted. */
+	setScope(next: WriteScope): void;
+	/** Whether the project layer can be written in this session. */
+	projectAvailable(): boolean;
 	views(scope: WriteScope): SettingView[];
 	/** Cycle an enum or toggle a boolean. */
 	change(scope: WriteScope, id: string): Promise<void>;
@@ -107,14 +118,14 @@ function globalFile(deps: SettingsRuntimeDeps): string {
 function settingFile(scope: WriteScope, row: SettingDescriptor | undefined, deps: SettingsRuntimeDeps): string {
 	if (row?.source !== "app") return configPath(scope, deps.cwd, deps.agentDir, projectRoot(deps));
 	return scope === "global"
-		? join(deps.agentDir, "settings.json")
-		: join(projectRoot(deps), CONFIG_DIR_NAME, "settings.json");
+		? join(deps.agentDir, PI_SETTINGS_FILE)
+		: join(projectRoot(deps), CONFIG_DIR_NAME, PI_SETTINGS_FILE);
 }
 
 /** Read the current personal settings and both config documents. */
 function readSnapshot(deps: SettingsRuntimeDeps): SettingsSnapshot {
 	return {
-		app: deps.stores.global.globalSettings(),
+		app: deps.store.globalSettings(),
 		global: readJson(configPath("global", deps.cwd, deps.agentDir)) ?? {},
 		project: deps.trusted ? (readJson(configPath("project", deps.cwd, deps.agentDir, projectRoot(deps))) ?? {}) : {},
 		themes: deps.themes ?? [],
@@ -148,6 +159,7 @@ function settingsRefusal(row: SettingDescriptor, scope: WriteScope, trusted: boo
 /** Create the Settings runtime for one screen invocation. */
 export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntime {
 	let snapshot = readSnapshot(deps);
+	let scope = openingScope(deps.remembered, deps.trusted);
 	const writes = createPendingStore();
 
 	/**
@@ -159,7 +171,7 @@ export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntim
 		if (row.source === "app") {
 			// One store write through the shared protocol: the store reports a failure
 			// instead of rejecting, so only its answer says whether the write landed.
-			const failure = await landStore(deps.stores.global, () => applyAppSetting(deps.stores.global, row, raw));
+			const failure = await landStore(deps.store, () => applyAppSetting(deps.store, row, raw));
 			if (failure === undefined) return;
 			throw failure.kind === "thrown" ? failure.error : failure.failure.error;
 		}
@@ -184,7 +196,6 @@ export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntim
 		const view = settingViews(snapshot, scope).find((entry) => entry.id === id);
 		writes.record({
 			key: id,
-			section: "settings",
 			label: view?.label ?? row?.label ?? id,
 			scope,
 			file: writeFileLabel(scope, settingFile(scope, row, deps), projectRoot(deps)),
@@ -236,6 +247,18 @@ export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntim
 	};
 
 	return {
+		scope: () => scope,
+		setScope: (next) => {
+			if (next === "project" && !deps.trusted) {
+				deps.onError?.(UNTRUSTED_SETTINGS_NOTE);
+				return;
+			}
+			if (next === scope) return;
+			scope = next;
+			deps.remember?.(next);
+			writes.notify();
+		},
+		projectAvailable: () => deps.trusted,
 		views: (scope) => settingViews(snapshot, scope),
 		change: async (scope, id) => {
 			const found = target(scope, id, { cycle: true });

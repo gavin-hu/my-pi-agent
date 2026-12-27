@@ -16,6 +16,11 @@
  * Two promises the hooks keep, both asserted by the suite: every sentence this extension puts in the
  * model's context is code-owned and built from the register, and the shell's own output is never
  * rewritten — the repair is appended after it.
+ *
+ * Routing rides the same hook set. A deferred or codemode tool's own guideline is invisible until
+ * `tool_search` loads it, so `before_agent_start` writes its rule from `lib/host/routing.ts` into the
+ * system prompt's rules until the tool is active; the first bash result per route tool whose command
+ * a tool owns gets one advisory reminder after the output, never a block.
  */
 
 import { existsSync } from "node:fs";
@@ -24,11 +29,12 @@ import { resolve, sep } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { retainNewest } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
-import { BASH_TOOL, JOB_TOOL, POWERSHELL_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { type RouteMatch, routeNudge, routeOf, routeRules } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
+import { BASH_TOOL, JOB_TOOL, POWERSHELL_TOOL, TOOL_SEARCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { type Failure, repair } from "./missing.ts";
 import { refusal } from "./packet.ts";
 import { contractText, environmentLine, hintFor } from "./register.ts";
-import { fragmentOf } from "./shape.ts";
+import { bare, fragmentOf, segmentsOf, stripHeredocs, wordsOf } from "./shape.ts";
 
 /** The custom type the injected index carries, so a stale copy can be pruned and a quotation kept. */
 export const CAPABILITY_CONTEXT_TYPE = "capability-context";
@@ -51,6 +57,8 @@ export default function capability(pi: ExtensionAPI): void {
 	 * non-git directory may become a repository mid-session, so those are asked again next turn.
 	 */
 	let envCache: { root: string; line: string } | undefined;
+	/** Route tools already reminded this session, so a habit of bash git is answered once per tool. */
+	const nudged = new Set<string>();
 	const environmentFor = async (ctx: { cwd: string }): Promise<string> => {
 		const root = resolveEffectiveCwd(ctx.cwd);
 		if (envCache !== undefined && envCache.root === root) return envCache.line;
@@ -68,6 +76,11 @@ export default function capability(pi: ExtensionAPI): void {
 	pi.on("session_start", () => {
 		state = { gate: true, snippets: false };
 		envCache = undefined;
+		nudged.clear();
+	});
+
+	pi.on("session_shutdown", () => {
+		nudged.clear();
 	});
 
 	pi.on("tool_call", (event, ctx) => {
@@ -109,18 +122,33 @@ export default function capability(pi: ExtensionAPI): void {
 		}
 		const failure: Failure = { text, isError, exitCode };
 		const answer = repair(failure, process.platform);
-		if (answer === undefined) return undefined;
+		const nudge = state.gate ? routedNudgeOf(event.toolName, event.input, nudged) : undefined;
+		if (answer === undefined && nudge === undefined) return undefined;
+		const body = answer?.text ?? text;
+		const routed = nudge === undefined || body.includes(nudge) ? body : `${body.trimEnd()}\n\n${nudge}`;
 		// `structuredContent` is returned unchanged: replaced `content` alone would drop it.
 		return {
-			content: [{ type: "text" as const, text: answer.text }],
+			content: [{ type: "text" as const, text: routed }],
 			...(event.structuredContent === undefined ? {} : { structuredContent: event.structuredContent }),
 		};
 	});
 
 	// The index is one message per session, so the model has the roster before it reaches for a shell.
-	pi.on("before_agent_start", async (_event, ctx) => {
+	pi.on("before_agent_start", async (event, ctx) => {
 		if (!state.gate) return undefined;
 		const env = await environmentFor(ctx);
+		const all = pi.getAllTools();
+		const rules = routeRules({
+			all,
+			active: pi.getActiveTools(),
+			hidden: event.systemPromptOptions.hiddenTools,
+			toolSearch: all.some((tool) => tool.name === TOOL_SEARCH_TOOL),
+		});
+		if (rules.length > 0) {
+			const existing = event.systemPromptOptions.promptGuidelines;
+			const additions = rules.filter((rule) => !existing.includes(rule));
+			if (additions.length > 0) event.systemPromptOptions.promptGuidelines = [...existing, ...additions];
+		}
 		return {
 			message: { customType: CAPABILITY_CONTEXT_TYPE, content: `${contractText()}\n${env}`, display: false },
 		};
@@ -156,6 +184,29 @@ export default function capability(pi: ExtensionAPI): void {
 			ctx.ui.notify(text, "info");
 		},
 	});
+}
+
+/** The first routed git command in the bash call, so the result can carry one reminder. */
+function routeOfCommand(command: string): RouteMatch | undefined {
+	for (const segment of segmentsOf(stripHeredocs(command))) {
+		const words = wordsOf(segment.text);
+		const head = words[0];
+		if (head === undefined || bare(head) !== "git") continue;
+		const match = routeOf("git", words.slice(1));
+		if (match !== undefined) return match;
+	}
+	return undefined;
+}
+
+/** The reminder for one finished bash result, once per route tool per session. */
+function routedNudgeOf(toolName: string, input: unknown, seen: Set<string>): string | undefined {
+	if (toolName !== BASH_TOOL) return undefined;
+	const command = commandOf(BASH_TOOL, input);
+	if (command === undefined) return undefined;
+	const match = routeOfCommand(command);
+	if (match === undefined || seen.has(match.route.tool)) return undefined;
+	seen.add(match.route.tool);
+	return routeNudge(match);
 }
 
 /** The command a call would run, per tool: `bash`'s command and `job start`'s. */

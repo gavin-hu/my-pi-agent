@@ -3,7 +3,7 @@
 bytefly's team pack: the board, the round and the mail — one card at a time, with the lead's own
 signature.
 
-![The team board page: Backlog, Plan, Execute, Blocked and Done lanes with cards, and a waiting strip above](../../site/assets/screens/team-works-warm.png)
+![The team board page: Backlog, Plan, Execute, Blocked and Done lanes with cards, and a waiting strip above](../../site/assets/screens/team-works-warm.webp)
 
 ## Install
 
@@ -43,7 +43,7 @@ Then `/team join <label>` joins the round, and `/board` prints the board.
 - **The `board-triage` skill** — turns a board's open cards into a prioritized wave plan and
   hands off to `card`.
 
-![The mails desk: three threads on the left and one thread open on the right](../../site/assets/screens/team-mails-warm.png)
+![The mails desk: three threads on the left and one thread open on the right](../../site/assets/screens/team-mails-warm.webp)
 
 ## Configure
 
@@ -58,8 +58,9 @@ The `team` section of `bytefly.json`, the project's `.pi/` over the global one:
 - `mail.ttlMinutes`, `mail.unheldGraceMinutes`, `mail.clearOnRead` — a day, an hour, and off.
 - `worktree.required` — `true` requires a worktree for a card; false by default.
 
-`/bytefly settings` edits `team.wip.*`, `team.pen.authority` and `team.names`. `/bytefly` lists
-the extension and toggles it, and `PI_DISABLED_EXTENSIONS=team` turns the pack off for a run.
+`/bytefly` edits `team.wip.*`, `team.pen.authority` and `team.names`, showing their Global and
+Project cells side by side. `pi config` lists extensions and switches one, and
+`PI_DISABLED_EXTENSIONS=team` turns the pack off for a run.
 
 ## What it needs
 

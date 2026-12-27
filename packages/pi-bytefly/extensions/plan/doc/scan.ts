@@ -33,8 +33,12 @@
  * Value-only: no host, no store, no theme.
  */
 
+import { FENCE, HEADING } from "@gavin-hu/pi-bytefly/lib/base/markdown/scan.ts";
 import { sectionHeadings, type SectionId } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 import { plainInline } from "./words.ts";
+
+/** The block scan's shared heading and fence patterns, re-exported for the plan doc readers. */
+export { FENCE, HEADING };
 
 /** The dash a person types before an attribute: em, en, or the keyboard's hyphen. */
 const DASH = "[—–-]";
@@ -47,12 +51,6 @@ const DASH_GAP = `(?:\\s+-\\s+|\\s*(?<!—)(?:—{1,2}|–)(?!—)\\s*)`;
 
 /** A word character in the keyword's own alphabet, used to bound `over` in mixed CJK prose. */
 const WORD = "[A-Za-z0-9_]";
-
-/** A heading line: up to three spaces, one to six hashes, a space, and an optional closing run. */
-export const HEADING = /^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/;
-
-/** A fence line: three or more backticks or tildes, up to three spaces in. */
-export const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 
 /** A top-level numbered or bulleted list item, capturing its parts. */
 const LIST_ITEM = /^([ \t]*)((?:\d+[.)]|[-*+])\s+)(.*\S)\s*$/;

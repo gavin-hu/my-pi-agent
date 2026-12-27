@@ -36,7 +36,7 @@ import {
 } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { ConfirmState } from "@gavin-hu/pi-bytefly/lib/surface/tui/confirm.ts";
-import { isCloseKey, isInterruptKey } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
+import { isCloseKey, isInterruptKey, navIntent, wheelDelta } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
 import {
 	type ScreenHint,
 	screenHint,
@@ -333,14 +333,32 @@ export class PlanViewComponent implements Component {
 		}
 		// Page keys keep one line of context instead of replacing the whole screen.
 		const page = Math.max(1, this.visible - 1);
-		if (matchesKey(data, Key.up) || data === "k") this.scroll(-1);
-		else if (matchesKey(data, Key.down) || data === "j") this.scroll(1);
-		else if (matchesKey(data, Key.pageUp) || data === "b") this.scroll(-page);
-		else if (matchesKey(data, Key.pageDown) || data === " ") this.scroll(page);
+		const intent = navIntent(data);
+		if (intent !== undefined) {
+			switch (intent) {
+				case "up":
+					this.scroll(-1);
+					break;
+				case "down":
+					this.scroll(1);
+					break;
+				case "pageUp":
+					this.scroll(-page);
+					break;
+				case "pageDown":
+					this.scroll(page);
+					break;
+				case "home":
+					this.scrollTo(0);
+					break;
+				case "end":
+					this.scrollTo(this.maxOffset);
+					break;
+			}
+		} else if (data === "b") this.scroll(-page);
+		else if (data === " ") this.scroll(page);
 		else if (matchesKey(data, Key.ctrl("u")) || data === "u") this.scroll(-this.halfPage());
 		else if (matchesKey(data, Key.ctrl("d")) || data === "d") this.scroll(this.halfPage());
-		else if (matchesKey(data, Key.home) || data === "g") this.scrollTo(0);
-		else if (matchesKey(data, Key.end) || data === "G") this.scrollTo(this.maxOffset);
 		else if (data === "n") this.jumpSection(1);
 		else if (data === "p") this.jumpSection(-1);
 		else if (!this.viewing && data === "a") {
@@ -358,8 +376,9 @@ export class PlanViewComponent implements Component {
 
 	/** Wheel scrolling in fullscreen; regular mode leaves the wheel to the terminal. */
 	handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
-		if (event.type !== "wheel" || !event.wheelDelta) return undefined;
-		this.scroll(event.wheelDelta);
+		const delta = wheelDelta(event);
+		if (delta === undefined) return undefined;
+		this.scroll(delta);
 		return { handled: true };
 	}
 

@@ -40,7 +40,7 @@ import {
 } from "../footer/price/config.ts";
 import type { CurrencyCode } from "../footer/price/types.ts";
 import { DEFAULT_NOTIFY_CONFIG, normalizeNotifyConfig } from "../notify/config.ts";
-import type { Settings, WriteScope } from "../resources/types.ts";
+import type { Settings, WriteScope } from "./store.ts";
 import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
 
 /** Where a preference is stored. */
@@ -57,7 +57,7 @@ type SettingOrigin = "default" | "global" | "project" | "inherited";
  * reads as four short lists: what a session is set up with, what it tells you about, what
  * it keeps, and what its round holds.
  */
-export type SettingGroup = "Setup" | "Notifications" | "Session" | "Team";
+export type SettingGroup = "General" | "Notifications" | "Session" | "Team";
 
 /** One curated value a row can take. */
 interface SettingOption {
@@ -173,7 +173,7 @@ export const MAX_SETTING_ROWS = 14;
  *
  * Every scope lists every row: the screen is the catalogue, and hiding a
  * row from a scope is how a reader loses the way to reach it. The three rows under
- * Setup are personal-file choices — the two app rows in Pi's `settings.json`, and
+ * General are personal-file choices — the two app rows in Pi's `settings.json`, and
  * Currency in `bytefly.json` — so `settings/runtime.ts` refuses a Project write to
  * them and the screen draws them disabled instead. The list is capped, and the cap
  * with its reason is stated where the screen's height is.
@@ -181,7 +181,7 @@ export const MAX_SETTING_ROWS = 14;
 export const SETTING_ROWS: readonly SettingDescriptor[] = [
 	{
 		id: "byteflyUi",
-		group: "Setup",
+		group: "General",
 		label: "Startup screen",
 		description:
 			"Show bytefly's header in place of Pi's own, so a session opens on the versions, the help keys, and the update marker.",
@@ -194,7 +194,7 @@ export const SETTING_ROWS: readonly SettingDescriptor[] = [
 	},
 	{
 		id: "theme",
-		group: "Setup",
+		group: "General",
 		label: "Theme",
 		description:
 			"The palette every bytefly surface is drawn with; `system` follows Pi's own colors. Takes effect after reload.",
@@ -207,7 +207,7 @@ export const SETTING_ROWS: readonly SettingDescriptor[] = [
 	},
 	{
 		id: "price.currency.code",
-		group: "Setup",
+		group: "General",
 		label: "Currency",
 		description:
 			"The currency the footer prices a session in, at that currency's published rates. Written to your personal `bytefly.json`.",

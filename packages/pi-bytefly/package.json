@@ -81,6 +81,6 @@
     "themes": [
       "./themes/*.json"
     ],
-    "image": "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/site/assets/screens/bytefly-warm.png"
+    "image": "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/site/assets/screens/bytefly-warm.webp"
   }
 }

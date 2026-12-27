@@ -12,6 +12,7 @@
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { routeRule } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { failedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import {
@@ -94,10 +95,7 @@ export default function fileOpen(pi: ExtensionAPI, deps: FileOpenDeps = {}): voi
 		label: "Open",
 		description: "Open a file or directory in the OS-native application, or reveal it in the file manager.",
 		promptSnippet: "Open or reveal a path in the OS-native app.",
-		promptGuidelines: [
-			"Use open_path when the user asks to open or reveal a file or directory in a native application.",
-			"Do not use open_path to read file contents; use the read tool for that.",
-		],
+		promptGuidelines: [routeRule(TOOL_NAME), "Do not use open_path to read file contents; use the read tool for that."],
 		parameters: OpenPathParams,
 		outputSchema: OpenPathToolOutput,
 		exposure: "codemode",

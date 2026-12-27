@@ -15,7 +15,17 @@
  */
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { type Anchor, type Cursor, type ReviewDocument, type ReviewWindow, sections } from "./client-state.ts";
+import {
+	type Anchor,
+	type Cursor,
+	type ReviewDocument,
+	type ReviewWindow,
+	sections as sectionsImpl,
+} from "./client-state.ts";
+
+// Page-scope bindings for spliced bodies: the host's transpiler rewrites imported call sites to
+// namespaces the page never defines, while a local binding stays bare.
+const sections = sectionsImpl;
 
 export interface ViewFileDeps {
 	doc: ReviewDocument;

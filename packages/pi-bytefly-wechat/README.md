@@ -58,8 +58,8 @@ directory's):
 | `channelVersion` | `0.1.0` | Protocol channel version sent as `base_info.channel_version`; a wire identifier independent of this package's version. |
 | `cdnBaseUrl` | `https://novac2c.cdn.weixin.qq.com/c2c` | Base URL for CDN media downloads and uploads. |
 
-`/bytefly` toggles the extension and edits the settings; `PI_DISABLED_EXTENSIONS=wechat` turns it
-off for a run.
+`/bytefly` edits bytefly's curated settings; the `wechat` keys stay in `bytefly.json`. `pi config`
+lists extensions and switches one, and `PI_DISABLED_EXTENSIONS=wechat` turns it off for a run.
 
 ## What it needs
 

@@ -199,6 +199,14 @@ export abstract class DockListScreen<T> implements Component {
 		return [];
 	}
 
+	/**
+	 * Rows a screen places itself between the chrome and the body, built at the width they
+	 * are drawn at. Absent means none, which is every list screen's ordinary frame.
+	 */
+	protected leadLines(_width: number): readonly string[] {
+		return [];
+	}
+
 	/** Show one line of feedback in place of the hints, in the ink the screen names. */
 	notify(text: string, role: TuiRole = "meta"): void {
 		this.feedback = text;
@@ -474,6 +482,25 @@ export abstract class DockListScreen<T> implements Component {
 		return this.mode === "detail" ? this.renderDetail(w) : this.renderList(w);
 	}
 
+	/**
+	 * Place a screen, let its window settle on the room the walk left, and re-place once
+	 * when the window moved: the rows the walk priced are not the rows the cursor needs.
+	 * `settle` updates the cursor or pane and answers the `from` its window landed on.
+	 */
+	private draw<Row, Lead>(
+		screen: Screen<Row, Lead>,
+		at: { theme: Theme; width: number; height?: ViewportRowsSource },
+		settle: (room: number) => number,
+	): string[] {
+		let placed = placeScreen(screen, at);
+		const from = settle(placed.room);
+		if (from !== placed.from) {
+			screen.body.from = from;
+			placed = placeScreen(screen, at);
+		}
+		return placed.lines;
+	}
+
 	private renderList(w: number): string[] {
 		const rows = this.rows();
 		// A window nobody has measured yet holds everything, so the first frame cannot scroll past a
@@ -485,11 +512,13 @@ export abstract class DockListScreen<T> implements Component {
 		const focused = this.focusedRow;
 		const block = focused ? this.detailBlock(focused, w) : [];
 		const strip = this.strip();
-		const screen: Screen<T> = {
+		const lead = this.leadLines(w);
+		const screen: Screen<T, string> = {
 			title: this.headerLabel(),
 			attention: this.attention(),
 			// One row, one author: a screen with places hands them, and one without hands its cells.
 			...(strip === undefined ? { summary: this.summaryCells(rows) } : { strip }),
+			...(lead.length > 0 ? { lead: { rows: lead, line: (line: string) => line } } : {}),
 			body: {
 				rows,
 				line: (row, width, selected) => this.rowLine(row, width, selected),
@@ -512,20 +541,16 @@ export abstract class DockListScreen<T> implements Component {
 			fallback: this.options.fallback ?? SCREEN_DEFAULT_ROWS,
 		};
 		const at = { theme: this.theme, width: w, height: this.options.viewportRowsSource };
-		let placed = placeScreen(screen, at);
 		// The cursor's window is the room the body had, not the entries it happened to draw: a place
 		// whose first row is a heading draws two entries for three rows, and a window measured on
 		// those left the heading above the fold on the next frame.
-		this.cursor.visible = placed.room;
-		// The window moved, so the rows the walk priced are not the rows the cursor needs: ask once more
-		// rather than draw a frame with the selection off screen.
-		this.cursor.ensureVisible(index);
-		if (placed.from !== this.cursor.scroll) {
-			screen.body.from = this.cursor.scroll;
-			placed = placeScreen(screen, at);
-		}
+		const lines = this.draw(screen, at, (room) => {
+			this.cursor.visible = room;
+			this.cursor.ensureVisible(index);
+			return this.cursor.scroll;
+		});
 		anchorHeld(this.scope(), this.cursor);
-		return placed.lines;
+		return lines;
 	}
 
 	private renderDetail(w: number): string[] {
@@ -552,13 +577,10 @@ export abstract class DockListScreen<T> implements Component {
 			fallback: this.options.fallback ?? SCREEN_DEFAULT_ROWS,
 		};
 		const at = { theme: this.theme, width: w, height: this.options.viewportRowsSource };
-		let placed = placeScreen(screen, at);
-		this.pane.fit(placed.room);
-		if (placed.from !== this.pane.scroll) {
-			screen.body.from = this.pane.scroll;
-			placed = placeScreen(screen, at);
-		}
-		return placed.lines;
+		return this.draw(screen, at, (room) => {
+			this.pane.fit(room);
+			return this.pane.scroll;
+		});
 	}
 
 	/** Re-read a live pane inside a render: a source that disappeared closes it. Prose is `syncText`'s. */

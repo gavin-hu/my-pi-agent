@@ -40,6 +40,7 @@ import type { TodoRuntime } from "./todo/runtime.ts";
 import { registerFetchTool } from "./web-access/fetch/tool.ts";
 import { registerSearchTool } from "./web-access/search/tool.ts";
 import { isClassified } from "../lib/host/policy.ts";
+import { ROUTE_EXEMPT, ROUTES } from "../lib/host/routing.ts";
 
 interface Annotations {
 	readOnlyHint?: boolean;
@@ -807,14 +808,11 @@ describe("first-party tool surface", () => {
 
 	test("keeps the declared exposure and activation exceptions", () => {
 		const exposures = new Map<string, unknown>([
-			["job", "deferred"],
 			["open_path", "codemode"],
 			["question", "model-only"],
 			["read_doc", "deferred"],
-			["subagent", "deferred"],
 			["web_fetch", "deferred"],
 			["web_search", "deferred"],
-			["worktree", "deferred"],
 		]);
 		for (const tool of tools) {
 			expect(tool.exposure, tool.name).toBe(exposures.get(tool.name));
@@ -832,6 +830,13 @@ describe("first-party tool surface", () => {
 				const guidelines = tool.promptGuidelines as unknown[];
 				expect(guidelines.length).toBeGreaterThan(0);
 				for (const guideline of guidelines) expect(nonEmptyString(guideline)).toBe(true);
+				const route = ROUTES.find((row) => row.tool === tool.name);
+				if (route !== undefined) expect(guidelines).toContain(route.rule);
+				if (tool.exposure === "deferred" || tool.exposure === "codemode") {
+					expect(route !== undefined || Object.prototype.hasOwnProperty.call(ROUTE_EXEMPT, tool.name), tool.name).toBe(
+						true,
+					);
+				}
 			});
 
 			test("declares the annotations the permission surface reads", () => {

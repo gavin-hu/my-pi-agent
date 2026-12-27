@@ -8,7 +8,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readScope, SCOPE_RECORD_FILE, scopeRecordPath, writeScope } from "./scope.ts";
+import { openingScope, readScope, SCOPE_RECORD_FILE, scopeRecordPath, writeScope } from "./scope.ts";
 
 const roots: string[] = [];
 afterAll(() => {
@@ -20,6 +20,16 @@ function tempDir(): string {
 	roots.push(dir);
 	return dir;
 }
+
+describe("the opening scope", () => {
+	test("prefers trust, then the remembered scope, then Project", () => {
+		expect(openingScope(undefined, true)).toBe("project");
+		expect(openingScope("global", true)).toBe("global");
+		expect(openingScope("project", true)).toBe("project");
+		expect(openingScope("project", false)).toBe("global");
+		expect(openingScope(undefined, false)).toBe("global");
+	});
+});
 
 describe("the scope record", () => {
 	test("lives under the agent dir's bytefly directory", () => {

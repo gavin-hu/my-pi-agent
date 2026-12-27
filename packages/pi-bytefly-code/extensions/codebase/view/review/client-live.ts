@@ -20,7 +20,11 @@
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { LiveBadge } from "@gavin-hu/pi-bytefly/lib/surface/page/client/status.ts";
 import type { LiveState } from "@gavin-hu/pi-bytefly/lib/surface/stream/client.ts";
-import { nodeList, type ReviewComment, type ReviewDocument, type ReviewEvent } from "./client-state.ts";
+import { nodeList as nodeListImpl, type ReviewComment, type ReviewDocument, type ReviewEvent } from "./client-state.ts";
+
+// Page-scope binding for spliced bodies: the host's transpiler rewrites imported call sites to
+// namespaces the page never defines, while a local binding stays bare.
+const nodeList = nodeListImpl;
 
 export interface ReviewFrame {
 	comments?: ReviewComment[];

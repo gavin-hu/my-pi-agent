@@ -10,7 +10,12 @@
  */
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { byId, type ReviewDocument, type ReviewNode, sections } from "./client-state.ts";
+import { byId as byIdImpl, type ReviewDocument, type ReviewNode, sections as sectionsImpl } from "./client-state.ts";
+
+// Page-scope bindings for spliced bodies: the host's transpiler rewrites imported call sites to
+// namespaces the page never defines, while a local binding stays bare.
+const byId = byIdImpl;
+const sections = sectionsImpl;
 
 export interface RevealDeps {
 	doc: ReviewDocument;

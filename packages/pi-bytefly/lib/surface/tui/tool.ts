@@ -17,7 +17,7 @@
  * extension.
  */
 
-import type { Theme } from "@earendil-works/pi-coding-agent";
+import type { AgentToolUpdateCallback, Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, Text, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { formatDuration, sanitizeLine, stripControlChars } from "../../base/text.ts";
 import { asLines, clip, clipLine, type LineClip } from "./fit.ts";
@@ -487,10 +487,7 @@ export function elapsedSuffix(theme: Theme, durationMs: number | undefined, minM
  * (the renderer's `isPartial` branch draws its own running line) and the host
  * replaces it with the final result.
  */
-export function startToolProgress(
-	// allow:any Pi's partial-result type is generic over each tool's details, so a shared helper cannot name it.
-	onUpdate: ((partial: any) => void) | undefined,
-): void {
+export function startToolProgress(onUpdate: AgentToolUpdateCallback | undefined): void {
 	onUpdate?.({ content: [], details: undefined });
 }
 

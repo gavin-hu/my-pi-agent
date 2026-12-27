@@ -67,7 +67,7 @@ flag on the card and remove it before the change lands.
 
 ## 7. Clean, and hand the decision on
 
-- Remove the harness, and the sheets too unless the person asked to keep them. `git status` touching more than the
+- Remove the harness, and the sheets too unless the person asked to keep them. The `git` tool's `status` touching more than the
   harness is the defect.
 - The decision goes to the plan, the commit or the project's record — never into the directory the sheets were
   written to.
@@ -79,7 +79,7 @@ flag on the card and remove it before the change lands.
 - The contract was applied, including `resize` and two rAFs after a growth, and one cell was shot twice.
 - The criteria in the reply are the ones the person named, and the answer is a pick or a markup.
 - The landing shot exists, or one sentence says why it cannot.
-- `git status` after the round touches the harness and nothing else.
+- The `git` tool's `status` after the round touches the harness and nothing else.
 
 ## Stop conditions
 

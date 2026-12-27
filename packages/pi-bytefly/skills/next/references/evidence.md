@@ -4,8 +4,10 @@ The lookup: read it once, before the list. [`SKILL.md`](../SKILL.md) says which 
 applies, how to filter what a read turns up, and how to rank it; this file says what
 exists to read and what a row proves.
 
-Nothing here writes. The commands are git's — use the project's own VCS for a project
-that is not on git — and `git` is the one tool whose reads are safe in any state.
+Nothing here writes. The reads are the `git` and `worktree` tools' actions; where the tools
+have no field for a flag, `bash` with the git command is the fallback — use the project's
+own VCS for a project that is not on git, and `git` is the one tool whose reads are safe in
+any state.
 
 ## The profile
 
@@ -27,9 +29,9 @@ report's State paragraph, because the list rests on it.
 
 | Read | What it proves |
 |---|---|
-| `git status --short`, `git diff --stat` | Work in flight, and whose it is |
-| `git log --oneline <last-tag>..HEAD` | What has landed unreleased, if the project tags |
-| `git worktree list`, `git branch --no-merged` | An isolated tree left behind, a branch never merged |
+| `git` tool `status`, and `diff` with `stat` | Work in flight, and whose it is |
+| `git` tool `log` with `ref: <last-tag>..HEAD` | What has landed unreleased, if the project tags |
+| `worktree` tool `list`; `git branch --no-merged` in `bash` (the `git` tool creates branches, it does not list them) | An isolated tree left behind, a branch never merged |
 | The changelog's unreleased section (`[Unreleased]` under Keep a Changelog) | Whether a landed change is recorded, and whether the window is empty |
 | The roadmap, issue tracker, or `TODO` docs | The project's stated priorities, and which are already done |
 | The board's open cards | The project's stated work, and what is in flight or waiting on a decision |

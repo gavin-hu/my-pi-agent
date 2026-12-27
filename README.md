@@ -7,6 +7,8 @@
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![built for Pi](https://img.shields.io/badge/built%20for-Pi-5A4FCF)](https://pi.dev)
 
+[**Landing page**](https://gavin-hu.github.io/my-pi-agent/) — every screen, the four packs and the install command on one page.
+
 **bytefly is a Claude Code alternative, published as Pi packages.** The base,
 `@gavin-hu/pi-bytefly`, carries the core loop — plan before you write, delegate to
 specialist processes, keep the checkout safe in a worktree, remember across sessions, and
@@ -54,8 +56,9 @@ pi install git:github.com/gavin-hu/my-pi-agent@v0.38.0
 All five carry one version and publish from the same tag. `git` on `PATH` is needed by
 `worktree` and `rewind`; the round (`team`/`card`), the `git` tool and `codebase` reviews need
 a git repository. Windows, macOS, and Linux all work, and CI runs the check suite on each.
-Then, from inside Pi, `/bytefly` opens the control center; on a fresh install
-`/bytefly settings` turns on the Startup screen and a bytefly theme.
+Then, from inside Pi, `/bytefly` opens the settings center; on a fresh install turn on
+**Startup screen**, pick a bytefly **Theme**, then `/reload`. `pi config` manages extensions
+and skills.
 
 ## What you get
 
@@ -85,9 +88,12 @@ view and a Review view. `@gavin-hu/pi-bytefly-team` adds the `team` extension �
 
 Settings live in Pi's `settings.json` and in `bytefly.json` under the agent directory or a
 project's `.pi/` directory, the project's file over the global one. `/bytefly` opens the
-control center and `/bytefly settings` edits the curated rows; `PI_DISABLED_EXTENSIONS` names
-an extension to skip for a run. The table above links each pack's README, which owns the keys
-it reads. See [`CHANGELOG.md`](./CHANGELOG.md) for release history.
+settings center, which shows the Global and Project layers side by side and takes `s` to
+choose the layer a change writes to; `pi config` switches extensions and
+skills, and `PI_DISABLED_EXTENSIONS` names an extension to skip for a run. The table above links
+each pack's README, which owns the keys it reads. See [`CHANGELOG.md`](./CHANGELOG.md) for
+release history, and [CONTRIBUTING.md](./CONTRIBUTING.md#compatibility-and-stability) for the
+public contract and the 1.x compatibility policy.
 
 ## Contributing
 

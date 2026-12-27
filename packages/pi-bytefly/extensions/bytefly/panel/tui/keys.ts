@@ -1,5 +1,5 @@
 /**
- * The control center's key table: six actions, and the hint row that names them.
+ * The settings center's key table: six actions, and the hint row that names them.
  *
  * One table, so a hint cannot drift from a binding: the component dispatches
  * through {@link keyFor} and the hint row is {@link hintsFor}. Movement is not
@@ -7,18 +7,20 @@
  * `g`/`G` for every screen in the package — so the table holds only the actions
  * this screen defines, and a key the table does not name does nothing.
  *
+ * `details` is the base screen's Enter: the dock opens its prose pane before a list
+ * verb runs, so the table entry exists so the hint row and the key agree rather than
+ * handing the act to `handleVerb`.
+ *
  * Value-only: pure functions, the theme passed in.
  */
 
 import { Key, matchesKey } from "@earendil-works/pi-tui";
 import { isCloseKey } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
 import type { ScreenHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
-import { TAB_HINT } from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
-import type { WriteScope } from "../../resources/types.ts";
-import type { PanelSection } from "../types.ts";
+import type { WriteScope } from "../../settings/store.ts";
 
 /** One action the screen binds. */
-export type PanelKeyId = "close" | "nextSection" | "act" | "scope" | "reset" | "filter";
+export type PanelKeyId = "close" | "act" | "scope" | "reset" | "details" | "filter";
 
 /** One binding and the label the hint row prints for it. */
 export interface PanelKey {
@@ -30,22 +32,15 @@ export interface PanelKey {
 }
 
 /**
- * The screen's six actions, in hint order. `act` is one verb rather than two: a
- * resource row toggles and a setting changes, and the focused row's kind decides
- * which, so the table does not split a key by section. `scope` is one action rather
- * than a control: it flips the same `switchScope()` the Settings row's `Space` calls,
- * so every section reaches the write scope without a row of its own.
+ * The screen's six actions, in hint order. `act` changes the focused row's active cell,
+ * `scope` flips the active write layer, and `details` names the pane the base opens on
+ * Enter.
  */
 export const PANEL_KEYS: readonly PanelKey[] = [
 	{
 		id: "close",
 		label: "Esc",
 		match: (data) => isCloseKey(data),
-	},
-	{
-		id: "nextSection",
-		label: "Tab",
-		match: (data) => matchesKey(data, Key.tab),
 	},
 	{
 		id: "act",
@@ -61,6 +56,11 @@ export const PANEL_KEYS: readonly PanelKey[] = [
 		id: "reset",
 		label: "u",
 		match: (data) => data === "u",
+	},
+	{
+		id: "details",
+		label: "Enter",
+		match: (data) => matchesKey(data, Key.enter) || data === "l",
 	},
 	{
 		id: "filter",
@@ -81,10 +81,8 @@ export function keyFor(data: string): PanelKeyId | undefined {
 export interface HintState {
 	/** A filter query is applied to the rows. */
 	filtering: boolean;
-	/** The scope a change is written to. */
+	/** The active write layer. */
 	scope: WriteScope;
-	/** The extension the command narrowed the list to, if it named one. */
-	commandFilter?: string;
 }
 
 /** One pale, dim hint, or an accented primary one. */
@@ -93,37 +91,20 @@ function hint(text: string, primary = false): ScreenHint {
 }
 
 /**
- * The hint row for a section: the keys a reader needs first, in the order the kit's
- * `screenHint` drops them — it keeps the first and gives way from the right, so a
- * narrow frame loses `/ filter` before it loses `Esc`.
- *
- * A list offers `u reset` only in Project scope, where a row can carry an override
- * to drop; in Global scope the key would do nothing and the row would lie.
+ * The hint row: the keys a reader needs first, in the order the kit's `screenHint`
+ * drops them — it keeps the first and gives way from the right, so a narrow frame
+ * loses `/ filter` before it loses `Esc`.
  */
-export function hintsFor(section: PanelSection, state: HintState): ScreenHint[] {
+export function hintsFor(state: HintState): ScreenHint[] {
 	// While a filter applies, the row leads with the way out of it, so a narrowed
 	// list is never a list that cannot be widened.
-	if (state.filtering) return [hint("Esc clear"), hint("/ edit"), hint(TAB_HINT)];
-	const lead = state.commandFilter === undefined ? [] : [hint(`${state.commandFilter} only`)];
-	if (section === "settings") {
-		return [
-			...lead,
-			hint("Esc close"),
-			hint("Space change", true),
-			hint(TAB_HINT),
-			hint("u reset"),
-			hint("/ filter"),
-			hint("s scope"),
-		];
-	}
-	const reset = state.scope === "project" ? [hint("u reset")] : [];
+	if (state.filtering) return [hint("Esc clear"), hint("/ edit")];
 	return [
-		...lead,
 		hint("Esc close"),
-		hint("Space toggle", true),
-		hint(TAB_HINT),
+		hint("Space change", true),
+		hint("s layer"),
+		hint("u reset"),
+		hint("Enter details"),
 		hint("/ filter"),
-		...reset,
-		hint("s scope"),
 	];
 }

@@ -3,7 +3,7 @@
  *
  * The shots are committed assets rather than baselines — `bun run capture:site` rewrites
  * `site/assets/screens/` in place. Each case opens a surface at 1280×720 CSS and 1.5x
- * (1920×1080 pixels, displayed full-width on the page) and writes one PNG per palette.
+ * (1920×1080 pixels, displayed full-width on the page) and writes one WebP per palette.
  */
 
 import { defineConfig } from "@playwright/test";

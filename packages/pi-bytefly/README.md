@@ -4,7 +4,7 @@ bytefly's base pack: the core loop — plan before you write, delegate to specia
 keep the checkout safe in a worktree, remember across sessions, and reach the web and your
 files — plus the shared library every facet builds on.
 
-![A Pi terminal session wearing bytefly: the header mark, a new session, and the prompt and reply](../../site/assets/screens/bytefly-warm.png)
+![A Pi terminal session wearing bytefly: the header mark, a new session, and the prompt and reply](../../site/assets/screens/bytefly-warm.webp)
 
 ## Install
 
@@ -18,9 +18,9 @@ pi install npm:@gavin-hu/my-pi-agent       # all four packs, one install
 
 `@gavin-hu/pi-bytefly-code`, `@gavin-hu/pi-bytefly-team`, and `@gavin-hu/pi-bytefly-wechat`
 depend on this pack, so installing any of them brings the shared library, `serve`, and these
-extensions with it. Then, from inside Pi, `/bytefly` opens the control center.
+extensions with it. Then, from inside Pi, `/bytefly` opens the settings center.
 
-On a fresh install the screenshots' look is one step away: run `/bytefly settings`, turn on
+On a fresh install the screenshots' look is one step away: run `/bytefly`, turn on
 **Startup screen**, pick one of the bytefly **Themes**, then `/reload`. Both stay off by
 default because they change Pi's own header and theme settings.
 
@@ -49,10 +49,10 @@ The sixteen extensions:
   compaction from the report.
 - `capability` — the tools the session holds, and a question instead of a script
   (`/capability [on | off | snippets]`).
-- `bytefly` — the header, the footer, the transcript blocks, notifications, and the control
-  center (`/bytefly`, `/bytefly settings`).
+- `bytefly` — the header, the footer, the transcript blocks, notifications, and the settings
+  center (`/bytefly`).
 
-![The plan review page: sections, proof counts and reviewer notes beside the plan](../../site/assets/screens/base-plan-warm.png)
+![The plan review page: sections, proof counts and reviewer notes beside the plan](../../site/assets/screens/base-plan-warm.webp)
 
 Beside them six themes — the four seasons (`bytefly-spring`, `bytefly-summer`, `bytefly-autumn`,
 `bytefly-winter`) and the pair `bytefly-cool` and `bytefly-warm` — and five skills that load on demand
@@ -73,11 +73,13 @@ verbs; the all-in-one carries all six.
 ## Configure
 
 Settings live in Pi's `settings.json` and in `bytefly.json` under the agent directory or a
-project's `.pi/` directory. `/bytefly settings` edits the curated rows — the startup screen and
-theme, the price currency, notifications, job wake, rewind snapshots, and the team's WIP limits,
-pen authority and names. The team rows are the team pack's; until `@gavin-hu/pi-bytefly-team` is
-installed they sit under a `not installed` heading. A changed theme or startup screen takes
-effect after `/reload`.
+project's `.pi/` directory. `/bytefly` opens the settings center: the curated rows — the startup
+screen and theme, the price currency, notifications, job wake, rewind snapshots, and the team's
+WIP limits, pen authority and names — show their Global and Project cells side by side, with `s`
+choosing the layer Space, typing and `u` write to and Enter showing each layer's origin and file.
+The team rows are the team pack's; they stay listed and editable whether or not
+`@gavin-hu/pi-bytefly-team` is installed. A changed theme or startup screen takes effect after
+`/reload`.
 
 The footer prices a session in CNY at DeepSeek's published rates by default, so another model
 reads `unpriced` until you switch **Currency** to USD (Pi's own recorded cost) or add
@@ -89,8 +91,9 @@ forms for the session and `/capability off` stops the gate.
 
 Every other key is a `bytefly.json` section: `serve`, `chrome`, `price`, `notify`, `plan`,
 `todo`, `subagent`, `job`, `file-read`, `memory`, `web-access`, `worktree` and `rewind`;
-`/bytefly` lists the extensions and toggles one, and `PI_DISABLED_EXTENSIONS` names an extension
-to skip for a run (`PI_DISABLED_EXTENSIONS=web-access`).
+`/bytefly` opens the settings center, `pi config` lists extensions and skills and switches one,
+and `PI_DISABLED_EXTENSIONS` names an extension to skip for a run
+(`PI_DISABLED_EXTENSIONS=web-access`).
 
 ## What it needs
 

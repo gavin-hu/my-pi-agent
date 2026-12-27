@@ -1,25 +1,30 @@
 /**
  * The release identity table: the five npm names one tag publishes, pinned to the
- * five manifests on disk, and which pack a package-manager row belongs to.
+ * five manifests on disk, and which package-manager rows are this release's.
  */
 
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ALL_IN_ONE, isOwnRelease, NAMES, PACKS, packOf, REPOSITORY } from "./release.ts";
+import { ALL_IN_ONE, isOwnRelease, NAMES, PACKS, REPOSITORY } from "./release.ts";
 import type { PackageUpdate } from "./update/types.ts";
 
 const REPO_ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 
-function manifest(path: string): { name: string } {
-	return JSON.parse(readFileSync(join(REPO_ROOT, path, "package.json"), "utf8")) as { name: string };
+interface Manifest {
+	readonly name: string;
+	readonly peerDependencies?: Readonly<Record<string, string>>;
+	readonly devDependencies?: Readonly<Record<string, string>>;
+}
+
+function manifest(path: string): Manifest {
+	return JSON.parse(readFileSync(join(REPO_ROOT, path, "package.json"), "utf8")) as Manifest;
 }
 
 describe("the five published names", () => {
 	test("says one name per pack and the all-in-one, in the table's order", () => {
 		expect(NAMES).toEqual([...PACKS.map((pack) => pack.name), ALL_IN_ONE]);
-		expect(PACKS.map((pack) => pack.word)).toEqual(["Code", "Team", "WeChat", "Base"]);
 	});
 
 	test("holds NAMES to the five manifests", () => {
@@ -33,24 +38,45 @@ describe("the five published names", () => {
 	});
 });
 
-describe("packOf", () => {
-	test("answers a facet row by its npm name, whatever path it carries", () => {
-		const pack = packOf("npm:@gavin-hu/pi-bytefly-team", "/anywhere/at/all");
-		expect(pack?.word).toBe("Team");
+describe("the Pi host contract", () => {
+	const HOST = [
+		"@earendil-works/pi-agent-core",
+		"@earendil-works/pi-ai",
+		"@earendil-works/pi-coding-agent",
+		"@earendil-works/pi-tui",
+	] as const;
+	const MANIFESTS = [
+		"",
+		"packages/pi-bytefly",
+		"packages/pi-bytefly-code",
+		"packages/pi-bytefly-team",
+		"packages/pi-bytefly-wechat",
+	] as const;
+
+	test("keeps every host package a wildcard peer in all five manifests", () => {
+		for (const path of MANIFESTS) {
+			const peers = manifest(path).peerDependencies ?? {};
+			for (const name of HOST) expect(peers[name], `${path || "."} ${name}`).toBe("*");
+		}
 	});
 
-	test("answers the all-in-one and this repository's git row by the pack its path sits under", () => {
-		const teamPath = "/agent/repos/my-pi-agent/packages/pi-bytefly-team/extensions/team/index.ts";
-		expect(packOf("npm:@gavin-hu/my-pi-agent", teamPath)?.word).toBe("Team");
-		expect(packOf(`git:${REPOSITORY}`, "/x/packages/pi-bytefly-code/extensions/codebase/index.ts")?.word).toBe("Code");
-		// The base pack's directory is not a prefix of the facet's on a segment boundary.
-		expect(packOf("npm:@gavin-hu/my-pi-agent", "/x/packages/pi-bytefly-code/index.ts")?.word).toBe("Code");
-	});
-
-	test("answers no pack for a package outside the family or a git row outside the tree", () => {
-		expect(packOf("npm:left-pad", "/x/packages/pi-bytefly/index.ts")).toBeUndefined();
-		expect(packOf("git:github.com/other/repo", "/x/packages/pi-bytefly/extensions/bytefly/index.ts")).toBeUndefined();
-		expect(packOf(`git:${REPOSITORY}`, "/x/elsewhere/index.ts")).toBeUndefined();
+	test("states the locked devDependency floor in the base README and the policy", () => {
+		const dev = manifest("").devDependencies ?? {};
+		const floors = HOST.map((name) => {
+			const range = dev[name];
+			expect(range, name).toBeDefined();
+			const match = /^\D*(\d+\.\d+\.\d+)/u.exec(range ?? "");
+			expect(match, range).not.toBeNull();
+			return match?.[1] ?? "";
+		});
+		expect(new Set(floors).size).toBe(1);
+		const floor = floors[0] ?? "";
+		expect(readFileSync(join(REPO_ROOT, "packages/pi-bytefly/README.md"), "utf8")).toContain(
+			`**Pi ${floor} or newer**`,
+		);
+		expect(readFileSync(join(REPO_ROOT, "CONTRIBUTING.md"), "utf8")).toContain(
+			`The supported Pi host floor is \`${floor}\``,
+		);
 	});
 });
 

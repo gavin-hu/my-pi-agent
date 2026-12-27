@@ -153,6 +153,14 @@ channel one job, and never put the same instruction in two of them.
 - `promptSnippet`, required on every registered tool: the one line in the system prompt's
   Available tools list.
 - `promptGuidelines`: when, when not, and in what order; one idea per bullet, imperative.
+- Routing: a tool that owns a job `bash` or a built-in can also do takes its rule from
+  `lib/host/routing.ts`. The owning tool's `promptGuidelines` carries `routeRule(tool)` while the
+  tool is active; a `deferred` or `codemode` tool's guideline cannot render before `tool_search`
+  loads it, so the capability extension injects the same sentence into
+  `systemPromptOptions.promptGuidelines` while the tool is inactive, and every such tool is in
+  `ROUTES` or in `ROUTE_EXEMPT` with the reason stated. A bash result whose command a route owns
+  gets one advisory reminder per route tool per session — never a block — and only the tools the
+  session actually offers are named.
 - Parameter descriptions: meaning, default, and bounds only.
 - Injected context: the current facts and the single next action, short, and matched by
   `customType` rather than by marker text.
@@ -193,6 +201,43 @@ Do not duplicate across these:
   `surface/page/`, `surface/stream/`, `surface/tui/`, `surface/web/`) — the deep area
   contracts, with no copy beside the code.
 
+## Compatibility and stability
+
+The public contract is what a user can depend on:
+
+- the extension entries in each pack's `pi` manifest and the tools they register — names,
+  parameters, results, `structuredContent` mirrors, annotations and `executionMode`;
+- the slash commands and verbs documented in the pack READMEs, and the packaged skill and
+  theme names;
+- the `settings.json` and `bytefly.json` keys the pack READMEs document;
+- the on-disk records under Pi's agent directory — memory, plans and ledger, board cards,
+  the team/session bus, jobs and WeChat state — including their schema versions and migration
+  rules;
+- the five published npm names and the lockstep version they share.
+
+`@gavin-hu/pi-bytefly/lib/…` is the lockstep library the published packs import from each
+other; it is not a user-facing API. Anything not named above is internal and may move without
+a major release.
+
+From `1.0.0`, the five names follow semantic versioning together:
+
+- Patch releases fix behaviour without changing the public contract.
+- Minor releases may add tools, commands, optional parameters, optional config keys and new
+  record versions while old records stay readable.
+- Removing or renaming a public surface, making an optional field required, or breaking a
+  documented result or record format waits for the next major release.
+
+A deprecated surface is announced under `Deprecated` in `CHANGELOG.md` and stays working for
+at least one minor release before a major removes it; the removal names its replacement or
+migration. Security fixes and an incompatible upstream Pi release may shorten that window, but
+the change and its migration are still stated in the changelog. A record written by a newer
+schema is refused rather than rewritten; an older one is read or migrated without loss.
+
+The supported Pi host floor is `1.11.0`: the gate runs against the locked Pi peers, while the
+weekly `compat` job runs the same gate against the newest published peers. Host packages stay
+`"*"` in `peerDependencies` because Pi supplies them; raising the documented floor is a minor
+change and is announced in the changelog and the base pack README.
+
 ## Release
 
 `main` is installable as a git Pi package, and every release is published to npm. A
@@ -222,6 +267,8 @@ root. The job authenticates over OIDC, so no publish token is stored. Read
      entries in [`CHANGELOG.md`](./CHANGELOG.md) under `## [X.Y.Z] - YYYY-MM-DD`, leave
      `[Unreleased]` in place and empty, and repoint the link refs at its foot.
    - Bump every `@vX.Y.Z` install pin in the same commit — both entry READMEs.
+   - From `1.0.0`, check the change against [Compatibility and stability](#compatibility-and-stability):
+     removing or breaking a public surface is a major release, not a minor or patch.
 3. Run `bun run check` — commit as `chore(release): X.Y.Z`, and land the card/branch on
    `main` (merge, push, delete the branch, as in [the branch flow](#branch-flow)).
 4. Tag `main`'s HEAD and push the tag with `main` — one push after the landing, never before it:

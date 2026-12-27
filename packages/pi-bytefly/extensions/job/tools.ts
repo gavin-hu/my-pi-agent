@@ -8,6 +8,7 @@
  * come back as an error result.
  */
 
+import { routeRule } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { errorResult, textResult as toolTextResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { JOB_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -64,7 +65,7 @@ function textRows(text: string): WidthLine[] {
 }
 
 const GUIDELINES = [
-	"Use `job start` for long-running or background commands (builds, test suites, servers) so the turn is not blocked.",
+	routeRule(JOB_TOOL),
 	"Poll with `job status`/`job logs`, or use `job wait` when you must have the result before continuing.",
 	"Start a job with `stdin: true` to drive an interactive program.",
 	"Add `wake: true` only when a job finishing should start a turn immediately; otherwise it is reported at the next turn.",
@@ -82,7 +83,6 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 		promptGuidelines: GUIDELINES,
 		parameters: JobParams,
 		outputSchema: JobToolResult,
-		exposure: "deferred",
 		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
 		executionMode: "sequential",
 		async execute(_toolCallId, params, signal, onUpdate, ctx) {

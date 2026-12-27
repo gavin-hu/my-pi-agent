@@ -13,6 +13,7 @@ import { basename, relative } from "node:path";
 import { Type } from "typebox";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { sanitizeUntrustedLine, shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { routeRule } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { failedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import { WORKTREE_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
@@ -318,6 +319,7 @@ export function registerTools(pi: ExtensionAPI): void {
 			"configured age. Every field but `action` says which action reads it.",
 		promptSnippet: "Manage the session's isolated git worktrees.",
 		promptGuidelines: [
+			routeRule(WORKTREE_TOOL),
 			"Use worktree with action enter only when the user or project instructions explicitly ask for a worktree; never start one on your own initiative.",
 			"Call action list first if unsure whether the session is already isolated: action enter errors when it is.",
 			"Call action exit after work started with action enter; it is the only way back to the main checkout, and asking before ending a task keeps uncommitted work from being discarded.",
@@ -325,7 +327,6 @@ export function registerTools(pi: ExtensionAPI): void {
 		],
 		parameters: WorktreeParams,
 		outputSchema: WorktreeResult,
-		exposure: "deferred",
 		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
 		executionMode: "sequential",
 
