@@ -6,7 +6,7 @@
 import { describe, expect, test } from "bun:test";
 import { Text, visibleWidth } from "@earendil-works/pi-tui";
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
-import { ROUTE_EXEMPT } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
+import { CODEBASE_POLICY } from "./contribution.ts";
 import type { ReviewComment } from "./comment/store.ts";
 import type { ReviewSession, ReviewStatus } from "./comment/session.ts";
 import { registerReviewTool } from "./tools.ts";
@@ -130,11 +130,11 @@ describe("the code_review tool surface", () => {
 		expect("error" in output).toBe(true);
 	});
 
-	test("is a stated routing exemption, because plan mode refuses it", () => {
+	test("is a stated routing exemption in its own policy contribution, because plan mode refuses it", () => {
 		const { tool } = setup({});
 		expect(tool.exposure).toBe("codemode");
-		expect(Object.prototype.hasOwnProperty.call(ROUTE_EXEMPT, tool.name)).toBe(true);
-		expect((ROUTE_EXEMPT[tool.name] ?? "").trim()).not.toBe("");
+		expect(Object.prototype.hasOwnProperty.call(CODEBASE_POLICY.routeExempt ?? {}, tool.name)).toBe(true);
+		expect((CODEBASE_POLICY.routeExempt?.[tool.name] ?? "").trim()).not.toBe("");
 	});
 
 	test("publishes exactly the fields its action table claims, both ways", () => {

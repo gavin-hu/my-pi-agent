@@ -13,6 +13,8 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import type { RepoHint } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
+import { registerPolicyContribution } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import { CODEBASE_POLICY } from "./contribution.ts";
 import { browseDoor, type FileBrowserDeps } from "./doors/browse.ts";
 import { reviewDoor, type CodeReviewDeps } from "./doors/review.ts";
 
@@ -27,6 +29,8 @@ export interface CodebaseDeps {
 
 export default function codebase(pi: ExtensionAPI, deps: CodebaseDeps = {}): void {
 	if (!isExtensionEnabled("codebase")) return;
+	// The pack's policy rows, plan rule and route exemption answer the base policy bus.
+	registerPolicyContribution(pi, CODEBASE_POLICY);
 	// One page for the session: the tree's door makes the holder (the page itself is loaded lazily,
 	// so registration pays nothing for it) and the diff's door is handed the same one.
 	const repo = deps.repo === undefined ? {} : { repo: deps.repo };
