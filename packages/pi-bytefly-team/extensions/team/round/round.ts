@@ -21,8 +21,8 @@ export const JOIN_DOORS = `${JOIN_LABEL}, or \`/lead take\` to hold the seat`;
 /**
  * What both round tools say about their visibility and the doors beyond solo work.
  *
- * `card` and `team` are active in every git repository, solo or joined; this names the solo board
- * and the membership doors for mail, the seat and peer handoff. One text for both tools, so a
- * reader that met two wordings would not have to work out why.
+ * `card` is active in every git repository, solo or joined, and `team` is offered once the session
+ * joins; this names the solo board and the membership doors for mail, the seat and peer handoff.
+ * One text for both tools, so a reader that met two wordings would not have to work out why.
  */
-export const ROUND_SCOPE = `\`card\` and \`team\` work in every git repository: a solo board needs no join; mail, the seat and peer handoff need ${JOIN_LABEL}.`;
+export const ROUND_SCOPE = `\`card\` works in every git repository: a solo board needs no join, and \`team\` is offered once joined; mail, the seat and peer handoff need ${JOIN_LABEL}.`;

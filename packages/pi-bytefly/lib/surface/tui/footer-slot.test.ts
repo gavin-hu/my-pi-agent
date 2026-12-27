@@ -117,7 +117,7 @@ describe("the shared footer ladder", () => {
 	test("keeps the established rungs the cells rank against", () => {
 		expect(FOOTER_LADDER.gaugeBlocks).toBe(7);
 		expect(FOOTER_LADDER.badgeSpace).toBe(4);
-		expect(FOOTER_LADDER.leadCell).toBe(2);
+		expect(FOOTER_LADDER.leadingCell).toBe(2);
 		expect(FOOTER_LADDER.branchCell).toBe(1);
 	});
 });

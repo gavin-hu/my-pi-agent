@@ -160,7 +160,7 @@ through base's contracts over `pi.events`, so each extension keeps its own modul
 | Policy | [`lib/host/policy/contribution.ts`](./packages/pi-bytefly/lib/host/policy/contribution.ts) | effect rows, verb tables, plan-mode rules, routing exemptions |
 | Settings | [`lib/host/settings.ts`](./packages/pi-bytefly/lib/host/settings.ts) | declarative `/bytefly` rows |
 | Readiness | [`lib/host/readiness.ts`](./packages/pi-bytefly/lib/host/readiness.ts) | a project-readiness row |
-| Artifacts | [`lib/host/artifacts.ts`](./packages/pi-bytefly/lib/host/artifacts.ts) | held/landed answers for a base store |
+| Artifacts | [`lib/host/artifacts.ts`](./packages/pi-bytefly/lib/host/artifacts.ts) | held/landed answers for a base store, plus its [`artifact-marks.ts`](./packages/pi-bytefly/lib/host/artifact-marks.ts) dotfile so a stored held name survives a session with no provider loaded |
 | Footer | [`lib/surface/tui/footer-slot.ts`](./packages/pi-bytefly/lib/surface/tui/footer-slot.ts) | footer cells and their refresh |
 
 Base owns the neutral contracts, its own tools, settings and records; a facet owns its tools,

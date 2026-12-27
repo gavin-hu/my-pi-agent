@@ -501,10 +501,10 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		memberNow = undefined;
 		treeNow = undefined;
 		if ((await outsideGit(ctx)) !== undefined) return undefined;
-		// On a loaded bus a session outside the team gets nothing from this surface: its tools are
-		// hidden by `member/register.ts`, and no turn-start side effect — stale-rule read, claim
-		// reconcile, ended sweep or dispatch — runs before membership. A solo board and a member
-		// keep the turn line below unchanged.
+		// On a loaded bus a session outside the team gets no round side effect from this surface:
+		// `member/register.ts` withholds the `team` tool, and no turn-start side effect — stale-rule
+		// read, claim reconcile, ended sweep or dispatch — runs before membership. A solo board keeps
+		// `card` and its turn line; a member keeps the line below unchanged.
 		if (busLoaded(pi) && !(await memberForGate(ctx))) return undefined;
 		// The seat's line is paid every turn, because the round moves and the hatch has to be
 		// in front of the model before it meets a refusal. It replaces the once-per-session

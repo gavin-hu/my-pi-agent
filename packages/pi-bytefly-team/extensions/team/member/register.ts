@@ -60,17 +60,21 @@ export function registerMember(pi: ExtensionAPI, deps: TeamDeps = {}): MemberReg
 	const deferred = createDeferred();
 	const session =
 		deps.window ?? teamWindowFor(pi, { defer: deferred, ...(deps.repo === undefined ? {} : { repo: deps.repo }) });
-	// The model's tool list follows the repository (#1869): reconcile it at every run boundary from
-	// the live set, never from a cached flag. A join or take activates immediately through `activate`;
-	// leaving waits for the next boundary so an in-flight response cannot name a tool just removed.
-	// The round is a git repository's, so outside one the two tools are withdrawn and never offered.
+	// The model's tool list follows the repository and membership (#1869): reconcile it at every run
+	// boundary from the live set, never from a cached flag. A join or take activates immediately
+	// through `activate`; leaving waits for the next boundary so an in-flight response cannot name a
+	// tool just removed. `card` is the git repository's; `team` joins it once the session is on the
+	// round, so a solo board does not pay its schema.
 	const hasGit =
 		deps.hasGit ??
 		(async (ctx: ExtensionContext): Promise<boolean> => {
 			const { teamGitRefusal } = await import("../board/open.ts");
 			return (await teamGitRefusal(pi, ctx.cwd)) === undefined;
 		});
-	const tools = joinModule.createMemberTools(pi, { hasGit });
+	const tools = joinModule.createMemberTools(pi, {
+		hasGit,
+		joined: async (ctx) => (busLoaded(pi) ? await joinModule.onTeam(session, ctx) : false),
+	});
 	// One register for the tool and the command: a round's claim and `/team join` are two doors to the
 	// same team, and the command is a request over `pi.events` because it cannot call a tool.
 	const register = createRegister(pi);

@@ -113,10 +113,16 @@ export const GIT_TOOL = "git";
 
 /**
  * The `job` tool. It runs a background command, so the board's write gate judges it by the action a
- * call names — the gate names tools rather than importing another extension's verb table, so the
- * name lives here and the actions are the gate's own record.
+ * call names — the name and the action list live here so the tool's schema, the gate and its suite
+ * read one table, while the gate keeps its own run/read classification.
  */
 export const JOB_TOOL = "job";
+
+/** The `job` tool's actions, shared by the tool's own schema and the board gate's classification. */
+export const JOB_ACTIONS = ["start", "list", "status", "logs", "send", "kill", "wait", "clear"] as const;
+
+/** One `job` action. */
+export type JobAction = (typeof JOB_ACTIONS)[number];
 
 /**
  * The `read_doc` tool. `file-read` registers it, and the plan, rewind, and

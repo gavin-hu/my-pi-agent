@@ -155,7 +155,7 @@ export interface Contract {
 	request?: SignRequest;
 	/** The highest authority a card's gates may spend, clamped under the board's own. */
 	authority?: BoardAuthority;
-	/** Which check the card delegates: deps, tests and paths are recorded and read, never executed. */
+	/** Which check the card delegates: deps, tests and paths are recorded and shown, never executed automatically. */
 	deps?: ContractRule;
 	tests?: ContractRule;
 	paths?: ContractRule;

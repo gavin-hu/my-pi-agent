@@ -29,20 +29,20 @@ describe("the team footer cells", () => {
 		expect(teammateSegment(null, new Map(), plainTheme)).toBeNull();
 		expect(teammateSegment("  ", new Map(), plainTheme)).toBeNull();
 		const joined = teammateSegment("Ada", new Map(), plainTheme);
-		expect(text(joined?.text)).toContain(GLYPHS.joined);
+		expect(text(joined?.text)).toContain(GLYPHS.paired);
 		expect(text(joined?.text)).toContain("Ada");
 		expect(joined?.shifts).toEqual([]);
-		expect(joined?.drop).toBe(FOOTER_LADDER.leadCell);
-		const seated = teammateSegment("Ada", new Map([[STATUS_KEYS.leadMode, "lead"]]), plainTheme);
-		expect(text(seated?.text)).toContain(GLYPHS.lead);
+		expect(joined?.drop).toBe(FOOTER_LADDER.leadingCell);
+		const seated = teammateSegment("Ada", new Map([[STATUS_KEYS.heldMode, "lead"]]), plainTheme);
+		expect(text(seated?.text)).toContain(GLYPHS.flag);
 	});
 
 	test("the mail badge asks for a name and a positive count", () => {
 		expect(mailSegment(null, 2, plainTheme)).toBeNull();
 		expect(mailSegment("Ada", 0, plainTheme)).toBeNull();
 		const badge = mailSegment("Ada", 2, plainTheme);
-		expect(text(badge?.text)).toBe(`${GLYPHS.mail} 2`);
-		expect(text(badge?.shifts[0]?.text)).toBe(`${GLYPHS.mail}2`);
+		expect(text(badge?.text)).toBe(`${GLYPHS.envelope} 2`);
+		expect(text(badge?.shifts[0]?.text)).toBe(`${GLYPHS.envelope}2`);
 		expect(badge?.shifts[0]?.rung).toBe(FOOTER_LADDER.badgeSpace);
 		expect(badge?.shifts[0]?.together).toBe(true);
 		expect(badge?.drop).toBeNull();
@@ -72,14 +72,14 @@ describe("createTeamFooter", () => {
 		expect(reads).toBe(3);
 		const cells = contribution.cells({
 			theme: plainTheme,
-			statuses: new Map([[STATUS_KEYS.leadMode, "lead"]]),
+			statuses: new Map([[STATUS_KEYS.heldMode, "lead"]]),
 		});
 		const teammate = cells.find((cell) => cell.segment?.id === "teammate");
 		const mailCell = cells.find((cell) => cell.segment?.id === "mail");
 		expect(teammate?.slot).toEqual({ line: 1, zone: "left", before: "cwd" });
 		expect(mailCell?.slot).toEqual({ line: 1, zone: "right", after: "alert" });
-		expect(text(teammate?.segment?.text)).toContain(GLYPHS.lead);
-		expect(text(mailCell?.segment?.text)).toBe(`${GLYPHS.mail} 2`);
+		expect(text(teammate?.segment?.text)).toContain(GLYPHS.flag);
+		expect(text(mailCell?.segment?.text)).toBe(`${GLYPHS.envelope} 2`);
 	});
 
 	test("reset drops held state so the next session reads fresh", async () => {

@@ -39,6 +39,7 @@ import {
 	legacyBusDir,
 } from "../session/layout.ts";
 import { repoStoreDir } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
+import { PLANS_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
 
 /** The directory under `repos/<id>/` a repository's round is filed in. */
 export const TEAM_DIR_NAME = "team";
@@ -152,6 +153,11 @@ export function teamPaths(dir: string): TeamPaths {
  */
 export function roundDirBesidePlans(planDir: string): string {
 	return join(dirname(planDir), TEAM_DIR_NAME);
+}
+
+/** The inverse arithmetic: the plan store beside a round directory. */
+export function plansDirBesideRound(roundDir: string): string {
+	return join(dirname(roundDir), PLANS_DIR_NAME);
 }
 
 /**

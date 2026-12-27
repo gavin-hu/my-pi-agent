@@ -224,8 +224,8 @@ The vocabulary a reader meets most:
 | `✓` | Done, or a check that passed. |
 | `✕` | Crossed out: cancelled, removed, failed a check. |
 | `⚠` | Attention: detached, or a finding worth reading. |
-| `⚑` | The lead of a team. |
-| `⋈` | A session joined with peers. |
+| `⚑` | A position is held. |
+| `⋈` | Two sessions joined. |
 | `⎇` | A branch. |
 | `⑂` | A worktree. |
 | `↺` | A rewind: the prompt snapshot it returns to. |

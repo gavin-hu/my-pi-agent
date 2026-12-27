@@ -25,6 +25,7 @@ import { readdir, stat } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { formatSize, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { readArtifactHeldMarks } from "@gavin-hu/pi-bytefly/lib/host/artifact-marks.ts";
 import {
 	collectArtifactHeld,
 	collectArtifactLanded,
@@ -50,7 +51,9 @@ async function heldNames(
 ): Promise<ArtifactHeld> {
 	const answer = await collectArtifactHeld(events, { kind: "plan", dir: storeDir });
 	if ("refused" in answer) return answer;
-	const names = new Set(answer);
+	// A facet's written marks outlive its session: with no provider loaded they are the only record
+	// that a card still names a plan, so the store's own bound does not take it blind.
+	const names = new Set([...answer, ...(await readArtifactHeldMarks(storeDir, "plan"))]);
 	if (reviewPath !== undefined) {
 		const settled = resolvePlanArg(storeDir, reviewPath);
 		if (isContainedPlan(storeDir, settled)) names.add(relative(storeDir, settled));

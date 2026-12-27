@@ -30,10 +30,11 @@
 import { stat } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import type { ArtifactHeld, ArtifactLandedEvent } from "@gavin-hu/pi-bytefly/lib/host/artifacts.ts";
+import { writeArtifactHeldMarks } from "@gavin-hu/pi-bytefly/lib/host/artifact-marks.ts";
 import { BOARD_DIR_NAME, boardPaths } from "../board/path.ts";
 import { scanPile } from "../board/pile.ts";
 import { isContainedPlan, resolvePlanArg } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
-import { roundDirBesidePlans } from "../board/root.ts";
+import { plansDirBesideRound, roundDirBesidePlans } from "../board/root.ts";
 import { PLAN_ARTIFACT_KIND } from "./kind.ts";
 
 /**
@@ -65,6 +66,20 @@ export async function livePlanPaths(boardDir: string, planDir: string): Promise<
  * naming plans this pass cannot see, and sparing nothing is every plan in the store. So the old
  * name is looked for, and the provider refuses by name rather than deleting what it cannot read.
  */
+/**
+ * Record the plans this round still names into the sibling plan store's held marks.
+ *
+ * Written when a card's plan reference changes (contract, drop, archive), so a later session with
+ * no team extension loaded still sees the names and prunes only what nobody holds. Best effort:
+ * the card write already landed, and a mark that cannot be written is a spared plan, not a lost card.
+ */
+export async function markHeldPlans(boardDir: string): Promise<void> {
+	const planDir = plansDirBesideRound(boardDir);
+	if (!(await stat(planDir).catch(() => undefined))?.isDirectory()) return;
+	const names = await livePlanPaths(boardDir, planDir);
+	await writeArtifactHeldMarks(planDir, PLAN_ARTIFACT_KIND, names);
+}
+
 export async function heldNames(storeDir: string): Promise<ArtifactHeld> {
 	const round = roundDirBesidePlans(storeDir);
 	const stale = join(dirname(round), BOARD_DIR_NAME);

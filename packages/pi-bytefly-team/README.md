@@ -53,10 +53,13 @@ The `team` section of `bytefly.json`, the project's `.pi/` over the global one:
 - `names` — the labels a join draws; `gavin`, `tom`, `jack`, `mike` and `sam` by default.
 - `wip.plan`, `wip.execute`, `wip.perOwner` — the limits, 3, 5 and 1 by default.
 - `pen.authority` — `person` (default), a human signs, or `lead`, the lead signs and lands.
-- `contract.deps`, `contract.tests`, `contract.paths` — each `open`, `lead` or `closed` (default).
+- `contract.deps`, `contract.tests`, `contract.paths` — each `open`, `lead` or `closed` (default),
+  recorded on the contract and shown on the card; never executed automatically.
 - `land.mode` — `auto` (default), `remote` or `local`. The check command itself is base's neutral
   `project.check`, recorded by the `project` tool's `verify` action after one confirmation and
   inherited by a card's `verify` when its contract omits it.
+- `lock.waitMs` — how long a board write waits for the write lock before refusing; 750 ms by
+  default, clamped to 50..10000. Retries back off from 2 to 25 ms.
 - `mail.ttlMinutes`, `mail.unheldGraceMinutes`, `mail.clearOnRead` — a day, an hour, and off.
 - `worktree.required` — `true` requires a worktree for a card; false by default.
 
@@ -72,11 +75,11 @@ loaded, showing their Global and Project cells side by side. `pi config` lists e
   or the agent's `project` tool (`action: git`, one confirmation) initializes a plain directory on
   `main` with a baseline commit. `plan`, `todo` and `goal` work without a repository too.
 - **The base**, for the library, `serve` and `git`; a port is needed only for `/board open`.
-- **A join for peers, not for solo work.** `card` and `team` are active in every git repository;
-  a solo session works the board without joining, and model plan entry does not require a card.
-  `/team join <label>` or `/lead take` joins the round for mail, the seat and peer handoff; a
-  second session on the same repository gets one offer to join. Landing follows the repository's
-  default branch (`main` or `master`).
+- **A join for peers, not for solo work.** `card` is active in every git repository; `team` is
+  offered once the session joins the round. A solo session works the board without joining, and
+  model plan entry does not require a card. `/team join <label>` or `/lead take` joins the round
+  for mail, the seat and peer handoff and offers `team`; a second session on the same repository
+  gets one offer to join. Landing follows the repository's default branch (`main` or `master`).
 
 ## Learn more
 

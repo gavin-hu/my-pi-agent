@@ -23,12 +23,13 @@ order, and what the first wave is.
 
 ```text
 card({ action: "list", round: true })    # the census: lanes, owners, the tallies, and the cards in each
-team({ action: "state" })                # the seat's own lines: standing, owed, decide, more
+team({ action: "state" })                # when joined: the seat's own lines: standing, owed, decide, more
 ```
 
 The tallies are the census: a card's class comes from the one it is counted in, never from its
 title, and [references/rules.md](./references/rules.md) says what each class costs to argue
-with. `state` answers the other half — which card waits on a person, and who owes it.
+with. In a joined session, `state` answers the other half — which card waits on a person, and who
+owes it; a solo board has no seat and reads the census alone.
 
 Neither answers the limits. Those are `team.wip` in `bytefly.json`: `plan`, `execute` and
 `perOwner`, each clamped 1..20, the project's file under `.pi/` over the global one. Read them,

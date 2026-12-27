@@ -372,6 +372,12 @@ export function createStore(
 	};
 
 	const mutate = async (id: string, op: CardOp, actor: Actor, now: number): Promise<MutateResult> => {
+		// A plan reference changed: keep the sibling plan store's held marks close to the round, so a
+		// sweep with no provider loaded cannot take a plan this round still names.
+		const markPlans = async (): Promise<void> => {
+			if (op.kind !== "contract" && op.kind !== "drop" && op.kind !== "archive") return;
+			await import("../artifact/plans.ts").then((module) => module.markHeldPlans(dir)).catch(() => undefined);
+		};
 		let changedUnderneath = false;
 		// The two revisions the refusal names when the guard gives up: what this pass wrote, and
 		// what it found on disk instead.
@@ -386,7 +392,7 @@ export function createStore(
 			// live writer held throughout the wait is one more pass.
 			await options.beforeWrite?.(id, op.kind);
 			const { lockBoard } = await import("../board/lock.ts");
-			const lock = await lockBoard(lockDir);
+			const lock = await lockBoard(lockDir, { waitMs: config().lockWaitMs });
 			if (lock === undefined) {
 				changedUnderneath = true;
 				continue;
@@ -432,6 +438,7 @@ export function createStore(
 					// exists with a note explaining it, never a card that is gone unexplained.
 					await writeEnded(ended, result.card, actor, now);
 					await rm(join(pile, fileNameFor(id)), { force: true });
+					await markPlans();
 					return { ok: true, card: result.card, changed: true, dropped: true, archived: false, previous: card };
 				}
 				if (op.kind === "archive") {
@@ -441,6 +448,7 @@ export function createStore(
 						return { ok: true, card: result.card, changed: false, dropped: false, archived: false };
 					}
 					await moveCard(cards, archive, id);
+					await markPlans();
 					return { ok: true, card: result.card, changed: true, dropped: false, archived: true, previous: card };
 				}
 				// Written back to the board and nowhere else: an archived record refuses every write.
@@ -461,6 +469,7 @@ export function createStore(
 				if (op.kind === "move" && op.lane === "blocked") {
 					await recordParkEscalation(dir, result.card, actor.label, now);
 				}
+				await markPlans();
 				return { ...result, dropped: false, archived: false, previous: card };
 			} finally {
 				await lock.release();
