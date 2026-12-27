@@ -25,13 +25,13 @@ import {
 	writeConfigValuesAt,
 } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
 import { PI_SETTINGS_FILE, type SettingsStore, type WriteScope } from "./store.ts";
+import type { SettingsContribution } from "@gavin-hu/pi-bytefly/lib/host/settings.ts";
 import {
-	type ConfigSectionName,
 	nextValue,
 	type SettingDescriptor,
 	type SettingsSnapshot,
 	type SettingView,
-	SETTING_ROWS,
+	settingRows,
 	settingViews,
 	storedValue,
 	textError,
@@ -61,6 +61,8 @@ export interface SettingsRuntimeDeps {
 	onError?: (message: string) => void;
 	/** Theme names for the Theme row, already narrowed to this package's palettes; empty outside the TUI. */
 	themes?: readonly string[];
+	/** Rows contributed by loaded facet packs. */
+	contributions?: readonly SettingsContribution[];
 }
 
 /** What the panel needs from the runtime. */
@@ -79,7 +81,7 @@ export interface SettingsSurface {
 	/** Delete the focused row's leaf so its default applies; `false` when nothing changed. */
 	reset(scope: WriteScope, id: string): Promise<boolean>;
 	/** The raw `bytefly.json` section for `scope`, for the JSON pane. */
-	sectionDocument(scope: WriteScope, section: ConfigSectionName): unknown;
+	sectionDocument(scope: WriteScope, section: string): unknown;
 	isDirty(): boolean;
 	/** The writes that landed in a file and are waiting for a reload, in the order they were made. */
 	pending(): readonly PendingWrite[];
@@ -160,6 +162,7 @@ function settingsRefusal(row: SettingDescriptor, scope: WriteScope, trusted: boo
 export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntime {
 	let snapshot = readSnapshot(deps);
 	let scope = openingScope(deps.remembered, deps.trusted);
+	const rows = settingRows(deps.contributions ?? []);
 	const writes = createPendingStore();
 
 	/**
@@ -192,8 +195,8 @@ export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntim
 	 */
 	const committed = async (scope: WriteScope, id: string, from: string): Promise<void> => {
 		snapshot = readSnapshot(deps);
-		const row = SETTING_ROWS.find((entry) => entry.id === id);
-		const view = settingViews(snapshot, scope).find((entry) => entry.id === id);
+		const row = rows.find((entry) => entry.id === id);
+		const view = settingViews(snapshot, scope, rows).find((entry) => entry.id === id);
 		writes.record({
 			key: id,
 			label: view?.label ?? row?.label ?? id,
@@ -219,7 +222,7 @@ export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntim
 			beforeRefusal?: (row: SettingDescriptor) => boolean;
 		} = {},
 	): { row: SettingDescriptor; current: SettingView } | undefined => {
-		const row = SETTING_ROWS.find((entry) => entry.id === id);
+		const row = rows.find((entry) => entry.id === id);
 		if (!row) {
 			if (options.missing !== undefined) deps.onError?.(options.missing);
 			return undefined;
@@ -236,7 +239,7 @@ export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntim
 			deps.onError?.(refused);
 			return undefined;
 		}
-		const current = settingViews(snapshot, scope).find((entry) => entry.id === id);
+		const current = settingViews(snapshot, scope, rows).find((entry) => entry.id === id);
 		if (current === undefined) return undefined;
 		return { row, current };
 	};
@@ -259,7 +262,7 @@ export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntim
 			writes.notify();
 		},
 		projectAvailable: () => deps.trusted,
-		views: (scope) => settingViews(snapshot, scope),
+		views: (scope) => settingViews(snapshot, scope, rows),
 		change: async (scope, id) => {
 			const found = target(scope, id, { cycle: true });
 			if (found === undefined) return;

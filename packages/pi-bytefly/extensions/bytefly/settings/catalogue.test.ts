@@ -1,15 +1,18 @@
 /**
- * The settings catalogue: its capped row set, the views each scope reads from
- * the two documents, the origins and shadow flag, and the pure value helpers
- * the runtime and the editor share.
+ * The settings catalogue: its capped base row set, assembled contributions, the views each scope
+ * reads from the two documents, the origins and shadow flag, and the pure value helpers the runtime
+ * and the editor share.
  */
 
 import { describe, expect, test } from "bun:test";
+import type { SettingRowContribution, SettingsContribution } from "@gavin-hu/pi-bytefly/lib/host/settings.ts";
 import {
+	BASE_SETTING_ROWS,
 	MAX_SETTING_ROWS,
 	nextValue,
-	SETTING_ROWS,
+	type SettingDescriptor,
 	type SettingsSnapshot,
+	settingRows,
 	settingViews,
 	storedValue,
 	textError,
@@ -22,23 +25,97 @@ const SNAPSHOT: SettingsSnapshot = {
 	themes: ["bytefly-dark"],
 };
 
-function row(id: string) {
-	const found = SETTING_ROWS.find((entry) => entry.id === id);
+const CONTRIBUTED: SettingsContribution = {
+	rows: [
+		{
+			id: "extra.limit",
+			group: "Extras",
+			label: "Limit",
+			description: "A contributed integer row.",
+			source: "bytefly",
+			kind: "text",
+			fallback: "3",
+			json: "number",
+			options: [],
+			maxLength: 2,
+			validation: { kind: "integer", min: 1, max: 20 },
+			config: { section: "extra", path: ["limit"] },
+		},
+		{
+			id: "extra.names",
+			group: "Extras",
+			label: "Names",
+			description: "A contributed list row.",
+			source: "bytefly",
+			kind: "text",
+			fallback: "ada",
+			json: "list",
+			options: [],
+			maxLength: 20,
+			validation: { kind: "list", maxItems: 2, maxItemLength: 5, unique: true },
+			emptyLabel: "(nobody)",
+			config: { section: "extra", path: ["names"] },
+		},
+		{
+			id: "extra.mode",
+			group: "Extras",
+			label: "Mode",
+			description: "A contributed enum row.",
+			source: "bytefly",
+			kind: "enum",
+			fallback: "a",
+			options: [
+				{ value: "a", label: "Alpha" },
+				{ value: "b", label: "Beta" },
+			],
+			config: { section: "extra", path: ["mode"] },
+		},
+	],
+};
+
+function row(id: string, rows: readonly SettingDescriptor[] = BASE_SETTING_ROWS) {
+	const found = rows.find((entry) => entry.id === id);
 	if (found === undefined) throw new Error(`no row ${id}`);
 	return found;
 }
 
 describe("the catalogue", () => {
-	test("holds exactly its cap and names every row once", () => {
-		expect(SETTING_ROWS).toHaveLength(MAX_SETTING_ROWS);
-		const ids = SETTING_ROWS.map((entry) => entry.id);
+	test("base rows alone are unique, below the cap, and carry no contributed group", () => {
+		expect(BASE_SETTING_ROWS.length).toBeLessThan(MAX_SETTING_ROWS);
+		const ids = BASE_SETTING_ROWS.map((entry) => entry.id);
 		expect(new Set(ids).size).toBe(ids.length);
+		expect(new Set(BASE_SETTING_ROWS.map((entry) => entry.group))).toEqual(
+			new Set(["General", "Notifications", "Session"]),
+		);
+		expect(settingRows()).toEqual(BASE_SETTING_ROWS);
+	});
+
+	test("contributed rows append after base rows and the assembled catalogue stays capped and unique", () => {
+		const loaded = settingRows([CONTRIBUTED]);
+		expect(loaded.map((entry) => entry.id)).toEqual([
+			...BASE_SETTING_ROWS.map((entry) => entry.id),
+			"extra.limit",
+			"extra.names",
+			"extra.mode",
+		]);
+
+		const tooMany: SettingsContribution = {
+			rows: Array.from({ length: 6 }, (_, index) => ({
+				...(CONTRIBUTED.rows[0] as SettingRowContribution),
+				id: `extra.${index}`,
+			})),
+		};
+		expect(() => settingRows([tooMany])).toThrow(/at most 14 rows/);
+		const duplicate: SettingsContribution = {
+			rows: [{ ...(CONTRIBUTED.rows[0] as SettingRowContribution), id: "byteflyUi" }],
+		};
+		expect(() => settingRows([duplicate])).toThrow(/Duplicate setting row/);
 	});
 
 	test("lists every row in both scopes, marking the personal-file choices read-only in Project", () => {
 		const globalViews = settingViews(SNAPSHOT, "global");
 		const projectViews = settingViews(SNAPSHOT, "project");
-		expect(globalViews.map((view) => view.id)).toEqual(SETTING_ROWS.map((entry) => entry.id));
+		expect(globalViews.map((view) => view.id)).toEqual(BASE_SETTING_ROWS.map((entry) => entry.id));
 		expect(projectViews.map((view) => view.id)).toEqual(globalViews.map((view) => view.id));
 
 		const project = new Map(projectViews.map((view) => [view.id, view]));
@@ -103,18 +180,21 @@ describe("the catalogue", () => {
 		expect(inherited.get("job.wakeOnFinish")).toMatchObject({ origin: "inherited", value: "true" });
 	});
 
-	test("a team names list reads as a list and an empty one as no one", () => {
-		const named = new Map(
-			settingViews({ ...SNAPSHOT, global: { team: { names: ["gavin", "ada"] } } }, "global").map((view) => [
-				view.id,
-				view,
-			]),
-		);
-		expect(named.get("team.names")?.valueLabel).toBe("gavin, ada");
+	test("reads contributed leaves by their declared rules and labels a list row", () => {
+		const rows = settingRows([CONTRIBUTED]);
+		const snapshot: SettingsSnapshot = {
+			...SNAPSHOT,
+			global: { extra: { limit: 99, names: ["Ada", "ada", "bob"], mode: "bogus" } },
+		};
+		const views = new Map(settingViews(snapshot, "global", rows).map((view) => [view.id, view]));
+		expect(views.get("extra.limit")).toMatchObject({ value: "20", valueLabel: "20", origin: "global" });
+		expect(views.get("extra.names")).toMatchObject({ value: "ada,bob", valueLabel: "ada, bob" });
+		expect(views.get("extra.mode")).toMatchObject({ value: "a", valueLabel: "Alpha" });
+
 		const empty = new Map(
-			settingViews({ ...SNAPSHOT, global: { team: { names: [] } } }, "global").map((view) => [view.id, view]),
+			settingViews({ ...snapshot, global: { extra: { names: [] } } }, "global", rows).map((view) => [view.id, view]),
 		);
-		expect(empty.get("team.names")?.valueLabel).toBe("(no one)");
+		expect(empty.get("extra.names")?.valueLabel).toBe("(nobody)");
 	});
 });
 
@@ -125,28 +205,32 @@ describe("the value helpers", () => {
 		expect(nextValue(boolean, "true").value).toBe("false");
 		expect(nextValue(row("price.currency.code"), "CNY").value).toBe("USD");
 		expect(nextValue(row("price.currency.code"), "USD").value).toBe("CNY");
-		expect(nextValue(row("team.wip.plan"), "5")).toEqual({ value: "5", label: "5" });
-		expect(nextValue(row("team.pen.authority"), "an-uncurated-value").value).toBe("person");
+		const rows = settingRows([CONTRIBUTED]);
+		expect(nextValue(row("extra.limit", rows), "5")).toEqual({ value: "5", label: "5" });
+		expect(nextValue(row("extra.mode", rows), "an-uncurated-value").value).toBe("a");
 	});
 
 	test("textError refuses a non-text row, an over-long value and a value outside the rule", () => {
 		expect(textError(row("notify.enabled"), "true")).toContain("is not a text setting.");
-		const teamNames = row("team.names");
-		const limit = teamNames.text?.maxLength ?? 0;
+		const rows = settingRows([CONTRIBUTED]);
+		const names = row("extra.names", rows);
+		const limit = names.maxLength ?? 0;
 		expect(limit).toBeGreaterThan(0);
-		expect(textError(teamNames, "x".repeat(limit + 1))).toContain(teamNames.label);
-		expect(textError(teamNames, "gavin, ada")).toBeUndefined();
+		expect(textError(names, "x".repeat(limit + 1))).toContain(names.label);
+		expect(textError(names, "ada, bob")).toBeUndefined();
+		expect(textError(names, "ada, ada")).toBeDefined();
 
-		const wip = row("team.wip.plan");
-		expect(textError(wip, "0")).toBeDefined();
-		expect(textError(wip, "5")).toBeUndefined();
+		const limitRow = row("extra.limit", rows);
+		expect(textError(limitRow, "0")).toBeDefined();
+		expect(textError(limitRow, "5")).toBeUndefined();
 	});
 
 	test("storedValue maps each declared JSON type", () => {
 		expect(storedValue(row("notify.enabled"), "true")).toBe(true);
 		expect(storedValue(row("notify.enabled"), "false")).toBe(false);
-		expect(storedValue(row("team.wip.plan"), "12")).toBe(12);
-		expect(storedValue(row("team.names"), "gavin, ada")).toEqual(["gavin", "ada"]);
-		expect(storedValue(row("team.pen.authority"), "person")).toBe("person");
+		const rows = settingRows([CONTRIBUTED]);
+		expect(storedValue(row("extra.limit", rows), "12")).toBe(12);
+		expect(storedValue(row("extra.names", rows), "ada, bob")).toEqual(["ada", "bob"]);
+		expect(storedValue(row("extra.mode", rows), "a")).toBe("a");
 	});
 });

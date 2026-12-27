@@ -90,8 +90,8 @@ project's `.pi/` directory. `/bytefly` opens the settings center: the curated ro
 screen and theme, the price currency, notifications, job wake, rewind snapshots, and the team's
 WIP limits, pen authority and names — show their Global and Project cells side by side, with `s`
 choosing the layer Space, typing and `u` write to and Enter showing each layer's origin and file.
-The team rows are the team pack's; they stay listed and editable whether or not
-`@gavin-hu/pi-bytefly-team` is installed. A changed theme or startup screen takes effect after
+A pack that ships settings contributes its own rows: the team pack adds the team's WIP limits,
+pen authority and names when it is loaded. A changed theme or startup screen takes effect after
 `/reload`.
 
 The footer prices a session in USD from Pi's recorded cost by default, so every model Pi knows

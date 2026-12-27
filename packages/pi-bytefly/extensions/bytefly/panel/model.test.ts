@@ -97,8 +97,12 @@ describe("the entries and the key table", () => {
 		expect(entries[0]?.kind === "group" && entries[0].label).toBe("General");
 		expect(entryKey(entries[0])).toBeUndefined();
 		expect(entries[1]?.kind === "setting" && entryKey(entries[1])).toBe("byteflyUi");
-		const team = entries.find((entry) => entry.kind === "group" && entry.label === "Team");
-		expect(team?.kind === "group" && team.count).toBe(5);
+		expect(
+			entries
+				.filter((entry): entry is Extract<typeof entry, { kind: "group" }> => entry.kind === "group")
+				.map((entry) => entry.label),
+		).toEqual(["General", "Notifications", "Session"]);
+		expect(entries.some((entry) => entry.kind === "group" && entry.label === "Team")).toBe(false);
 	});
 
 	test("binds six actions, including Enter's detail pane, and reads each key", () => {

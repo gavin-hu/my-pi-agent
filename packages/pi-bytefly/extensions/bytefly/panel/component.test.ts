@@ -6,7 +6,8 @@
 
 import { describe, expect, test } from "bun:test";
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { settingViews, type SettingsSnapshot } from "../settings/catalogue.ts";
+import type { SettingsContribution } from "@gavin-hu/pi-bytefly/lib/host/settings.ts";
+import { settingRows, settingViews, type SettingsSnapshot } from "../settings/catalogue.ts";
 import type { PendingWrite } from "../settings/pending.ts";
 import { openingScope } from "../settings/scope.ts";
 import type { SettingsSurface } from "../settings/runtime.ts";
@@ -26,7 +27,43 @@ interface Options {
 	trusted?: boolean;
 	snapshot?: Partial<SettingsSnapshot>;
 	pending?: readonly PendingWrite[];
+	contributions?: readonly SettingsContribution[];
 }
+
+const CONTRIBUTION: SettingsContribution = {
+	rows: [
+		{
+			id: "team.wip.plan",
+			group: "Team",
+			label: "Plan limit",
+			description: "How many cards the board lets a repository plan at once, 1 to 20; `bytefly.json` `team.wip.plan`.",
+			source: "bytefly",
+			kind: "text",
+			fallback: "3",
+			json: "number",
+			options: [],
+			maxLength: 2,
+			validation: { kind: "integer", min: 1, max: 20 },
+			config: { section: "team", path: ["wip", "plan"] },
+		},
+		{
+			id: "team.names",
+			group: "Team",
+			label: "Names",
+			description:
+				"Who is on the team, comma separated: the footer draws a session's name only when it is one of these, and a session with no name of its own draws the first free one; empty means no names at all. `bytefly.json` `team.names`.",
+			source: "bytefly",
+			kind: "text",
+			fallback: "gavin,tom,jack,mike,sam",
+			json: "list",
+			options: [],
+			maxLength: 840,
+			validation: { kind: "list", maxItems: 20, maxItemLength: 40, unique: true },
+			emptyLabel: "(no one)",
+			config: { section: "team", path: ["names"] },
+		},
+	],
+};
 
 interface Fixture {
 	component: PanelComponent;
@@ -57,7 +94,7 @@ function fixture(options: Options = {}): Fixture {
 			scope = next;
 		},
 		projectAvailable: () => trusted,
-		views: (viewScope) => settingViews(snapshot, viewScope),
+		views: (viewScope) => settingViews(snapshot, viewScope, settingRows(options.contributions ?? [])),
 		change: async (viewScope, id) => {
 			calls.push(["change", viewScope, id]);
 		},
@@ -238,7 +275,7 @@ describe("the fact block and pending writes", () => {
 		expect(at).toBeGreaterThan(-1);
 		expect(lines[at + 1]).toContain("published rates");
 
-		const names = fixture();
+		const names = fixture({ contributions: [CONTRIBUTION] });
 		filterTo(names, "Names");
 		const longLines = names.text(80).split("\n");
 		const longAt = longLines.findIndex((line) => line.trimStart().startsWith("About"));
@@ -278,6 +315,7 @@ describe("verbs", () => {
 	test("a text setting opens its editor, takes typed text and commits it on Enter", async () => {
 		const f = fixture({
 			snapshot: { project: { team: { wip: { plan: 5 } } } },
+			contributions: [CONTRIBUTION],
 		});
 		filterTo(f, "Plan limit");
 		f.type(" ");

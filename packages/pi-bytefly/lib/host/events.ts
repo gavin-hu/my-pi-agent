@@ -18,6 +18,7 @@
 
 import type { ProjectRepo, ReadinessItem } from "../base/project.ts";
 import type { PolicyContribution } from "./policy/contribution.ts";
+import type { SettingsContribution } from "./settings.ts";
 
 /** EventBus channel: base policy asks every loaded extension for its contribution at session start. */
 export const POLICY_CONTRIBUTION_CHANNEL = "my-pi-agent/policy-contribution";
@@ -26,6 +27,15 @@ export const POLICY_CONTRIBUTION_CHANNEL = "my-pi-agent/policy-contribution";
 export interface PolicyContributionEvent {
 	/** Add one facet's policy contribution. */
 	add(contribution: PolicyContribution): void;
+}
+
+/** EventBus channel: `/bytefly` asks every loaded extension for its settings rows. */
+export const SETTINGS_CONTRIBUTION_CHANNEL = "my-pi-agent/settings-contribution";
+
+/** Payload on {@link SETTINGS_CONTRIBUTION_CHANNEL}: the one door a facet answers through. */
+export interface SettingsContributionEvent {
+	/** Add one facet's settings contribution. */
+	add(contribution: SettingsContribution): void;
 }
 
 /** EventBus channel: project readiness asks every loaded extension for its rows. */

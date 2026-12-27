@@ -22,11 +22,13 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { registerPolicyContribution } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { registerReadinessContribution } from "@gavin-hu/pi-bytefly/lib/host/readiness.ts";
+import { registerSettingsContribution } from "@gavin-hu/pi-bytefly/lib/host/settings.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import { TEAM_POLICY } from "./contribution.ts";
 import { registerTeamFooter } from "./footer.ts";
-import { teamReadinessRow } from "./readiness.ts";
 import { registerMail, type SessionBusDeps } from "./mail/register.ts";
+import { teamReadinessRow } from "./readiness.ts";
+import { TEAM_SETTINGS } from "./settings.ts";
 import { registerMember, type TeamDeps } from "./member/register.ts";
 import { type BoardDeps, registerRound } from "./round.ts";
 
@@ -56,6 +58,8 @@ export default function team(pi: ExtensionAPI, deps: TeamEntryDeps = {}): void {
 	registerPolicyContribution(pi, TEAM_POLICY);
 	// The round adds its own project-readiness row when base asks for contributions.
 	registerReadinessContribution(pi, teamReadinessRow);
+	// The round contributes its settings rows when `/bytefly` asks for them.
+	registerSettingsContribution(pi, TEAM_SETTINGS);
 	// The teammate and mail cells ride base's footer through the neutral slot contract.
 	registerTeamFooter(pi);
 	// The membership half first, because it owns the tool-list reconcile and its `activate` seam is
