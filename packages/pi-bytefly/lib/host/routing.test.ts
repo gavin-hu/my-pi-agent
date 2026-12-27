@@ -17,12 +17,10 @@ import {
 	routeRules,
 } from "./routing.ts";
 import {
-	CODE_REVIEW_TOOL,
 	GIT_TOOL,
 	JOB_TOOL,
 	OPEN_PATH_TOOL,
 	READ_DOC_TOOL,
-	SEND_WECHAT_TOOL,
 	TOOL_SEARCH_TOOL,
 	WEB_FETCH_TOOL,
 	WEB_SEARCH_TOOL,
@@ -56,20 +54,14 @@ describe("the routing table", () => {
 		}
 	});
 
-	test("gives the invisible tools a row or a stated exemption, never both", () => {
-		const invisible = [
-			READ_DOC_TOOL,
-			WEB_FETCH_TOOL,
-			WEB_SEARCH_TOOL,
-			SEND_WECHAT_TOOL,
-			OPEN_PATH_TOOL,
-			CODE_REVIEW_TOOL,
-		];
+	test("gives every base invisible tool a row or a stated exemption, never both", () => {
+		const invisible = [READ_DOC_TOOL, WEB_FETCH_TOOL, WEB_SEARCH_TOOL, OPEN_PATH_TOOL];
 		for (const tool of invisible) {
 			const routed = isTool(tool);
 			const exempt = Object.prototype.hasOwnProperty.call(ROUTE_EXEMPT, tool);
 			expect(routed !== exempt, tool).toBe(true);
 		}
+		for (const route of ROUTES) expect(Object.prototype.hasOwnProperty.call(ROUTE_EXEMPT, route.tool)).toBe(false);
 		for (const reason of Object.values(ROUTE_EXEMPT)) expect(reason.trim()).not.toBe("");
 	});
 
@@ -136,8 +128,6 @@ describe("routeRules", () => {
 		{ name: WEB_FETCH_TOOL, exposure: "deferred" },
 		{ name: WEB_SEARCH_TOOL, exposure: "deferred" },
 		{ name: OPEN_PATH_TOOL, exposure: "codemode" },
-		{ name: SEND_WECHAT_TOOL, exposure: "deferred" },
-		{ name: CODE_REVIEW_TOOL, exposure: "codemode" },
 		{ name: TOOL_SEARCH_TOOL, exposure: "model-only" },
 	];
 	const active = [GIT_TOOL, WORKTREE_TOOL, JOB_TOOL, TOOL_SEARCH_TOOL];

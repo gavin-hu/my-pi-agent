@@ -40,13 +40,6 @@ export const QUESTION_TOOL = "question";
 export const PROJECT_TOOL = "project";
 
 /**
- * The `team` tool. The round's own surface: who is here, the mail between sessions, the claims a card
- * takes and the seat that signs. It was `session` (the bus's) and the `/team` entry's sentences until
- * #1607 made the three one extension.
- */
-export const TEAM_TOOL = "team";
-
-/**
  * Parameter on the `subagent` tool that forces every spawned agent to a
  * read-only tool set. Plan mode sets it on every call while planning, and
  * refuses a `subagent` whose schema does not declare it. The board's write gate
@@ -113,8 +106,8 @@ export const TOOL_SEARCH_TOOL = "tool_search";
  * policies admit it — the round's envelope beside `team` and `card`, and plan mode, which admits the ten
  * readers only — so the name lives here rather than in the extension alone.
  *
- * The verbs are not here: they are `GIT_VERBS` in `lib/record/workflow/actions.ts`, beside the board's two
- * tables, because the prompts, the effect table, plan mode's judge and the round's gate all read them.
+ * The verbs are not here: they are `GIT_VERBS` in `lib/record/workflow/actions.ts`, because the prompt,
+ * the effect table and plan mode's judge all read them.
  */
 export const GIT_TOOL = "git";
 
@@ -124,24 +117,6 @@ export const GIT_TOOL = "git";
  * name lives here and the actions are the gate's own record.
  */
 export const JOB_TOOL = "job";
-
-/**
- * The `card` tool: the collection and one card by id.
- *
- * One noun since #1607: the `board` tool's four verbs folded into it, because the old split was by
- * "did you type an id" and that is mechanical rather than a difference a model has to learn.
- */
-export const CARD_TOOL = "card";
-
-/**
- * The three tools the round offers, as a fact about the build rather than about a session.
- *
- * `card` and `team` are registered inactive and reconciled with the repository at every run
- * boundary (#1869): both are active in every git repository, solo or joined, and neither is offered
- * outside one. `git` is the base's own and stays active. This list is what a page must name and what
- * a proof reads when it asks whether the documentation covers the round.
- */
-export const ROUND_TOOLS: readonly string[] = [TEAM_TOOL, CARD_TOOL, GIT_TOOL];
 
 /**
  * The `read_doc` tool. `file-read` registers it, and the plan, rewind, and
@@ -173,18 +148,6 @@ export const MEMORY_TOOL = "memory";
  * and the one ask plan mode's record lifts to `allow`.
  */
 export const OPEN_PATH_TOOL = "open_path";
-
-/**
- * The `code_review` tool. Its `new` and `run` verbs start a review command in a worktree, so plan mode
- * refuses it by name — the class it lands in is the board's, and a class cannot tell that apart.
- */
-export const CODE_REVIEW_TOOL = "code_review";
-
-/**
- * The `send_wechat` tool: the one call that reaches a device the session does not own, so its class is
- * `remote` and no mode that refuses the tree grants it.
- */
-export const SEND_WECHAT_TOOL = "send_wechat";
 
 /**
  * The `worktree` tool. It moves the checkout, which is the `tree` class, and it is classified with the

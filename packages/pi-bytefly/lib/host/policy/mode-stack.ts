@@ -8,7 +8,7 @@
 
 import type { ToolAnnotations } from "@earendil-works/pi-coding-agent";
 import type { EffectClass } from "../effects.ts";
-import { effectOf, isWork, takesPath } from "./effect-table.ts";
+import { effectOf, isWork, takesPath, type PolicyTable } from "./effect-table.ts";
 
 /** The three answers a mode gives one call. */
 export type Tier = "allow" | "ask" | "deny";
@@ -132,8 +132,9 @@ function workRefusal(toolName: string, action: string | undefined): string {
  * *easiest* call a tool can make, which is what the active set asks: a tool hidden while its own verb is
  * merely `ask` could never be asked about.
  */
-export function stack(modes: readonly Mode[], options: { tools?: ToolLookup } = {}): Policy {
+export function stack(modes: readonly Mode[], options: { tools?: ToolLookup; table?: PolicyTable } = {}): Policy {
 	const lookup = options.tools;
+	const table = options.table;
 	const toolOf = (toolName: string): ToolInfo | undefined => lookup?.(toolName);
 	const opens = modes.some((mode) => mode.door !== undefined);
 
@@ -142,7 +143,7 @@ export function stack(modes: readonly Mode[], options: { tools?: ToolLookup } = 
 	/** One mode's answer for one call. */
 	const ofMode = (mode: Mode, toolName: string, input: unknown): Verdict => {
 		const action = actionOf(input);
-		const kind = effectOf(toolName, input);
+		const kind = effectOf(toolName, input, table);
 		// A rule is a person's answer about one call, so it stands as written. What the guard below stops is a
 		// *class* admitting work by default — the shape that let a landing ride in on the board's `ask`.
 		for (const rule of mode.rules ?? []) {
@@ -157,7 +158,11 @@ export function stack(modes: readonly Mode[], options: { tools?: ToolLookup } = 
 			const tier = mode.tiers[kind] ?? "deny";
 			// A call that runs a command in the tree is never merely asked about in a mode that refuses the tree:
 			// this is what makes "an ask never starts a process" true of every class, not of a rule table.
-			if (tier !== "deny" && mode.tiers.tree === "deny" && isWork(toolName, toolOf(toolName)?.annotations, input))
+			if (
+				tier !== "deny" &&
+				mode.tiers.tree === "deny" &&
+				isWork(toolName, toolOf(toolName)?.annotations, input, table)
+			)
 				return { tier: "deny", why: workRefusal(toolName, action) };
 			if (tier !== "ask")
 				return { tier, why: tier === "deny" ? notReadOnly(toolName) : `\`${toolName}\` ${CLASS_SENTENCE[kind]}.` };
@@ -202,7 +207,7 @@ export function stack(modes: readonly Mode[], options: { tools?: ToolLookup } = 
 		const consider = (tier: Tier): void => {
 			if (TIER_ORDER[tier] < TIER_ORDER[best]) best = tier;
 		};
-		const kind = effectOf(toolName);
+		const kind = effectOf(toolName, undefined, table);
 		for (const mode of modes) {
 			const rules = (mode.rules ?? []).filter((rule) => rule.tool === toolName);
 			// A rule that names the tool and no verb speaks for every call it has, so the class is unreachable

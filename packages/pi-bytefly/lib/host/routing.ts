@@ -25,12 +25,10 @@
  */
 
 import {
-	CODE_REVIEW_TOOL,
 	GIT_TOOL,
 	JOB_TOOL,
 	OPEN_PATH_TOOL,
 	READ_DOC_TOOL,
-	SEND_WECHAT_TOOL,
 	TOOL_SEARCH_TOOL,
 	WEB_FETCH_TOOL,
 	WEB_SEARCH_TOOL,
@@ -130,18 +128,12 @@ export const ROUTES: readonly Route[] = [
 ];
 
 /**
- * Tools that carry a rule of their own but take no row here, with the reason stated.
+ * Base tools that carry a rule of their own but take no row here, with the reason stated.
  *
- * A deferred or codemode tool with no route would otherwise look like an omission rather than a
- * ruling: `code_review` is refused by plan mode, so an always-on rule would contradict the mode, and
- * `send_wechat` has no shell or built-in tool doing its job.
+ * A facet's exemptions arrive as its policy contribution (`PolicyContribution.routeExempt`), so base
+ * keeps no facet tool name here.
  */
-export const ROUTE_EXEMPT: Readonly<Record<string, string>> = {
-	[CODE_REVIEW_TOOL]:
-		"plan mode refuses it, so a rule injected while it is inactive would contradict the mode; " +
-		"its own guideline reaches the model once the tool is active.",
-	[SEND_WECHAT_TOOL]: "no shell command or built-in tool does its job.",
-};
+export const ROUTE_EXEMPT: Readonly<Record<string, string>> = {};
 
 /** One routed shell command: the route that owns it, the shell words it named, and the action. */
 export interface RouteMatch {

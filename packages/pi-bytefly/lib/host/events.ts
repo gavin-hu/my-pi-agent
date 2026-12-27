@@ -12,9 +12,20 @@
  * that owns them; a channel crosses an extension boundary only when the payload
  * is the whole contract, which is the case here: `job` publishes a finished job
  * for bytefly's notify capability, `subagent` publishes a finished child run for
- * bytefly's footer roll-up, and `worktree` announces the active root that
- * `file-browse` follows.
+ * bytefly's footer roll-up, `worktree` announces the active root that
+ * `file-browse` follows, and base policy asks every facet for its policy contribution.
  */
+
+import type { PolicyContribution } from "./policy/contribution.ts";
+
+/** EventBus channel: base policy asks every loaded extension for its contribution at session start. */
+export const POLICY_CONTRIBUTION_CHANNEL = "my-pi-agent/policy-contribution";
+
+/** Payload on {@link POLICY_CONTRIBUTION_CHANNEL}: the one door a facet answers through. */
+export interface PolicyContributionEvent {
+	/** Add one facet's policy contribution. */
+	add(contribution: PolicyContribution): void;
+}
 
 /** EventBus channel: a source owes the model something and is asking for a turn. */
 export const PENDING_NUDGE_CHANNEL = "my-pi-agent/pending-nudge";

@@ -9,7 +9,9 @@ import { evaluateReadiness, type ProjectCheck, type ProjectReadiness, type Proje
 import { explicitPiSettings } from "../../host/pi-settings.ts";
 import { detectCheckCommand, instructionFileAt, probeRepo } from "../../host/project.ts";
 import { readTeamConfig } from "../board/settings.ts";
-import { CARD_TOOL, TEAM_TOOL } from "../../host/tool-names.ts";
+
+/** The round's own tools, named here until readiness moves out of the team record (#1894). */
+const ROUND_INSTALLED_TOOLS = ["card", "team"] as const;
 
 /** The session facts the caller already holds; nothing here is read from a global. */
 export interface ReadinessEnv {
@@ -45,9 +47,9 @@ export async function readProjectReadiness(
 	const explicit = explicitPiSettings(env.cwd, env.agentDir === undefined ? {} : { agentDir: env.agentDir });
 	const registered = new Set(env.registeredTools ?? []);
 	const active = new Set(env.activeTools ?? []);
-	const installed = registered.has(CARD_TOOL) || registered.has(TEAM_TOOL);
+	const installed = ROUND_INSTALLED_TOOLS.some((tool) => registered.has(tool));
 	const team: ProjectTools | undefined = installed
-		? { installed, active: active.has(CARD_TOOL) || active.has(TEAM_TOOL) }
+		? { installed, active: ROUND_INSTALLED_TOOLS.some((tool) => active.has(tool)) }
 		: undefined;
 	const theme = typeof env.settings?.theme === "string" && env.settings.theme !== "" ? env.settings.theme : undefined;
 	return evaluateReadiness({

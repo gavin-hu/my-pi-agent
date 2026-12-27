@@ -5,49 +5,104 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { ToolAnnotations } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ToolAnnotations } from "@earendil-works/pi-coding-agent";
+import { isReadAction, type Verbs } from "../record/workflow/actions.ts";
 import {
 	EFFECTS,
+	buildPolicyTable,
 	classOfTool,
+	collectPolicyContributions,
 	effectOf,
 	isClassified,
 	isFileWrite,
 	isWork,
 	pinReadOnlyDelegation,
 	pinReadOnlySubagent,
+	registerPolicyContribution,
 	stack,
 	supportsReadOnlyDelegation,
 	takesPath,
 	TIER_ORDER,
 	type Mode,
+	type PolicyContribution,
 } from "./policy.ts";
-import {
-	BASH_TOOL,
-	CARD_TOOL,
-	GIT_TOOL,
-	MEMORY_TOOL,
-	READ_DOC_TOOL,
-	SUBAGENT_TOOL,
-	TEAM_TOOL,
-	WRITE_TOOL,
-} from "./tool-names.ts";
+import { BASH_TOOL, GIT_TOOL, MEMORY_TOOL, READ_DOC_TOOL, SUBAGENT_TOOL, WRITE_TOOL } from "./tool-names.ts";
+
+/** Minimal action tables a synthetic facet contributes; the real ones live in the team pack. */
+const CARD_TEST_TABLE: Verbs<string> = {
+	tool: "card",
+	subject: "the card",
+	actions: ["list", "show", "add", "take", "land", "present"],
+	kind: { list: "read", show: "read", add: "write", take: "write", land: "write", present: "write" },
+	effect: { list: "state", show: "state", add: "state", take: "state", land: "work", present: "depends" },
+	docs: { list: "", show: "", add: "", take: "", land: "", present: "" },
+	fields: { list: [], show: [], add: [], take: [], land: [], present: [] },
+};
+
+const TEAM_TEST_TABLE: Verbs<string> = {
+	tool: "team",
+	subject: "the round",
+	actions: ["status", "send"],
+	kind: { status: "read", send: "write" },
+	effect: { status: "state", send: "state" },
+	docs: { status: "", send: "" },
+	fields: { status: [], send: [] },
+};
+
+const CONTRIBUTIONS: readonly PolicyContribution[] = [
+	{
+		effects: {
+			card: { class: "board", byAction: (raw) => (isReadAction(CARD_TEST_TABLE, raw) ? "none" : "board") },
+			team: { class: "board", byAction: (raw) => (isReadAction(TEAM_TEST_TABLE, raw) ? "none" : "board") },
+		},
+		verbs: [CARD_TEST_TABLE, TEAM_TEST_TABLE],
+	},
+];
+
+const TABLE = buildPolicyTable(CONTRIBUTIONS);
 
 describe("the effect table", () => {
-	test("classes tools and an action-shaped call by its verb", () => {
+	test("classes base tools and an action-shaped call by its verb, and leaves facet tools to contributions", () => {
 		expect(classOfTool("read")).toBe("none");
 		expect(effectOf("bash")).toBe("process");
 		expect(effectOf(GIT_TOOL, { action: "log" })).toBe("none");
 		expect(effectOf(GIT_TOOL, { action: "fetch" })).toBe("remote");
 		expect(effectOf(GIT_TOOL, { action: "commit" })).toBe("tree");
 		expect(effectOf(GIT_TOOL)).toBe("none");
-		expect(effectOf(CARD_TOOL, { action: "list" })).toBe("none");
-		expect(effectOf(CARD_TOOL, { action: "add" })).toBe("board");
-		expect(effectOf(TEAM_TOOL, { action: "status" })).toBe("none");
-		expect(effectOf(TEAM_TOOL, { action: "mail" })).toBe("board");
+		expect(effectOf("card", { action: "list" })).toBeUndefined();
+		expect(isClassified("card")).toBe(false);
+		expect(isClassified("team")).toBe(false);
+		expect(effectOf("card", { action: "list" }, TABLE)).toBe("none");
+		expect(effectOf("card", { action: "add" }, TABLE)).toBe("board");
+		expect(effectOf("team", { action: "status" }, TABLE)).toBe("none");
+		expect(effectOf("team", { action: "send" }, TABLE)).toBe("board");
 		expect(effectOf("unknown")).toBeUndefined();
 		expect(EFFECTS[READ_DOC_TOOL]?.class).toBe("none");
 		expect(isClassified(BASH_TOOL)).toBe(true);
 		expect(isClassified("unknown")).toBe(false);
+	});
+
+	test("collects facet contributions over the bus, and reads only base when none answered", () => {
+		const listeners = new Map<string, Set<(data: unknown) => void>>();
+		const events = {
+			on: (channel: string, handler: (data: unknown) => void) => {
+				const set = listeners.get(channel) ?? new Set();
+				set.add(handler);
+				listeners.set(channel, set);
+				return () => set.delete(handler);
+			},
+			emit: (channel: string, data: unknown) => {
+				for (const handler of listeners.get(channel) ?? []) handler(data);
+			},
+		};
+		const pi = { events } as unknown as Pick<ExtensionAPI, "events">;
+		expect(collectPolicyContributions(pi)).toEqual([]);
+		const off = registerPolicyContribution(pi, CONTRIBUTIONS[0] as PolicyContribution);
+		const collected = collectPolicyContributions(pi);
+		expect(collected).toHaveLength(1);
+		expect(buildPolicyTable(collected).verbs.map((table) => table.tool)).toEqual(["git", "card", "team"]);
+		off();
+		expect(collectPolicyContributions(pi)).toEqual([]);
 	});
 
 	test("recognises a schema that can take a path", () => {
@@ -94,6 +149,11 @@ describe("work and file writes", () => {
 		const writing: ToolAnnotations = { readOnlyHint: false };
 		expect(isWork("unknown", writing)).toBe(true);
 		expect(isWork("unknown")).toBe(false);
+		expect(isWork("card", undefined, { action: "land" }, TABLE)).toBe(true);
+		expect(isWork("card", undefined, { action: "present", sign: "review" }, TABLE)).toBe(true);
+		expect(isWork("card", undefined, { action: "present", sign: "approve" }, TABLE)).toBe(false);
+		expect(isWork("card", undefined, { action: "list" }, TABLE)).toBe(false);
+		expect(isWork("card", writing, { action: "list" })).toBe(true);
 	});
 });
 
@@ -163,5 +223,13 @@ describe("the mode stack", () => {
 			{ name: "refuse", tiers: { process: "deny" }, hatch: "STOP" },
 		]);
 		expect(tighter.verdict(BASH_TOOL)).toMatchObject({ tier: "deny", why: expect.stringContaining("STOP") });
+	});
+
+	test("reads the cached contribution table synchronously", () => {
+		expect(stack([reader]).verdict("card", { action: "list" }).tier).toBe("deny");
+		const policy = stack([reader], { table: TABLE });
+		expect(policy.verdict("card", { action: "list" }).tier).toBe("allow");
+		expect(policy.verdict("card", { action: "add" }).tier).toBe("ask");
+		expect(policy.verdict("card", { action: "land" }).tier).toBe("deny");
 	});
 });
