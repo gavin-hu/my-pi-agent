@@ -7,9 +7,8 @@
  * sends nothing.
  */
 
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { writeJsonAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { readJsonResult, writeJsonAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { lockBoard } from "../board/lock.ts";
 import { recordEscalation } from "../escalation/ledger.ts";
@@ -30,6 +29,7 @@ import {
 	debtsOf,
 	emptyDispatch,
 	escalationText,
+	parseDispatchDocument,
 	parseDispatchFile,
 	pruneResolved,
 	wakeText,
@@ -42,14 +42,25 @@ export function dispatchPathOf(teamDir: string): string {
 	return join(teamDir, DISPATCH_FILE);
 }
 
-/** Read the dispatch ledger; an absent or unreadable file is the empty ledger. */
+/** What reading the dispatch ledger found: absent, usable, or a document left where it is. */
+export type DispatchLedgerRead =
+	| { state: "absent" | "ok"; file: DispatchFile }
+	| { state: "refused"; file: DispatchFile; error: string };
+
+/** Read the dispatch ledger, telling an absent file from one this build cannot safely rewrite. */
+export async function readDispatchLedgerState(teamDir: string): Promise<DispatchLedgerRead> {
+	const result = readJsonResult(dispatchPathOf(teamDir));
+	if (result.state === "absent") return { state: "absent", file: emptyDispatch() };
+	if (result.state === "error") return { state: "refused", file: emptyDispatch(), error: result.error };
+	const parsed = parseDispatchDocument(result.value);
+	return parsed.refused === undefined
+		? { state: "ok", file: parsed.file }
+		: { state: "refused", file: parsed.file, error: parsed.refused };
+}
+
+/** Read the dispatch ledger for display; an absent or refused file reads as the entries it could show. */
 export async function readDispatchLedger(teamDir: string): Promise<DispatchFile> {
-	try {
-		const raw: unknown = JSON.parse(await readFile(dispatchPathOf(teamDir), "utf-8"));
-		return parseDispatchFile(raw);
-	} catch {
-		return emptyDispatch();
-	}
+	return (await readDispatchLedgerState(teamDir)).file;
 }
 
 /** The round's two stores a pass writes through. */
@@ -162,7 +173,13 @@ export async function runDispatch(input: DispatchInput): Promise<DispatchOutcome
 	if (lock === undefined) return undefined;
 	const outcome: DispatchOutcome = { woken: [], escalated: [], pruned: [], changed: false };
 	try {
-		const file = await readDispatchLedger(store.dir);
+		const ledger = await readDispatchLedgerState(store.dir);
+		if (ledger.state === "refused") {
+			throw new Error(
+				`the dispatch ledger at ${dispatchPathOf(store.dir)} cannot be read (${ledger.error}); the file was left where it is.`,
+			);
+		}
+		const file = ledger.file;
 		const activeKeys = new Set(debts.map((debt) => debt.key));
 		const { kept, dropped } = pruneResolved(file.entries, activeKeys);
 		const entries: Record<string, DispatchEntry> = {};
