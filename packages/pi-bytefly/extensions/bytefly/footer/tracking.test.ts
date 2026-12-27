@@ -19,7 +19,7 @@ afterAll(() => {
 function tempDir(): string {
 	const dir = mkdtempSync(join(tmpdir(), "bytefly-tracking-"));
 	roots.push(dir);
-	return realpathSync(dir);
+	return realpathSync.native(dir);
 }
 
 const pi = {} as unknown as Pick<ExtensionAPI, "exec">;

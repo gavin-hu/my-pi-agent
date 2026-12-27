@@ -141,8 +141,9 @@ describe("registerProjectReadiness", () => {
 	test("names missing git as an install blocker instead of a repo to initialize", async () => {
 		const fake = harness({ gitAvailable: () => false });
 		await fake.emit("session_start");
-		expect(fake.sent[0]).toMatchObject({ content: expect.stringContaining("git is not installed or not on PATH") });
-		expect(fake.sent[0]).toMatchObject({ content: expect.stringContaining("install git, then restart Pi") });
+		const notice = fake.sent[0] as { content: string };
+		expect(notice.content).toContain("git is not installed or not on PATH");
+		expect(notice.content).toContain("install git, then restart Pi");
 		const context = (await fake.emit("before_agent_start")) as { message: { content: string } };
 		expect(context.message.content).toContain("git is not installed or not on PATH");
 		expect(context.message.content).toContain("install git");
