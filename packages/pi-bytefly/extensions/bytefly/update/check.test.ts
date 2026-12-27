@@ -18,7 +18,7 @@ import {
 	type UpdateCacheEntry,
 } from "./cache.ts";
 import { fetchLatestVersion, LATEST_VERSION_URL, UPDATE_TIMEOUT_MS } from "./check.ts";
-import { isOwnRelease, piReleaseNotice, updateMarker, updateNotice, updateOutcomeText } from "./format.ts";
+import { isOwnRelease, piReleaseNotice, updateMarker, updateNotice } from "./format.ts";
 import type { PackageUpdate, PiRelease } from "./types.ts";
 import { isNewerVersion, parseVersion } from "./version.ts";
 
@@ -174,35 +174,6 @@ describe("update wording", () => {
 	test("the header marker is the arrow and the version", () => {
 		expect(updateMarker("0.39.0")).toMatch(/0\.39\.0$/);
 		expect(updateMarker("0.39.0")).not.toBe("0.39.0");
-	});
-
-	test("an explicit re-check answers every outcome with its severity", () => {
-		expect(updateOutcomeText({ kind: "offline" }, "0.38.0")).toEqual({
-			text: "bytefly: the update check was skipped (PI_OFFLINE is set).",
-			severity: "info",
-		});
-		expect(updateOutcomeText({ kind: "failed" }, "0.38.0").severity).toBe("warning");
-		expect(updateOutcomeText({ kind: "current" }, "0.38.0").text).toContain("up to date");
-		expect(updateOutcomeText({ kind: "update-failed", reason: "boom\u001b" }, "0.38.0")).toEqual({
-			text: "bytefly: the update did not finish — boom",
-			severity: "warning",
-		});
-		expect(updateOutcomeText({ kind: "updated", pending: false }, "0.38.0").severity).toBe("info");
-		expect(updateOutcomeText({ kind: "updated", pending: true }, "0.38.0").severity).toBe("warning");
-	});
-
-	test("an available answer names the rows, this package's move and the command", () => {
-		const answer = updateOutcomeText({ kind: "available", updates: [update(), OTHER], ownLatest: "0.39.0" }, "0.38.0");
-		expect(answer.severity).toBe("info");
-		expect(answer.text).toContain("2 package updates available: @gavin-hu/pi-bytefly, left-pad.");
-		expect(answer.text).toContain("This package is v0.38.0 → v0.39.0.");
-		expect(answer.text).toContain("Run pi update --extensions.");
-	});
-
-	test("a single update is singular and a foreign list says nothing about this package", () => {
-		const single = updateOutcomeText({ kind: "available", updates: [OTHER] }, "0.38.0");
-		expect(single.text).toContain("1 package update available: left-pad.");
-		expect(single.text).not.toContain("This package");
 	});
 
 	test("the session notice carries the rows and the release link when this package is behind", () => {

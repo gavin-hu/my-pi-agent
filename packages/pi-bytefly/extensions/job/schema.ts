@@ -73,7 +73,12 @@ export const JobParams = Type.Object({
 				`For \`start\`, kill the job after this many ms (minimum ${MIN_JOB_TIMEOUT_MS}).`,
 		}),
 	),
-	all: Type.Optional(Type.Boolean({ description: "With `clear`, also remove running jobs (SIGKILL)." })),
+	all: Type.Optional(
+		Type.Boolean({
+			description:
+				"With `clear`, act on every session's finished jobs, not just this session's; a running job is still refused, so kill it first.",
+		}),
+	),
 });
 
 export type JobArgs = Static<typeof JobParams>;
@@ -84,7 +89,7 @@ export type JobArgs = Static<typeof JobParams>;
  * The parameters are one flat object, so every field is published to every action at once and
  * only this table stops one reaching an action that would drop it — `list` with a `command`, or
  * `start` with an `id` that no job has. `lib/stray-fields.ts` words the refusal; `tools.ts` builds
- * it once the action is known, and `schema.test.ts` holds the table in both directions.
+ * it once the action is known, and `action-fields.test.ts` holds the table in both directions.
  */
 export const JOB_FIELDS: Record<JobAction, readonly string[]> = {
 	start: ["command", "cwd", "label", "wake", "detached", "stdin", "timeoutMs"],
@@ -149,6 +154,9 @@ export function normalizeCall(raw: unknown): JobCall {
 			if (command.length > MAX_COMMAND) throw new Error(overLimit("command", command.length, MAX_COMMAND));
 			const label = optionalString(args.label);
 			if (label && label.length > MAX_LABEL) throw new Error(overLimit("label", label.length, MAX_LABEL));
+			if (args.stdin === true && args.detached === true) {
+				throw new Error('"start" accepts `stdin: true` or `detached: true`, not both.');
+			}
 			const cwd = optionalString(args.cwd);
 			const timeoutMs = typeof args.timeoutMs === "number" ? Math.round(args.timeoutMs) : undefined;
 			if (timeoutMs !== undefined && (timeoutMs < MIN_JOB_TIMEOUT_MS || timeoutMs > MAX_JOB_TIMEOUT_MS)) {

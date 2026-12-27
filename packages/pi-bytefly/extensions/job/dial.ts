@@ -103,7 +103,7 @@ export interface DialOptions {
 	/** Whether the session is over, so a dropped link must not re-dial by itself. */
 	disposed(): boolean;
 	/** The bounds the daemon is started under, as its launcher hands them over. */
-	limits(): Record<string, number>;
+	limits(): Record<string, unknown>;
 	/** The deadlines this link runs under; production takes {@link DEFAULT_BOUNDS}. */
 	bounds?(): DialBounds;
 	/** One push from the daemon: a row for the cache, or an outcome to deliver. */

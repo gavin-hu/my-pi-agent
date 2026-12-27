@@ -26,6 +26,7 @@ import { isExtensionAreaEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import type { Teardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
+import { adoptedState, linkedWorktreeAt } from "./adopt.ts";
 import { checkCheckout, claimLock, liveLockSentence, repoRoot, unlockWorktree } from "./git.ts";
 import { analyzeBashCommand, guardFileTool, guardPowershellTool, isUnverifiable } from "./guard.ts";
 import {
@@ -172,9 +173,37 @@ export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }:
 				setStatus(ctx, undefined);
 				ctx.ui.notify(refusalMessage(check, recorded.path, ctx.cwd), "warning");
 			}
-		} else if (!getActive()) {
-			setStatus(ctx, undefined);
 		}
+
+		// A session launched inside a linked worktree has neither an inherited env root nor a recorded
+		// binding. Adopt it only when the branch records nothing at all: an explicit exit writes
+		// `active: false`, and a reload of that branch must stay unbound rather than snap back.
+		if (!getActive() && recorded === undefined) {
+			const linked = await linkedWorktreeAt(pi, ctx.cwd);
+			if (linked !== undefined) {
+				const claim = await claimLock(pi, linked.repoRoot, linked.path, lockSelfFor(ctx));
+				if (claim.status === "refused") {
+					ctx.ui.notify(
+						`${liveLockSentence(linked.path, claim.held)} This session continues in ${ctx.cwd} without isolation.`,
+						"warning",
+					);
+				} else {
+					const adopted = adoptedState(linked, claim.reason);
+					setActive(adopted);
+					persistState((customType, data) => pi.appendEntry(customType, data), adopted);
+					setStatus(ctx, `${GLYPHS.worktree} ${worktreeLabel(adopted)}`);
+					publishWorktree(pi, adopted);
+					if (claim.status === "unheld") {
+						ctx.ui.notify(
+							"Could not lock the worktree; a peer's prune may remove it while this session works here.",
+							"warning",
+						);
+					}
+				}
+			}
+		}
+
+		if (!getActive()) setStatus(ctx, undefined);
 
 		setInactiveOverrides(findInactiveOverrides(pi, entryPath));
 		const inactive = getInactiveOverrides();

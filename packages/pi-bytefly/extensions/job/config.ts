@@ -29,8 +29,6 @@ export interface JobsConfig {
 	maxRunning: number;
 	/** Quiet time with no job and no live session before the store's daemon exits. */
 	daemonIdleMs: number;
-	/** Status-chip refresh interval while jobs run. */
-	repaintMs: number;
 	/** Override for the registry directory; defaults under the agent dir. */
 	registryDir: string | undefined;
 }
@@ -46,18 +44,20 @@ export const DEFAULT_CONFIG: JobsConfig = {
 	killGraceMs: 5000,
 	maxRunning: 8,
 	daemonIdleMs: 60_000,
-	repaintMs: 1000,
 	registryDir: undefined,
 };
 
 /** The subset of the section the daemon runs with, as its launcher hands it over. */
-export function daemonLimitsOf(config: JobsConfig): Record<string, number> {
+export function daemonLimitsOf(config: JobsConfig): Record<string, unknown> {
 	return {
 		maxRunning: config.maxRunning,
 		maxJobs: config.maxJobs,
+		maxLogLines: config.maxLogLines,
 		maxLogBytes: config.maxLogBytes,
 		killGraceMs: config.killGraceMs,
 		daemonIdleMs: config.daemonIdleMs,
+		detachedByDefault: config.detachedByDefault,
+		wakeOnFinish: config.wakeOnFinish,
 	};
 }
 
@@ -76,7 +76,6 @@ export function normalizeConfig(raw: Record<string, unknown> | undefined, base: 
 		killGraceMs: clampInteger(raw.killGraceMs, base.killGraceMs, 0, 60_000),
 		maxRunning: clampInteger(raw.maxRunning, base.maxRunning, 1, 32),
 		daemonIdleMs: clampInteger(raw.daemonIdleMs, base.daemonIdleMs, 5_000, 600_000),
-		repaintMs: clampInteger(raw.repaintMs, base.repaintMs, 100, 10_000),
 		registryDir: registryDir || undefined,
 	};
 }

@@ -1,6 +1,5 @@
 /**
- * Where a surface reads the newest published version this load found, and what an
- * explicit re-check reported.
+ * Where a surface reads the newest published version this load found.
  *
  * The check resolves after the session started, so the header cannot be handed
  * the value up front: it reads through this store on every apply, and the
@@ -9,8 +8,6 @@
  * cleared on shutdown, so a reload starts from nothing.
  */
 
-import type { PackageUpdate } from "./types.ts";
-
 /** The store the header reads and the update lifecycle writes. */
 export interface UpdateSource {
 	/** The newer published version, or `undefined` when none is known. */
@@ -18,20 +15,6 @@ export interface UpdateSource {
 	/** Record a version, or clear it with no argument. */
 	set(latest?: string): void;
 }
-
-/**
- * What one explicit update reported. The background check reports nothing — nobody
- * asked — so this vocabulary exists only for `/bytefly update` and
- * `/bytefly upgrade`, where a failure, a skip, or a refusal is an answer rather
- * than silence.
- */
-export type UpdateOutcome =
-	| { kind: "offline" }
-	| { kind: "failed" }
-	| { kind: "update-failed"; reason: string }
-	| { kind: "updated"; pending: boolean }
-	| { kind: "current" }
-	| { kind: "available"; updates: readonly PackageUpdate[]; ownLatest?: string };
 
 /** A store holding at most one version. */
 export function createUpdateState(): UpdateSource {
