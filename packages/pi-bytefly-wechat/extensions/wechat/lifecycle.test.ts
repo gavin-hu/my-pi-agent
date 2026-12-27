@@ -377,8 +377,9 @@ describe("wechat lifecycle", () => {
 		await withAgentDir(async (dir) => {
 			writeAccount(dir);
 			const lock = join(dir, "wechat", "poller.lock");
-			// A live holder: pid 1, stamped far in the future so it is not stale.
-			writeFileSync(lock, JSON.stringify({ pid: 1, at: Number.MAX_SAFE_INTEGER }), { mode: 0o600 });
+			// A live holder: the runner's parent process, stamped far in the future so it is not stale.
+			// pid 1 is not a valid process on Windows, so it cannot prove the lock is held there.
+			writeFileSync(lock, JSON.stringify({ pid: process.ppid, at: Number.MAX_SAFE_INTEGER }), { mode: 0o600 });
 			const { fake, client, ctx, notices } = open(dir);
 			await emit(fake.pi, "session_start", { type: "session_start" }, ctx);
 			await fake.commands.get("wechat").handler("start", ctx);
