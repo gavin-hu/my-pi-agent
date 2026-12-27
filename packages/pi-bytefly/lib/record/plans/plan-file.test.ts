@@ -53,6 +53,7 @@ describe("the one shape a file is read as", () => {
 		if (read.ok) return;
 		expect(read.error.line).toBe(1);
 		expect(read.error.message).toContain("schema-1");
+		expect(read.error.message).toContain(`schema ${LEDGER_SCHEMA}`);
 		expect(read.error.message).toContain("write the plan again");
 	});
 

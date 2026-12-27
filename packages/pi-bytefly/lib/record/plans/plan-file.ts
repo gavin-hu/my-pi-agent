@@ -11,7 +11,7 @@
  * a claim nobody could check — the plan is written again, and this reader says so on line 1.
  */
 
-import { hasLedger, type LedgerError, type PlanLedger, type PlanState, readLedger } from "./ledger.ts";
+import { hasLedger, LEDGER_SCHEMA, type LedgerError, type PlanLedger, type PlanState, readLedger } from "./ledger.ts";
 
 /** A file this build reads: one shape, whichever dialect it was written in. */
 export type PlanFile = { body: string; ledger: PlanLedger };
@@ -29,6 +29,9 @@ export interface PlanStateRead {
 
 /** The schema-1 promise block's opening fence: a `---` that is a file's first line. */
 const BLOCK_OPEN = /^---\s*$/;
+
+/** The refusal a schema-1 promise block earns, naming the one schema this build reads and writes. */
+export const PROMISE_BLOCK_REFUSAL = `a schema-1 promise block is no longer read: this build reads schema ${LEDGER_SCHEMA}, so write the plan again with \`plan write\` — its sections are the document now`;
 
 /** Whether a file opens with the schema-1 promise block's fence. */
 export function opensPromiseBlock(content: string): boolean {
@@ -57,8 +60,7 @@ export function readPlanFile(content: string): PlanFileRead {
 			ok: false,
 			error: {
 				line: 1,
-				message:
-					"a schema-1 promise block is no longer read: this build reads schema 3, so write the plan again with `plan write` — its sections are the document now",
+				message: PROMISE_BLOCK_REFUSAL,
 			},
 		};
 	}

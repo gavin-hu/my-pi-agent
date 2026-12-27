@@ -21,7 +21,11 @@ import {
 	spellsOpener,
 	type LedgerClose,
 } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
-import { opensPromiseBlock, readPlanFile } from "@gavin-hu/pi-bytefly/lib/record/plans/plan-file.ts";
+import {
+	opensPromiseBlock,
+	PROMISE_BLOCK_REFUSAL,
+	readPlanFile,
+} from "@gavin-hu/pi-bytefly/lib/record/plans/plan-file.ts";
 import { HEADING, normalizeHeadingText, sectionRange } from "./doc/scan.ts";
 import { markedFiles } from "./doc/files.ts";
 import { sectionProblems } from "./doc/contract.ts";
@@ -175,9 +179,7 @@ function withFileChanges(body: string): { body: string } | { message: string } {
  */
 export function composeSchemaTwo(input: ComposeInput): ComposeResult {
 	if (opensPromiseBlock(input.content)) {
-		return refusalOf(
-			"a schema-1 promise block is no longer read: this build reads schema 3, so write the plan again with `plan write` — its sections are the document now",
-		);
+		return refusalOf(PROMISE_BLOCK_REFUSAL);
 	}
 	// The stored file is the base for a refinement, and reading it is also the check that the
 	// plan being refined is still one this build can read.
