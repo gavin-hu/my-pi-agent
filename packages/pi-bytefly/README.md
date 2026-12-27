@@ -58,8 +58,8 @@ The sixteen extensions:
 - `memory` — durable notes for later sessions (`/memory`), as markdown you can edit.
 - `context` — where the context window goes (`/context [compact [instructions]]`), and a
   compaction from the report.
-- `capability` — the tools the session holds, and a question instead of a script
-  (`/capability [on | off | snippets]`).
+- `capability` — the shell gate, prompt contract and route nudges that keep the model on its tools,
+  and a question instead of a script (`/capability [on | off | snippets]`).
 - `bytefly` — the header, the footer, the transcript blocks, notifications, the project
   readiness notice/context and activation tool, and the settings center (`/bytefly`).
 
@@ -119,10 +119,17 @@ The footer prices a session in USD from Pi's recorded cost by default, so every 
 is priced; switch **Currency** to CNY in `/bytefly` to use DeepSeek's published yuan rates and
 add `price.rates` entries for another `provider/model` key.
 
-The capability gate is on by default: a shell call that spells a program as an argument or
-writes in place is refused with the tool to use instead and, in the TUI, one selector on the
+The capability gate is on by default and is a best-effort guardrail, not a sandbox: a bash or
+job-start command that spells a program, writes a file from the shell (a temporary output file is
+allowed), pipes a download into a shell, runs an unpinned package, hides one behind a wrapper, or
+walks a whole disk is refused with the tool to use instead and, in the TUI, one selector on the
 first refusal (use the tool, allow once, allow this session, turn the gate off); `/capability
-snippets` allows those forms for the session and `/capability off` stops the gate.
+snippets` allows those forms for the session and `/capability off` stops the gate. Each session's
+prompt carries the capability contract and an env line, deferred-tool routing rules are injected
+while their host guideline cannot render, and a failed bash or job-log result missing a program
+gets its install line appended. A bash call that runs a git command a tool owns gets one advisory
+reminder per tool per session; the other routing rows are prompt rules only. PowerShell commands
+are not judged — only their results are repaired.
 
 Every other key is a `bytefly.json` section: `project`, `serve`, `chrome`, `price`, `notify`, `plan`,
 `todo`, `subagent`, `job`, `file-read`, `memory`, `web-access`, `worktree` and `rewind`;

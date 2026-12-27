@@ -11,10 +11,12 @@
  * - **The route** a shell command takes: `git diff` is the `git` tool's `diff` action, `git worktree`
  *   is the `worktree` tool's job (`routeOf`). A call the tool does not own — `git branch` lists while
  *   the tool's `branch` creates, and `add`/`merge`/`stash` and the rest have no action — has no route
- *   and is left to bash.
+ *   and is left to bash. Only rows with a `program` resolve here (`git` today); the other rows carry
+ *   a prompt rule only.
  * - **The reminder** appended once per session to a bash result whose command took a route
  *   (`routeNudge`). It is advisory and never blocks: the tool lacks verbs a real workflow needs, so a
- *   wall would be the thing people turn off.
+ *   wall would be the thing people turn off. Because `routeOf` reads only the `git` program, only a
+ *   `git`/`git worktree` call can be reminded this way; the rule-only rows never nudge.
  *
  * The table names tools, and the session filters them (`pi.getAllTools()`): a rule for a tool this
  * session does not offer contributes nothing, which is the property the hand-kept roster never had
@@ -195,7 +197,10 @@ export function gitSubcommand(args: readonly string[]): string | undefined {
 	return undefined;
 }
 
-/** The route a shell program invocation takes, or `undefined` when bash is the right tool for it. */
+/**
+ * The route a shell program invocation takes, or `undefined` when bash is the right tool for it.
+ * Only `git` is read: rows without a `program` are rule-only and never resolve a shell command.
+ */
 export function routeOf(program: string, args: readonly string[]): RouteMatch | undefined {
 	if (program !== "git") return undefined;
 	const subcommand = gitSubcommand(args);

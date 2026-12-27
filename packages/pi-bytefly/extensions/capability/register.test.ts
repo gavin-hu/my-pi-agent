@@ -18,6 +18,7 @@ import {
 	MAX_TOOL_HINTS,
 	READ_TOOLS,
 	readTools,
+	REFUSED_LINE,
 } from "./register.ts";
 
 describe("the environment line", () => {
@@ -74,6 +75,12 @@ describe("the contract", () => {
 	test("names the two escapes the command offers", () => {
 		expect(text.includes("/capability snippets")).toBe(true);
 		expect(text.includes("/capability off")).toBe(true);
+	});
+
+	test("represents every refused family, so the contract is not narrower than the gate", () => {
+		for (const cue of ["-c", "sed -i", "redirect", "curl|sh", "npx", "wrappers", "find /"]) {
+			expect(REFUSED_LINE.includes(cue), cue).toBe(true);
+		}
 	});
 });
 
@@ -190,7 +197,7 @@ describe("the install line a refusal carries", () => {
 			["python3 -c 'open a pull request'", "gh"],
 			["python3 -c 'query(sqlite, q)'", "sqlite3"],
 			["python3 -c 'to_postscript(f)'", "gs"],
-			["python3 -c 'lint the script'", "shellcheck"],
+			["python3 -c 'run shellcheck(f)'", "shellcheck"],
 			["python3 -c 'draw(graphviz, g)'", "dot"],
 		];
 		for (const [command, name] of rows) expect(hintFor(command)?.name).toBe(name);
@@ -204,6 +211,12 @@ describe("the install line a refusal carries", () => {
 
 	test("finds nothing in a program that is about nothing in the table", () => {
 		expect(hintFor("python3 -c 'print(1 + 1)'")).toBeUndefined();
+	});
+
+	test("does not read ordinary prose as a subject word", () => {
+		for (const word of ["lint", "search", "convert", "database", "issue", "diagram", "resize", "transcode"]) {
+			expect(hintFor(`python3 -c 'print("${word}")'`), word).toBeUndefined();
+		}
 	});
 
 	test("matches a word, not a word's inside", () => {

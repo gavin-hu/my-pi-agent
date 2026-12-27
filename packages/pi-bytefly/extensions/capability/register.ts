@@ -63,7 +63,7 @@ export const COMMANDS: readonly Command[] = [
 	{
 		name: "magick",
 		verb: "an image",
-		words: ["png", "jpeg", "jpg", "heic", "webp", "resize"],
+		words: ["png", "jpeg", "jpg", "heic", "webp"],
 		install: {
 			darwin: "brew install imagemagick",
 			linux: "apt install imagemagick",
@@ -73,7 +73,7 @@ export const COMMANDS: readonly Command[] = [
 	{
 		name: "ffmpeg",
 		verb: "video or audio",
-		words: ["mp4", "mov", "mkv", "mp3", "wav", "transcode"],
+		words: ["mp4", "mov", "mkv", "mp3", "wav"],
 		install: {
 			darwin: "brew install ffmpeg",
 			linux: "apt install ffmpeg",
@@ -89,7 +89,7 @@ export const COMMANDS: readonly Command[] = [
 	{
 		name: "pandoc",
 		verb: "a format conversion",
-		words: ["pandoc", "convert"],
+		words: ["pandoc"],
 		install: {
 			darwin: "brew install pandoc",
 			linux: "apt install pandoc",
@@ -115,7 +115,7 @@ export const COMMANDS: readonly Command[] = [
 	{
 		name: "rg",
 		verb: "a search",
-		words: ["rg", "ripgrep", "search"],
+		words: ["rg", "ripgrep"],
 		install: {
 			darwin: "brew install ripgrep",
 			linux: "apt install ripgrep",
@@ -125,13 +125,13 @@ export const COMMANDS: readonly Command[] = [
 	{
 		name: "gh",
 		verb: "github: a pull request, a run, an issue",
-		words: ["gh", "github", "pull request", "issue"],
+		words: ["gh", "github", "pull request"],
 		install: { darwin: "brew install gh", linux: "apt install gh", win32: "winget install GitHub.cli" },
 	},
 	{
 		name: "sqlite3",
 		verb: "a sqlite database",
-		words: ["sqlite", "sqlite3", "database"],
+		words: ["sqlite", "sqlite3"],
 		install: {
 			darwin: "brew install sqlite",
 			linux: "apt install sqlite3",
@@ -151,7 +151,7 @@ export const COMMANDS: readonly Command[] = [
 	{
 		name: "shellcheck",
 		verb: "a shell script checked",
-		words: ["shellcheck", "lint"],
+		words: ["shellcheck"],
 		install: {
 			darwin: "brew install shellcheck",
 			linux: "apt install shellcheck",
@@ -161,7 +161,7 @@ export const COMMANDS: readonly Command[] = [
 	{
 		name: "dot",
 		verb: "a graph",
-		words: ["graphviz", "diagram"],
+		words: ["graphviz"],
 		install: {
 			darwin: "brew install graphviz",
 			linux: "apt install graphviz",
@@ -220,7 +220,7 @@ export const ESCAPE_LINE =
 
 /** The six refused families in their shortest form, in the order `shape.ts` names them. */
 export const REFUSED_LINE =
-	"refused  a program or a whole-disk walk in bash: -c · -e · heredoc · sed -i · curl|sh · npx without a version · find /";
+	"refused  programs in bash (-c · -e · heredoc · stdin · missing script) · writes (sed -i · tee · redirect) · curl|sh · unpinned npx · wrappers (env · sudo · sh -c · timeout · xargs · ssh) · whole-disk walks (find /)";
 
 /**
  * The line that installs `command` on `platform`.

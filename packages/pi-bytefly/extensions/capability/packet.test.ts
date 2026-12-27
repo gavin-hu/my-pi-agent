@@ -59,10 +59,10 @@ describe("every refusal", () => {
 
 	test("says what the call was, per family, in words a reader knows", () => {
 		expect(refusedOn(fragment("program")).split("\n")[0]).toContain("is a program, not a command.");
-		expect(refusedOn(fragment("in-place edit")).split("\n")[0]).toContain("writes a file in place.");
+		expect(refusedOn(fragment("in-place edit")).split("\n")[0]).toContain("writes a file from the shell.");
 		expect(refusedOn(fragment("pipe to shell")).split("\n")[0]).toContain("runs whatever the network sends.");
 		expect(refusedOn(fragment("unpinned runner")).split("\n")[0]).toContain("names no version.");
-		expect(refusedOn(fragment("unwrapped")).split("\n")[0]).toContain("hides a program");
+		expect(refusedOn(fragment("unwrapped")).split("\n")[0]).toContain("hides a command");
 		expect(refusedOn(fragment("whole-disk walk", "find / -name x")).split("\n")[0]).toContain("walks every volume.");
 	});
 
