@@ -127,6 +127,7 @@ describe("DockListScreen footer", () => {
 		const failed = fixture([
 			{
 				key: "x",
+				hint: () => "stop",
 				press: () => ({
 					kind: "run",
 					run: async () => {
@@ -141,7 +142,7 @@ describe("DockListScreen footer", () => {
 		expect(failed.render()).toContain("stopped early");
 		expect(failed.tokens).toContain("error");
 
-		const said = fixture([{ key: "x", press: () => ({ kind: "say", text: "nothing to do" }) }]);
+		const said = fixture([{ key: "x", hint: () => "stop", press: () => ({ kind: "say", text: "nothing to do" }) }]);
 		said.component.handleInput("x");
 		said.tokens.length = 0;
 		expect(said.render()).toContain("nothing to do");

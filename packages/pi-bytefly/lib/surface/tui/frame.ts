@@ -17,7 +17,7 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { type Component, truncateToWidth, visibleWidth, type OverlayOptions } from "@earendil-works/pi-tui";
+import { type Component, visibleWidth, type OverlayOptions } from "@earendil-works/pi-tui";
 import { GLYPHS, SEPARATORS } from "./glyphs.ts";
 import { BODY_INDENT, bodyIndent, cells, clip } from "./fit.ts";
 import { plainRule, titleRule } from "./rules.ts";
