@@ -71,39 +71,6 @@ export interface MemoryPaths {
 	global: string;
 }
 
-/** What a caller may override when it reads the label: a suite's agent directory and repository seam. */
-export interface BusLabelOptions {
-	agentDir?: string;
-	repo?: StoreRepo;
-}
-
-/**
- * The label the bus records for a session, or `undefined` when it has no record here.
- *
- * Read through the round's own open (`openTeamStore`), so the label comes from the same
- * `repos/<id>/team/members/` store the board and the bus write — and any older layout is taken
- * across once by the one adoption body rather than looked for a second time here.
- */
-export async function busLabelFor(
-	pi: Pick<ExtensionAPI, "exec">,
-	sessionId: string,
-	cwd: string,
-	options: BusLabelOptions = {},
-): Promise<string | undefined> {
-	try {
-		const [{ openTeamStore }, { readRoster }] = await Promise.all([
-			import("@gavin-hu/pi-bytefly/lib/record/team/open.ts"),
-			import("@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts"),
-		]);
-		const located = await openTeamStore(pi, cwd, options.agentDir ?? getAgentDir(), {
-			...(options.repo === undefined ? {} : { repo: options.repo }),
-		});
-		return (await readRoster(located.dir))?.find((entry) => entry.id === sessionId)?.label;
-	} catch {
-		return undefined;
-	}
-}
-
 /**
  * The project store as an older build left it: `<checkout>/.pi/memory.md`.
  *

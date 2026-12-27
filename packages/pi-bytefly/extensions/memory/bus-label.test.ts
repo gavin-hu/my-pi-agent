@@ -1,70 +1,68 @@
 /**
- * The session label a memory note is attributed to comes from the round's own team root —
- * `repos/<id>/team/members` — not from the legacy flat `session-bus/<key>` spelling.
+ * The session label a memory note is attributed to travels through the base session-label
+ * contract: a provider may name the session, and with none — or one with no answer — the session's
+ * own name, else anonymous, is used. The solo path never reads the round's roster from disk.
  */
 
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { storedName } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
-import type { SessionRecord } from "@gavin-hu/pi-bytefly/lib/record/session/record.ts";
-import { busLabelFor } from "./store.ts";
+import { describe, expect, test } from "bun:test";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { answerOn } from "@gavin-hu/pi-bytefly/lib/host/bus-request.ts";
+import { SESSION_LABEL_REQUEST, type SessionLabelRequest } from "@gavin-hu/pi-bytefly/lib/record/session/label.ts";
+import { labelOfSession } from "./index.ts";
 
-const KEY = "0123456789ab";
+type Handler = (data: unknown) => void;
 
-describe("the memory bus label", () => {
-	let base = "";
-	let cwd = "";
-	let agentDir = "";
+function fakeEvents() {
+	const handlers = new Map<string, Set<Handler>>();
+	return {
+		on(channel: string, handler: Handler): () => void {
+			const set = handlers.get(channel) ?? new Set<Handler>();
+			set.add(handler);
+			handlers.set(channel, set);
+			return () => set.delete(handler);
+		},
+		emit(channel: string, data: unknown): void {
+			for (const handler of [...(handlers.get(channel) ?? [])]) handler(data);
+		},
+	};
+}
 
-	beforeEach(() => {
-		base = mkdtempSync(join(tmpdir(), "pi-memory-label-"));
-		cwd = join(base, "repo");
-		agentDir = join(base, "agent");
-		mkdirSync(cwd, { recursive: true });
-		mkdirSync(agentDir, { recursive: true });
+function piOf(events: ReturnType<typeof fakeEvents>): Pick<ExtensionAPI, "events"> {
+	return { events } as unknown as Pick<ExtensionAPI, "events">;
+}
+
+function ctxOf(name: string | undefined, id: string | undefined): ExtensionContext {
+	return {
+		cwd: "/repo",
+		sessionManager: {
+			getSessionName: () => name,
+			getSessionId: () => id,
+		},
+	} as unknown as ExtensionContext;
+}
+
+describe("memory's session label", () => {
+	test("solo: the base fallback names the session without a provider", async () => {
+		const pi = piOf(fakeEvents());
+		expect(await labelOfSession(pi, ctxOf("solo-session", "s-1"))).toBe("solo-session");
+		expect(await labelOfSession(pi, ctxOf(undefined, "s-1"))).toBe("anonymous");
 	});
 
-	afterEach(() => {
-		rmSync(base, { recursive: true, force: true });
-	});
-
-	function piFailingGit(): Pick<ExtensionAPI, "exec"> {
-		return {
-			exec: async () => ({ stdout: "", stderr: "", code: 1, killed: false, truncated: false }),
-		} as unknown as Pick<ExtensionAPI, "exec">;
-	}
-
-	test("reads the label from repos/<id>/team/members", async () => {
-		const teamDir = join(agentDir, "repos", `local-${KEY}`, "team");
-		const members = join(teamDir, "members");
-		mkdirSync(members, { recursive: true });
-		const record: SessionRecord = {
-			id: "s-1",
-			label: "billing-core",
-			pid: 1,
-			cwd,
-			repoRoot: cwd,
-			mode: "tui",
-			startedAt: 1,
-			lastSeen: 2,
-		};
-		writeFileSync(join(members, `${storedName(record.id)}.json`), JSON.stringify(record));
-
-		const label = await busLabelFor(piFailingGit(), "s-1", cwd, {
-			agentDir,
-			repo: { root: cwd, key: KEY, fromGit: true },
+	test("a synthetic provider names the session", async () => {
+		const pi = piOf(fakeEvents());
+		let askedId: string | undefined;
+		answerOn<string | undefined, SessionLabelRequest>(pi, SESSION_LABEL_REQUEST, (request) => {
+			askedId = request.sessionId;
+			return "billing-core";
 		});
-		expect(label).toBe("billing-core");
+		expect(await labelOfSession(pi, ctxOf("solo-session", "s-1"))).toBe("billing-core");
+		expect(askedId).toBe("s-1");
 	});
 
-	test("answers undefined when the round refuses the directory", async () => {
-		const label = await busLabelFor(piFailingGit(), "s-1", cwd, {
-			agentDir,
-			repo: { root: cwd, key: KEY, fromGit: false },
-		});
-		expect(label).toBeUndefined();
+	test("a provider with no answer falls back cleanly", async () => {
+		const pi = piOf(fakeEvents());
+		answerOn<string | undefined, SessionLabelRequest>(pi, SESSION_LABEL_REQUEST, () => undefined);
+		expect(await labelOfSession(pi, ctxOf("solo-session", "s-1"))).toBe("solo-session");
+		expect(await labelOfSession(pi, ctxOf(undefined, "s-1"))).toBe("anonymous");
 	});
 });

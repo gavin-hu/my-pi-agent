@@ -132,6 +132,7 @@ a row in a table.
 | [`record/session/ledger.ts`](./record/session/ledger.ts) | Mail counted: `MailLedger`, `readMailLedger`, `untoldIn`, `mailOf`, `refusedIn`, `overdue`, `answered`. |
 | [`record/session/who.ts`](./record/session/who.ts) | The one identity: `Who`, `sameWho`, `sameWord`, `labelKey`, `shortId`, `normalizeLabel`, `MAX_LABEL`. |
 | [`record/session/self.ts`](./record/session/self.ts) | This process's own session, from the host: `sessionNameOf`, `sessionIdOf`. |
+| [`record/session/label.ts`](./record/session/label.ts) | The session-label contract: `SESSION_LABEL_REQUEST`, `SessionLabelRequest`, `ANONYMOUS_SESSION_LABEL`, `defaultSessionLabel`, `resolveSessionLabel`. |
 | [`record/goal/record.ts`](./record/goal/record.ts) | Row: `Goal`, `GoalStatus`, `GOAL_STATUSES`, `MAX_OBJECTIVE`, `readGoal`, `isGoal`, `isPursued`, `resolveGoal`. |
 | [`record/goal/replay.ts`](./record/goal/replay.ts) | Branch fold: `GOAL_ENTRY_TYPE`, `entryOf`, `lastGoal`. |
 | [`record/todo/item.ts`](./record/todo/item.ts) | Row: `TodoItem`, `TodoStatus`, `TODO_STATUSES`, `MAX_TODOS`, `MAX_CONTENT`, `readStatus`, `itemKey`, `isOpen`, `labelOf`. |

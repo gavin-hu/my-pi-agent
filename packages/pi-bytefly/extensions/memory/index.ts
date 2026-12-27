@@ -23,27 +23,14 @@ import { MEMORY_CONTEXT_TYPE } from "./types.ts";
 export { MEMORY_CONTEXT_MARKER };
 
 /**
- * The label this session's notes carry.
+ * The label this session's notes carry, resolved through the base session-label contract.
  *
- * The bus record's own name for this session, else the session's name, else nothing: an
- * unattributed note is better than a wrong name on someone's fact, so nothing here guesses.
- * The record is read through the store's own resolver rather than the board's `who()`, which
- * opens the board's store.
+ * The contract's provider names the session when one is loaded; otherwise the contract answers
+ * with this session's own name, else anonymous. Nothing here reads the round's store.
  */
-async function labelOfSession(pi: Pick<ExtensionAPI, "exec">, ctx: ExtensionContext): Promise<string | undefined> {
-	const { normalizeLabel, MAX_LABEL } = await import("@gavin-hu/pi-bytefly/lib/record/session/who.ts");
-	// Deferred for the same reason: this call is a read, not a start.
-	const { sessionIdOf, sessionNameOf } = await import("@gavin-hu/pi-bytefly/lib/record/session/self.ts");
-	const cap = (label: string): string | undefined => normalizeLabel(label, "").slice(0, MAX_LABEL) || undefined;
-	const named = normalizeLabel(sessionNameOf(ctx), "");
-	const id = sessionIdOf(ctx);
-	if (id === undefined) return cap(named);
-	try {
-		const { busLabelFor } = await import("./store.ts");
-		return cap((await busLabelFor(pi, id, ctx.cwd)) ?? named);
-	} catch {
-		return cap(named);
-	}
+export async function labelOfSession(pi: Pick<ExtensionAPI, "events">, ctx: ExtensionContext): Promise<string> {
+	const { resolveSessionLabel } = await import("@gavin-hu/pi-bytefly/lib/record/session/label.ts");
+	return resolveSessionLabel(pi, ctx);
 }
 
 function isMemoryContext(message: AgentMessage): boolean {
