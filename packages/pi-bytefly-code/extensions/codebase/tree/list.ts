@@ -7,8 +7,7 @@
  */
 
 import { join } from "node:path";
-import { lstat, readdir, readFile, stat } from "node:fs/promises";
-import type { Stats } from "node:fs";
+import { lstat, open, readdir, stat } from "node:fs/promises";
 import { mapConcurrent } from "@gavin-hu/pi-bytefly/lib/base/pool.ts";
 import { HttpError } from "./paths.ts";
 import {
@@ -51,6 +50,53 @@ export type FileView =
 	| (FileMeta & { kind: "image" })
 	| (FileMeta & { kind: "binary" })
 	| (FileMeta & { kind: "tooLarge" });
+
+/** The fields a file view reads from an open handle's stat. */
+export interface FileViewStat {
+	size: number;
+	mtimeMs: number;
+	isDirectory(): boolean;
+}
+
+/** One open file's bounded read; injected so a suite can drive a growing file deterministically. */
+export interface FileViewHandle {
+	stat(): Promise<FileViewStat>;
+	read(buffer: Buffer, offset: number, length: number, position: number): Promise<{ bytesRead: number }>;
+	close(): Promise<void>;
+}
+
+/** Opens one file for a view; production uses `open(abs, "r")`. */
+export type FileViewOpen = (path: string) => Promise<FileViewHandle>;
+
+const NODE_FILE_OPEN: FileViewOpen = async (path) => {
+	const handle = await open(path, "r");
+	return {
+		stat: () => handle.stat(),
+		read: (buffer, offset, length, position) => handle.read(buffer, offset, length, position),
+		close: () => handle.close(),
+	};
+};
+
+const FILE_READ_CHUNK_BYTES = 64 * 1024;
+
+/**
+ * Read at most `cap + 1` bytes from an open file: enough to know whether it now exceeds the
+ * cap without trusting the earlier `stat` against a file that grew under it.
+ */
+async function readBounded(handle: FileViewHandle, cap: number): Promise<Buffer | undefined> {
+	const chunks: Buffer[] = [];
+	let total = 0;
+	while (total <= cap) {
+		const want = Math.min(FILE_READ_CHUNK_BYTES, cap + 1 - total);
+		const chunk = Buffer.allocUnsafe(want);
+		const { bytesRead } = await handle.read(chunk, 0, want, total);
+		if (bytesRead === 0) return Buffer.concat(chunks, total);
+		total += bytesRead;
+		if (total > cap) return undefined;
+		chunks.push(bytesRead === want ? chunk : chunk.subarray(0, bytesRead));
+	}
+	return Buffer.concat(chunks, total);
+}
 
 /** Whether the name has an image extension. */
 export function toAbs(root: string, rel: string): string {
@@ -228,34 +274,54 @@ export async function readFileView(
 	maxFileBytes: number,
 	maxTextLines: number,
 	markdownEnabled = true,
+	openFile: FileViewOpen = NODE_FILE_OPEN,
 ): Promise<FileView> {
 	const abs = toAbs(root, rel);
-	let info: Stats;
+	const cap = Math.max(0, maxFileBytes);
+	let handle: FileViewHandle;
 	try {
-		info = await stat(abs);
+		handle = await openFile(abs);
 	} catch {
 		throw new HttpError(404, "That file could not be read.");
 	}
-	if (info.isDirectory()) throw new HttpError(404, "That path is a folder.");
-
-	const meta: FileMeta = { size: info.size, mtimeMs: info.mtimeMs, mime: contentTypeFor(rel) };
-	if (isImageName(rel)) return { kind: "image", ...meta };
-	if (info.size > maxFileBytes) return { kind: "tooLarge", ...meta };
-
-	let buffer: Buffer;
 	try {
-		buffer = await readFile(abs);
-	} catch {
-		throw new HttpError(404, "That file could not be read.");
-	}
-	if (!isProbablyText(buffer)) return { kind: "binary", ...meta };
+		let info: FileViewStat;
+		try {
+			info = await handle.stat();
+		} catch {
+			throw new HttpError(404, "That file could not be read.");
+		}
+		if (info.isDirectory()) throw new HttpError(404, "That path is a folder.");
 
-	const allLines = buffer.toString("utf-8").split(/\r\n|\r|\n/);
-	const truncated = allLines.length > maxTextLines;
-	const lines = truncated ? allLines.slice(0, maxTextLines) : allLines;
-	const kind = markdownEnabled && isMarkdownName(rel) ? "markdown" : "text";
-	if (kind === "markdown") {
-		return { kind: "markdown", ...meta, lines, truncated, totalLines: allLines.length };
+		const meta: FileMeta = { size: info.size, mtimeMs: info.mtimeMs, mime: contentTypeFor(rel) };
+		if (info.size > cap) return { kind: "tooLarge", ...meta };
+		if (isImageName(rel)) return { kind: "image", ...meta };
+
+		let buffer: Buffer | undefined;
+		try {
+			buffer = await readBounded(handle, cap);
+		} catch {
+			throw new HttpError(404, "That file could not be read.");
+		}
+		if (buffer === undefined) {
+			const latest = await handle.stat().catch(() => undefined);
+			return {
+				kind: "tooLarge",
+				...meta,
+				...(latest === undefined ? {} : { size: latest.size, mtimeMs: latest.mtimeMs }),
+			};
+		}
+		if (!isProbablyText(buffer)) return { kind: "binary", ...meta };
+
+		const allLines = buffer.toString("utf-8").split(/\r\n|\r|\n/);
+		const truncated = allLines.length > maxTextLines;
+		const lines = truncated ? allLines.slice(0, maxTextLines) : allLines;
+		const kind = markdownEnabled && isMarkdownName(rel) ? "markdown" : "text";
+		if (kind === "markdown") {
+			return { kind: "markdown", ...meta, lines, truncated, totalLines: allLines.length };
+		}
+		return { kind: "text", ...meta, lines, truncated, totalLines: allLines.length };
+	} finally {
+		await handle.close().catch(() => undefined);
 	}
-	return { kind: "text", ...meta, lines, truncated, totalLines: allLines.length };
 }
