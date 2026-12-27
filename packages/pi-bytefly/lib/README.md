@@ -75,6 +75,7 @@ a row in a table.
 | [`host/pdf.ts`](./host/pdf.ts) | The optional `unpdf` seam shared by `web-access` and `file-read`: the lazy `extractPdfText`. |
 | [`host/teardown.ts`](./host/teardown.ts) | A shutdown that hands the host nothing: `createTeardown`, `TEARDOWN_MS`, `StartHandle`, `CloseOptions`, `Teardown`. |
 | [`host/policy.ts`](./host/policy.ts) | A call's effect: `EFFECTS`, `effectOf`, `classOfTool`, `isClassified`, `WORKSPACE_READERS`, `takesPath`, `isWork`, `isFileWrite`, `stack`, `Mode`, `Judge`, `Policy`. |
+| [`host/policy/`](./host/policy/) | The policy kit's two halves, re-exported by [`host/policy.ts`](./host/policy.ts): [`host/policy/effect-table.ts`](./host/policy/effect-table.ts) (the effect table, path and work questions, delegation pin) and [`host/policy/mode-stack.ts`](./host/policy/mode-stack.ts) (tiers, rules, door and `stack`). |
 | [`host/routing.ts`](./host/routing.ts) | Which tool owns a shell-shaped job: `Route`, `ROUTES`, `ROUTE_EXEMPT`, `GIT_SHELL_VERBS`/`GIT_SHELL_EXCEPTIONS`, `gitSubcommand`, `routeOf`, `routeRule`, `routeRules`, `routeNudge`. |
 | [`host/rails.ts`](./host/rails.ts) | Above-editor widget ordering (`goal` → `todo`) and dock-screen suppression, carried on `pi.events`. |
 | [`host/pending-source.ts`](./host/pending-source.ts) | The drain's source half: `registerPendingChannel`, `PendingSourceOptions`, `PendingSource` — arm, answer, settle. |
