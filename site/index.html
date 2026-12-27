@@ -278,12 +278,14 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
   --win-canvas:#0d1117;
   --win-ink:#8b949e;
   --win-border:#2b3036;
+  --win-pad:10px;
   border-radius:12px;overflow:hidden;background:var(--win-canvas);
+  padding:0 var(--win-pad) var(--win-pad);
   box-shadow:inset 0 0 0 1px var(--inset-chip);
 }
 :root[data-theme="warm"] .win,
 :root[data-theme="warm-light"] .win{--win-bar:#2d2925;--win-canvas:#1a1817;--win-ink:#a8a49c;--win-border:#453f39}
-.win__bar{position:relative;display:flex;align-items:center;justify-content:center;height:38px;background:var(--win-bar);box-shadow:inset 0 -1px 0 var(--win-border)}
+.win__bar{position:relative;display:flex;align-items:center;justify-content:center;height:38px;margin:0 calc(var(--win-pad) * -1) var(--win-pad);background:var(--win-bar);box-shadow:inset 0 -1px 0 var(--win-border)}
 .win__dots{position:absolute;left:14px;top:50%;transform:translateY(-50%);display:inline-flex;gap:8px}
 .win__dots i{display:block;width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.16)}
 .win__dots i:nth-child(1){background:#ff5f57}
@@ -291,7 +293,7 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
 .win__dots i:nth-child(3){background:#28c840}
 .win__title{display:inline-flex;align-items:center;gap:8px;max-width:72%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:600 12px/1 var(--font-mono);letter-spacing:.02em;color:var(--win-ink)}
 .win__folder{width:14px;height:14px;flex:none;color:var(--sand)}
-.win .shot{border-radius:0;box-shadow:none;background:var(--win-canvas)}
+.win .shot{border-radius:var(--radius-sm);box-shadow:none;background:var(--win-canvas)}
 .win .shot:hover{box-shadow:inset 0 0 0 1px var(--accent)}
 
 /* command bar */
@@ -431,6 +433,7 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
 @media (max-width:660px){
   :root{--gutter:20px}
   .nav__in{gap:10px;padding-top:10px;padding-bottom:10px}
+  .win{--win-pad:8px}
   .brand small{display:none}
   .nav__links{display:none}
   .ctrls{gap:8px}
