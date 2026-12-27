@@ -2,7 +2,7 @@
  * bytefly — the package's terminal chrome, organized by screen zone and
  * capability. Zones: `header/` (the themed startup mark and version), `footer/`
  * (the two-line, width-adaptive status bar with its price calculation), `project/`
- * (the derived project readiness notice and hidden context),
+ * (the derived project readiness notice, hidden context and activation tool),
  * `transcript/` (`message/` the user-message nameplate, `notice/` the shared
  * transcript notice renderer, `block/` the unified tool-block frame, `separator/`
  * the transcript turn rule), `composer/` (`working/` the live run line on the

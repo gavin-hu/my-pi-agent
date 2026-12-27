@@ -1,7 +1,7 @@
 /**
  * The session's project readiness: host probes, the team's configured check gate, and the active
- * tools, evaluated through the pure model. One read-only call feeds the session notice, `/start`
- * and the inline gates, so no surface invents a second answer.
+ * tools, evaluated through the pure model. One read-only call feeds the session notice, hidden
+ * context, doctor and the project tool, so no surface invents a second answer.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";

@@ -1,6 +1,6 @@
 ---
 name: doctor
-description: "Check a live Pi session and the installed packages for what is broken or degraded: probe the environment, roster, config, recall, board and worktrees, then the checkout's landing state, and return a read-only report — a mark per check, its finding condition, and up to three actions naming the fixing door. Use when a tool is missing or refusing, a card is stuck, or before a landing."
+description: "Check a live Pi session and the installed packages for what is broken or degraded: probe the environment, project readiness (git, instructions, check command, team), roster, config, recall, board and worktrees, then the checkout's landing state, and return a read-only report — a mark per check, its finding condition, and up to three actions naming the fixing door. Use when a tool is missing or refusing, a card is stuck, or before a landing."
 compatibility: "Pi >= 1.11.0; Git for the repo half; the shell and `pi` on PATH for the version probe, which a board round may close; rows owned by an extension that is not installed or switched off are skipped."
 ---
 
@@ -32,7 +32,8 @@ change. This one answers the question none of them asks.
 ## 2. Probe, never guess
 
 A check is a probe this session can already run: a tool call, a file read, or a fact it holds — its
-own tool roster, the `[MEMORY]` block's tail. Anything else is not a check.
+own tool roster, the `[project readiness]` block, the `[MEMORY]` block's tail. Anything else is not
+a check.
 
 - A tool absent from your own roster is a fact, not a guess: that is how a missing extension shows.
 - When the row's owning extension is absent from every loaded manifest, or switched off, skip the row

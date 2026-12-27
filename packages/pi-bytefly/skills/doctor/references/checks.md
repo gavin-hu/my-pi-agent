@@ -24,14 +24,18 @@ directory's `settings.json` and the project's `.pi/settings.json`.
 | Host | `bash`: `pi --version`, against the minimum this skill states in its `compatibility` line (`Pi >= 1.11.0`) | the running version is below that minimum | `pi update`, then start again |
 | Load | your own tool roster against `pi.extensions` in every loaded manifest (this package's own, plus the packages in the agent directory's `settings.json` and the project's `.pi/settings.json`); `PI_DISABLED_EXTENSIONS`; the `extensions`/`packages` entries in those same `settings.json` files that switch an entry off | a manifest entry's tools and commands are both absent, it is not one of the two entries that register neither (serve, pending), and its name is in neither the disabled set nor a settings toggle | enable it in `/bytefly`, or drop it from `PI_DISABLED_EXTENSIONS`, then restart |
 | Config | `read` of `bytefly.json` in the agent directory and in the project's `.pi/` | a file does not parse, or a section names no extension in any loaded manifest and is none of the five an extension reads under another name (price, notify, chrome, worktree, rewind), nor `team`, which the settings screen writes for the team pack even when that pack is not installed | fix the file, or say `?` when it cannot be read |
-| Environment | `/capability` or the `env` line in the injected capability block | the line says `none` or `unborn` while the work names a `team`, `card`, `worktree` or landing call | work in a git repository (`git init` and commit), or keep the work to `plan`/`todo` where no git project exists |
+| Agents | the `[project readiness]` `agents` row, or a `read` of the root instruction files (`AGENTS.override.md`, `AGENTS.md`, `AGENTS.MD`, `CLAUDE.md`, `CLAUDE.MD`) | no instruction file exists at the project root | invoke the `init` skill (or `/skill:init`); it writes after plan approval |
+| Verify | the `[project readiness]` `verify` row, `.pi/bytefly.json`'s `team.land.gate`, and the manifest script | no check command is found, or a detected manifest script is not recorded (`unknown`) | call the `project` tool with `action: verify` after one confirmation, or name `verify` in the contract |
+| Environment | the `[project readiness]` `git` row, `/capability`, or the `env` line in the injected capability block | the line says `none` or `unborn` while the work names a `team`, `card`, `worktree` or landing call | call the `project` tool with `action: git` after one confirmation, or keep the work to `plan`/`todo` where no git project exists |
+| Team | the `[project readiness]` `team` row and your own tool roster | the team pack is loaded, the directory is a git repository, and `card`/`team` are not active | enable the team extension in `/bytefly` or `pi config`, then restart Pi; a solo board needs no join |
 | Recall | the `[MEMORY]` block's tail, and `memory({ action: "list" })` | a policy the store holds is absent from the block, or a stored note is neither shown nor named in the tail's counts | `memory` verbs for one note; the store file by hand for the rest |
 | Seat | `team({ action: "state" })` | OWED names a signature the pen has not sent | `/board sign <id>` at the keyboard, or `card sign <id>` where the pen is the seat's |
 | Cards | `card({ action: "list" })` | a card reads execute, owes nobody a signature, and its owner has sat quiet past thirty minutes | the card's own verb: `card` close, `card` release, or `card` note |
 | Isolation | `worktree({ action: "list" })`, `git({ action: "status" })` | the session's checkout is detached, or its HEAD is not the branch its registry row records | `worktree` exit, then re-enter by path |
 
-Owners for the skip rule: Environment → `capability`; Recall → `memory`; Seat and Cards → `team`;
-Isolation → `git`; Config → `bytefly`. Host and Load have no owning extension and never skip.
+Owners for the skip rule: Agents, Verify and Environment → `bytefly`; Recall → `memory`; Seat, Cards
+and Team → `team`; Isolation → `git`; Config → `bytefly`. Host and Load have no owning extension and
+never skip.
 
 ## Repo
 
@@ -46,5 +50,5 @@ Isolation → `git`; Config → `bytefly`. Host and Load have no owning extensio
 - Never probes another extension's health report: a row reads a tool or a file, or it does not exist.
 - Never quotes a number a suite owns — a size bar, a suite height, a module count — because the gate
   is where those are measured.
-- Never names a mutating command as a probe. Every mutating door is an Action, typed by the user.
+- Never names a mutating command as a probe. Every mutating door is an Action the user confirms or types, never a probe.
 - Never runs the project's gate or its tests: `bun run check` is named, and the user runs it.

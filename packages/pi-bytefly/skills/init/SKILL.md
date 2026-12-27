@@ -8,8 +8,8 @@ description: "Initialize or refresh a project's agent instructions (AGENTS.md, o
 Goal: create or update the instruction file Pi reads at the project root, from the
 repository's evidence plus the few facts only the user knows. Plan mode is the gate:
 enter it with `plan` action `enter` if it is not active; a declined or refused gate (no
-UI, or a board session without a claimed card) stops the skill and names the door it
-needs, and nothing is written before approval.
+UI, or plan mode unavailable) stops the skill and names the door it needs, and nothing is
+written before approval.
 
 ## 1. Target
 

@@ -57,11 +57,13 @@ All five carry one version and publish from the same tag. `git` on `PATH` is nee
 `worktree` and `rewind`; the round (`team`/`card`), the `git` tool and `codebase` reviews need
 a git repository. Windows, macOS, and Linux all work, and CI runs the check suite on each.
 On a fresh install the bytefly palette and header are the package default, without writing
-your settings; `/bytefly` changes the look, the currency and the other preferences. In a new
-project `/start` prints the derived checklist (git, `AGENTS.md`, check command, team), and the
-missing doors are offered when they matter: the first write in a plain directory asks to
-initialize git on `main`, the agent can draft `AGENTS.md` through `init`, and a solo board
-works without a join. `pi config` manages extensions and skills.
+your settings; `/bytefly` changes the look, the currency and the other preferences. A new
+project needs no setup command: the session starts with the derived project readiness, and
+the missing doors are offered when they matter — the first write in a plain directory asks
+to initialize git on `main`, the agent can confirm git or the project check through the
+`project` tool, draft `AGENTS.md` through `init`, and a solo board works without a join. A
+second session on the same repository gets one offer to join the round; `/skill:doctor`
+prints the full read-only checklist. `pi config` manages extensions and skills.
 
 ## What you get
 

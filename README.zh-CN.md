@@ -49,10 +49,11 @@ pi install git:github.com/gavin-hu/my-pi-agent@v0.38.0
 五个名称共享同一个版本，并从同一个标签发布。`worktree` 与 `rewind` 需要 `PATH` 上有
 `git`；轮次（`team`/`card`）、`git` 工具与 `codebase` 审阅需要 git 仓库。Windows、macOS
 和 Linux 均可运行，CI 在每个平台上执行检查。全新安装时 bytefly 的配色与启动头就是包级默认值，
-不会写入你的设置；`/bytefly` 负责修改外观、计价货币和其它偏好。在新工程里 `/start` 打印推导出的
-清单（git、`AGENTS.md`、检查命令、团队），缺失的门会在需要时出现：普通目录里的第一次写入会询问
-是否在 `main` 上初始化 git，agent 可以通过 `init` 起草 `AGENTS.md`，单人看板无需 join 即可使用。
-`pi config` 负责扩展与技能的启停。
+不会写入你的设置；`/bytefly` 负责修改外观、计价货币和其它偏好。新工程不需要先敲设置命令：
+会话启动时读取推导出的项目就绪状态，缺失的门会在需要时出现 —— 普通目录里的第一次写入会询问
+是否在 `main` 上初始化 git，agent 可以通过 `project` 工具确认 git 或项目检查，通过 `init`
+起草 `AGENTS.md`，单人看板无需 join 即可使用。同一仓库的第二个会话会收到一次加入轮次的询问；
+`/skill:doctor` 打印完整的只读清单。`pi config` 负责扩展与技能的启停。
 
 ## 包含内容
 
