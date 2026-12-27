@@ -123,7 +123,7 @@ export function resolveEffectiveCwd(cwd: string): string {
 export function checkoutRoot(cwd: string): string | undefined {
 	const named = process.env[ENV_CHECKOUT];
 	if (named && existsSync(named)) return named;
-	return linkedCheckout(cwd);
+	return linkedWorktreeCheckout(cwd);
 }
 
 /**
@@ -134,7 +134,7 @@ export function checkoutRoot(cwd: string): string | undefined {
  * `worktrees/` in a `.git` (a submodule's store, a separate git dir) is not a linked worktree: both
  * answer `undefined` rather than a guessed root, and a name whose checkout has gone is no answer.
  */
-function linkedCheckout(cwd: string): string | undefined {
+export function linkedWorktreeCheckout(cwd: string): string | undefined {
 	const pointer = join(cwd, ".git");
 	// A directory would throw on the read, and a missing path is the ordinary checkout: one stat.
 	if (!existsSync(pointer)) return undefined;
