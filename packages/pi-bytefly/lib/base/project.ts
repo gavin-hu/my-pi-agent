@@ -19,18 +19,30 @@ export interface ProjectRepo {
 	inWorktree?: boolean;
 }
 
-/** The command a card's spot-check inherits when the project states one. */
+/** The section of `bytefly.json` base owns for project facts. */
+export const PROJECT_SECTION = "project";
+
+/** The leaf in that section that records the project's check command. */
+export const PROJECT_CHECK_KEY = "check";
+
+/** How long one project check command may be: a line, not a script. */
+export const MAX_PROJECT_CHECK = 200;
+
+/** The check a file asks for; anything that is not one line is absent, not an error. */
+export function normalizeProjectCheck(raw: unknown, base: string | undefined = undefined): string | undefined {
+	if (raw === undefined) return base;
+	if (typeof raw !== "string") return undefined;
+	const text = raw.trim();
+	if (text === "" || text.length > MAX_PROJECT_CHECK || text.includes("\n")) return undefined;
+	return text;
+}
+
+/** The command a spot-check inherits when the project states one. */
 export interface ProjectCheck {
 	command: string;
 	source: string;
-	/** Whether `team.land.gate` records it; a manifest suggestion alone is not inherited by cards. */
+	/** Whether the project setting records it; a manifest suggestion alone is not inherited. */
 	recorded: boolean;
-}
-
-/** Whether the round is installed and whether its tools are live in this session. */
-export interface ProjectTools {
-	installed: boolean;
-	active: boolean;
 }
 
 /** Appearance facts the probe can show without writing anything. */
@@ -50,7 +62,6 @@ export interface ProjectFacts {
 	repo: ProjectRepo;
 	instructions?: string;
 	check?: ProjectCheck;
-	team?: ProjectTools;
 	look: ProjectLook;
 	price: ProjectPrice;
 }
@@ -68,7 +79,7 @@ export type ReadinessState = "ok" | "missing" | "unknown";
 
 /** One row of the checklist: fact, evidence, and its single door. */
 export interface ReadinessItem {
-	id: "git" | "agents" | "verify" | "team" | "look" | "price";
+	id: string;
 	state: ReadinessState;
 	detail: string;
 	action?: ReadinessAction;
@@ -81,8 +92,8 @@ export interface ProjectReadiness {
 	blockers: ReadinessItem[];
 }
 
-/** Turn the facts into rows; a clean project produces rows but no blockers. */
-export function evaluateReadiness(facts: ProjectFacts): ProjectReadiness {
+/** Turn the facts and any contributed rows into rows; a clean project produces rows but no blockers. */
+export function evaluateReadiness(facts: ProjectFacts, contributed: readonly ReadinessItem[] = []): ProjectReadiness {
 	const items: ReadinessItem[] = [];
 	const git = facts.repo;
 	if (git.kind === "no-git") {
@@ -147,38 +158,7 @@ export function evaluateReadiness(facts: ProjectFacts): ProjectReadiness {
 					},
 	);
 
-	if (facts.team?.installed === true) {
-		if (facts.team.active) {
-			items.push({ id: "team", state: "ok", detail: "card & team active" });
-		} else if (git.kind === "no-git") {
-			items.push({
-				id: "team",
-				state: "unknown",
-				detail: "needs git on PATH",
-				action: "git-install",
-			});
-		} else if (git.kind === "none") {
-			items.push({
-				id: "team",
-				state: "unknown",
-				detail: "needs a git repository",
-				action: "git-init",
-			});
-		} else if (git.kind === "unborn") {
-			items.push({
-				id: "team",
-				state: "unknown",
-				detail: "needs a first commit",
-				action: "git-commit",
-			});
-		} else {
-			items.push({
-				id: "team",
-				state: "missing",
-				detail: "team tools are inactive (enable in /bytefly)",
-			});
-		}
-	}
+	items.push(...contributed);
 
 	const theme = facts.look.theme === undefined ? "bytefly default" : `theme: ${facts.look.theme}`;
 	const lookState =

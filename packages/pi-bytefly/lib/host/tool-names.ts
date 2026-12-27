@@ -35,7 +35,7 @@ export const QUESTION_TOOL = "question";
 
 /**
  * The `project` tool: confirmed project-readiness activations (git initialization or baseline
- * commit, and the project check command recorded in `team.land.gate`).
+ * commit, and the project check command recorded in `project.check`).
  */
 export const PROJECT_TOOL = "project";
 

@@ -93,13 +93,13 @@ function gitRunner(calls: string[][], options: { committed?: boolean } = {}) {
 }
 
 describe("project tool: verify", () => {
-	test("detects a manifest command, confirms once, and writes team.land.gate", async () => {
+	test("detects a manifest command, confirms once, and writes project.check", async () => {
 		writeFileSync(join(dir, "bun.lock"), "");
 		writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { check: "bun run check" } }));
 		const result = await tool().execute("call", { action: "verify" }, undefined, undefined, ctx({ confirm: true }));
 		expect(result.isError).toBeUndefined();
 		const target = join(dir, ".pi", "bytefly.json");
-		expect(JSON.parse(readFileSync(target, "utf8"))).toEqual({ team: { land: { gate: "bun run check" } } });
+		expect(JSON.parse(readFileSync(target, "utf8"))).toEqual({ project: { check: "bun run check" } });
 		expect(result.structuredContent).toMatchObject({
 			action: "verify",
 			ok: true,
@@ -138,7 +138,7 @@ describe("project tool: verify", () => {
 		);
 		expect(result.isError).toBeUndefined();
 		expect(JSON.parse(readFileSync(join(dir, ".pi", "bytefly.json"), "utf8"))).toEqual({
-			team: { land: { gate: "bun run check" } },
+			project: { check: "bun run check" },
 		});
 		expect(readFileSync(join(dir, ".git", "info", "exclude"), "utf8")).toContain(".pi/");
 	});
@@ -153,7 +153,7 @@ describe("project tool: verify", () => {
 		);
 		expect(explicit.structuredContent).toMatchObject({ command: "make check", ok: true });
 		expect(JSON.parse(readFileSync(join(dir, ".pi", "bytefly.json"), "utf8"))).toEqual({
-			team: { land: { gate: "make check" } },
+			project: { check: "make check" },
 		});
 
 		const emptyDir = mkdtempSync(join(tmpdir(), "bytefly-project-tool-empty-"));
