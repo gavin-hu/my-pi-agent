@@ -14,7 +14,7 @@ import {
 	LEDGER_SCHEMA,
 	readLedger,
 } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
-import { composeSchemaTwo, type ComposeInput } from "./plan-compose.ts";
+import { composePlan, type ComposeInput } from "./plan-compose.ts";
 import { readPlanDocument } from "./doc/projections.ts";
 import { signatureMap } from "./signature.ts";
 
@@ -68,7 +68,7 @@ const BODY = [
 
 /** The refusal a compose earns, or a failure saying it composed. */
 function refusalOf(input: Partial<ComposeInput>): string {
-	const composed = composeSchemaTwo({ content: BODY, ...input });
+	const composed = composePlan({ content: BODY, ...input });
 	if (composed.ok) throw new Error("expected a refusal, composed cleanly");
 	return composed.message;
 }
@@ -92,7 +92,7 @@ describe("a plan a review cannot be held to", () => {
 		// One spelling per section: a stored plan that says the old heading is told the section is
 		// missing, and the refusal names the heading to write. Reading it as the step list was the
 		// compatibility shim this grammar deleted.
-		const legacy = composeSchemaTwo({ content: BODY.replace("## Steps", "## Approach") });
+		const legacy = composePlan({ content: BODY.replace("## Steps", "## Approach") });
 		expect(legacy.ok).toBe(false);
 		if (legacy.ok) return;
 		expect(legacy.message).toContain("`## Steps`");
@@ -105,7 +105,7 @@ describe("a plan a review cannot be held to", () => {
 	test("a plan with no `— not-doing:` line composes, and answers an empty boundary", () => {
 		// The boundary is a line under the goal, not a section: its absence is not a gap, and the
 		// promise answers an empty list rather than inventing one.
-		const composed = composeSchemaTwo({ content: BODY.replace("— not-doing: Not renaming a header\n", "") });
+		const composed = composePlan({ content: BODY.replace("— not-doing: Not renaming a header\n", "") });
 		expect(composed.ok).toBe(true);
 		if (!composed.ok) return;
 		const read = readPlanDocument(composed.text);
@@ -122,7 +122,7 @@ describe("a plan a review cannot be held to", () => {
 	});
 
 	test("`## Verification` holding no claim composes as an empty checks list", () => {
-		const composed = composeSchemaTwo({
+		const composed = composePlan({
 			content: BODY.replace("- [ ] Ten pass, the eleventh is refused — run: `bun test test/limit.test.ts`\n", ""),
 		});
 		expect(composed.ok).toBe(true);
@@ -155,7 +155,7 @@ describe("a plan a review cannot be held to", () => {
 	test("a claim that mentions `none` is a claim, not the escape", () => {
 		// Only a line that is the escape and nothing else is refused: an Outcome may honestly say
 		// "none of the clients retries", and a rule that read the word would refuse an honest plan.
-		const composed = composeSchemaTwo({
+		const composed = composePlan({
 			content: BODY.replace(
 				"The API answers 429 after ten requests a second per key.",
 				"The API answers 429 after ten a second — none of the clients retries",
@@ -216,17 +216,17 @@ describe("a body that spells the ledger's frame", () => {
 	});
 
 	test("a body that names the frame composes: the refusal is the opener, not the word", () => {
-		const composed = composeSchemaTwo({
+		const composed = composePlan({
 			content: withLine("The frame is the `plan-ledger` comment a renderer leaves out."),
 		});
 		expect(composed.ok).toBe(true);
 	});
 
 	test("a whole file handed back still composes, its own frame being no body", () => {
-		const first = composeSchemaTwo({ content: BODY });
+		const first = composePlan({ content: BODY });
 		expect(first.ok).toBe(true);
 		if (!first.ok) return;
-		expect(composeSchemaTwo({ content: first.text }).ok).toBe(true);
+		expect(composePlan({ content: first.text }).ok).toBe(true);
 	});
 
 	test("a schema-1 file is refused, so a write cannot quietly migrate one", () => {
@@ -246,16 +246,17 @@ describe("a body that spells the ledger's frame", () => {
 			"",
 			BODY,
 		].join("\n");
-		const composed = composeSchemaTwo({ content: v1 });
+		const composed = composePlan({ content: v1 });
 		expect(composed.ok).toBe(false);
 		if (composed.ok) return;
 		expect(composed.message).toContain("schema-1");
+		expect(composed.message).toContain(`schema ${LEDGER_SCHEMA}`);
 	});
 });
 
 describe("the file a good write leaves", () => {
 	test("the body, then the ledger, at revision 1", () => {
-		const composed = composeSchemaTwo({ content: BODY });
+		const composed = composePlan({ content: BODY });
 		expect(composed.ok).toBe(true);
 		if (!composed.ok) return;
 		const read = readLedger(composed.text);
@@ -268,14 +269,14 @@ describe("the file a good write leaves", () => {
 	});
 
 	test("a refinement keeps the approval while every signed section agrees", () => {
-		const first = composeSchemaTwo({ content: BODY });
+		const first = composePlan({ content: BODY });
 		expect(first.ok).toBe(true);
 		if (!first.ok) return;
 		const signed = first.text.replace(
 			'"revision": 1,',
 			`"revision": 1,\n  "approved": { "at": "2026-12-03T02:59:50.816Z", "sections": ${JSON.stringify(signatureMap(BODY))} },`,
 		);
-		const refined = composeSchemaTwo({ content: "", previous: signed });
+		const refined = composePlan({ content: "", previous: signed });
 		expect(refined.ok).toBe(true);
 		if (!refined.ok) return;
 		const read = readLedger(refined.text);
@@ -286,20 +287,20 @@ describe("the file a good write leaves", () => {
 	});
 
 	test("a refinement that edits one sentence drops the approval", () => {
-		const first = composeSchemaTwo({ content: BODY });
+		const first = composePlan({ content: BODY });
 		expect(first.ok).toBe(true);
 		if (!first.ok) return;
 		const signed = first.text.replace(
 			'"revision": 1,',
 			`"revision": 1,\n  "approved": { "at": "2026-12-03T02:59:50.816Z", "sections": ${JSON.stringify(signatureMap(BODY))} },`,
 		);
-		const edited = composeSchemaTwo({
+		const edited = composePlan({
 			content: "",
 			previous: signed,
 		});
 		expect(edited.ok).toBe(true);
 		if (!edited.ok) return;
-		const changed = composeSchemaTwo({
+		const changed = composePlan({
 			content: BODY.replace("no per-client bound", "no per-client limit"),
 			previous: edited.text,
 		});
@@ -312,14 +313,14 @@ describe("the file a good write leaves", () => {
 	});
 
 	test("a refinement that only ticks a box keeps the approval", () => {
-		const first = composeSchemaTwo({ content: BODY });
+		const first = composePlan({ content: BODY });
 		expect(first.ok).toBe(true);
 		if (!first.ok) return;
 		const signed = first.text.replace(
 			'"revision": 1,',
 			`"revision": 1,\n  "approved": { "at": "2026-12-03T02:59:50.816Z", "sections": ${JSON.stringify(signatureMap(BODY))} },`,
 		);
-		const ticked = composeSchemaTwo({
+		const ticked = composePlan({
 			content: BODY.replace("- [ ] Add the bucket", "- [x] Add the bucket"),
 			previous: signed,
 		});
@@ -335,7 +336,7 @@ describe("the file a good write leaves", () => {
 describe("the heading a compose leaves", () => {
 	/** A composed plan, or a failure naming the sentence that refused it. */
 	function composed(content: string): string {
-		const result = composeSchemaTwo({ content });
+		const result = composePlan({ content });
 		if (!result.ok) throw new Error(result.message);
 		return result.text;
 	}

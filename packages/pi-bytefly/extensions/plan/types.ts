@@ -19,7 +19,7 @@ export type { PlanAction };
 export interface PlanDeferred {
 	/** The write helpers: the atomic write, the revision chain, and the store's own removal. */
 	planFiles: Lazy<typeof import("./plan-files.ts")>;
-	/** The schema-2 rules: composing a first write, and stamping an approval into one. */
+	/** The compose and stamp rules: composing a first write, and stamping an approval into one. */
 	planCompose: Lazy<typeof import("./plan-compose.ts")>;
 	/** The one reader of a plan file's shape: the store's lane, and the close that rewrites one. */
 	planFile: Lazy<typeof import("@gavin-hu/pi-bytefly/lib/record/plans/plan-file.ts")>;

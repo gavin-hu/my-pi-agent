@@ -192,7 +192,7 @@ export function extractChecks(body: string): PlanCheck[] {
 	}));
 }
 
-/** A schema-2 body's promise, derived from its sections. */
+/** A body's promise, derived from its sections. */
 function promiseOf(body: string): { promise: PlanPromise; checks: PromiseCheck[] } {
 	const checks = extractChecks(body);
 	const kind = kindOf(body);

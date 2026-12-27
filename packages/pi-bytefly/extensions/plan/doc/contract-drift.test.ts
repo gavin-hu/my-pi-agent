@@ -14,7 +14,7 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 import { PLAN_FIELDS, PLAN_WRITE_INPUTS } from "./verbs.ts";
 import { planModeContext } from "../index.ts";
-import { composeSchemaTwo } from "../plan-compose.ts";
+import { composePlan } from "../plan-compose.ts";
 import { readPlanDocument } from "./projections.ts";
 import { DESCRIPTION } from "../tools.ts";
 import { enteredText } from "../tools/enter.ts";
@@ -122,14 +122,14 @@ describe("the model-facing contract", () => {
 
 describe("the validator and the table", () => {
 	test("reads Alternatives as a section and keeps the stored Considered alias readable", () => {
-		const composed = composeSchemaTwo({ content: BODY });
+		const composed = composePlan({ content: BODY });
 		expect(composed.ok).toBe(true);
 		if (!composed.ok) return;
 		const read = readPlanDocument(composed.text);
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
 		expect(read.document.promise.alternatives).toEqual([{ chose: "One", over: "two", because: "three" }]);
-		const legacy = composeSchemaTwo({ content: BODY.replace("## Alternatives", "## Considered") });
+		const legacy = composePlan({ content: BODY.replace("## Alternatives", "## Considered") });
 		expect(legacy.ok).toBe(true);
 		if (!legacy.ok) return;
 		const oldRead = readPlanDocument(legacy.text);
@@ -144,7 +144,7 @@ describe("the validator and the table", () => {
 			BODY.replace("- A risk — guard: the suite shows it", "- A risk — guard:"),
 			BODY.replace("- One over two — because three", "- One"),
 		];
-		for (const body of cases) expect(composeSchemaTwo({ content: body }).ok).toBe(true);
+		for (const body of cases) expect(composePlan({ content: body }).ok).toBe(true);
 	});
 
 	test("accepts fullwidth colons and CJK-adjacent `over` / `because`, and reads the parts back", () => {
@@ -152,7 +152,7 @@ describe("the validator and the table", () => {
 			"- One over two — because three",
 			"- 元数据驱动（projectFields.ts）over 手写 — because：少一处漂移",
 		).replace("- A risk — guard: the suite shows it", "- 中文风险 — guard：测试兜住");
-		const composed = composeSchemaTwo({ content: localized });
+		const composed = composePlan({ content: localized });
 		expect(composed.ok).toBe(true);
 		if (!composed.ok) return;
 		const read = readPlanDocument(composed.text);
@@ -174,7 +174,7 @@ describe("the validator and the table", () => {
 			.replace("- A risk — guard: the suite shows it", "- 中文风险）— guard: 测试兜住")
 			.replace("- [ ] The suite passes — run: `bun test`", "- [ ] 中文结论 — judged（理由）")
 			.replace("- One — gate: judged", "- 一步—— gate: judged");
-		const composed = composeSchemaTwo({ content: localized });
+		const composed = composePlan({ content: localized });
 		expect(composed.ok).toBe(true);
 		if (!composed.ok) return;
 		const read = readPlanDocument(composed.text);

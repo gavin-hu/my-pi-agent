@@ -155,8 +155,6 @@ interface BranchState {
 	baselines: Map<string, SectionDigest[]>;
 	/** The words each baseline saw, per plan path, when the branch carries them. */
 	shown: Map<string, string>;
-	/** The approving answer per plan path, as the sections it covered. */
-	presented: Map<string, SectionDigest[]>;
 	/** The step texts each approval appended, per plan path. */
 	seeded: Map<string, string[]>;
 	/** Whether the branch carries the person's grant for this session's `enter`. */
@@ -195,7 +193,6 @@ function readBranchState(ctx: ExtensionContext): BranchState {
 	let enterAllowed = false;
 	const baselines = new Map<string, SectionDigest[]>();
 	const shown = new Map<string, string>();
-	const presented = new Map<string, SectionDigest[]>();
 	const seeded = new Map<string, string[]>();
 	for (const raw of ctx.sessionManager.getBranch()) {
 		// A `write` result is where "the plan this branch last wrote" lives, so replaying it
@@ -251,7 +248,7 @@ function readBranchState(ctx: ExtensionContext): BranchState {
 		if (typeof text === "string" && Buffer.byteLength(text, "utf8") <= MAX_BASELINE_TEXT)
 			shown.set(resolve(data.path), text);
 	}
-	return { mode, lastPlan, baselines, shown, presented, seeded, enterAllowed };
+	return { mode, lastPlan, baselines, shown, seeded, enterAllowed };
 }
 
 /** One terminal-safe line for the footer chip. */

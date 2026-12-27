@@ -218,9 +218,10 @@ export function registerTools(pi: ExtensionAPI, runtime: PlanRuntime, options: P
 			return hiddenToolError(toolName, loadout, { enabled: runtime.isEnabled(), policy });
 		},
 		// One annotation set for four verbs, so it takes the strictest of them: `write` overwrites a plan
-		// file and `present` signs one. The two that only change the mode — `enter` and `exit` — are
-		// exempted by the guard in `index.ts`, which is the only place that can still tell them apart;
-		// with five verbs it exempted three, and the exemption is the one claim this set cannot make.
+		// file and `present` signs one. `enter` and `exit` only change the mode, but annotations belong
+		// to the registered tool rather than to one action, so clients conservatively read the whole
+		// tool as destructive; the call-time guard in `index.ts` admits the plan tool's own actions by
+		// identity, not by annotation.
 		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
 
 		async execute(_toolCallId, params, signal, _onUpdate, ctx) {

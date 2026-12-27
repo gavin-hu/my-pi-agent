@@ -11,7 +11,7 @@ import { describe, expect, test } from "bun:test";
 import { readPlanDocument } from "./projections.ts";
 import { LEDGER_SCHEMA, renderLedger } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 
-/** A schema-2 file with the same words, in sections. */
+/** A ledger file with the same words, in sections. */
 const V2_BODY = [
 	"# Add rate limiting",
 	"",
@@ -39,7 +39,7 @@ const V2_BODY = [
 	"- **a per-key bucket** over a per-ip one — because the abuse is per key",
 ].join("\n");
 
-/** A schema-2 file: the body, then a ledger. */
+/** A ledger file: the body, then a ledger. */
 function v2(body = V2_BODY): string {
 	return `${body}\n\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 2, sections: {}, deviations: [] })}`;
 }
@@ -72,7 +72,7 @@ describe("a schema-1 plan as a file", () => {
 	});
 });
 
-describe("a schema-2 plan as a document", () => {
+describe("a ledger plan as a document", () => {
 	test("its notes are the ledger's, so the page and the terminal read one list", () => {
 		const read = readPlanDocument(v2WithNotes());
 		expect(read.ok).toBe(true);

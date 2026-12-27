@@ -67,7 +67,7 @@ export async function executeWrite(
 	// does not need it.
 	const previous = args.file === undefined ? undefined : (await runtime.plans.read(ctx.cwd, args.file))?.content;
 	try {
-		const { composeSchemaTwo, planHeadingOf } = await deferred.planCompose.get();
+		const { composePlan, planHeadingOf } = await deferred.planCompose.get();
 		// The name is a fact the document already carries: the H1 the body opens with, or the one the
 		// file being refined holds. A caller who passed neither used to be refused the write for a name
 		// it had already written (#1743).
@@ -78,7 +78,7 @@ export async function executeWrite(
 				"`write` needs a title: a short name for the plan, used as the file-name slug — or open the body with `# …`, and that heading is the name.",
 			);
 		}
-		const composed = composeSchemaTwo({ content: body, previous, title: named });
+		const composed = composePlan({ content: body, previous, title: named });
 		if (!composed.ok) return planRefusal("write", composed.message);
 		const summary = planStepSummary(composed.body);
 		if (summary.total > MAX_STEPS) {
@@ -121,6 +121,10 @@ export async function executeWrite(
 		// carried to a block that moved can be checked against what she actually read.
 		const kept =
 			file.replaced === undefined ? "" : `, keeping the revision it replaced at ${file.replaced.relativePath}`;
+		const dropped =
+			file.notesDropped === undefined
+				? ""
+				: ` Dropped ${file.notesDropped} note${file.notesDropped === 1 ? "" : "s"} whose section the revision no longer holds.`;
 		// A plan that was approved before is now out of step with the todo list, and
 		// the list is only re-seeded by approving it again. Say so here, where the
 		// refinement is made, instead of letting the two disagree in silence.
@@ -129,7 +133,7 @@ export async function executeWrite(
 				? ""
 				: " This plan was approved before: its todo items are the ones that approval seeded, and approving it again replaces the steps that changed (an item you started or finished is left alone and named), and the plan is presented and signed again — a signature covers only the words it was shown.";
 		return textResult(
-			`Wrote the plan to ${file.relativePath}${kept}${filed}. Call \`plan\` action \`present\` with file: ${file.path}${answered}${stepElisionNote(summary.elided)}${reseed}`,
+			`Wrote the plan to ${file.relativePath}${kept}${filed}.${dropped} Call \`plan\` action \`present\` with file: ${file.path}${answered}${stepElisionNote(summary.elided)}${reseed}`,
 			{
 				action: "write",
 				path: file.path,

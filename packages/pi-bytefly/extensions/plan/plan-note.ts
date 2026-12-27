@@ -91,28 +91,41 @@ export function withDraftNote(content: string, draft: PlanNote): string {
 	return withPlanNotes(content, [...held.filter((note) => !samePlace(note)), { ...draft, draft: true }]);
 }
 
+/** The rewritten plan, and how many of the previous plan's notes the rewrite could not keep. */
+export interface CarriedNotes {
+	/** The plan with the surviving notes in its ledger. */
+	content: string;
+	/** Notes on a section the new body no longer holds, which nothing in that plan could draw. */
+	dropped: number;
+}
+
 /**
- * The rewritten plan, with the notes the plan it replaces carried.
+ * The rewritten plan, with the notes the plan it replaces carried, and the count it could not keep.
  *
  * A refine rewrites the body, and the reader's notes are the question that rewrite answers: dropping
  * them would discard what somebody asked for the moment it was acted on. Nothing is re-anchored — a
  * note names a section, so it survives a rewrite by construction — and a note whose section the new
- * body no longer holds is dropped, because nothing in that plan could draw it. That is the whole of
- * what `carryFeedback` did with a word-share alignment and a `moved` flag, and it cannot be wrong.
+ * body no longer holds is dropped, because nothing in that plan could draw it. The count is returned
+ * so the write can say so rather than losing a question in silence.
  */
-export function carryNotes(previous: string, next: string): string {
+export function carryNotes(previous: string, next: string): CarriedNotes {
 	const before = readPlanFile(previous);
 	const after = readPlanFile(next);
-	if (!before.ok || !after.ok) return next;
+	if (!before.ok || !after.ok) return { content: next, dropped: 0 };
 	const kept = [...(after.file.ledger.notes ?? [])];
+	let dropped = 0;
 	for (const note of before.file.ledger.notes ?? []) {
 		const id = note.section as SectionId;
-		if (sectionById(id) === undefined || !bodyHolds(after.file.body, id)) continue;
-		if (kept.some((held) => held.section === note.section && held.at === note.at)) continue;
+		const present = kept.some((held) => held.section === note.section && held.at === note.at);
+		if (sectionById(id) === undefined || !bodyHolds(after.file.body, id)) {
+			if (!present) dropped += 1;
+			continue;
+		}
+		if (present) continue;
 		kept.push(note);
 	}
-	if ((after.file.ledger.notes ?? []).length === kept.length) return next;
-	return `${after.file.body}\n\n${renderLedger({ ...after.file.ledger, notes: kept })}`;
+	if ((after.file.ledger.notes ?? []).length === kept.length) return { content: next, dropped };
+	return { content: `${after.file.body}\n\n${renderLedger({ ...after.file.ledger, notes: kept })}`, dropped };
 }
 
 /**

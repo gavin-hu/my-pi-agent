@@ -99,13 +99,6 @@ export interface SettleDeps {
 	/** The page is no longer dirty: the server has everything this tab wrote. */
 	markClean(): void;
 	/**
-	 * Re-read the island that replaced this page's, carrying the draft onto it, and say why.
-	 *
-	 * A conflict is not a dead end any more: the page holds both islands, so the comments and the
-	 * open field follow the revision that landed and the reader presses once more.
-	 */
-	reload(say: string): void;
-	/**
 	 * Record that the save answered and the review is not over.
 	 *
 	 * The page waits for the revision the model writes next: its stream stays open, its writes are

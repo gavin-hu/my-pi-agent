@@ -20,10 +20,10 @@
  */
 
 import { readdir, stat } from "node:fs/promises";
-import { dirname, join, relative } from "node:path";
+import { join } from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { formatSize, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { isContainedPlan, PLANS_DIR_NAME, resolvePlanArg } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
+import { PLANS_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
 import type { PlanConfig } from "./config.ts";
 import { loadPlanConfig } from "./config.ts";
 import type { LandedPlan } from "./board/live-plans.ts";
@@ -33,60 +33,24 @@ import { type HeldAnswer, type StoreArtefact, type SweepResult, sweepPlanStore }
 const QUIET_BATCH = 200;
 
 /**
- * The names one store's pass may not take: what a card still waits on, and the plan a review is
- * serving.
- *
- * The board is read as the store's sibling (`repos/<id>/board`), which is arithmetic rather than an
- * identity: a machine-wide pass has no working directory to ask git about, and the id is the only
- * thing the two directories are guaranteed to share. A review's plan is the same set, spelled as
- * the path the session holds rather than as a card's record.
- *
- * Both imports are deferred because both are board modules and a start pays every static
- * import of an entry: a machine with no plans to sweep should not evaluate a board at all.
+ * The board adapter, loaded on the first read: a start pays every static import of an entry, so a
+ * machine with no plans to sweep evaluates no board module and never reaches for board/team record
+ * paths itself. One lazy site, so two modules cannot come up in different ticks (#1193).
  */
+let boardFacts: Promise<typeof import("./board/live-plans.ts")> | undefined;
+const boardAt = (): Promise<typeof import("./board/live-plans.ts")> => (boardFacts ??= import("./board/live-plans.ts"));
+
+/** The names one store's pass may not take: what a card still waits on, and the plan a review is serving. */
 async function heldNames(storeDir: string, reviewPath?: string): Promise<HeldAnswer> {
-	const [{ roundDirBesidePlans }, { BOARD_DIR_NAME }] = await Promise.all([
-		import("@gavin-hu/pi-bytefly/lib/record/team/root.ts"),
-		import("@gavin-hu/pi-bytefly/lib/record/board/path.ts"),
-	]);
-	const round = roundDirBesidePlans(storeDir);
-	// A round that is not where the arithmetic says is not an empty round: a pane of the build that
-	// filed it at the old spelling would still be naming plans this pass cannot see, and sparing
-	// nothing is every plan in the store. So the old name is looked for, and the pass refuses by name
-	// rather than deleting what it cannot read.
-	const stale = join(dirname(round), BOARD_DIR_NAME);
-	const roundThere = (await stat(round).catch(() => undefined)) !== undefined;
-	if (!roundThere && (await stat(join(stale, "cards")).catch(() => undefined)) !== undefined) {
-		return { refused: `the round is not at ${round} but its cards are at ${stale}` };
-	}
-	const { livePlanPaths } = await import("./board/live-plans.ts");
-	const names = new Set(await livePlanPaths(round, storeDir));
-	if (reviewPath !== undefined) {
-		const settled = resolvePlanArg(storeDir, reviewPath);
-		if (isContainedPlan(storeDir, settled)) names.add(relative(storeDir, settled));
-	}
-	return names;
+	return (await boardAt()).heldNames(storeDir, reviewPath);
 }
 
 /**
- * The plans this repository's landed cards record, and the merge each was landed by.
- *
- * The same pile `heldNames` reads, for the other end of the same story: a card's landing closes a
- * plan through an event, and a pane built before that seam closes its card and leaves the plan
- * open. The card still names both the plan and the merge, so the missed landing is readable here —
- * `plan` stamps the close from it at the next start.
- *
- * It lives in this module because this is the entry's one site that loads the board beside the
- * store, and a second `import()` of it in another module of the same entry is the pair #1193 is
- * about: two modules can be driven in different ticks, and one of them would read a
- * half-initialised namespace.
+ * The plans this repository's landed cards record, and the merge each was landed by: the missed
+ * landings a start closes from the card's own record.
  */
 export async function landedPlans(storeDir: string): Promise<LandedPlan[]> {
-	const [{ landedPlanPaths }, { roundDirBesidePlans }] = await Promise.all([
-		import("./board/live-plans.ts"),
-		import("@gavin-hu/pi-bytefly/lib/record/team/root.ts"),
-	]);
-	return landedPlanPaths(roundDirBesidePlans(storeDir), storeDir);
+	return (await boardAt()).landedPlans(storeDir);
 }
 
 /** Whether a directory exists and is a directory: the presence check below asks only this. */

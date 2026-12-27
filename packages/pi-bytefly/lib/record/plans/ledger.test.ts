@@ -1,5 +1,5 @@
 /**
- * The ledger's codec: what a schema-2 plan's machine block says, and what it refuses to say.
+ * The ledger's codec: what a plan's machine block says, and what it refuses to say.
  *
  * The round trip is the load-bearing case — `renderLedger` writes only what `readLedger` reads —
  * and each refusal is pinned to its line and field, because the one person who reads this text is
@@ -42,7 +42,7 @@ const LEDGER: PlanLedger = {
 
 const BODY = "# Add rate limiting\n\n## Goal\nThe API answers 429.\n";
 
-/** A whole schema-2 plan file. */
+/** A whole ledger plan file. */
 function plan(ledger: PlanLedger = LEDGER): string {
 	return `${BODY}\n${renderLedger(ledger)}`;
 }
@@ -315,7 +315,7 @@ describe("the notes a review files", () => {
 });
 
 describe("what the ledger refuses", () => {
-	test("a plan with no marker is no schema-2 plan at all", () => {
+	test("a plan with no marker is no ledger plan at all", () => {
 		expect(hasLedger(BODY)).toBe(false);
 		expect(refusalOf(BODY).message).toContain("has no ledger");
 	});

@@ -14,7 +14,7 @@ import { SECTION_RULES } from "./contract.ts";
 import { SHAPE_RULES, shapeFaults } from "./shape.ts";
 import { planSkeleton, sectionTitle } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 import { readPlanDocument } from "./projections.ts";
-import { composeSchemaTwo } from "../plan-compose.ts";
+import { composePlan } from "../plan-compose.ts";
 import { DESCRIPTION } from "../tools.ts";
 
 /** A body every case below edits: the eight sections, with the files named on the surface. */
@@ -56,7 +56,7 @@ const BODY = [
 
 /** The refusal a compose earns, or a failure saying it composed cleanly. */
 function refusalOf(content: string): string {
-	const composed = composeSchemaTwo({ content });
+	const composed = composePlan({ content });
 	if (composed.ok) throw new Error("expected a refusal, composed cleanly");
 	return composed.message;
 }
@@ -122,7 +122,7 @@ describe("the specimens a teaching surface prints", () => {
 			"",
 			...SHAPE_RULES.map((rule) => `## ${sectionTitle(rule.id)}\n\n${rule.specimen ?? ""}\n`),
 		].join("\n");
-		const composed = composeSchemaTwo({ content: body });
+		const composed = composePlan({ content: body });
 		expect(composed.ok).toBe(true);
 		if (!composed.ok) return;
 		const read = readPlanDocument(composed.text);
@@ -161,7 +161,7 @@ describe("one fault per fix", () => {
 			"The wait stops double-waiting.\nSo the second call returns.\nAnd the third waits.",
 		);
 		expect(shapeProblems(wrapped, "write").join("\n")).not.toContain("is prose");
-		expect(composeSchemaTwo({ content: wrapped }).ok).toBe(true);
+		expect(composePlan({ content: wrapped }).ok).toBe(true);
 	});
 
 	test("a line fault carries the line it read, and a section fault carries none", () => {
@@ -202,7 +202,7 @@ describe("the two readers", () => {
 		const stored = BODY.replace("- [ ] It still shows — run: `bun test`.", "It still shows — run: `bun test`.");
 		expect(shapeProblems(stored, "write").join("\n")).not.toContain("is prose");
 		expect(shapeProblems(stored).join("\n")).not.toContain("is prose");
-		expect(composeSchemaTwo({ content: stored }).ok).toBe(true);
+		expect(composePlan({ content: stored }).ok).toBe(true);
 	});
 
 	test("asks neither reader for a Verification claim count", () => {
@@ -257,7 +257,7 @@ describe("the marks the write gate enforces", () => {
 			"- One move — gate:",
 		);
 		expect(shapeProblems(body, "write")).toEqual([]);
-		expect(composeSchemaTwo({ content: body }).ok).toBe(true);
+		expect(composePlan({ content: body }).ok).toBe(true);
 	});
 
 	test("keeps requiring a non-empty Goal and at least one Step", () => {
@@ -281,7 +281,7 @@ describe("the marks the write gate enforces", () => {
 describe("the section composed from the marks", () => {
 	test("is written from the surfaces' `— files:` marks, in path order", () => {
 		// Step 4's half: the marks are the ordinary shape, so a writer names a file once.
-		const composed = composeSchemaTwo({
+		const composed = composePlan({
 			content: BODY.replace("— files: ~ src/fetch.ts", "— files: ~ src/fetch.ts · + src/bucket.ts"),
 		});
 		expect(composed.ok).toBe(true);
@@ -295,7 +295,7 @@ describe("the section composed from the marks", () => {
 
 	test("replaces a hand-written section with the marks' composition", () => {
 		const written = `${BODY}\n\n## Files\n\n- ~ \`src/fetch.ts\` — a bucket per host`;
-		const composed = composeSchemaTwo({ content: written });
+		const composed = composePlan({ content: written });
 		expect(composed.ok).toBe(true);
 		if (!composed.ok) return;
 		expect(composed.body.split("## Files")).toHaveLength(2);
@@ -304,7 +304,7 @@ describe("the section composed from the marks", () => {
 
 	test("keeps a hand-written section when no marks name files", () => {
 		const unmarked = BODY.replace("— files: ~ src/fetch.ts", "The files are not marked.");
-		const composed = composeSchemaTwo({ content: `${unmarked}\n\n## Files\n\n- ~ \`src/hand.ts\`` });
+		const composed = composePlan({ content: `${unmarked}\n\n## Files\n\n- ~ \`src/hand.ts\`` });
 		expect(composed.ok).toBe(true);
 		if (!composed.ok) return;
 		expect(composed.body).toContain("## Files");

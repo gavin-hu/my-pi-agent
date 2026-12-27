@@ -95,6 +95,8 @@ export interface WrittenPlan extends StoredPlan {
 	 * reviewer last read it, kept beside the plan.
 	 */
 	replaced?: { path: string; relativePath: string };
+	/** Notes the previous plan carried in a section this refinement removed, when any were dropped. */
+	notesDropped?: number;
 }
 
 /** One row of the plan index: enough to choose a plan without opening it. */
@@ -328,8 +330,11 @@ export function createPlanStore(
 			// reader asked. Nothing is re-anchored: a note names a section and quotes its words, so it
 			// moves with the section rather than being guessed at.
 			const previous = existsSync(path) ? readFileSync(path, "utf-8") : undefined;
-			const content =
-				previous === undefined ? input.content : (await import("./plan-note.ts")).carryNotes(previous, input.content);
+			const carried =
+				previous === undefined
+					? { content: input.content, dropped: 0 }
+					: (await import("./plan-note.ts")).carryNotes(previous, input.content);
+			const content = carried.content;
 			const nextBytes = Buffer.byteLength(content, "utf-8");
 			if (nextBytes > MAX_PLAN_BYTES) {
 				throw new PlanTooLargeError(nextBytes);
@@ -348,6 +353,7 @@ export function createPlanStore(
 				content,
 				bytes: nextBytes,
 				...(replaced === undefined ? {} : { replaced: { path: replaced, relativePath: shortenPath(replaced) } }),
+				...(carried.dropped === 0 ? {} : { notesDropped: carried.dropped }),
 			};
 		});
 	};
