@@ -1,6 +1,5 @@
 /**
- * Wording for the update surface: the header marker, the one transcript notice,
- * and the answer an explicit re-check prints.
+ * Wording for the update surface: the header marker and the one transcript notice.
  *
  * Pi's package manager decides which configured packages are behind. The marker
  * is still only this package's newest version (`↑0.12.0`); the notice names every
@@ -13,7 +12,6 @@ import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { noticeMessage, type NoticeItem, type NoticeMessage } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { isOwnRelease } from "../release.ts";
-import type { UpdateOutcome } from "./state.ts";
 import type { PackageUpdate, PiRelease } from "./types.ts";
 
 /**
@@ -67,12 +65,12 @@ function packageRow(
 	return { label: update.displayName, detail, severity: "info" };
 }
 
-/** The headline shared by the notice and the re-check answer. */
+/** The notice headline. */
 function headline(count: number): string {
 	return count === 1 ? "1 package update available" : `${count} package updates available`;
 }
 
-/** The headline and the package names, the sentence both answers open with. */
+/** The headline and the package names, the sentence the notice opens with. */
 function namesLine(updates: readonly PackageUpdate[]): string {
 	return `${headline(updates.length)}: ${updates.map((update) => update.displayName).join(", ")}.`;
 }
@@ -155,49 +153,4 @@ export function updateNotice(updates: readonly PackageUpdate[], current: string,
 			],
 		},
 	});
-}
-
-/**
- * What `/bytefly update` prints. The background check is silent because nobody
- * asked; here someone did, so a skip, a failure, and an up-to-date answer are
- * answers too.
- */
-export function updateOutcomeText(
-	outcome: UpdateOutcome,
-	current: string,
-): { text: string; severity: "info" | "warning" } {
-	switch (outcome.kind) {
-		case "offline":
-			return { text: "bytefly: the update check was skipped (PI_OFFLINE is set).", severity: "info" };
-		case "failed":
-			return {
-				text: "bytefly: could not check package updates — check the network and try again.",
-				severity: "warning",
-			};
-		case "current":
-			return { text: "bytefly: up to date — no configured package has an update.", severity: "info" };
-		case "update-failed":
-			return {
-				text: `bytefly: the update did not finish — ${sanitizeLine(outcome.reason)}`,
-				severity: "warning",
-			};
-		case "updated":
-			return outcome.pending
-				? {
-						text: `bytefly: the update ran, but a package is still behind — run ${UPDATE_COMMAND} or /bytefly update.`,
-						severity: "warning",
-					}
-				: {
-						text: "bytefly: every configured package is updated — reload to use the new version.",
-						severity: "info",
-					};
-		case "available": {
-			const own = outcome.updates.some(isOwnRelease);
-			const release = own ? ownRelease(outcome.ownLatest) : undefined;
-			const parts = [`bytefly: ${namesLine(outcome.updates)}`];
-			if (own && outcome.ownLatest) parts.push(`This package is v${current} → v${outcome.ownLatest}.`);
-			parts.push(...actionParts(`Run ${UPDATE_COMMAND}.`, release));
-			return { text: parts.join(" "), severity: "info" };
-		}
-	}
 }

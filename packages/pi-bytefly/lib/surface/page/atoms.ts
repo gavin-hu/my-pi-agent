@@ -33,7 +33,6 @@ export interface DocHeadOptions {
 }
 
 /**
-/**
  * The sentence every served page says when the window is too narrow for it.
  *
  * The number is the rule's, derived rather than typed: the warning fires at

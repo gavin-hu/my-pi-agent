@@ -10,8 +10,7 @@
  *
  * The 24-hour cache is keyed by the working directory and the effective package
  * sources, so a project switch or an install/removal invalidates it. A cache hit
- * costs no package-manager call; `/bytefly update` ignores the window and re-runs
- * the check on demand.
+ * costs no package-manager call.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -26,9 +25,9 @@ import {
 	writeUpdateCache,
 	type UpdateCacheEntry,
 } from "./cache.ts";
-import { applyUpdates, fetchAvailableUpdates, fetchLatestVersion } from "./check.ts";
+import { fetchAvailableUpdates, fetchLatestVersion } from "./check.ts";
 import { isOwnRelease, updateNotice } from "./format.ts";
-import { paintLatest, type UpdateOutcome, type UpdateSource } from "./state.ts";
+import { paintLatest, type UpdateSource } from "./state.ts";
 import type { UpdateSuppression } from "./suppress.ts";
 import type { PackageUpdate, PackageUpdateCheck } from "./types.ts";
 import { isNewerVersion } from "./version.ts";
@@ -41,22 +40,12 @@ export interface UpdateCache {
 	write(entry: UpdateCacheEntry): void;
 }
 
-/** What `registerUpdate` returns, so the panel can re-run the check on demand. */
-export interface UpdateHandle {
-	/** Read the package list now, ignoring the cache window. Never throws. */
-	recheck(): Promise<UpdateOutcome>;
-	/** Apply the update, then re-read it. Never throws. */
-	apply(): Promise<UpdateOutcome>;
-}
-
 /** Test seams; production uses Pi's package manager, its cache, and the agent dir. */
 export interface UpdateDeps {
 	/** Replace the package-manager read. */
 	readUpdates?: (ctx: ExtensionContext, check: PackageUpdateCheck) => Promise<PackageUpdate[] | undefined>;
 	/** Replace the registry read that names this package's new version. */
 	fetchLatest?: () => Promise<string | undefined>;
-	/** Replace the package-manager update; defaults to Pi's own manager. */
-	applyUpdates?: (ctx: ExtensionContext) => Promise<void>;
 	/** Replace the `PI_OFFLINE` check. */
 	isOffline?: () => boolean;
 	/** Replace the disk cache. */
@@ -87,7 +76,7 @@ function diskCache(): UpdateCache {
  * Register the update lifecycle. `updates` is the store the header reads, so
  * recording a snapshot is what puts this package's marker on screen.
  */
-export function registerUpdate(pi: ExtensionAPI, updates: UpdateSource, deps: UpdateDeps = {}): UpdateHandle {
+export function registerUpdate(pi: ExtensionAPI, updates: UpdateSource, deps: UpdateDeps = {}): void {
 	const readUpdates =
 		deps.readUpdates ??
 		((ctx, check) =>
@@ -98,16 +87,6 @@ export function registerUpdate(pi: ExtensionAPI, updates: UpdateSource, deps: Up
 				checkForAvailableUpdates: check,
 			}));
 	const readLatest = deps.fetchLatest ?? (() => fetchLatestVersion());
-	const applyUpdate =
-		deps.applyUpdates ??
-		((ctx: ExtensionContext) =>
-			applyUpdates({
-				cwd: ctx.cwd,
-				agentDir: getAgentDir(),
-				projectTrusted: ctx.isProjectTrusted(),
-				// Pi's manager reports one line per source; a slow install is otherwise silent.
-				onProgress: (message) => ctx.ui.notify(message, "info"),
-			}));
 	const offline = deps.isOffline ?? isOffline;
 	const cache = deps.cache ?? diskCache();
 	const now = deps.now ?? Date.now;
@@ -117,7 +96,6 @@ export function registerUpdate(pi: ExtensionAPI, updates: UpdateSource, deps: Up
 	let announced = false;
 	let generation = 0;
 	let suppression: UpdateSuppression | undefined;
-	let context: ExtensionContext | undefined;
 	const fallbackCheck: PackageUpdateCheck = (manager) => manager.checkForAvailableUpdates();
 	const activeCheck = (): PackageUpdateCheck => suppression?.check ?? fallbackCheck;
 
@@ -171,9 +149,7 @@ export function registerUpdate(pi: ExtensionAPI, updates: UpdateSource, deps: Up
 
 	/**
 	 * One snapshot from a package list: this package's version label, the cache key,
-	 * and the clock. The background check and the panel's recheck differ only in what
-	 * they do with a snapshot, so the assembly lives here once instead of being
-	 * copied wherever something new needs to record a reading.
+	 * and the clock, assembled in one place so a reading has one shape.
 	 */
 	const buildSnapshot = async (ctx: ExtensionContext, list: PackageUpdate[]): Promise<UpdateCacheEntry> => {
 		const latest = await resolveOwnLatest(list.find(isOwnRelease));
@@ -203,9 +179,7 @@ export function registerUpdate(pi: ExtensionAPI, updates: UpdateSource, deps: Up
 	};
 
 	pi.on("session_start", async (_event, ctx) => {
-		// `/bytefly update` can answer in any mode; only the TUI installs the host
-		// shim and posts a notice.
-		context = ctx;
+		// Only the TUI installs the host shim and posts a notice.
 		if (ctx.mode !== "tui") return;
 		suppression ??= await suppress();
 		const cached = cache.read();
@@ -231,49 +205,5 @@ export function registerUpdate(pi: ExtensionAPI, updates: UpdateSource, deps: Up
 		updates.set();
 		suppression?.restore();
 		suppression = undefined;
-		context = undefined;
 	});
-
-	/** Re-read the published state on demand; `/bytefly update` prints the answer. */
-	const recheck = async (): Promise<UpdateOutcome> => {
-		if (offline()) return { kind: "offline" };
-		if (!context) return { kind: "failed" };
-		let list: PackageUpdate[];
-		try {
-			const found = await readUpdates(context, activeCheck());
-			if (found === undefined) return { kind: "failed" };
-			list = found;
-		} catch {
-			return { kind: "failed" };
-		}
-		const entry = await buildSnapshot(context, list);
-		writeCache(entry);
-		// The caller prints the answer, so this path never posts a notice.
-		const ownLatest = ownLatestOf(entry);
-		paintLatest(updates, ownLatest, deps.onUpdate);
-		return list.length > 0
-			? { kind: "available", updates: list, ...(ownLatest ? { ownLatest } : {}) }
-			: { kind: "current" };
-	};
-
-	/**
-	 * Apply the update through Pi's manager, then re-read it: the snapshot on disk and
-	 * on screen described the version that was just replaced, so leaving it would keep
-	 * a marker for code this session no longer runs. `pending` is the manager reporting
-	 * success over a package that is still behind, which is worth saying out loud.
-	 */
-	const apply = async (): Promise<UpdateOutcome> => {
-		if (offline()) return { kind: "offline" };
-		if (!context) return { kind: "failed" };
-		try {
-			await applyUpdate(context);
-		} catch (error) {
-			const { messageOf } = await import("@gavin-hu/pi-bytefly/lib/base/errors.ts");
-			return { kind: "update-failed", reason: messageOf(error) };
-		}
-		const after = await recheck();
-		return { kind: "updated", pending: after.kind === "available" };
-	};
-
-	return { recheck, apply };
 }

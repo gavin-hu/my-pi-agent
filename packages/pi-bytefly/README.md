@@ -4,7 +4,7 @@ bytefly's base pack: the core loop — plan before you write, delegate to specia
 keep the checkout safe in a worktree, remember across sessions, and reach the web and your
 files — plus the shared library every facet builds on.
 
-![A Pi terminal session wearing bytefly: the header mark, a new session, and the prompt and reply](../../site/assets/screens/bytefly-warm.png)
+![A Pi terminal session wearing bytefly: the header mark, a new session, and the prompt and reply](../../site/assets/screens/bytefly-warm.webp)
 
 ## Install
 
@@ -50,9 +50,9 @@ The sixteen extensions:
 - `capability` — the tools the session holds, and a question instead of a script
   (`/capability [on | off | snippets]`).
 - `bytefly` — the header, the footer, the transcript blocks, notifications, and the settings
-  center (`/bytefly`, `/bytefly settings`).
+  center (`/bytefly`).
 
-![The plan review page: sections, proof counts and reviewer notes beside the plan](../../site/assets/screens/base-plan-warm.png)
+![The plan review page: sections, proof counts and reviewer notes beside the plan](../../site/assets/screens/base-plan-warm.webp)
 
 Beside them six themes — the four seasons (`bytefly-spring`, `bytefly-summer`, `bytefly-autumn`,
 `bytefly-winter`) and the pair `bytefly-cool` and `bytefly-warm` — and five skills that load on demand

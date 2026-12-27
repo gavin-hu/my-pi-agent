@@ -9,6 +9,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { sliceByColumn, visibleWidth } from "@earendil-works/pi-tui";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { ARROW, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import type { Goal, GoalStatus } from "./types.ts";
@@ -65,7 +66,28 @@ export function formatGoalText(goal: Goal | null, openTodos = 0): string {
 		const note = openTodoNote(openTodos);
 		return note === undefined ? text : `${text}\n${note}`;
 	}
-	return `Goal: ${goal.objective}\nKeep this objective in mind as you work, and mark it done with the goal tool when it is finished.`;
+	return `Goal: ${goal.objective}\nKeep this objective in mind as you work, and mark it done by calling the goal tool with the same objective and status "done".`;
+}
+
+/** The todo facts restated beside an active goal. */
+export interface GoalTodoSummary {
+	/** Completed items. */
+	done: number;
+	/** All items on the list. */
+	total: number;
+	/** Items still to do. */
+	open: number;
+	/** The current item's label, when one is open. */
+	current?: string;
+}
+
+/** The one line a restated goal carries about the todo list it is pursued through. */
+export function formatGoalTodoLine(todo: GoalTodoSummary): string {
+	const counts = `${todo.done}/${todo.total} completed`;
+	const current = todo.current === undefined ? undefined : sanitizeLine(todo.current);
+	if (current) return `Todo list: ${counts}; current: ${current}.`;
+	if (todo.open > 0) return `Todo list: ${counts}; ${todo.open} open.`;
+	return `Todo list: ${counts}.`;
 }
 
 /** One-line notification text for the `/goal` command. */

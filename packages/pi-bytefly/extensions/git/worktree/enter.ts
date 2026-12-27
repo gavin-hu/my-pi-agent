@@ -8,6 +8,7 @@ import { basename, join, resolve } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { createExecRunner, revParse } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { isInside } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
+import { linkedWorktreeCheckout } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { loadConfig, type WorktreeConfig } from "./config.ts";
@@ -117,8 +118,12 @@ export async function enterWorktree(
 		);
 	}
 
-	const root = await repoRoot(pi, ctx.cwd);
-	if (!root) throw new Error(`Not a git repository: ${ctx.cwd}`);
+	const top = await repoRoot(pi, ctx.cwd);
+	if (!top) throw new Error(`Not a git repository: ${ctx.cwd}`);
+	// A session started inside a linked worktree has that tree as its cwd; entering from there
+	// must still root the repository at the main checkout, or the new worktree nests under the old.
+	const main = linkedWorktreeCheckout(top);
+	const root = main === undefined ? top : realPathOfNearest(main);
 	if (!(await hasCommits(pi, root))) {
 		throw new Error("This repository has no commits yet; a worktree needs a commit to branch from.");
 	}
