@@ -94,7 +94,7 @@ describe("detectCheckCommand", () => {
 	});
 
 	test("suggests Cargo, Go, Deno and pyproject checks as unrecorded", () => {
-		writeFileSync(join(dir, "Cargo.toml"), "[package]\nname = \"demo\"\n");
+		writeFileSync(join(dir, "Cargo.toml"), '[package]\nname = "demo"\n');
 		expect(detectCheckCommand(dir)).toEqual({ command: "cargo test", source: "Cargo.toml", recorded: false });
 		rmSync(join(dir, "Cargo.toml"));
 		writeFileSync(join(dir, "go.mod"), "module example.com/demo\n");
@@ -109,7 +109,7 @@ describe("detectCheckCommand", () => {
 		rmSync(join(dir, "deno.json"));
 		writeFileSync(join(dir, "pyproject.toml"), "[tool.pytest.ini_options]\n");
 		expect(detectCheckCommand(dir)).toEqual({ command: "pytest", source: "pyproject.toml", recorded: false });
-		writeFileSync(join(dir, "pyproject.toml"), "[project]\nname = \"demo\"\n");
+		writeFileSync(join(dir, "pyproject.toml"), '[project]\nname = "demo"\n');
 		expect(detectCheckCommand(dir)).toBeUndefined();
 	});
 });

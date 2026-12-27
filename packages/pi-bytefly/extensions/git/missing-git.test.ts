@@ -60,13 +60,9 @@ function tool(options: { gitAvailable?: () => boolean } = {}): { captured: Captu
 describe("git tool on a host without git", () => {
 	test("refuses before insideRepository and spawns nothing", async () => {
 		const fake = tool({ gitAvailable: () => false });
-		const result = await fake.captured.execute(
-			"call",
-			{ action: "status" },
-			undefined,
-			undefined,
-			{ cwd: dir } as unknown as ExtensionContext,
-		);
+		const result = await fake.captured.execute("call", { action: "status" }, undefined, undefined, {
+			cwd: dir,
+		} as unknown as ExtensionContext);
 		expect(fake.calls()).toBe(0);
 		expect(result.isError).toBe(true);
 		expect(result.structuredContent).toEqual({
