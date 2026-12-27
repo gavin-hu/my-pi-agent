@@ -51,7 +51,7 @@ export const GLYPHS = {
 	parsed: "⇒",
 	plan: "≡",
 	lead: "⚑",
-	/** Two sessions joined into one team: the mark the footer's first cell wears. */
+	/** Two sessions joined together: the mark the footer's first cell wears. */
 	joined: "⋈",
 	jobsRunning: "▸",
 	jobsFailure: "✗",
@@ -60,7 +60,7 @@ export const GLYPHS = {
 	delegation: "↳",
 	/** Mail is waiting in this session's inbox. */
 	mail: "✉",
-	wechat: "✆",
+	bridge: "✆",
 	gaugeFull: "▰",
 	gaugeEmpty: "▱",
 	turnRule: "╌",
@@ -155,14 +155,14 @@ export const GLYPH_SPECS: { readonly [K in GlyphName]: GlyphFacts } = {
 	parsed: { ink: "line", width: "ambiguous", says: "a contract a step's output parsed as" },
 	plan: { ink: "line", width: "ambiguous", says: "the plan, as a written list" },
 	lead: { ink: "solid", width: "neutral", says: "the seat is held" },
-	joined: { ink: "line", width: "neutral", says: "a session joined to a team" },
+	joined: { ink: "line", width: "neutral", says: "a session joined with peers" },
 	jobsRunning: { ink: "solid", width: "neutral", says: "a job is running", also: ["fold closed"] },
 	jobsFailure: { ink: "line", width: "neutral", says: "a job failed" },
 	stopped: { ink: "outline", width: "neutral", says: "stopped, not failed" },
 	http: { ink: "outline", width: "neutral", says: "a served page's port", also: ["live"] },
 	delegation: { ink: "line", width: "neutral", says: "work handed to another agent" },
 	mail: { ink: "line", width: "neutral", says: "mail is waiting" },
-	wechat: { ink: "solid", width: "neutral", says: "the WeChat bridge" },
+	bridge: { ink: "solid", width: "neutral", says: "a messaging bridge" },
 	gaugeFull: { ink: "solid", width: "neutral", says: "a filled gauge block" },
 	gaugeEmpty: { ink: "outline", width: "neutral", says: "an empty gauge block" },
 	turnRule: { ink: "line", width: "neutral", says: "a turn's centered rule" },
@@ -176,7 +176,7 @@ export const GLYPH_SPECS: { readonly [K in GlyphName]: GlyphFacts } = {
 	disabled: { ink: "outline", width: "neutral", says: "switched off" },
 	half: { ink: "outline", width: "neutral", says: "half of it" },
 	pending: { ink: "outline", width: "neutral", says: "waiting" },
-	target: { ink: "outline", width: "neutral", says: "where a card lands" },
+	target: { ink: "outline", width: "neutral", says: "where an item lands" },
 	killed: { ink: "outline", width: "neutral", says: "killed on purpose" },
 	unknown: { ink: "line", width: "narrow", says: "a value this build cannot read", ascii: true },
 	boxOn: { ink: "solid", width: "neutral", says: "checked" },
@@ -255,7 +255,7 @@ export const STATUS_KEYS = {
 	watchMatches: "watch-matches",
 	http: "http",
 	rewind: "rewind",
-	wechat: "wechat",
+	bridge: "bridge",
 } as const;
 
 /**

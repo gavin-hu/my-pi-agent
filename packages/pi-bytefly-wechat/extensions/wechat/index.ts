@@ -50,9 +50,9 @@ import { WECHAT_POLICY } from "./contribution.ts";
 export function wechatChip(theme: Theme, state: BridgeState): string | undefined {
 	switch (state) {
 		case "running":
-			return paint(theme, "ok", `${GLYPHS.wechat} wechat`);
+			return paint(theme, "ok", `${GLYPHS.bridge} wechat`);
 		case "expired":
-			return paint(theme, "bad", `${GLYPHS.wechat} wechat expired`);
+			return paint(theme, "bad", `${GLYPHS.bridge} wechat expired`);
 		case "stopped":
 			return undefined;
 	}
@@ -249,7 +249,7 @@ export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 				const ui = ctxRef?.ui;
 				if (!ui) return;
 				try {
-					setChip(ui, STATUS_KEYS.wechat, wechatChip(ui.theme, state));
+					setChip(ui, STATUS_KEYS.bridge, wechatChip(ui.theme, state));
 				} catch {
 					// The chip is best-effort; a headless or themeless UI must not break open/close.
 				}
@@ -519,7 +519,7 @@ export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 
 	pi.on("session_shutdown", () => {
 		// Shutdown is emitted before the host resets the UI, so the chip is still ours to clear.
-		setChip(ctxRef?.ui, STATUS_KEYS.wechat, undefined);
+		setChip(ctxRef?.ui, STATUS_KEYS.bridge, undefined);
 		stopped = true;
 		const ui = ctxRef?.ui;
 		// A session can end while its deferred start is still opening: abort it synchronously,

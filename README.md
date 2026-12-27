@@ -91,6 +91,15 @@ view and a Review view — and the `review` skill. `@gavin-hu/pi-bytefly-team` a
 `card` tools, the board page at `/team`, and the `board-triage` skill.
 `@gavin-hu/pi-bytefly-wechat` adds the `wechat` extension.
 
+## How the packs fit
+
+The base pack works on its own: install only `@gavin-hu/pi-bytefly` and the core loop, the
+shared library and the chrome are all there, with no facet required. The three facet packs
+depend on the base and add their surfaces through base's contracts — policy effects and rules,
+settings rows, readiness rows, footer cells, artifact providers, and their own tools, records
+and pages — over the extension event bus. The base never imports or names a facet, so an
+absent facet contributes nothing and the base suite passes in a tree holding only the base pack.
+
 ## Configuration
 
 Settings live in Pi's `settings.json` and in `bytefly.json` under the agent directory or a

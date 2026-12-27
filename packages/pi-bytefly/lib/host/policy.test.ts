@@ -52,8 +52,8 @@ const TEAM_TEST_TABLE: Verbs<string> = {
 const CONTRIBUTIONS: readonly PolicyContribution[] = [
 	{
 		effects: {
-			card: { class: "board", byAction: (raw) => (isReadAction(CARD_TEST_TABLE, raw) ? "none" : "board") },
-			team: { class: "board", byAction: (raw) => (isReadAction(TEAM_TEST_TABLE, raw) ? "none" : "board") },
+			card: { class: "record", byAction: (raw) => (isReadAction(CARD_TEST_TABLE, raw) ? "none" : "record") },
+			team: { class: "record", byAction: (raw) => (isReadAction(TEAM_TEST_TABLE, raw) ? "none" : "record") },
 		},
 		verbs: [CARD_TEST_TABLE, TEAM_TEST_TABLE],
 	},
@@ -73,9 +73,9 @@ describe("the effect table", () => {
 		expect(isClassified("card")).toBe(false);
 		expect(isClassified("team")).toBe(false);
 		expect(effectOf("card", { action: "list" }, TABLE)).toBe("none");
-		expect(effectOf("card", { action: "add" }, TABLE)).toBe("board");
+		expect(effectOf("card", { action: "add" }, TABLE)).toBe("record");
 		expect(effectOf("team", { action: "status" }, TABLE)).toBe("none");
-		expect(effectOf("team", { action: "send" }, TABLE)).toBe("board");
+		expect(effectOf("team", { action: "send" }, TABLE)).toBe("record");
 		expect(effectOf("unknown")).toBeUndefined();
 		expect(EFFECTS[READ_DOC_TOOL]?.class).toBe("none");
 		expect(isClassified(BASH_TOOL)).toBe(true);
@@ -160,7 +160,7 @@ describe("work and file writes", () => {
 describe("the mode stack", () => {
 	const reader: Mode = {
 		name: "reader",
-		tiers: { none: "allow", session: "ask", board: "ask", tree: "deny", remote: "ask", process: "deny" },
+		tiers: { none: "allow", session: "ask", record: "ask", tree: "deny", remote: "ask", process: "deny" },
 		hatch: "HATCH",
 	};
 

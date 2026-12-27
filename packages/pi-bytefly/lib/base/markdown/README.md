@@ -4,7 +4,10 @@ Markdown, read twice and owned once: [`scan.ts`](./scan.ts) finds where a block 
 [`inline.ts`](./inline.ts) is the one inline renderer a page's bundle splices. The look is
 [`../../surface/web/`](../../surface/web/); the assembly is [`../../surface/page/`](../../surface/page/) — and this directory is a floor: it
 turns text into text and reaches nothing that paints or serves it, which the layer gate holds.
-The module-by-module inventory is the `base/markdown/` row of [`../../README.md`](../../README.md).
+The module-by-module inventory is the `base/markdown/` row of [`../../README.md`](../../README.md). The
+scan and inline renderer are base-owned and carry no facet vocabulary: plan's review ships in base
+and renders through them, while facet pages (code browse, team card notes) import the same modules
+from their packs, so the floor works the same in a base-only install or with every facet loaded.
 
 ## One block scan, and the pages that draw it
 

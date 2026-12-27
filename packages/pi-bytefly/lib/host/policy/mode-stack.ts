@@ -94,7 +94,7 @@ export interface Policy {
 const CLASS_SENTENCE: Readonly<Record<EffectClass, string>> = {
 	none: "reads",
 	session: "writes this session's own state",
-	board: "writes the shared board",
+	record: "writes a shared record",
 	tree: "writes the working tree",
 	remote: "leaves the machine",
 	process: "starts a command",
@@ -145,7 +145,7 @@ export function stack(modes: readonly Mode[], options: { tools?: ToolLookup; tab
 		const action = actionOf(input);
 		const kind = effectOf(toolName, input, table);
 		// A rule is a person's answer about one call, so it stands as written. What the guard below stops is a
-		// *class* admitting work by default — the shape that let a landing ride in on the board's `ask`.
+		// *class* admitting work by default — the shape that let a landing ride in on a shared record's `ask`.
 		for (const rule of mode.rules ?? []) {
 			if (rule.tool !== toolName) continue;
 			if (rule.actions !== undefined && (action === undefined || !rule.actions.includes(action))) continue;

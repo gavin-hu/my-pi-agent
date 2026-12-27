@@ -43,9 +43,9 @@ const TEAM_TABLE: Verbs<string> = {
 const FACET_CONTRIBUTIONS: readonly PolicyContribution[] = [
 	{
 		effects: {
-			card: { class: "board", byAction: (raw) => (isReadAction(CARD_TABLE, raw) ? "none" : "board") },
-			team: { class: "board", byAction: (raw) => (isReadAction(TEAM_TABLE, raw) ? "none" : "board") },
-			code_review: { class: "board" },
+			card: { class: "record", byAction: (raw) => (isReadAction(CARD_TABLE, raw) ? "none" : "record") },
+			team: { class: "record", byAction: (raw) => (isReadAction(TEAM_TABLE, raw) ? "none" : "record") },
+			code_review: { class: "record" },
 		},
 		verbs: [CARD_TABLE, TEAM_TABLE],
 		planRules: [{ tool: "code_review", tier: "deny", clause: "`code_review` runs a review command in a worktree." }],
@@ -85,7 +85,7 @@ describe("plan mode's tiers", () => {
 		expect(policy.verdict("git", { action: "diff" }).tier).toBe("allow");
 		expect(policy.verdict("git", { action: "fetch" }).tier).toBe("ask");
 		expect(policy.verdict("git", { action: "commit" }).tier).toBe("deny");
-		// The board and the card were refused whole by their class until this: their reads are reads.
+		// The card and team tools were refused whole by their class until this: their reads are reads.
 		expect(policy.verdict("card", { action: "list" }).tier).toBe("allow");
 		expect(policy.verdict("team", { action: "status" }).tier).toBe("allow");
 		expect(policy.verdict("card", { action: "add" }).tier).toBe("ask");
@@ -166,12 +166,12 @@ describe("the records plan mode refuses", () => {
 	});
 
 	test("refuses a verb that runs a command in a tree, whatever its class says", () => {
-		// The card's `land` is `board` class, and its class would have asked: the work guard refuses it
+		// The card's `land` is `record` class, and its class would have asked: the work guard refuses it
 		// first, which is what makes "an ask never starts a process" structural rather than a promise.
 		const verdict = plan().verdict("card", { action: "land", id: "1" });
 		expect(verdict.tier).toBe("deny");
 		expect(verdict.why).toContain("`card` `land` runs a command in the working tree.");
-		// The presentation that only writes the board's records is not work, and asks.
+		// The presentation that only writes shared records is not work, and asks.
 		expect(plan().verdict("card", { action: "present", id: "1", sign: "approve" }).tier).toBe("ask");
 	});
 });

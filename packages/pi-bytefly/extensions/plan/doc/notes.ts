@@ -18,7 +18,8 @@
  *    record nobody can place, rather than guessing at a heading.
  *
  * The record's shared codec — its fields, bounds, reader and writer — lives in
- * `lib/record/plans/note.ts`, because the board reads a plan file to know whether it is approved. This
+ * `lib/record/plans/note.ts`, because a consumer outside plan reads a plan file to know whether it is
+ * approved. This
  * module keeps placement (`placeNotes`), the review's brief (`briefNotes`) and the kind table wording,
  * and re-exports the codec so plan-side importers keep one site.
  *
@@ -130,7 +131,7 @@ export function placeNotes(body: string, notes: readonly PlanNote[]): PlacedNote
  * paragraph a model gets, that paragraph's key, the claim check and the page's own row.
  *
  * `mark` is what a marked line writes before the quote, and it is empty for a note on purpose — a note
- * is the unmarked case in the record and on the card, so a ledger written before this table existed
+ * is the unmarked case in the record and on the page, so a ledger written before this table existed
  * reads exactly as it always did. `obligation` is the one clause a reader and an agent are both told,
  * because a vocabulary defined twice is a vocabulary that drifts.
  */
@@ -169,11 +170,11 @@ const REFINE: NoteKind = {
 	states: ["applied", "declined"],
 };
 
-/** A question, which is answered in words on its own card. */
+/** A question, which is answered in words rather than a rewrite. */
 const ASK: NoteKind = {
 	id: "ask",
 	mark: "ask",
-	obligation: "a question, answered in words on its card",
+	obligation: "a question, answered in words, not a rewrite",
 	add: "Add question",
 	hint: "Ask a question about this part (Ctrl+Enter to add)",
 	// A question is answered and nothing else: words, not a rewrite.
@@ -263,7 +264,7 @@ function noteMark(note: PlanNote): string {
  * A note names none, and takes any of them: an argument can be applied, declined, answered or left
  * open, because the reader made no claim about what should happen to the plan. A refine's answer is
  * the rewrite itself, and an ask's is words — so each names its own, and a claim that contradicts the
- * kind is refused rather than stored as a fact the card would then misstate.
+ * kind is refused rather than stored as a fact the note would then misstate.
  */
 export function outcomeStatesFor(kind: NoteKind): readonly NoteOutcomeState[] {
 	return kind.states ?? NOTE_OUTCOMES;

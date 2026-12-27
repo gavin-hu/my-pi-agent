@@ -1,6 +1,6 @@
 /**
- * The gate setting: neutral project.check reads first, legacy team.land.gate migrates on read and
- * write, and both leave sibling config intact.
+ * The gate setting: neutral project.check reads and writes, sibling config stays intact, and the
+ * retired team.land.gate leaf is ignored.
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
@@ -44,25 +44,19 @@ describe("gate setting", () => {
 		expect(boardConfigNow(dir, { agentDir }).gate).toBe("bun run check");
 	});
 
-	test("falls back to legacy team.land.gate and migrates it on read", () => {
-		writeFileSync(
-			projectFile(),
-			JSON.stringify({ team: { land: { gate: "bun run test", mode: "local" }, names: ["ana"] } }),
-		);
-		expect(readGateSetting(dir, { agentDir })).toBe("bun run test");
-		expect(readProject()).toEqual({
-			project: { check: "bun run test" },
-			team: { land: { mode: "local" }, names: ["ana"] },
-		});
-		expect(readGateSetting(dir, { agentDir })).toBe("bun run test");
+	test("ignores a retired team.land.gate leaf without migrating it", () => {
+		const legacy = { team: { land: { gate: "bun run test", mode: "local" }, names: ["ana"] } };
+		writeFileSync(projectFile(), JSON.stringify(legacy));
+		expect(readGateSetting(dir, { agentDir })).toBeUndefined();
+		expect(readProject()).toEqual(legacy);
 	});
 
-	test("writes neutral and clears the legacy leaf on write", () => {
+	test("writes neutral and leaves sibling settings intact", () => {
 		writeFileSync(projectFile(), JSON.stringify({ team: { land: { gate: "old", mode: "remote" } } }));
 		writeGateSetting(dir, "make check");
 		expect(readProject()).toEqual({
 			project: { check: "make check" },
-			team: { land: { mode: "remote" } },
+			team: { land: { gate: "old", mode: "remote" } },
 		});
 	});
 });

@@ -83,6 +83,27 @@ Beside them six themes — the four seasons (`bytefly-spring`, `bytefly-summer`,
 The sixth and seventh, `review` and `board-triage`, ship with `@gavin-hu/pi-bytefly-code` and
 `@gavin-hu/pi-bytefly-team`; the all-in-one carries all seven.
 
+## Solo and with facets
+
+This pack is complete alone: installed by itself it carries the core loop, its records, the shared
+library and the chrome, and its suite runs in a tree holding only this pack. The facets
+(`@gavin-hu/pi-bytefly-code`, `@gavin-hu/pi-bytefly-team`, `@gavin-hu/pi-bytefly-wechat`) build on
+it through contracts in `lib/` over the extension event bus:
+
+- policy contributions — a facet's tool effect rows, verb tables, plan-mode rules and routing
+  exemptions ([`lib/host/policy/contribution.ts`](./lib/host/policy/contribution.ts));
+- settings rows in `/bytefly` ([`lib/host/settings.ts`](./lib/host/settings.ts));
+- project readiness rows ([`lib/host/readiness.ts`](./lib/host/readiness.ts));
+- artifact providers for plan sweep and landing ([`lib/host/artifacts.ts`](./lib/host/artifacts.ts));
+- footer cells ([`lib/surface/tui/footer-slot.ts`](./lib/surface/tui/footer-slot.ts)).
+
+Base owns the neutral contracts, settings and records — including `project.check`, plans, goals,
+todos and session identity — and a facet owns its tools, records, config sections, pages and the
+contributions above. Base never imports or names a facet, and
+`packages/pi-bytefly/extensions/pack-boundary.test.ts` holds that with an empty allowlist. With no
+facet loaded every collect answers empty and the base loop runs solo; a loaded facet adds its rows,
+cells and doors without base reading its directory.
+
 ## Configure
 
 Settings live in Pi's `settings.json` and in `bytefly.json` under the agent directory or a
