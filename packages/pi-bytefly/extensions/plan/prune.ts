@@ -1,11 +1,11 @@
 /**
  * When a pruning pass runs, over which stores, and the line it answers (one job).
  *
- * One plan store is `<agent-dir>/repos/<id>/plans`, and the plan sweep reads nothing beside it —
- * except the board that shares its id: a card records the plan it executes by **name**, so a plan
- * a card still waits on is what a pass may not take. That set is read from
- * `repos/<id>/board/cards` (see {@link heldNames}), and only when a pass turns out to have
- * something to take, so a session that writes a plan and sweeps nothing pays no board read at all.
+ * One plan store is `<agent-dir>/repos/<id>/plans`, and the plan sweep reads nothing beside it:
+ * a plan another pack records by **name** is held through the neutral artifact protocol, and the
+ * collect is asked only when a pass turns out to have something to take, so a session that writes a
+ * plan and sweeps nothing pays no provider read at all. With no provider loaded — solo work — the
+ * held answer is empty and the store's own bound is the whole rule.
  *
  * Three doors, and the difference between them is who asked:
  *
@@ -22,37 +22,52 @@
  */
 
 import { readdir, stat } from "node:fs/promises";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { formatSize, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { PLANS_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
+import {
+	collectArtifactHeld,
+	collectArtifactLanded,
+	type ArtifactHeld,
+	type ArtifactLandedEvent,
+} from "@gavin-hu/pi-bytefly/lib/host/artifacts.ts";
+import { isContainedPlan, PLANS_DIR_NAME, resolvePlanArg } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
 import type { PlanConfig } from "./config.ts";
 import { loadPlanConfig } from "./config.ts";
-import type { LandedPlan } from "./board/live-plans.ts";
-import { type HeldAnswer, type StoreArtefact, type SweepResult, sweepPlanStore } from "./retention.ts";
+import { type StoreArtefact, type SweepResult, sweepPlanStore } from "./retention.ts";
 
 /** Removals one automatic pass may make, so a start pays a bound and a person pays the rest. */
 const QUIET_BATCH = 200;
 
 /**
- * The board adapter, loaded on the first read: a start pays every static import of an entry, so a
- * machine with no plans to sweep evaluates no board module and never reaches for board/team record
- * paths itself. One lazy site, so two modules cannot come up in different ticks (#1193).
+ * The names one store's pass may not take: what a provider reports it still holds, and the plan a
+ * review is serving. The review's path is this extension's own fact, not a provider's.
  */
-let boardFacts: Promise<typeof import("./board/live-plans.ts")> | undefined;
-const boardAt = (): Promise<typeof import("./board/live-plans.ts")> => (boardFacts ??= import("./board/live-plans.ts"));
-
-/** The names one store's pass may not take: what a card still waits on, and the plan a review is serving. */
-async function heldNames(storeDir: string, reviewPath?: string): Promise<HeldAnswer> {
-	return (await boardAt()).heldNames(storeDir, reviewPath);
+async function heldNames(
+	events: Pick<ExtensionAPI, "events"> | undefined,
+	storeDir: string,
+	reviewPath?: string,
+): Promise<ArtifactHeld> {
+	const answer = await collectArtifactHeld(events, { kind: "plan", dir: storeDir });
+	if ("refused" in answer) return answer;
+	const names = new Set(answer);
+	if (reviewPath !== undefined) {
+		const settled = resolvePlanArg(storeDir, reviewPath);
+		if (isContainedPlan(storeDir, settled)) names.add(relative(storeDir, settled));
+	}
+	return names;
 }
 
 /**
- * The plans this repository's landed cards record, and the merge each was landed by: the missed
- * landings a start closes from the card's own record.
+ * The historical plan landings the loaded artifact providers remember, for the start-up catch-up
+ * that repairs landings this build could not hear.
  */
-export async function landedPlans(storeDir: string): Promise<LandedPlan[]> {
-	return (await boardAt()).landedPlans(storeDir);
+export async function landedPlans(
+	storeDir: string,
+	events: Pick<ExtensionAPI, "events"> | undefined,
+): Promise<readonly ArtifactLandedEvent[]> {
+	const answer = await collectArtifactLanded(events, { kind: "plan", dir: storeDir });
+	return Array.isArray(answer) ? answer : [];
 }
 
 /** Whether a directory exists and is a directory: the presence check below asks only this. */
@@ -94,7 +109,10 @@ export type SweepScope = "store" | "machine";
  * the failure they see. It is also the one place `plan.enabled` is read — the person's own passes
  * below override it.
  */
-export async function sweepQuietly(dir: string, options: { cwd: string; nowMs?: number }): Promise<void> {
+export async function sweepQuietly(
+	dir: string,
+	options: { cwd: string; nowMs?: number; pi?: Pick<ExtensionAPI, "events"> },
+): Promise<void> {
 	const config = loadPlanConfig(options.cwd);
 	if (!config.enabled) return;
 	// The store is read even when the count is small: `maxAgeDays` is a deletion trigger of its
@@ -103,7 +121,7 @@ export async function sweepQuietly(dir: string, options: { cwd: string; nowMs?: 
 		config,
 		nowMs: options.nowMs ?? Date.now(),
 		batch: QUIET_BATCH,
-		held: () => heldNames(dir),
+		held: () => heldNames(options.pi, dir),
 	});
 }
 
@@ -195,7 +213,13 @@ function finishReport(report: PruneReport, kinds: Map<string, StoreArtefact>): P
  */
 export async function sweepOne(
 	dir: string,
-	options: { config: PlanConfig; dryRun?: boolean; nowMs?: number; review?: string },
+	options: {
+		config: PlanConfig;
+		dryRun?: boolean;
+		nowMs?: number;
+		review?: string;
+		pi?: Pick<ExtensionAPI, "events">;
+	},
 ): Promise<PruneReport> {
 	const config = { ...options.config, enabled: true };
 	const report = emptyReport();
@@ -208,7 +232,7 @@ export async function sweepOne(
 			config,
 			nowMs,
 			dryRun: options.dryRun,
-			held: () => heldNames(dir, options.review),
+			held: () => heldNames(options.pi, dir, options.review),
 		}),
 	);
 	return finishReport(report, kinds);
@@ -264,7 +288,7 @@ export async function pruneAll(
 				config,
 				nowMs,
 				dryRun: options.dryRun,
-				held: () => heldNames(store, options.review),
+				held: () => heldNames(pi, store, options.review),
 			}),
 		);
 	}
@@ -316,15 +340,15 @@ export function pruneText(report: PruneReport, dryRun: boolean): string {
 }
 
 /**
- * The plans a pass left alone because a card still waits on one, or nothing.
+ * The plans a pass left alone because a provider still holds one, or nothing.
  *
  * The clause is appended rather than woven in, because it answers the question a person asks when
- * fewer plans left than they expected: `1 plan stays: a card in the round still names it`.
+ * fewer plans left than they expected: `1 plan stays: a provider still holds it`.
  */
 function sparedText(report: PruneReport): string {
 	if (report.spared === 0) return "";
 	const planned = plural(report.spared, "plan");
-	return ` · ${planned} ${report.spared === 1 ? "stays" : "stay"}: a card in the round still names ${report.spared === 1 ? "it" : "them"}`;
+	return ` · ${planned} ${report.spared === 1 ? "stays" : "stay"}: a provider still holds ${report.spared === 1 ? "it" : "them"}`;
 }
 
 /**

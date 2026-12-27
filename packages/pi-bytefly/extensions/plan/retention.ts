@@ -1,16 +1,16 @@
 /**
  * How long a plan store keeps what it holds (one job).
  *
- * A plan is a card's artifact and also a file that outlives its card, so the bound is two
+ * A plan is a recorded artifact and also a file that outlives its record, so the bound is two
  * deletion triggers rather than one expiry: a plan is removed when it is **outside the newest
  * `keep` of its repository, or older than `maxAgeDays`** — either alone. `keep` is the protection
  * a normal store lives inside; `maxAgeDays` is the second trigger that catches a store which is
  * small and stale, where the count bound would never fire.
  *
- * Reachability comes first, as an input: a plan a card still waits on is not a candidate for either
+ * Reachability comes first, as an input: a plan a provider still holds is not a candidate for either
  * trigger, so `keep` and the age bound decide over the plans nobody is waiting on. The caller
- * supplies that set ({@link RetentionInput.spare}) because only the board can answer it — the store
- * keeps no board fact, and the decision stays pure.
+ * supplies that set ({@link RetentionInput.spare}) because only an artifact provider can answer it
+ * — the store keeps no provider fact, and the decision stays pure.
  *
  * The decision is pure — the caller lists the directory and hands the entries with their
  * mtimes — so a suite pins every rule with three names and a clock instead of 38,000 files.
@@ -20,6 +20,7 @@
 
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
+import type { ArtifactHeld } from "@gavin-hu/pi-bytefly/lib/host/artifacts.ts";
 import type { PlanConfig } from "./config.ts";
 import { revisionBaseOf } from "./plan-files.ts";
 
@@ -43,10 +44,10 @@ export interface RetentionInput {
 	/** Most file names one pass answers; absent means the whole store. */
 	batch?: number;
 	/**
-	 * Store names a card still waits on: never a candidate, and neither is a revision of one.
+	 * Store names a provider still holds: never a candidate, and neither is a revision of one.
 	 *
-	 * Absent is a pass nobody could ask the board for (`undefined`), which is the whole store's own
-	 * bound — the same answer a store with no round beside it gets.
+	 * Absent is a pass nobody asked a provider for (`undefined`), which is the whole store's own
+	 * bound — the same answer a solo store with no provider loaded gets.
 	 */
 	spare?: ReadonlySet<string>;
 }
@@ -57,7 +58,7 @@ export interface RetentionAnswer {
 	remove: string[];
 	/** Plans this pass removes. */
 	removedPlans: number;
-	/** Plans a card still waits on, which no trigger could reach. */
+	/** Plans a provider still holds, which no trigger could reach. */
 	spared: number;
 	/** Plans left in the store when this pass is done. */
 	kept: number;
@@ -130,12 +131,12 @@ function isPlan(name: string): boolean {
 /**
  * Decide what a pass removes.
  *
- * Reachability, then rank, then age: a plan a card still waits on is not a candidate, so `keep` is a
- * rank over the plans nobody is waiting on and the age bound is measured against those alone. A
- * revision follows its plan, because a chain whose base is gone belongs to nothing: a revision is
- * removed only in the same pass as its base, and then only as part of the same batch, so a capped
- * pass never leaves a plan's history behind alone — and a base a card waits on takes its history
- * with it, because a revision of a spared plan is a revision of a plan that is still in use.
+ * Reachability, then rank, then age: a plan a provider still holds is not a candidate, so `keep` is
+ * a rank over the plans nobody holds and the age bound is measured against those alone. A revision
+ * follows its plan, because a chain whose base is gone belongs to nothing: a revision is removed
+ * only in the same pass as its base, and then only as part of the same batch, so a capped pass
+ * never leaves a plan's history behind alone — and a base a provider holds takes its history with
+ * it, because a revision of a spared plan is a revision of a plan that is still in use.
  */
 export function planRemovals(input: RetentionInput): RetentionAnswer {
 	const plans = input.entries.filter((entry) => isPlan(entry.name));
@@ -199,18 +200,9 @@ export interface SweepResult extends RetentionAnswer {
 	refused?: string;
 }
 
-/**
- * What the reachability question answered.
- *
- * A set is the ordinary answer. A refusal is the one a pass must be able to tell apart: an empty set
- * means "no card names a plan", and it would let every plan go — a store whose round cannot be found
- * is a store whose cards cannot be read, which is the opposite of nothing waiting.
- */
-export type HeldAnswer = ReadonlySet<string> | { readonly refused: string };
-
 /** Whether an answer is a refusal rather than the names a pass may not take. */
-function isHeldRefusal(answer: HeldAnswer): answer is { readonly refused: string } {
-	return !(answer instanceof Set);
+function isHeldRefusal(answer: ArtifactHeld): answer is { readonly refused: string } {
+	return "refused" in answer;
 }
 
 /** What a sweep is asked for: the same decision, plus whether to act on it. */
@@ -221,11 +213,11 @@ export interface SweepOptions extends Omit<RetentionInput, "entries" | "spare"> 
 	 * The names this pass may not take, asked only once it would take something.
 	 *
 	 * A function rather than a set for one reason: a quiet pass runs on every `session_start` and
-	 * after every write, and a store with nothing due must not pay a board read to learn nothing.
+	 * after every write, and a store with nothing due must not pay a provider read to learn nothing.
 	 * So the decision is made first, and the reachability set is asked for only when its answer had
 	 * a removal in it — which is also when the second decision can change anything.
 	 */
-	held?: () => Promise<HeldAnswer>;
+	held?: () => Promise<ArtifactHeld>;
 }
 
 /**

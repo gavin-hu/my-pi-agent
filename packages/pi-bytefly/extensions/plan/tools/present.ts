@@ -6,9 +6,9 @@
  * interrupt, exit, and approve. The approve answer stamps the plan, ends the mode, seeds the todo
  * list and sets the goal in one call, because the person answered once.
  *
- * The close belongs to the card: a landing publishes `CARD_LANDED`, and the plan stamps its own
- * ledger from it (`lib/host/events.ts`). What became of the review's notes is `write`'s record, not
- * this verb's.
+ * The close belongs to the landing: the neutral `artifact.landed` event names kind `plan`, and the
+ * plan stamps its own ledger from it (`lib/host/artifacts.ts`). What became of the review's notes is
+ * `write`'s record, not this verb's.
  *
  * The block both verbs draw lives here rather than in two files: the sign shows the same document
  * and the same path, and one drawing is one answer to what a verdict looks like.

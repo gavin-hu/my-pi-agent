@@ -1,10 +1,9 @@
 /**
- * The plan facts a card's record holds, read from the board's own pile (one job).
+ * The plan facts a card's record holds, read from the round's own pile (one job).
  *
- * A plan store bounds itself by count and age, and a plan is also a card's artifact: a card records
- * one by name, so a sweep that took it leaves the card pointing at a file nothing can restore. This
- * is the read that answers, in the store's own words: the names in a plan store that a card still
- * names.
+ * A plan store bounds itself by count and age, and a plan is also an artifact a card records by
+ * name, so a sweep that took it leaves the card pointing at a file nothing can restore. This is the
+ * read that answers, in the store's own words: the names in a plan store that a card still names.
  *
  * The same record answers the other end of that story: a landed card names the merge that closed
  * it, so a plan the landing left open — a pane built before the close seam existed cannot write
@@ -24,22 +23,18 @@
  * naming a path outside the store contributes nothing rather than throwing, which is the same
  * tolerance the board's own gone-plan check has.
  *
- * Names only, no decision: the bound (`planRemovals`) takes the waiting set as an input and the
- * close takes the landed one, which is what keeps the plan store from importing a board rule to ask
- * its question.
- *
- * It is plan's one board adapter: the held names a sweep may not take and the landed plans a start
- * closes both come from here, so `prune.ts` and the start pass never reach for board/team record
- * paths themselves.
+ * Team owns these reads now: base plan asks the neutral artifact protocol and this module is the
+ * provider that answers from the round's sibling store.
  */
 
 import { stat } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
-import { isContainedPlan, resolvePlanArg } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
+import type { ArtifactHeld, ArtifactLandedEvent } from "@gavin-hu/pi-bytefly/lib/host/artifacts.ts";
 import { BOARD_DIR_NAME, boardPaths } from "@gavin-hu/pi-bytefly/lib/record/board/path.ts";
 import { scanPile } from "@gavin-hu/pi-bytefly/lib/record/board/pile.ts";
+import { isContainedPlan, resolvePlanArg } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
 import { roundDirBesidePlans } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
-import type { HeldAnswer } from "../retention.ts";
+import { PLAN_ARTIFACT_KIND } from "./kind.ts";
 
 /**
  * The names in `planDir` that a card in this board's round still waits on.
@@ -61,45 +56,23 @@ export async function livePlanPaths(boardDir: string, planDir: string): Promise<
 }
 
 /**
- * The names one store's pass may not take: what a card still waits on, and the plan a review is
- * serving.
+ * The names one plan store's pass may not take: what a card in the round beside it still waits on.
  *
- * The board is read as the store's sibling (`repos/<id>/board`), which is arithmetic rather than an
+ * The round is read as the store's sibling (`repos/<id>/team`), which is arithmetic rather than an
  * identity: a machine-wide pass has no working directory to ask git about, and the id is the only
- * thing the two directories are guaranteed to share. A review's plan is the same set, spelled as
- * the path the session holds rather than as a card's record.
+ * thing the two directories are guaranteed to share. A round that is not where the arithmetic says
+ * is not an empty round: a pane of the build that filed it at the old spelling would still be
+ * naming plans this pass cannot see, and sparing nothing is every plan in the store. So the old
+ * name is looked for, and the provider refuses by name rather than deleting what it cannot read.
  */
-export async function heldNames(storeDir: string, reviewPath?: string): Promise<HeldAnswer> {
+export async function heldNames(storeDir: string): Promise<ArtifactHeld> {
 	const round = roundDirBesidePlans(storeDir);
-	// A round that is not where the arithmetic says is not an empty round: a pane of the build that
-	// filed it at the old spelling would still be naming plans this pass cannot see, and sparing
-	// nothing is every plan in the store. So the old name is looked for, and the pass refuses by name
-	// rather than deleting what it cannot read.
 	const stale = join(dirname(round), BOARD_DIR_NAME);
 	const roundThere = (await stat(round).catch(() => undefined)) !== undefined;
 	if (!roundThere && (await stat(join(stale, "cards")).catch(() => undefined)) !== undefined) {
 		return { refused: `the round is not at ${round} but its cards are at ${stale}` };
 	}
-	const names = new Set(await livePlanPaths(round, storeDir));
-	if (reviewPath !== undefined) {
-		const settled = resolvePlanArg(storeDir, reviewPath);
-		if (isContainedPlan(storeDir, settled)) names.add(relative(storeDir, settled));
-	}
-	return names;
-}
-
-/** A plan a landed card records, and the merge that closed the card. */
-export interface LandedPlan {
-	/** The plan's name in the store, which is how the store reads it back. */
-	name: string;
-	/** The card that landed, so a notice names the one that closed it. */
-	card: string;
-	/** The merge the board recorded: the close's `merge`. */
-	sha: string;
-	/** When the board recorded the landing, on the board's clock: the close's `at`, in ms. */
-	at: number;
-	/** The hand the card's last `done` transition names, when its log kept one. */
-	by?: string;
+	return livePlanPaths(round, storeDir);
 }
 
 /**
@@ -115,14 +88,14 @@ export interface LandedPlan {
  * close: both are skipped rather than guessed at. A hand-written close is the caller's to spare;
  * this read says only what the card recorded.
  */
-export async function landedPlanPaths(boardDir: string, planDir: string): Promise<LandedPlan[]> {
+export async function landedPlanPaths(boardDir: string, planDir: string): Promise<ArtifactLandedEvent[]> {
 	const piles = boardPaths(boardDir);
 	// Two scans rather than one: the round is small, and the archive is every card the board has
 	// ever finished. Measured on the busiest board here — 1164 archived cards, 9 MB — the pair costs
 	// about 50 ms, in the background at a start rather than in anyone's way.
 	const scanned = await Promise.all([scanPile(piles.cards), scanPile(piles.archive)]);
 	const cards = scanned.flatMap((pile) => pile.cards);
-	const landed = new Map<string, LandedPlan>();
+	const landed = new Map<string, ArtifactLandedEvent>();
 	for (const card of cards) {
 		const merge = card.landed;
 		const spelled = card.planPath?.trim();
@@ -134,10 +107,10 @@ export async function landedPlanPaths(boardDir: string, planDir: string): Promis
 		// The transition that moved the card to done is the hand that landed it; a log that dropped
 		// that row leaves the card's own writer rather than a guess.
 		const by = last !== undefined && last.lane === "done" ? last.by : card.by;
-		const found: LandedPlan = {
+		const found: ArtifactLandedEvent = {
+			kind: PLAN_ARTIFACT_KIND,
 			name,
-			card: card.id,
-			sha: merge.sha,
+			merge: merge.sha,
 			at: merge.at,
 			...(by === "" ? {} : { by }),
 		};
@@ -149,6 +122,6 @@ export async function landedPlanPaths(boardDir: string, planDir: string): Promis
 }
 
 /** The plans a repository's landed cards record, read from the round beside its store. */
-export async function landedPlans(storeDir: string): Promise<LandedPlan[]> {
+export async function landedPlans(storeDir: string): Promise<ArtifactLandedEvent[]> {
 	return landedPlanPaths(roundDirBesidePlans(storeDir), storeDir);
 }
