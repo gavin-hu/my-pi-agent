@@ -154,6 +154,22 @@ describe("stored credentials", () => {
 		expect(migrateCredentials(path)).toBe(false);
 	});
 
+	test("leaves an all-malformed legacy account map untouched", () => {
+		const path = newPath();
+		const legacy = JSON.stringify({ accounts: { bad: { botToken: "" }, worse: null } });
+		writeFileSync(path, legacy, "utf-8");
+		expect(migrateCredentials(path)).toBe(false);
+		expect(readFileSync(path, "utf-8")).toBe(legacy);
+	});
+
+	test("leaves a legacy map with unusable accounts untouched", () => {
+		const path = newPath();
+		const legacy = JSON.stringify({ accounts: [] });
+		writeFileSync(path, legacy, "utf-8");
+		expect(migrateCredentials(path)).toBe(false);
+		expect(readFileSync(path, "utf-8")).toBe(legacy);
+	});
+
 	test.skipIf(process.platform === "win32")("writes the file with mode 0600", () => {
 		const path = newPath();
 		writeCredentials(path, { account });
