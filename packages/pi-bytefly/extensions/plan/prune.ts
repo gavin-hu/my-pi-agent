@@ -1,19 +1,21 @@
 /**
  * When a pruning pass runs, over which stores, and the line it answers (one job).
  *
- * One store is `<agent-dir>/repos/<id>/plans`, and nothing beside it is read — except the board
- * that shares its id: a card records the plan it executes by **name**, so a plan a card still
- * waits on is what a pass may not take. That set is read from `repos/<id>/board/cards` (see
- * {@link heldNames}), and only when a pass turns out to have something to take, so a session that
- * writes a plan and sweeps nothing pays no board read at all.
+ * One plan store is `<agent-dir>/repos/<id>/plans`, and the plan sweep reads nothing beside it —
+ * except the board that shares its id: a card records the plan it executes by **name**, so a plan
+ * a card still waits on is what a pass may not take. That set is read from
+ * `repos/<id>/board/cards` (see {@link heldNames}), and only when a pass turns out to have
+ * something to take, so a session that writes a plan and sweeps nothing pays no board read at all.
  *
  * Three doors, and the difference between them is who asked:
  *
  * - after a successful `write`, and at `session_start`, one bounded pass over *this*
  *   repository, silent — a session pays a fixed cost and reports nothing;
  * - `s` on the `/plans` screen, this repository's store, reported;
- * - `S` on that screen, every store the machine holds, reported. It walks every repository
- *   directory, which is what reclaims the ids no repository on this disk answers to any more.
+ * - `S` on that screen, every store the machine holds, reported. It sweeps each live store's plans
+ *   and reclaims orphan machine-local store directories — `local-<12 hex>` ids no project on this
+ *   disk claims (see `orphan-stores.ts`) — behind a dry pass and one confirmation. Shared ids
+ *   are never candidates, and an orphan leaves whole rather than being plan-swept twice.
  *
  * A person's pass runs even when `plan.enabled` is false: that switch governs the automatic
  * passes, never the person asking.
@@ -128,11 +130,28 @@ export interface PruneReport {
 	 * still names, each with the reason — the one direction a sweep may not guess.
 	 */
 	refused?: string[];
+	/** Orphan machine-local stores removed (or, under `dryRun`, that the pass would remove). */
+	orphanStores: number;
+	/** Bytes the orphan store directories hold (or would free). */
+	orphanBytes: number;
+	/** Orphan stores left where they are because they could not be measured or removed. */
+	orphanRefused?: string[];
 }
 
 /** A report with nothing counted yet: what a pass folds into, and what "nothing to remove" reads. */
 function emptyReport(): PruneReport {
-	return { stores: 0, removed: 0, spared: 0, kept: 0, bytes: 0, heldBytes: 0, planBytes: 0, artefacts: [] };
+	return {
+		stores: 0,
+		removed: 0,
+		spared: 0,
+		kept: 0,
+		bytes: 0,
+		heldBytes: 0,
+		planBytes: 0,
+		artefacts: [],
+		orphanStores: 0,
+		orphanBytes: 0,
+	};
 }
 
 /**
@@ -202,19 +221,39 @@ export async function sweepOne(
  * for exactly what it named.
  */
 export async function pruneAll(
-	_pi: ExtensionAPI,
+	pi: ExtensionAPI,
 	cwd: string,
-	options: { dryRun?: boolean; nowMs?: number; review?: string } = {},
+	options: { dryRun?: boolean; nowMs?: number; review?: string; agentDir?: string } = {},
 ): Promise<PruneReport> {
 	const config = { ...loadPlanConfig(cwd), enabled: true };
 	const nowMs = options.nowMs ?? Date.now();
-	const { reposRoot } = await import("@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts");
-	const root = reposRoot(getAgentDir());
+	const { findOrphanStores, removeOrphanStore } = await import("./orphan-stores.ts");
+	const orphanScan = await findOrphanStores(pi, cwd, options.agentDir ?? getAgentDir());
+	const root = orphanScan.root;
 	const entries = await readdir(root, { withFileTypes: true }).catch(() => []);
 	const report = emptyReport();
+	if (orphanScan.refused.length > 0) report.orphanRefused = [...orphanScan.refused];
 	const kinds = new Map<string, StoreArtefact>();
+	const orphans = new Map(orphanScan.orphans.map((orphan) => [orphan.id, orphan] as const));
 	for (const entry of entries) {
 		if (!entry.isDirectory()) continue;
+		const orphan = orphans.get(entry.name);
+		if (orphan !== undefined) {
+			// An orphan leaves whole; its plans are not swept twice, and its bytes are counted once.
+			if (options.dryRun === true) {
+				report.orphanStores += 1;
+				report.orphanBytes += orphan.bytes;
+				continue;
+			}
+			const refusal = await removeOrphanStore(root, orphan);
+			if (refusal === undefined) {
+				report.orphanStores += 1;
+				report.orphanBytes += orphan.bytes;
+			} else {
+				(report.orphanRefused ??= []).push(refusal);
+			}
+			continue;
+		}
 		// One repository's state is one directory, so its store is the `plans/` inside it. A
 		// directory that holds none — a board-only id, a `worktrees/` key — is not a store.
 		const store = join(root, entry.name, PLANS_DIR_NAME);
@@ -252,15 +291,28 @@ function refusedText(report: PruneReport): string {
 	return refused.length === 1 ? ` · not swept: ${first}` : ` · not swept: ${first} (+${refused.length - 1} more)`;
 }
 
+/** The orphan directories left behind because they could not be measured or removed. */
+function orphanRefusedText(report: PruneReport): string {
+	const refused = report.orphanRefused ?? [];
+	if (refused.length === 0) return "";
+	const first = refused[0] ?? "";
+	return refused.length === 1 ? ` · not removed: ${first}` : ` · not removed: ${first} (+${refused.length - 1} more)`;
+}
+
 /** The sentence a person's pass prints once it is done, or what one would do. */
 export function pruneText(report: PruneReport, dryRun: boolean): string {
 	// Nothing to take is its own sentence: a line reading "would remove 0 plans" makes a person
 	// look twice for the number they misread.
-	if (report.removed === 0)
-		return `plan: nothing to remove · ${report.kept} kept in ${plural(report.stores, "store")} · ${heldText(report)}${sparedText(report)}${refusedText(report)}`;
-	const size = formatSize(report.bytes);
-	const head = `${removalCounts(report, true)} · ${size}`;
-	return `plan: ${dryRun ? "would remove" : "removed"} ${head}${dryRun ? "" : " freed"} · ${heldText(report)}${sparedText(report)}${refusedText(report)}`;
+	if (report.removed === 0 && report.orphanStores === 0)
+		return `plan: nothing to remove · ${report.kept} kept in ${plural(report.stores, "store")} · ${heldText(report)}${sparedText(report)}${refusedText(report)}${orphanRefusedText(report)}`;
+	const verb = dryRun ? "would remove" : "removed";
+	const freed = dryRun ? "" : " freed";
+	const orphanPart =
+		report.orphanStores > 0 ? `${plural(report.orphanStores, "orphan store")} · ${formatSize(report.orphanBytes)}` : "";
+	if (report.removed === 0) return `plan: ${verb} ${orphanPart}${freed}${orphanRefusedText(report)}`;
+	const planPart = `${removalCounts(report, true)} · ${formatSize(report.bytes)}`;
+	const head = orphanPart === "" ? planPart : `${planPart} and ${orphanPart}`;
+	return `plan: ${verb} ${head}${freed} · ${heldText(report)}${sparedText(report)}${refusedText(report)}${orphanRefusedText(report)}`;
 }
 
 /**
@@ -283,6 +335,15 @@ function sparedText(report: PruneReport): string {
  */
 export function sweepQuestion(report: PruneReport, scope: SweepScope): string {
 	const where = scope === "store" ? "this store" : "every store";
+	const orphanPart =
+		scope === "machine" && report.orphanStores > 0
+			? `${plural(report.orphanStores, "orphan store")} (${formatSize(report.orphanBytes)})`
+			: "";
+	if (orphanPart !== "") {
+		const stores = scope === "machine" ? report.stores : 1;
+		const planPart = report.removed > 0 ? `${plural(report.removed, "plan")} from ${plural(stores, "store")}` : "";
+		return `Sweep ${where}: remove ${planPart === "" ? orphanPart : `${planPart} and ${orphanPart}`}? y/N`;
+	}
 	return `Sweep ${where}: remove ${removalCounts(report, scope === "machine")}? y/N`;
 }
 
