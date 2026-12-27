@@ -7,7 +7,7 @@
  * definition instead of re-implementing `rev-parse` or a log search.
  */
 
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, realpathSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { createExecRunner, runGitOrThrow, type RunGit } from "./runner.ts";
@@ -26,15 +26,40 @@ export interface RepoHint {
  * execs on its first open. A `GIT_DIR` or `GIT_WORK_TREE` in the environment overrides discovery,
  * so the only safe answer there is to defer to git.
  */
-export function insideRepository(cwd: string): boolean {
-	if (process.env.GIT_DIR || process.env.GIT_WORK_TREE) return true;
+/** The nearest `.git` marker above `cwd`, and whether it is a directory or a file. */
+function repositoryMarker(cwd: string): { isFile: boolean } | undefined {
 	let dir = resolve(cwd);
 	for (;;) {
-		if (existsSync(join(dir, ".git"))) return true;
+		const marker = join(dir, ".git");
+		if (existsSync(marker)) {
+			try {
+				return { isFile: statSync(marker).isFile() };
+			} catch {
+				return { isFile: false };
+			}
+		}
 		const parent = dirname(dir);
-		if (parent === dir) return false;
+		if (parent === dir) return undefined;
 		dir = parent;
 	}
+}
+
+export function insideRepository(cwd: string): boolean {
+	if (process.env.GIT_DIR || process.env.GIT_WORK_TREE) return true;
+	return repositoryMarker(cwd) !== undefined;
+}
+
+/**
+ * Whether the nearest `.git` marker is a pointer file rather than a directory.
+ *
+ * A linked worktree and a submodule both carry a `.git` file, so this is the zero-spawn gate a
+ * caller uses before asking git: only a pointer can be a linked worktree, while an ordinary
+ * checkout answers false without starting a process. `GIT_DIR` and `GIT_WORK_TREE` override
+ * discovery, so those defer to git.
+ */
+export function hasGitPointerFile(cwd: string): boolean {
+	if (process.env.GIT_DIR || process.env.GIT_WORK_TREE) return true;
+	return repositoryMarker(cwd)?.isFile === true;
 }
 
 /**

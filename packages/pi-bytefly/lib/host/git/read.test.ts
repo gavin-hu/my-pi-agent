@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { insideRepository, repoRoot, repoState } from "./read.ts";
+import { hasGitPointerFile, insideRepository, repoRoot, repoState } from "./read.ts";
 import type { RunGit } from "./runner.ts";
 
 describe("insideRepository", () => {
@@ -54,6 +54,48 @@ describe("insideRepository", () => {
 		delete process.env.GIT_DIR;
 		process.env.GIT_WORK_TREE = join(dir, "tree");
 		expect(insideRepository(dir)).toBe(true);
+	});
+});
+
+describe("hasGitPointerFile", () => {
+	let dir = "";
+	let previousGitDir: string | undefined;
+	let previousWorkTree: string | undefined;
+
+	beforeEach(() => {
+		dir = mkdtempSync(join(tmpdir(), "pi-git-pointer-"));
+		previousGitDir = process.env.GIT_DIR;
+		previousWorkTree = process.env.GIT_WORK_TREE;
+		delete process.env.GIT_DIR;
+		delete process.env.GIT_WORK_TREE;
+	});
+
+	afterEach(() => {
+		if (previousGitDir === undefined) delete process.env.GIT_DIR;
+		else process.env.GIT_DIR = previousGitDir;
+		if (previousWorkTree === undefined) delete process.env.GIT_WORK_TREE;
+		else process.env.GIT_WORK_TREE = previousWorkTree;
+		rmSync(dir, { recursive: true, force: true });
+	});
+
+	test("is false for a directory marker and true for a pointer file above cwd", () => {
+		expect(hasGitPointerFile(dir)).toBe(false);
+		mkdirSync(join(dir, ".git"));
+		expect(hasGitPointerFile(dir)).toBe(false);
+		rmSync(join(dir, ".git"), { recursive: true });
+		writeFileSync(join(dir, ".git"), "gitdir: /elsewhere/.git/worktrees/x\n");
+		expect(hasGitPointerFile(dir)).toBe(true);
+		const nested = join(dir, "a", "b");
+		mkdirSync(nested, { recursive: true });
+		expect(hasGitPointerFile(nested)).toBe(true);
+	});
+
+	test("defers to git when GIT_DIR or GIT_WORK_TREE is set", () => {
+		process.env.GIT_DIR = join(dir, "elsewhere");
+		expect(hasGitPointerFile(dir)).toBe(true);
+		delete process.env.GIT_DIR;
+		process.env.GIT_WORK_TREE = join(dir, "tree");
+		expect(hasGitPointerFile(dir)).toBe(true);
 	});
 });
 

@@ -12,7 +12,7 @@
  * of a limit stays in `limits.ts`, the seat rule in `lead.ts`, and the label rules in
  * `session/who.ts`.
  *
- * `extensions/bytefly` reads the floor's section instead, so `/bytefly settings` shows what the
+ * `extensions/bytefly` reads the floor's section instead, so `/bytefly` shows what the
  * loader keeps rather than a declared copy of the default.
  */
 
