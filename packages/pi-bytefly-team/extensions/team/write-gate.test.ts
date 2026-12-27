@@ -16,13 +16,13 @@ import { EFFECTS, buildPolicyTable } from "@gavin-hu/pi-bytefly/lib/host/policy.
 import {
 	BASH_TOOL,
 	EDIT_TOOL,
+	JOB_ACTIONS,
 	JOB_TOOL,
 	POWERSHELL_TOOL,
 	SUBAGENT_TOOL,
 	WRITE_TOOL,
 } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { GIT_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
-import { JOB_ACTIONS } from "@gavin-hu/pi-bytefly/extensions/job/types.ts";
 import { TEAM_POLICY } from "./contribution.ts";
 import { ACTION_JUDGED, TOOL_LANES, type GateDeps, gateRefusal } from "./write-gate.ts";
 
