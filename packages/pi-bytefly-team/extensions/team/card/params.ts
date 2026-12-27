@@ -126,7 +126,8 @@ export const CardParams = Type.Object({
 	verify: Type.Optional(
 		Type.String({
 			maxLength: MAX_CONTRACT,
-			description: "`contract`, required: the command the spot-check runs.",
+			description:
+				"`contract`, required unless `team.land.gate` is set: the command the spot-check runs; `/start verify` records the project command.",
 		}),
 	),
 	scopeOut: Type.Optional(

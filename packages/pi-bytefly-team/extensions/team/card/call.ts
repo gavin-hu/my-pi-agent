@@ -21,7 +21,7 @@ import type { Verification } from "@gavin-hu/pi-bytefly/lib/record/board/contrac
 import type { Lane } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { attempt } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import { busLoaded, createDeliver, type Deliver } from "../session/client.ts";
+import { createDeliver, type Deliver } from "../session/client.ts";
 import type { ToolFailure, ToolResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { type AnyVerb, normalize, VERBS, type Verbs } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
@@ -152,23 +152,9 @@ export async function openCall<Verb extends string, Args extends { action?: unkn
 		return { ok: false, result: refusal(action as AnyVerb, { label: verbs.tool }, known.error) };
 	}
 	const me = actorOf(known.value);
-	// The round's rule, answered once for both surfaces and before any argument is read: membership
-	// hides the tools from the model (#1869), so a call that still arrives — in flight across a leave,
-	// or a direct call beside a hidden tool — gets this sentence instead of a missing tool. It carries
-	// the cause plus `JOIN_DOORS`, the same boundary its description opens on, because a refusal that
-	// only says no leaves a model guessing whether the tool is broken, forbidden, or waiting for a join.
-	//
-	// Keyed on the build, not the session: with no bus loaded there is no round to be on, so a build that
-	// ships the board alone keeps working as the solo work list it is. A roster that cannot be read
-	// allows the call — a board that cannot be read gates nothing, and a filesystem hiccup is the wrong
-	// failure direction for a claim.
-	if (busLoaded(pi)) {
-		const { membershipAt, notOnTeam } = await runtime.defer.join.get();
-		const answer = await membershipAt(runtime, ctx).catch(() => undefined);
-		if (answer !== undefined && answer.kind !== "member") {
-			return { ok: false, result: refusal(action as AnyVerb, me, notOnTeam(answer)) };
-		}
-	}
+	// Cards are local work: the board opens for a solo session without a join, and the tools stay
+	// active in every git repository. Mail, seat and the round's peer verbs keep their membership
+	// checks; a card call only needs an actor and the store.
 	// Before the store and before any card: a refused call has done nothing, so it cannot have read a
 	// card, joined anything, or sent a message on its way to the refusal.
 	const strayField = strayFieldOf;

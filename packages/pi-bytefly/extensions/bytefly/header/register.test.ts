@@ -1,9 +1,12 @@
 /**
- * The header lifecycle: the `quietStartup` gate, the tui-only install and
- * restore, and the repaint a later update marker triggers.
+ * The header lifecycle: the package default installs it when no settings file names quietStartup,
+ * an explicit value wins, it is tui-only, and a later update marker repaints it.
  */
 
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
 import { registerHeader } from "./register.ts";
@@ -17,6 +20,29 @@ const plainTheme = {
 	bold: (text: string) => text,
 	bg: (_token: string, text: string) => text,
 } as unknown as Theme;
+
+let dir = "";
+let agentDir = "";
+let previousRoot: string | undefined;
+let previousCheckout: string | undefined;
+
+beforeEach(() => {
+	dir = mkdtempSync(join(tmpdir(), "bytefly-header-"));
+	agentDir = join(dir, "agent");
+	mkdirSync(agentDir, { recursive: true });
+	previousRoot = process.env.PI_WORKTREE_ROOT;
+	previousCheckout = process.env.PI_WORKTREE_MAIN;
+	delete process.env.PI_WORKTREE_ROOT;
+	delete process.env.PI_WORKTREE_MAIN;
+});
+
+afterEach(() => {
+	if (previousRoot === undefined) delete process.env.PI_WORKTREE_ROOT;
+	else process.env.PI_WORKTREE_ROOT = previousRoot;
+	if (previousCheckout === undefined) delete process.env.PI_WORKTREE_MAIN;
+	else process.env.PI_WORKTREE_MAIN = previousCheckout;
+	rmSync(dir, { recursive: true, force: true });
+});
 
 interface Harness {
 	state: { headers: Array<HeaderFactory | undefined>; renders: number };
@@ -38,6 +64,7 @@ function harness(options: { mode?: string; quietStartup?: unknown; outputPad?: n
 		getSettings: () => ({ quietStartup: options.quietStartup, outputPad: options.outputPad }),
 	} as unknown as ExtensionAPI;
 	const ctx = {
+		cwd: dir,
 		mode: options.mode ?? "tui",
 		ui: {
 			theme: plainTheme,
@@ -47,7 +74,7 @@ function harness(options: { mode?: string; quietStartup?: unknown; outputPad?: n
 		},
 	} as unknown as ExtensionContext;
 	const updates = createUpdateState();
-	const handle = registerHeader(pi, updates);
+	const handle = registerHeader(pi, updates, undefined, { agentDir });
 	return {
 		state,
 		updates,
@@ -66,27 +93,29 @@ function harness(options: { mode?: string; quietStartup?: unknown; outputPad?: n
 }
 
 describe("registerHeader", () => {
-	test("installs only when quietStartup is true and the session is tui", async () => {
+	test("installs by default when no settings file names quietStartup, and obeys an explicit value", async () => {
+		const unset = harness();
+		await unset.emit("session_start");
+		expect(unset.state.headers).toHaveLength(1);
+		expect(unset.state.headers[0]).toBeTypeOf("function");
+
+		writeFileSync(join(agentDir, "settings.json"), JSON.stringify({ quietStartup: false }));
 		const off = harness({ quietStartup: false });
 		await off.emit("session_start");
 		expect(off.state.headers).toEqual([undefined]);
 
-		const unset = harness();
-		await unset.emit("session_start");
-		expect(unset.state.headers).toEqual([undefined]);
+		writeFileSync(join(agentDir, "settings.json"), JSON.stringify({ quietStartup: true }));
+		const on = harness({ quietStartup: true });
+		await on.emit("session_start");
+		expect(on.state.headers).toHaveLength(1);
 
 		const rpc = harness({ mode: "rpc", quietStartup: true });
 		await rpc.emit("session_start");
 		expect(rpc.state.headers).toEqual([]);
-
-		const on = harness({ quietStartup: true });
-		await on.emit("session_start");
-		expect(on.state.headers).toHaveLength(1);
-		expect(on.state.headers[0]).toBeTypeOf("function");
 	});
 
 	test("draws the nameplate with the package it belongs to", async () => {
-		const on = harness({ quietStartup: true });
+		const on = harness();
 		await on.emit("session_start");
 		const lines = on.renderHeader() ?? [];
 		const joined = lines.join("\n");
@@ -95,7 +124,7 @@ describe("registerHeader", () => {
 	});
 
 	test("refresh re-applies the last session's header", async () => {
-		const on = harness({ quietStartup: true });
+		const on = harness();
 		expect(on.state.headers).toEqual([]);
 		on.handle.refresh();
 		expect(on.state.headers).toEqual([]);
@@ -105,7 +134,7 @@ describe("registerHeader", () => {
 	});
 
 	test("shutdown clears the header only in a tui session", async () => {
-		const on = harness({ quietStartup: true });
+		const on = harness();
 		await on.emit("session_start");
 		await on.emit("session_shutdown");
 		expect(on.state.headers.at(-1)).toBeUndefined();

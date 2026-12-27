@@ -1,11 +1,7 @@
 /**
- * Membership's active tool list: hidden before a join, active at the boundary, and always derived
- * from the live host set rather than a cached flag.
- *
- * The cases cover the edges #1869 names: loaded-bus non-member, member, join activation, leave/lapse
- * withdrawal at the next boundary, solo board without a bus, re-add when another writer removes the
- * names, plan mode's authority, the round's git precondition, and the entry wiring on `session_start`,
- * `session_tree` and `before_agent_start`.
+ * The round's tool list: `card` and `team` are active in every git repository, solo or joined.
+ * Join and leave no longer hide them; plan mode still waits for the boundary; outside a repository
+ * neither is offered.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -18,12 +14,10 @@ import { createMemberTools, type JoinSession } from "./join.ts";
 const NOW = 1_700_000_000_000;
 const ME = "s-1";
 
-/** A live record for the asking session, with no pid so id membership decides it. */
 function row(): RosterSession {
 	return { id: ME, label: "gavin", mode: "tui", lastSeen: NOW, mail: 0 };
 }
 
-/** A session whose membership a case toggles between reads. */
 function joinSession(state: { member: boolean }) {
 	const session: JoinSession = {
 		team: { last: () => undefined, record: () => {} },
@@ -34,7 +28,6 @@ function joinSession(state: { member: boolean }) {
 	return session;
 }
 
-/** A context with a fixed session id and the branch plan mode is read from. */
 function ctxWith(branch: unknown[] = []): ExtensionContext {
 	return {
 		cwd: "/repo",
@@ -45,7 +38,6 @@ function ctxWith(branch: unknown[] = []): ExtensionContext {
 const AUTOMATIC = ctxWith();
 const PLANNING = ctxWith([{ type: "custom", customType: "plan-mode", data: { enabled: true } }]);
 
-/** A host with an active set, registered tools, and the writes it was asked for. */
 function fakeHost(initial: { active?: string[]; tools?: string[] } = {}) {
 	let active = [...(initial.active ?? [])];
 	let writes = 0;
@@ -68,7 +60,6 @@ function fakeHost(initial: { active?: string[]; tools?: string[] } = {}) {
 	};
 }
 
-/** The tools over a fake host, inside a git repository unless a case says otherwise. */
 function toolsFor(
 	host: Parameters<typeof createMemberTools>[0],
 	state: { member: boolean },
@@ -78,30 +69,19 @@ function toolsFor(
 }
 
 describe("createMemberTools", () => {
-	test("a loaded-bus non-member has neither card nor team and costs no write", async () => {
+	test("a solo non-member in a git repository gets both tools, and a repeat sync writes nothing", async () => {
 		const fake = fakeHost({ active: ["read"], tools: ["read", "card", "team"] });
-		const state = { member: false };
-		const tools = toolsFor(fake.host, state);
+		const tools = toolsFor(fake.host, { member: false });
 		await tools.sync(AUTOMATIC);
-		expect(fake.active()).toEqual(["read"]);
-		expect(fake.writes()).toBe(0);
-	});
-
-	test("a member gets both names appended after the surviving order, and a repeat sync writes nothing", async () => {
-		const fake = fakeHost({ active: ["read", "git"], tools: ["read", "git", "card", "team"] });
-		const state = { member: true };
-		const tools = toolsFor(fake.host, state);
-		await tools.sync(AUTOMATIC);
-		expect(fake.active()).toEqual(["read", "git", "card", "team"]);
+		expect(fake.active()).toEqual(["read", "card", "team"]);
 		expect(fake.writes()).toBe(1);
 		await tools.sync(AUTOMATIC);
 		expect(fake.writes()).toBe(1);
 	});
 
-	test("a join activates immediately, additions-only, keeping surviving order", async () => {
+	test("activate is additions-only and keeps the surviving order", async () => {
 		const fake = fakeHost({ active: ["read", "team"], tools: ["read", "team", "card"] });
-		const state = { member: false };
-		const tools = toolsFor(fake.host, state);
+		const tools = toolsFor(fake.host, { member: false });
 		await tools.activate(AUTOMATIC);
 		expect(fake.active()).toEqual(["read", "team", "card"]);
 		expect(fake.writes()).toBe(1);
@@ -109,7 +89,7 @@ describe("createMemberTools", () => {
 		expect(fake.writes()).toBe(1);
 	});
 
-	test("leave or lapse withdraws at the next boundary, preserving the remaining order", async () => {
+	test("leave or lapse keeps the tools at the next boundary", async () => {
 		const fake = fakeHost({ active: ["read"], tools: ["read", "card", "team"] });
 		const state = { member: true };
 		const tools = toolsFor(fake.host, state);
@@ -117,14 +97,13 @@ describe("createMemberTools", () => {
 		expect(fake.active()).toEqual(["read", "card", "team"]);
 		state.member = false;
 		await tools.sync(AUTOMATIC);
-		expect(fake.active()).toEqual(["read"]);
-		expect(fake.writes()).toBe(2);
+		expect(fake.active()).toEqual(["read", "card", "team"]);
+		expect(fake.writes()).toBe(1);
 	});
 
-	test("a writer that removes the names while membership stands is repaired at the boundary", async () => {
+	test("a writer that removes the names is repaired at the boundary", async () => {
 		const fake = fakeHost({ active: ["read"], tools: ["read", "card", "team"] });
-		const state = { member: true };
-		const tools = toolsFor(fake.host, state);
+		const tools = toolsFor(fake.host, { member: true });
 		await tools.sync(AUTOMATIC);
 		fake.replace(["edit", "read"]);
 		await tools.sync(AUTOMATIC);
@@ -132,53 +111,29 @@ describe("createMemberTools", () => {
 		expect(fake.writes()).toBe(2);
 	});
 
-	test("a solo board with no bus loaded keeps card and never activates team", async () => {
-		const fake = fakeHost({ active: ["read"], tools: ["read", "card"] });
-		const state = { member: false };
-		const tools = toolsFor(fake.host, state);
-		await tools.sync(AUTOMATIC);
-		expect(fake.active()).toEqual(["read", "card"]);
-		expect(fake.writes()).toBe(1);
-		await tools.activate(AUTOMATIC);
-		expect(fake.active()).toEqual(["read", "card"]);
-		expect(fake.writes()).toBe(1);
-	});
-
-	test("outside a git repository neither tool is offered, solo board or member", async () => {
+	test("outside a git repository neither tool is offered", async () => {
 		const member = fakeHost({ active: ["read", "card", "team"], tools: ["read", "card", "team"] });
-		const memberState = { member: true };
-		await toolsFor(member.host, memberState, async () => false).sync(AUTOMATIC);
+		await toolsFor(member.host, { member: true }, async () => false).sync(AUTOMATIC);
 		expect(member.active()).toEqual(["read"]);
 		expect(member.writes()).toBe(1);
 
-		const solo = fakeHost({ active: ["read"], tools: ["read", "card"] });
-		const soloState = { member: false };
-		const soloTools = toolsFor(solo.host, soloState, async () => false);
+		const solo = fakeHost({ active: ["read"], tools: ["read", "card", "team"] });
+		const soloTools = toolsFor(solo.host, { member: false }, async () => false);
 		await soloTools.sync(AUTOMATIC);
 		await soloTools.activate(AUTOMATIC);
 		expect(solo.active()).toEqual(["read"]);
 		expect(solo.writes()).toBe(0);
 	});
 
-	test("plan mode stays authoritative: joining while planning adds nothing, and the next sync adds after exit", async () => {
+	test("plan mode stays authoritative: activation while planning adds nothing, and the next sync adds after exit", async () => {
 		const fake = fakeHost({ active: ["read", "plan"], tools: ["read", "plan", "card", "team"] });
-		const state = { member: true };
-		const tools = toolsFor(fake.host, state);
+		const tools = toolsFor(fake.host, { member: false });
 		await tools.sync(PLANNING);
 		await tools.activate(PLANNING);
 		expect(fake.active()).toEqual(["read", "plan"]);
 		expect(fake.writes()).toBe(0);
 		await tools.sync(AUTOMATIC);
 		expect(fake.active()).toEqual(["read", "plan", "card", "team"]);
-		expect(fake.writes()).toBe(1);
-	});
-
-	test("plan mode still withdraws a non-member's stale names without activating anything", async () => {
-		const fake = fakeHost({ active: ["read", "card", "team"], tools: ["read", "card", "team"] });
-		const state = { member: false };
-		const tools = toolsFor(fake.host, state);
-		await tools.sync(PLANNING);
-		expect(fake.active()).toEqual(["read"]);
 		expect(fake.writes()).toBe(1);
 	});
 });
@@ -205,8 +160,7 @@ describe("registerMember boundaries", () => {
 			},
 			getAllTools: () => ["read", "card", "team"].map((name) => ({ name })),
 		} as unknown as ExtensionAPI;
-		const state = { member: true };
-		const session = joinSession(state);
+		const session = joinSession({ member: true });
 		const window = {
 			...session,
 			defer: {
@@ -234,9 +188,5 @@ describe("registerMember boundaries", () => {
 		await emit("before_agent_start");
 		expect(active).toEqual(["read", "card", "team"]);
 		expect(writes).toBe(3);
-		state.member = false;
-		await emit("before_agent_start");
-		expect(active).toEqual(["read"]);
-		expect(writes).toBe(4);
 	});
 });

@@ -12,15 +12,48 @@
 
 import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { initializeRepository } from "@gavin-hu/pi-bytefly/lib/host/git/activate.ts";
+import { insideRepository } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
+import { createExecRunner } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
+import { EDIT_TOOL, WRITE_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 import { registerRewind } from "./rewind/index.ts";
 import { registerGitTool } from "./tool.ts";
 import { registerWorktree } from "./worktree/index.ts";
 
+/**
+ * Offer repository activation at the first write in a non-repo directory. The hook asks once per
+ * directory per session and allows the write to continue after the confirmed initialization.
+ */
+function registerProjectActivation(pi: ExtensionAPI): void {
+	let offeredFor: string | undefined;
+	pi.on("session_start", () => {
+		offeredFor = undefined;
+	});
+	pi.on("tool_call", async (event, ctx) => {
+		if (event.toolName !== WRITE_TOOL && event.toolName !== EDIT_TOOL) return undefined;
+		if (!ctx.hasUI) return undefined;
+		const root = resolveEffectiveCwd(ctx.cwd);
+		if (insideRepository(root)) return undefined;
+		if (offeredFor === root) return undefined;
+		offeredFor = root;
+		const ok = await ctx.ui.confirm(
+			"Initialize a git repository?",
+			"This folder isn't under version control yet. Initialize git on main so rewind and worktrees can protect your work?",
+		);
+		if (!ok) return undefined;
+		const answer = await initializeRepository(createExecRunner(pi), root);
+		if (!answer.ok) ctx.ui.notify(`Could not initialize git: ${answer.error}`, "warning");
+		else ctx.ui.notify("Initialized git on main with a baseline commit", "info");
+		return undefined;
+	});
+}
+
 export default function git(pi: ExtensionAPI): void {
 	if (!isExtensionEnabled("git")) return;
 	registerGitTool(pi);
+	registerProjectActivation(pi);
 	// The entry that loads the checkout area is this file, so it is the path the area reports when a
 	// host override leaves it inactive.
 	registerWorktree(pi, { entryPath: realPathOfNearest(fileURLToPath(import.meta.url)) });

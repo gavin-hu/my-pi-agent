@@ -1,14 +1,10 @@
 /**
- * The header surface: installs bytefly's custom header on interactive sessions
- * when Pi's `quietStartup` is `true` — the toggle exposed as "Bytefly startup
- * TUI" — and restores Pi's built-in header on shutdown.
- *
- * `quietStartup: true` hides Pi's built-in startup header, so bytefly's header
- * is what the terminal shows. `false`, `"header"`, and an unset value leave
- * Pi's built-in header in place, which is the bytefly-startup-TUI-off state.
- * `pi config` remains the way to turn all of bytefly's chrome off. The header
- * is installed only in interactive (`tui`) sessions; every other mode leaves
- * Pi's built-in header in place, which does not exist there.
+ * The header surface: installs bytefly's custom header on interactive sessions by default and
+ * restores Pi's built-in header on shutdown. An explicit `quietStartup` in either Pi settings
+ * file wins: only `true` installs the bytefly header, while `false` and `"header"` leave Pi's own
+ * header in charge. `pi config` remains the way to turn all of bytefly's chrome off. The header is
+ * installed only in interactive (`tui`) sessions; every other mode leaves Pi's built-in header in
+ * place, which does not exist there.
  *
  * The update check resolves after this install, so the header reads the newest
  * known version through `UpdateSource` and `refresh()` re-applies the last
@@ -18,10 +14,16 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isAppleTerminalSession } from "@earendil-works/pi-tui";
+import { explicitPiSettings } from "@gavin-hu/pi-bytefly/lib/host/pi-settings.ts";
 import { DEFAULT_HOST_PAD } from "../pad.ts";
 import { createUpdateState, type UpdateSource } from "../update/state.ts";
 import { createHeader, type HeaderView } from "./component.ts";
 import { HEADER_CONFIG } from "./config.ts";
+
+/** Host seams for tests: the agent directory explicit settings are read from. */
+export interface HeaderDeps {
+	readonly agentDir?: string;
+}
 
 /** The installed header, and the way to re-install it after a change. */
 export interface HeaderHandle {
@@ -40,6 +42,7 @@ export function registerHeader(
 	pi: ExtensionAPI,
 	updates: UpdateSource = createUpdateState(),
 	piUpdates?: UpdateSource,
+	deps: HeaderDeps = {},
 ): HeaderHandle {
 	// Half blocks misalign in Apple Terminal, so the mark falls back to a wordmark
 	// there, mirroring Pi's own built-in header.
@@ -49,10 +52,13 @@ export function registerHeader(
 	const apply = (ctx: ExtensionContext): void => {
 		last = ctx;
 		if (ctx.mode !== "tui") return;
-		// Bytefly's startup TUI is on only when Pi's `quietStartup` is true, which
-		// hides Pi's built-in startup header. Every other value (`false`,
-		// `"header"`, unset) leaves Pi's built-in header in charge.
-		if (pi.getSettings?.().quietStartup !== true) {
+		// The bytefly header is the package default when neither settings file names
+		// `quietStartup`. An explicit value wins: only `true` (bytefly's startup screen)
+		// installs it; `false` or `"header"` leaves Pi's own header in charge.
+		const explicit = explicitPiSettings(ctx.cwd, deps.agentDir === undefined ? {} : { agentDir: deps.agentDir });
+		const quiet = pi.getSettings?.().quietStartup;
+		const wanted = explicit.quietStartup ? quiet === true : true;
+		if (!wanted) {
 			ctx.ui.setHeader(undefined);
 			return;
 		}

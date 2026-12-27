@@ -270,13 +270,13 @@ describe("cycling a setting with change", () => {
 
 		expect(h.errors).toEqual([]);
 		expect(read(join(h.agentDir, "bytefly.json"))).toEqual({
-			price: { currency: { code: "USD", decimals: 3 } },
+			price: { currency: { code: "CNY", decimals: 2 } },
 		});
 		expect(view(h.runtime, "global", "price.currency.code")).toMatchObject({
-			value: "USD",
-			valueLabel: "USD ($)",
+			value: "CNY",
+			valueLabel: "CNY (¥)",
 		});
-		expect(h.runtime.pending()[0]).toMatchObject({ from: "CNY (¥)", to: "USD ($)" });
+		expect(h.runtime.pending()[0]).toMatchObject({ from: "USD ($)", to: "CNY (¥)" });
 	});
 
 	test("refuses to cycle a text row and says why", async () => {

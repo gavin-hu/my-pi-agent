@@ -28,7 +28,13 @@ import { dirname, join } from "node:path";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { LandingMode } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import { posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
-import { gitCommonDir, remoteUrl, worktrees } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
+import {
+	currentBranch,
+	defaultBranch,
+	gitCommonDir,
+	remoteUrl,
+	worktrees,
+} from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import type { RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
 import { short } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import { askGit, gitTranscript } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
@@ -37,9 +43,6 @@ import { type Call, firstLine, type LandRow, parseNumstat } from "./git-call.ts"
 import { baseMovedPast } from "./landing.ts";
 import type { LandingVerb } from "./verb.ts";
 
-/** The branch a landing publishes. Fixed: the record's landing is resolved against it too. */
-export const LAND_BRANCH = "main";
-
 /** The remote a landing reads and publishes to. Fixed for the same reason the branch is. */
 export const LAND_REMOTE = "origin";
 
@@ -47,11 +50,11 @@ export const LAND_REMOTE = "origin";
 export interface LandTrunk {
 	/** The mode the landing actually runs: remote with an origin, local without one. */
 	mode: "remote" | "local";
-	/** The branch a landing publishes. */
+	/** The branch a landing publishes: the repository's default branch. */
 	branch: string;
-	/** The ref git resolves for the trunk: `origin/main` remotely, `refs/heads/main` locally. */
+	/** The ref git resolves for the trunk: `origin/<branch>` remotely, `refs/heads/<branch>` locally. */
 	ref: string;
-	/** How the landing's answer names the published trunk: `origin main` or `local main`. */
+	/** How the landing's answer names the published trunk: `origin <branch>` or `local <branch>`. */
 	label: string;
 }
 
@@ -80,22 +83,31 @@ export async function resolveLandingTrunk(
 		};
 	}
 	const mode = requested === "local" ? "local" : hasOrigin ? "remote" : "local";
+	const branch =
+		(await defaultBranch(run, cwd, { fallback: true }).catch(() => undefined)) ??
+		(await currentBranch(run, cwd).catch(() => undefined));
+	if (branch === undefined || branch === "HEAD") {
+		return {
+			error:
+				"this repository has no default branch to land on: name one with `git branch -m main`, or check out a branch first.",
+		};
+	}
 	if (mode === "remote") {
 		return {
 			trunk: {
 				mode,
-				branch: LAND_BRANCH,
-				ref: `${LAND_REMOTE}/${LAND_BRANCH}`,
-				label: `${LAND_REMOTE} ${LAND_BRANCH}`,
+				branch,
+				ref: `${LAND_REMOTE}/${branch}`,
+				label: `${LAND_REMOTE} ${branch}`,
 			},
 		};
 	}
 	return {
 		trunk: {
 			mode,
-			branch: LAND_BRANCH,
-			ref: `refs/heads/${LAND_BRANCH}`,
-			label: `local ${LAND_BRANCH}`,
+			branch,
+			ref: `refs/heads/${branch}`,
+			label: `local ${branch}`,
 		},
 	};
 }
@@ -223,7 +235,6 @@ export type LandAnswer =
  */
 export async function landCard(options: LandOptions): Promise<LandAnswer> {
 	const { card, cwd, reviewed, run, verb } = options;
-	const branch = LAND_BRANCH;
 	// The card's own record, before any command: a scope that names a module is the record's defect
 	// rather than the checkout's, and a card the door would write `merge(lib)` for is refused while
 	// the branch is still untouched.
@@ -232,6 +243,7 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 	const resolved = await resolveLandingTrunk(run, cwd, options.mode ?? "auto");
 	if ("error" in resolved) return { error: resolved.error };
 	const { trunk } = resolved;
+	const branch = trunk.branch;
 	const call =
 		(where: string) =>
 		(args: string[]): Promise<Call> =>
@@ -253,7 +265,7 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 			subject: resumed.subject,
 			rows: [],
 			published: trunk.label,
-			branch: await dropBranch({ run, cwd, branch: reviewed.branch }),
+			branch: await dropBranch({ run, cwd, branch: reviewed.branch, trunk: trunk.branch }),
 			resumed: true,
 		};
 	}
@@ -366,7 +378,7 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 		if ("error" in published) return { error: published.error };
 		// After the push, before the close: the branch has served its purpose, and a landing that dies
 		// between the two leaves a merge the card can resolve rather than a ref nobody remembers.
-		const cleared = await dropBranch({ run, cwd, branch: reviewed.branch });
+		const cleared = await dropBranch({ run, cwd, branch: reviewed.branch, trunk: trunk.branch });
 		return { merge, subject, rows, published: published.published, branch: cleared };
 	} finally {
 		await closeArena({ arena, run, timeoutMs: LAND_TIMEOUT_MS }).catch(() => undefined);
@@ -643,9 +655,9 @@ export async function publishLocalTrunk(options: LocalPublishOptions): Promise<P
  * The one branch this never asks about is the trunk itself: `main` is what a landing publishes, and a
  * `git branch -d main` would be refused by git anyway, which is a sentence nobody needs to read.
  */
-async function dropBranch(options: { run: RunGit; cwd: string; branch: string }): Promise<string> {
-	const { run, cwd, branch } = options;
-	if (branch === LAND_BRANCH) return `left \`${LAND_BRANCH}\` alone: a landing publishes it`;
+async function dropBranch(options: { run: RunGit; cwd: string; branch: string; trunk: string }): Promise<string> {
+	const { run, cwd, branch, trunk } = options;
+	if (branch === trunk) return `left \`${trunk}\` alone: a landing publishes it`;
 	const answer = await callAt(run, cwd, ["branch", "-d", branch]);
 	if (answer.ok) return `deleted the branch \`${branch}\` it landed`;
 	const said = firstLine(answer.out);

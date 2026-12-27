@@ -24,7 +24,7 @@ import { effectiveAuthority } from "@gavin-hu/pi-bytefly/lib/record/board/settin
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { repoStateFor } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
-import { busLoaded, createDeliver } from "../session/client.ts";
+import { createDeliver } from "../session/client.ts";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { CARD_VERBS, type CardAction } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { refusal } from "./answer.ts";
@@ -111,13 +111,8 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 				);
 			}
 			case "take": {
-				// A card's owner is a name peers resolve, so a take belongs to a session the bus holds. With
-				// no bus loaded there is no team to be on, so the solo board takes as it always has.
-				if (busLoaded(call.pi)) {
-					const { membershipAt, notOnTeam } = await call.runtime.defer.join.get();
-					const answer = await membershipAt(call.runtime, call.ctx);
-					if (answer.kind !== "member") return refusal(call.action, call.me, notOnTeam(answer));
-				}
+				// A solo board takes as it always has: the actor names the holder, and joining is only
+				// what reaches peers and mail.
 				const state = await repoStateFor(call.pi, resolveEffectiveCwd(call.ctx.cwd));
 				const required = call.store.config().worktreeRequired;
 				if (required) {
@@ -434,6 +429,7 @@ async function contract(call: CardCall, args: CardArgs): Promise<CallResult> {
 			...(read?.kind === "lease" ? { seat: read.lease.holder } : {}),
 		});
 	};
+	const verify = args.verify === undefined || args.verify === "" ? call.store.config().gate : args.verify;
 	return await call.write(
 		{
 			kind: "contract",
@@ -441,7 +437,7 @@ async function contract(call: CardCall, args: CardArgs): Promise<CallResult> {
 			goal: args.goal,
 			acceptance: args.acceptance,
 			scopeOut: args.scopeOut,
-			verify: args.verify,
+			verify,
 			...(args.authority === undefined ? {} : { authority: args.authority }),
 			...(args.deps === undefined ? {} : { deps: args.deps }),
 			...(args.tests === undefined ? {} : { tests: args.tests }),

@@ -299,7 +299,7 @@ describe("verbs", () => {
 		expect(pane).toContain("Bytefly · Currency");
 		expect(pane).toContain("price.currency.code");
 		expect(pane).toContain("Global");
-		expect(pane).toContain("CNY (¥) · default · /agent/bytefly.json");
+		expect(pane).toContain("USD ($) · default · /agent/bytefly.json");
 		expect(pane).toContain("Project");
 		expect(pane).toContain("— · global only");
 		expect(pane).toContain("The currency the footer prices a session in");

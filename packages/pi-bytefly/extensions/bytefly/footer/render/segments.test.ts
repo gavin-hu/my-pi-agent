@@ -114,7 +114,7 @@ describe("buildLines", () => {
 		const row2 = text([...(second?.left ?? []), ...(second?.right ?? [])].map((cell) => cell.text).join(" | "));
 		expect(row2).toContain("plan");
 		expect(row2).toContain("50%");
-		expect(row2).toContain("¥0.51");
+		expect(row2).toContain("$0.510");
 		expect(row2).toContain("high");
 		expect(row2).toContain("(p1) m1");
 	});
@@ -196,7 +196,7 @@ describe("the cells", () => {
 			}),
 			plainTheme,
 		);
-		expect(text(paid?.text)).toBe("¥0.75");
+		expect(text(paid?.text)).toBe("$0.750");
 	});
 
 	test("the mail badge asks for a teammate and a positive count", () => {

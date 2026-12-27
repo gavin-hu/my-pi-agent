@@ -86,7 +86,7 @@ describe("the listings", () => {
 		const text = formatSettingsListing("global", views);
 		expect(text.split("\n")[0]).toBe(`bytefly: Settings · Global · ${views.length} settings`);
 		expect(text).toContain("  Startup screen: Off");
-		expect(text).toContain("  Currency: CNY (¥)");
+		expect(text).toContain("  Currency: USD ($)");
 	});
 });
 

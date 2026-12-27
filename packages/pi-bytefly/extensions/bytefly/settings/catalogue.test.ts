@@ -53,7 +53,7 @@ describe("the catalogue", () => {
 	test("reads defaults when neither document states a key", () => {
 		const views = new Map(settingViews(SNAPSHOT, "global").map((view) => [view.id, view]));
 		expect(views.get("byteflyUi")).toMatchObject({ value: "false", valueLabel: "Off", origin: "default" });
-		expect(views.get("price.currency.code")).toMatchObject({ value: "CNY", valueLabel: "CNY (¥)" });
+		expect(views.get("price.currency.code")).toMatchObject({ value: "USD", valueLabel: "USD ($)" });
 		expect(views.get("theme")?.options.map((option) => option.value)).toEqual(["system", "bytefly-dark"]);
 		expect(views.get("theme")?.valueLabel).toBe("system");
 	});

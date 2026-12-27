@@ -125,7 +125,18 @@ export async function enterWorktree(
 	const main = linkedWorktreeCheckout(top);
 	const root = main === undefined ? top : realPathOfNearest(main);
 	if (!(await hasCommits(pi, root))) {
-		throw new Error("This repository has no commits yet; a worktree needs a commit to branch from.");
+		if (!ctx.hasUI) {
+			throw new Error("This repository has no commits yet; a worktree needs a commit to branch from.");
+		}
+		const ok = await ctx.ui.confirm(
+			"Create a baseline commit?",
+			"This repository has no commits yet. Create an empty baseline commit so a worktree can branch from it?",
+		);
+		if (!ok) throw new Error("This repository has no commits yet; a worktree needs a commit to branch from.");
+		const { ensureBaselineCommit } = await import("@gavin-hu/pi-bytefly/lib/host/git/activate.ts");
+		const { createExecRunner } = await import("@gavin-hu/pi-bytefly/lib/host/git/runner.ts");
+		const answer = await ensureBaselineCommit(createExecRunner(pi), root);
+		if (!answer.ok) throw new Error(answer.error);
 	}
 
 	clearConfigCache();
