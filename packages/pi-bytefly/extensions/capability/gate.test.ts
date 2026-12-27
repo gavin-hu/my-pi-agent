@@ -109,7 +109,8 @@ function harness(select?: (title: string, choices: string[]) => Promise<string |
 		call: async (event: unknown, context: Ctx = ctx()) =>
 			(await Promise.resolve(handler("tool_call")(event, context))) as ToolResult | undefined,
 		result: (event: unknown) => handler("tool_result")(event, undefined) as unknown,
-		context: (messages: unknown[]) => handler("context")({ messages }, undefined) as { messages: unknown[] } | undefined,
+		context: (messages: unknown[]) =>
+			handler("context")({ messages }, undefined) as { messages: unknown[] } | undefined,
 		before: (event: unknown, context: Ctx = ctx()) =>
 			Promise.resolve(handler("before_agent_start")(event, context)) as Promise<{ message?: unknown } | undefined>,
 		run: async (args: string, context: Ctx = ctx()) =>
@@ -192,7 +193,9 @@ describe("the first-refusal dialog", () => {
 		expect(await gate.call(bash("python3 -c '1'"))).toBeUndefined();
 		const before = await gate.before({ systemPromptOptions: { promptGuidelines: [], hiddenTools: [] } });
 		expect(before).toBeUndefined();
-		expect(gate.result({ toolName: "bash", input: { command: "git status" }, content: [], isError: false })).toBeUndefined();
+		expect(
+			gate.result({ toolName: "bash", input: { command: "git status" }, content: [], isError: false }),
+		).toBeUndefined();
 	});
 });
 

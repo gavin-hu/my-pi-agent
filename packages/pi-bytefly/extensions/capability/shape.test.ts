@@ -218,7 +218,7 @@ describe("the quote a refusal carries", () => {
 	});
 
 	test("keeps the full segment as source, past the quote's cut", () => {
-		const long = shape(`python3 -c '${'x'.repeat(80)} png'`);
+		const long = shape(`python3 -c '${"x".repeat(80)} png'`);
 		expect(long?.quote.includes("png")).toBe(false);
 		expect(long?.source?.includes("png")).toBe(true);
 	});
@@ -226,8 +226,7 @@ describe("the quote a refusal carries", () => {
 
 describe("a temporary output file", () => {
 	const temporary = (path: string) => path === "/tmp/out.log";
-	const shaped = (command: string) =>
-		fragmentOf(command, { exists: (path) => ON_DISK.has(path), temporary });
+	const shaped = (command: string) => fragmentOf(command, { exists: (path) => ON_DISK.has(path), temporary });
 
 	test("is output, not an edit, by redirect, tee or dd", () => {
 		expect(shaped("echo hi > /tmp/out.log")).toBeUndefined();

@@ -230,10 +230,8 @@ function firstFragment(command: string, options: ShapeOptions, depth: number): F
 		if (isWalk(head, words)) return { family: "whole-disk walk", quote: quote(segment.text), source: segment.text };
 		if (isProgram(head, words, cleaned, pipedIn(segments, index), options))
 			return { family: "program", quote: quote(segment.text), source: segment.text };
-		if (isPiped(segments, index))
-			return { family: "pipe to shell", quote: quote(segment.text), source: segment.text };
-		if (isUnpinned(head, words))
-			return { family: "unpinned runner", quote: quote(segment.text), source: segment.text };
+		if (isPiped(segments, index)) return { family: "pipe to shell", quote: quote(segment.text), source: segment.text };
+		if (isUnpinned(head, words)) return { family: "unpinned runner", quote: quote(segment.text), source: segment.text };
 	}
 	return undefined;
 }
@@ -407,7 +405,8 @@ function isEdit(head: string, words: readonly string[], text: string, options: S
 		if (at > 0 && words[at + 1] === "inplace") return true;
 		if (words.slice(1).some((word) => word === "-iinplace" || word === "-i=inplace")) return true;
 	}
-	const writes = (word: string): boolean => !isDevice(word) && !word.startsWith("&") && !(options.temporary?.(word) ?? false);
+	const writes = (word: string): boolean =>
+		!isDevice(word) && !word.startsWith("&") && !(options.temporary?.(word) ?? false);
 	if (WRITERS.has(name)) return words.slice(1).some((word) => !word.startsWith("-") && writes(word));
 	if (name === "dd" && words.some((word) => word.startsWith("of=") && writes(word.slice(3)))) return true;
 	return redirectTargets(text).some(writes);
