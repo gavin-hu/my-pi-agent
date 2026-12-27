@@ -96,6 +96,14 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
 
+      - name: Cache Bun install cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-install-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-install-
+
       - name: Prove the tagged tree is that version
         env:
           VERSION: ${{ inputs.version }}
