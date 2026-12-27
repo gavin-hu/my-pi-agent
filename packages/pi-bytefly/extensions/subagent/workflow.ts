@@ -14,7 +14,21 @@
  */
 
 import { truncateOutput } from "./stream.ts";
-import { MAX_FANOUT_CAP, PREVIOUS_OUTPUT_CAP, type StepItemsSpec, type StepSpec, type StepWhenSpec } from "./schema.ts";
+import {
+	MAX_CONCURRENCY,
+	MAX_FANOUT_CAP,
+	PREVIOUS_OUTPUT_CAP,
+	type BudgetSpec,
+	type StepItemsSpec,
+	type StepSpec,
+	type StepWhenSpec,
+} from "./schema.ts";
+
+/**
+ * The word a step is told when a parent's reply was prose rather than a JSON object, so a missing
+ * contract is not reported as a field the JSON happened to omit.
+ */
+export const NO_CONTRACT = "no JSON contract";
 
 /** A step's reply as a guard reads it: the JSON object its final message parsed to. */
 export type Contract = Record<string, unknown>;
@@ -110,6 +124,8 @@ interface Located {
 	found: boolean;
 	value: unknown;
 	label: string;
+	/** Whether the parent had a JSON contract to walk at all; false when its reply was prose. */
+	contract: boolean;
 }
 
 /** Walk `path` down a value; `found` is false at the first step that does not hold the next key. */
@@ -142,14 +158,17 @@ function locate(field: string, parents: readonly string[], outputs: ReadonlyMap<
 	const [head] = field.split(".");
 	if (head !== undefined && parents.includes(head)) {
 		const rest = field.slice(head.length + 1);
-		const read = walk(outputs.get(head)?.contract, rest);
-		return { ...read, label: field };
+		const contract = outputs.get(head)?.contract;
+		return { ...walk(contract, rest), label: field, contract: contract !== undefined };
 	}
 	if (parents.length === 1) {
 		const only = parents[0] ?? "";
-		return { ...walk(outputs.get(only)?.contract, field), label: field };
+		const contract = outputs.get(only)?.contract;
+		return { ...walk(contract, field), label: field, contract: contract !== undefined };
 	}
-	return { found: false, value: undefined, label: field };
+	// A bare field with several parents is refused before any contract is consulted, so absence is
+	// the honest word rather than a contract the call never named.
+	return { found: false, value: undefined, label: field, contract: true };
 }
 
 /** Structural equality over JSON values: two guards read what the model wrote, not its key order. */
@@ -185,9 +204,13 @@ export function readGuard(
 	const op = when.op ?? "eq";
 	if (op === "exists") {
 		const pass = when.value === undefined ? located.found : located.found && same(located.value, when.value);
-		return pass ? { pass: true } : { pass: false, reason: { field: located.label, value: located.value } };
+		if (pass) return { pass: true };
+		const value = located.found ? located.value : located.contract ? undefined : NO_CONTRACT;
+		return { pass: false, reason: { field: located.label, value } };
 	}
-	if (!located.found) return { pass: false, reason: { field: located.label, value: "absent" } };
+	if (!located.found) {
+		return { pass: false, reason: { field: located.label, value: located.contract ? "absent" : NO_CONTRACT } };
+	}
 
 	let pass = false;
 	if (op === "eq") pass = same(located.value, when.value);
@@ -218,7 +241,7 @@ export function expandFanOut(
 	outputs: ReadonlyMap<string, ParentOutput>,
 ): FanOut {
 	const located = locate(items.over, parents, outputs);
-	if (!located.found) return { reason: { field: located.label, value: "absent" } };
+	if (!located.found) return { reason: { field: located.label, value: located.contract ? "absent" : NO_CONTRACT } };
 	if (!Array.isArray(located.value)) return { reason: { field: located.label, value: located.value } };
 	const cap = Math.min(items.max ?? MAX_FANOUT_CAP, MAX_FANOUT_CAP);
 	return { runs: located.value.slice(0, cap), dropped: Math.max(0, located.value.length - cap) };
@@ -282,9 +305,11 @@ export function substitute(
 		const [head] = name.split(".");
 		if (head === undefined || !parents.includes(head)) return token;
 		reads.push(name);
-		if (head === name) return clipped(asText(outputs.get(head)?.contract ?? "absent"));
-		const read = walk(outputs.get(head)?.contract, name.slice(head.length + 1));
-		return clipped(asText(read.found ? read.value : "absent"));
+		const contract = outputs.get(head)?.contract;
+		if (head === name) return clipped(asText(contract ?? NO_CONTRACT));
+		const read = walk(contract, name.slice(head.length + 1));
+		if (read.found) return clipped(asText(read.value));
+		return clipped(asText(contract === undefined ? NO_CONTRACT : "absent"));
 	});
 
 	return { task: filled, reads: [...new Set(reads)] };
@@ -294,4 +319,23 @@ export function substitute(
 function walkItem(item: unknown, path: string): { found: boolean; value: unknown } {
 	if (item === null || typeof item !== "object") return NOT_FOUND;
 	return walk(item, path);
+}
+
+/**
+ * The children one workflow call asks the session pool to reserve: its widest wave, with each run
+ * step counting one and each fan-out its declared cap, bounded by the workflow's concurrency and
+ * the run budget it declared. A one-step chain reserves one slot, not the pool's worst case.
+ */
+export function plannedConcurrency(graph: PlannedGraph, budget?: BudgetSpec): number {
+	let widest = 0;
+	for (const wave of graph.waves) {
+		let width = 0;
+		for (const { spec } of wave) {
+			width += spec.items ? Math.min(spec.items.max ?? MAX_FANOUT_CAP, MAX_FANOUT_CAP) : 1;
+		}
+		widest = Math.max(widest, width);
+	}
+	const declared = budget?.runs;
+	const bounded = declared === undefined ? widest : Math.min(widest, declared);
+	return Math.max(1, Math.min(MAX_CONCURRENCY, bounded));
 }

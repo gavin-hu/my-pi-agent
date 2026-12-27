@@ -58,8 +58,8 @@ function readUsage(raw: unknown): { counters: UsageCounts; contextTokens?: numbe
 /**
  * Fold one parsed event into `result`.
  *
- * Returns true when the result changed, which the runner uses to throttle
- * `onUpdate` calls. `message_end` is authoritative: it carries the assistant
+ * Returns true when the result changed, which the runner uses to emit an
+ * update only when there is something new. `message_end` is authoritative: it carries the assistant
  * message (and therefore usage, model, and stop reason) plus tool-result
  * messages. `tool_execution_end` only contributes a failure count.
  */

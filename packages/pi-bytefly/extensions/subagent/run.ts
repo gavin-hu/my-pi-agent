@@ -264,19 +264,19 @@ export async function runSingleAgent(options: RunOptions): Promise<SingleResult>
 		startedAt: Date.now(),
 	});
 
-	if (!agent) {
-		result.exitCode = 1;
-		result.stderr = `Unknown agent: "${options.agentName}". Available agents: ${formatAgentList(pool)}.`;
-		return result;
-	}
-
-	// Before the agent is looked up, because the rule is about this process rather than about the
-	// agent named: a child told it named an unknown agent would go looking for a better one.
+	// Before an unknown agent is reported, because the rule is about this process rather than about
+	// the agent named: a child told it named an unknown agent would go looking for a better one.
 	if (isDelegatedChild()) {
 		result.exitCode = 1;
 		result.finishedAt = Date.now();
 		result.errorMessage = CHILD_REFUSAL;
 		result.stderr = CHILD_REFUSAL;
+		return result;
+	}
+
+	if (!agent) {
+		result.exitCode = 1;
+		result.stderr = `Unknown agent: "${options.agentName}". Available agents: ${formatAgentList(pool)}.`;
 		return result;
 	}
 
