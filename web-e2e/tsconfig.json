@@ -3,6 +3,7 @@
   "compilerOptions": {
     "noEmit": true,
     "incremental": false,
+    "tsBuildInfoFile": "../.pi/cache/web-e2e.tsbuildinfo",
     "types": ["bun"]
   },
   "include": ["fixtures", "pages", "shots", "tests", "playwright.config.ts", "playwright.shots.config.ts"]
