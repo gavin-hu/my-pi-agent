@@ -4,16 +4,19 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { chmodSync, mkdtempSync, readdirSync, rmSync, statSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
+import {
+	chmodSync,
+	mkdtempSync,
+	readdirSync,
+	rmSync,
+	statSync,
+	symlinkSync,
+	truncateSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-	MAX_DOCUMENT_BYTES,
-	publishNew,
-	readJsonResult,
-	replaceJson,
-	writeJsonAtomic,
-} from "./files.ts";
+import { MAX_DOCUMENT_BYTES, publishNew, readJsonResult, replaceJson, writeJsonAtomic } from "./files.ts";
 
 describe("readJsonResult", () => {
 	let dir = "";
@@ -72,16 +75,19 @@ describe("async document writers", () => {
 		rmSync(dir, { recursive: true, force: true });
 	});
 
-	test.skipIf(process.platform === "win32")("a write narrows an existing wide directory and leaves no temp", async () => {
-		const wide = join(dir, "store");
-		const path = join(wide, "doc.json");
-		await writeJsonAtomic(path, { a: 1 });
-		chmodSync(wide, 0o755);
-		await writeJsonAtomic(path, { a: 2 });
-		expect(statSync(wide).mode & 0o777).toBe(0o700);
-		expect(statSync(path).mode & 0o777).toBe(0o600);
-		expect(readdirSync(wide)).toEqual(["doc.json"]);
-	});
+	test.skipIf(process.platform === "win32")(
+		"a write narrows an existing wide directory and leaves no temp",
+		async () => {
+			const wide = join(dir, "store");
+			const path = join(wide, "doc.json");
+			await writeJsonAtomic(path, { a: 1 });
+			chmodSync(wide, 0o755);
+			await writeJsonAtomic(path, { a: 2 });
+			expect(statSync(wide).mode & 0o777).toBe(0o700);
+			expect(statSync(path).mode & 0o777).toBe(0o600);
+			expect(readdirSync(wide)).toEqual(["doc.json"]);
+		},
+	);
 
 	test("publishNew claims a name once, keeps the first bytes, and removes its temp", async () => {
 		const path = join(dir, "claim.json");

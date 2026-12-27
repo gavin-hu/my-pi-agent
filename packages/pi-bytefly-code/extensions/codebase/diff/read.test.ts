@@ -34,10 +34,7 @@ describe("review reads stay inside the checkout", () => {
 	});
 
 	test.skipIf(process.platform === "win32")("a tree-side text read refuses a symlink out of the checkout", async () => {
-		const reader = createReviewReaderFrom(
-			async () => ({ stdout: "", stderr: "", code: 1 }),
-			root,
-		);
+		const reader = createReviewReaderFrom(async () => ({ stdout: "", stderr: "", code: 1 }), root);
 		expect(await reader.text("link.ts", { kind: "tree" })).toEqual({ kind: "failed", message: NO_TEXT });
 		expect(await reader.text("a.ts", { kind: "tree" })).toEqual({
 			kind: "text",

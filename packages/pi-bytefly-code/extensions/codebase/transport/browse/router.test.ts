@@ -3,7 +3,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DEFAULT_CONFIG } from "../../config/browse.ts";
@@ -13,7 +13,7 @@ describe("/raw download cap", () => {
 	let root = "";
 
 	beforeEach(() => {
-		root = mkdtempSync(join(tmpdir(), "pi-raw-"));
+		root = realpathSync.native(mkdtempSync(join(tmpdir(), "pi-raw-")));
 		writeFileSync(join(root, "small.txt"), "abc");
 		writeFileSync(join(root, "big.txt"), "abcdef");
 	});

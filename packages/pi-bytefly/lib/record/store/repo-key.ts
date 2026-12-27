@@ -337,4 +337,3 @@ export function repoStoreDir(agentDir: string, id: string, name: string): string
 export function storeIdOf(identity: Pick<RepoIdentity, "id">, pathKey: string): string {
 	return identity.id ?? `local-${pathKey}`;
 }
-
