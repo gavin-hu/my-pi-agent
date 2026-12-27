@@ -232,7 +232,7 @@ export class SessionListComponent extends DockListScreen<BoardRow> {
 
 	protected listHints(rows: readonly BoardRow[], focused?: BoardRow): ScreenHint[] {
 		// Order: what a reader cannot discover without a hint leads, because a narrow terminal keeps
-		// the first hints and drops the rest. `x` and `Enter reply` are the two, then the door, then
+		// the first hints and drops the rest behind `…`. `x` and `Enter reply` are the two, then the door, then
 		// this session's switch — `w` is the key nobody guesses, where a person who sees three tabs
 		// reaches for `Tab` on their own. Then the keys every list shares.
 		const tail: ScreenHint[] = [`${GLYPHS.update}/${GLYPHS.hintDown}`, "PgUp/PgDn"];

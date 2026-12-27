@@ -76,7 +76,9 @@ function hintText(theme: Theme, hint: ScreenHint): string {
  * A key-hint footer indented by `indent` columns (default `BODY_INDENT`, which
  * hangs it under a screen's title rule), joined with ` · `. Plain hints are
  * `faint`; an object hint names a role (`faint` when omitted). Hints are added while they
- * fit, so a narrow terminal drops whole keys instead of truncating one in half.
+ * fit, so a narrow terminal drops whole keys instead of truncating one in half, and the
+ * dropped tail is marked with `…` (through `cells`' drop mode, which spends the separator
+ * only when it fits) so a short row reads as a lost hint rather than the whole set.
  * The first hint is always kept; the result is clipped to `width`. Order the array
  * by what a reader cannot discover otherwise — the mode's exit before an extra —
  * because the tail is what a narrow terminal loses.
@@ -86,13 +88,12 @@ export function screenHint(theme: Theme, width: number, hints: readonly ScreenHi
 	// Keep a column for the hint itself, however deep the caller indents.
 	const lead = " ".repeat(Math.max(0, Math.min(Math.floor(indent), target - 1)));
 	const separator = paint(theme, "faint", SEPARATORS.item);
-	const kept: ScreenHint[] = [];
-	for (const hint of hints) {
-		const candidate = [...kept, hint].map((entry) => hintText(theme, entry)).join(separator);
-		if (kept.length > 0 && visibleWidth(`${lead}${candidate}`) > target) break;
-		kept.push(hint);
-	}
-	return truncateToWidth(`${lead}${kept.map((entry) => hintText(theme, entry)).join(separator)}`, target);
+	const dropped = paint(theme, "faint", GLYPHS.overflow);
+	const parts = hints.map((hint) => hintText(theme, hint));
+	return clip(
+		`${lead}${cells(parts, Math.max(1, target - visibleWidth(lead)), { align: "drop", separator, overflow: dropped })}`,
+		target,
+	);
 }
 
 /**

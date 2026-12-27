@@ -70,13 +70,13 @@ is a plain `─` rule with a title.
 The focused row is accented, not merely marked — the `❯` says where the keys are, and
 the color says which row is live.
 
-A line that cannot fit is clipped, not wrapped: a summary that loses a cell ends in
-`…`, priced into the width, so a narrow terminal never reads as the whole thing. A
-resize is picked up on the next frame rather than at the next open.
+A line that cannot fit is clipped, not wrapped: a summary or hint row that loses a
+cell or a key ends in `…`, priced into the width, so a narrow terminal never reads
+as the whole thing. A resize is picked up on the next frame rather than at the next open.
 
 The keys are shared: `Esc` closes, `j`/`k` and the arrows scroll, `g`/`G` and
 `Home`/`End` jump. Every mouse interaction has a key path, and the hint row names the
-rest.
+rest; when the row runs out of columns, the dropped keys leave `…`.
 
 ### The ten-point block rubric
 

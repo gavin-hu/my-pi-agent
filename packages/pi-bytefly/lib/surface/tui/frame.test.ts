@@ -66,12 +66,24 @@ describe("screenHint", () => {
 		expect(wide).toContain("Esc close");
 		expect(wide).toContain("j/k move");
 		expect(wide).toContain("Enter open");
+		expect(wide).not.toContain(GLYPHS.overflow);
 		expect(visibleWidth(wide)).toBeLessThanOrEqual(40);
 
 		const narrow = screenHint(theme, 14, hints);
 		expect(narrow).toContain("Esc close");
 		expect(narrow).not.toContain("j/k");
+		expect(narrow).toContain(GLYPHS.overflow);
 		expect(visibleWidth(narrow)).toBeLessThanOrEqual(14);
+	});
+
+	test("spends the separator before the drop mark only when it fits beside the kept hints", () => {
+		const { theme } = recording();
+		const hints = ["Esc close", "j/k move"];
+		const spaced = screenHint(theme, 20, hints);
+		expect(spaced).toContain(`Esc close · ${GLYPHS.overflow}`);
+		const tight = screenHint(theme, 12, hints);
+		expect(tight).toContain(`Esc close${GLYPHS.overflow}`);
+		expect(visibleWidth(tight)).toBeLessThanOrEqual(12);
 	});
 
 	test("always keeps the first hint, however narrow, and clips it to the width", () => {
