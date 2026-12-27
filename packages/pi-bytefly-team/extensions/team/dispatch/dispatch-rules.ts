@@ -132,17 +132,46 @@ function asEntry(value: unknown, key: string): DispatchEntry | undefined {
 	};
 }
 
-/** Parse a dispatch file; an unreadable shape reads as an empty ledger rather than failing a pass. */
-export function parseDispatchFile(raw: unknown): DispatchFile {
-	if (typeof raw !== "object" || raw === null) return emptyDispatch();
-	const record = raw as Record<string, unknown>;
-	if (record.v !== 1 || typeof record.entries !== "object" || record.entries === null) return emptyDispatch();
-	const entries: Record<string, DispatchEntry> = {};
-	for (const [key, value] of Object.entries(record.entries as Record<string, unknown>)) {
-		const entry = asEntry(value, key);
-		if (entry !== undefined) entries[key] = entry;
+/** What a dispatch document parsed to: the entries this build reads, and why it cannot rewrite the rest. */
+export interface ParsedDispatchDocument {
+	file: DispatchFile;
+	/** A sentence when the document or any entry is not a shape this build can safely write back. */
+	refused?: string;
+}
+
+/**
+ * Parse a dispatch document tolerantly for reading, and strictly for rewriting.
+ *
+ * `file` holds every entry this build validates so a reader can still draw what it understands;
+ * `refused` is set whenever the top-level shape or an entry is unusable, because rewriting then
+ * would drop a newer build's record or debris this build only failed to parse.
+ */
+export function parseDispatchDocument(raw: unknown): ParsedDispatchDocument {
+	if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+		return { file: emptyDispatch(), refused: "the document is not a JSON object" };
 	}
-	return { v: 1, entries };
+	const record = raw as Record<string, unknown>;
+	if (record.v !== 1) return { file: emptyDispatch(), refused: "the ledger's version is not one this build reads" };
+	const rawEntries = record.entries;
+	if (typeof rawEntries !== "object" || rawEntries === null || Array.isArray(rawEntries)) {
+		return { file: emptyDispatch(), refused: "the ledger's entries are not an object" };
+	}
+	const entries: Record<string, DispatchEntry> = {};
+	let refused: string | undefined;
+	for (const [key, value] of Object.entries(rawEntries as Record<string, unknown>)) {
+		const entry = asEntry(value, key);
+		if (entry === undefined) {
+			refused ??= `the entry "${key}" is not a shape this build reads`;
+			continue;
+		}
+		entries[key] = entry;
+	}
+	return refused === undefined ? { file: { v: 1, entries } } : { file: { v: 1, entries }, refused };
+}
+
+/** Parse a dispatch file for display; an unreadable shape reads as the entries it could keep. */
+export function parseDispatchFile(raw: unknown): DispatchFile {
+	return parseDispatchDocument(raw).file;
 }
 
 /** The card id an `about` reference names, when it carries one. */

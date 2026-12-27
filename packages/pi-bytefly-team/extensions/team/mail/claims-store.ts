@@ -13,7 +13,7 @@
  */
 
 import { rm, stat } from "node:fs/promises";
-import { publishNew, readDocument, readDocuments } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { publishNew, readDocument, readDocuments, readJsonResult } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { busPaths } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
 import type { ClaimSeams } from "./store.ts";
 import type { ClaimConflict, ClaimRecord } from "./types.ts";
@@ -70,22 +70,26 @@ export function createClaimsStore(dir: string, host: string | undefined, recordT
 	): Promise<{ claim: ClaimRecord; conflict?: ClaimRecord; created: boolean }> {
 		const file = claimFile(path);
 		const claim: ClaimRecord = { path, owner, ownerLabel, at, ...(host === undefined ? {} : { host }) };
+		const { parseClaimRecord } = await recordTypes();
 		// Publish a written temp file instead of creating the claim and filling it
 		// afterwards: the link is the exclusive create, so no reader can observe a
 		// half-written claim and mistake it for a crashed owner's.
-		if (await publishNew(file, claim)) return { claim, created: true };
-		const { parseClaimRecord } = await recordTypes();
-		const existing = readDocument(file, parseClaimRecord);
-		if (existing) {
+		for (let attempt = 0; attempt < 2; attempt += 1) {
+			if (await publishNew(file, claim)) return { claim, created: true };
+			const read = readJsonResult(file);
+			if (read.state === "absent") continue;
+			if (read.state === "error") {
+				throw new Error(`the claim on ${path} cannot be read (${read.error}); the file was left where it is.`);
+			}
+			const existing = parseClaimRecord(read.value);
+			if (existing === undefined) {
+				throw new Error(`the claim on ${path} holds a record this build cannot read; the file was left where it is.`);
+			}
 			return existing.owner === owner
 				? { claim: existing, created: false }
 				: { claim, conflict: existing, created: false };
 		}
-		// A claim file that does not parse is debris from before claims were
-		// published whole; clear it once so a stale path cannot block forever.
-		await rm(file, { force: true });
-		if (!(await publishNew(file, claim))) throw new Error(`the claim on ${path} kept being recreated under it`);
-		return { claim, created: true };
+		throw new Error(`the claim on ${path} kept being recreated under it`);
 	}
 
 	async function releaseOne(path: string, owner: string): Promise<boolean> {
@@ -135,26 +139,33 @@ export function createClaimsStore(dir: string, host: string | undefined, recordT
 		if (seams.afterCheck) await seams.afterCheck();
 		const claimed: string[] = [];
 		const created: string[] = [];
-		for (const path of paths) {
-			const result = await claimOne(path, owner, ownerLabel, at);
-			if (result.conflict) {
-				for (const done of created) await releaseOne(done, owner);
-				const { owner: holder, ownerLabel: holderLabel } = result.conflict;
-				return { claimed: [], conflicts: await liveConflicts([{ path, owner: holder, ownerLabel: holderLabel }]) };
+		try {
+			for (const path of paths) {
+				const result = await claimOne(path, owner, ownerLabel, at);
+				if (result.conflict) {
+					for (const done of created) await releaseOne(done, owner);
+					const { owner: holder, ownerLabel: holderLabel } = result.conflict;
+					return { claimed: [], conflicts: await liveConflicts([{ path, owner: holder, ownerLabel: holderLabel }]) };
+				}
+				claimed.push(path);
+				if (result.created) created.push(path);
+				if (seams.afterClaim) await seams.afterClaim(path);
 			}
-			claimed.push(path);
-			if (result.created) created.push(path);
-			if (seams.afterClaim) await seams.afterClaim(path);
+			const settled = await settleOverlaps(claimed, owner);
+			if (settled.length > 0) {
+				// What this batch published goes, and nothing else: a claim is all-or-nothing, so half a
+				// batch would report a success nobody asked for — but a path the owner already held is not
+				// this batch's to give back, which is the rule the create-race rollback above keeps too.
+				for (const path of created) await releaseOne(path, owner);
+				return { claimed: [], conflicts: settled };
+			}
+			return { claimed, conflicts: [] };
+		} catch (error) {
+			// A refused claim is not this batch's to erase, and what this batch already published must
+			// not stay behind it: an all-or-nothing claim leaves the bus exactly as it found it.
+			for (const path of created) await releaseOne(path, owner).catch(() => undefined);
+			throw error;
 		}
-		const settled = await settleOverlaps(claimed, owner);
-		if (settled.length > 0) {
-			// What this batch published goes, and nothing else: a claim is all-or-nothing, so half a
-			// batch would report a success nobody asked for — but a path the owner already held is not
-			// this batch's to give back, which is the rule the create-race rollback above keeps too.
-			for (const path of created) await releaseOne(path, owner);
-			return { claimed: [], conflicts: settled };
-		}
-		return { claimed, conflicts: [] };
 	}
 
 	/**

@@ -115,11 +115,15 @@ export function storedAccount(path = credentialsPath()): BotCredentials | undefi
  * it was polling, dropping the others.
  *
  * The read above stays pure, so this one-time write belongs to a session's start
- * rather than to every read. Returns whether it wrote.
+ * rather than to every read. A map that yields no valid account is left as it is:
+ * the rewrite has nothing to preserve, and erasing it would destroy the only copy.
+ * Returns whether it wrote.
  */
 export function migrateCredentials(path = credentialsPath()): boolean {
 	if (!hasAccountMap(path)) return false;
-	writeCredentials(path, readCredentials(path));
+	const file = readCredentials(path);
+	if (file.account === undefined) return false;
+	writeCredentials(path, file);
 	return true;
 }
 
