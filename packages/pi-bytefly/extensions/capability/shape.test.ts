@@ -224,6 +224,23 @@ describe("the quote a refusal carries", () => {
 	});
 });
 
+describe("a temporary output file", () => {
+	const temporary = (path: string) => path === "/tmp/out.log";
+	const shaped = (command: string) =>
+		fragmentOf(command, { exists: (path) => ON_DISK.has(path), temporary });
+
+	test("is output, not an edit, by redirect, tee or dd", () => {
+		expect(shaped("echo hi > /tmp/out.log")).toBeUndefined();
+		expect(shaped("tee /tmp/out.log")).toBeUndefined();
+		expect(shaped("dd if=/dev/zero of=/tmp/out.log")).toBeUndefined();
+	});
+
+	test("is still an edit outside the temporary root", () => {
+		expect(shaped("echo hi > out.log")?.family).toBe("in-place edit");
+		expect(shaped("tee out.log")?.family).toBe("in-place edit");
+	});
+});
+
 describe("a heredoc body is text, not commands", () => {
 	test("an in-place edit inside a document is not an edit", () => {
 		expect(shape("cat > /dev/null <<'EOF'\nsed -i 's/a/b/' f.ts\nEOF")).toBeUndefined();

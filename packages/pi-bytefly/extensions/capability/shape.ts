@@ -179,6 +179,8 @@ function isDevice(word: string): boolean {
 /** How the caller answers "does this script exist", so this module reads no disk. */
 export interface ShapeOptions {
 	exists?: (path: string) => boolean;
+	/** Whether a path is under a temporary root, where output is not an edit. */
+	temporary?: (path: string) => boolean;
 }
 
 /** One command between separators, with the operator that followed it. */
@@ -223,7 +225,7 @@ function firstFragment(command: string, options: ShapeOptions, depth: number): F
 		const words = wordsOf(cleaned);
 		const head = words[0];
 		if (head === undefined) continue;
-		if (isEdit(head, words, cleaned))
+		if (isEdit(head, words, cleaned, options))
 			return { family: "in-place edit", quote: quote(segment.text), source: segment.text };
 		if (isWalk(head, words)) return { family: "whole-disk walk", quote: quote(segment.text), source: segment.text };
 		if (isProgram(head, words, cleaned, pipedIn(segments, index), options))
@@ -395,8 +397,8 @@ function parenEnd(text: string, open: number): number | undefined {
 	return undefined;
 }
 
-/** A file written in place: by a flag, by a writer command, or by a redirection onto a real file. */
-function isEdit(head: string, words: readonly string[], text: string): boolean {
+/** A file written from the shell: by a flag, by a writer command, or by a redirection onto a real file. */
+function isEdit(head: string, words: readonly string[], text: string, options: ShapeOptions): boolean {
 	const name = bare(head);
 	const inPlace = IN_PLACE[name];
 	if (inPlace !== undefined && words.slice(1).some((word) => inPlace.test(word))) return true;
@@ -405,9 +407,10 @@ function isEdit(head: string, words: readonly string[], text: string): boolean {
 		if (at > 0 && words[at + 1] === "inplace") return true;
 		if (words.slice(1).some((word) => word === "-iinplace" || word === "-i=inplace")) return true;
 	}
-	if (WRITERS.has(name)) return words.slice(1).some((word) => !word.startsWith("-") && !isDevice(word));
-	if (name === "dd" && words.some((word) => word.startsWith("of=") && !isDevice(word.slice(3)))) return true;
-	return redirectTargets(text).some((target) => !isDevice(target) && !target.startsWith("&"));
+	const writes = (word: string): boolean => !isDevice(word) && !word.startsWith("&") && !(options.temporary?.(word) ?? false);
+	if (WRITERS.has(name)) return words.slice(1).some((word) => !word.startsWith("-") && writes(word));
+	if (name === "dd" && words.some((word) => word.startsWith("of=") && writes(word.slice(3)))) return true;
+	return redirectTargets(text).some(writes);
 }
 
 /**

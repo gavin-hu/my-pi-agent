@@ -26,7 +26,7 @@
  * a tool owns gets one advisory reminder after the output, never a block.
  */
 
-import { existsSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve, sep } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -92,7 +92,7 @@ export default function capability(pi: ExtensionAPI): void {
 		if (!state.gate || state.snippets) return undefined;
 		const command = commandOf(event.toolName, event.input);
 		if (command === undefined) return undefined;
-		const fragment = fragmentOf(command, { exists: existsIn(ctx.cwd) });
+		const fragment = fragmentOf(command, { exists: existsIn(ctx.cwd), temporary: temporaryIn(ctx.cwd) });
 		if (fragment === undefined) return undefined;
 		// The tools this call can actually reach, read per call: a refusal names a reader only when the
 		// session offers it, which is what makes the sentence true rather than a promise (`#1611`).
@@ -255,24 +255,83 @@ function exitCodeOf(structured: unknown): number | undefined {
 	return typeof code === "number" ? code : undefined;
 }
 
+/** Case folding for path comparison, per platform. */
+function foldPath(platform: NodeJS.Platform): (value: string) => string {
+	return (value) => (platform === "win32" ? value.toLowerCase() : value);
+}
+
+/** The existing spelling of a path, or the path itself when it cannot be read yet. */
+function realOr(path: string): string {
+	try {
+		return realpathSync(path);
+	} catch {
+		return path;
+	}
+}
+
+/** Whether `path` is `root` or sits below it, after the given fold. */
+function within(path: string, root: string, fold: (value: string) => string): boolean {
+	const key = fold(path);
+	const base = fold(root);
+	return key === base || key.startsWith(`${base}${sep}`);
+}
+
+/** Temp roots on this platform: `tmpdir`, POSIX `/tmp`, and their resolved spellings. */
+function tempRoots(platform: NodeJS.Platform): string[] {
+	const fold = foldPath(platform);
+	const candidates = [tmpdir(), ...(platform === "win32" ? [] : ["/tmp"])];
+	const roots = new Set<string>();
+	for (const candidate of candidates) {
+		const resolved = fold(resolve(candidate));
+		roots.add(resolved);
+		roots.add(fold(realOr(resolved)));
+	}
+	return [...roots];
+}
+
 /**
- * Whether a script an interpreter names exists in the checkout.
+ * Whether a script an interpreter names is a runnable file inside the checkout.
  *
- * A script in the tree is a program someone can review, and it is allowed. The same script in the
- * temporary directory is the fragment with a detour: it exists, and it is still the thing this gate
- * exists to refuse, so the temporary directory answers "no".
+ * A script in the tree is a program someone can review, and it is allowed. Anything outside the
+ * resolved checkout, a symlink escaping it, or any path under a temporary root answers "no": the
+ * temp script is the fragment with a detour, and a script outside the checkout is not the reviewed
+ * file.
  *
  * The comparison is case-folded on Windows, whose paths are: `C:\USERS\…\Temp\x.py` is the same
  * directory as `%TEMP%`, and a byte comparison would let its spelling walk out of the rule.
  */
 export function existsIn(cwd: string, platform: NodeJS.Platform = process.platform): (path: string) => boolean {
-	const fold = (value: string): string => (platform === "win32" ? value.toLowerCase() : value);
-	const temp = fold(tmpdir());
+	const fold = foldPath(platform);
+	const root = resolve(cwd);
+	const realRoot = realOr(root);
+	const temps = tempRoots(platform);
 	return (path) => {
-		if (path.startsWith("-")) return false;
-		const full = resolve(cwd, path);
-		const key = fold(full);
-		if (key === temp || key.startsWith(`${temp}${sep}`)) return false;
-		return existsSync(full);
+		if (path.startsWith("-") || path.trim() === "") return false;
+		const full = resolve(root, path);
+		if (!within(full, root, fold)) return false;
+		if (temps.some((temp) => within(full, temp, fold))) return false;
+		let real: string;
+		try {
+			if (!statSync(full).isFile()) return false;
+			real = realpathSync(full);
+		} catch {
+			return false;
+		}
+		if (!within(real, realRoot, fold)) return false;
+		if (temps.some((temp) => within(real, temp, fold))) return false;
+		return true;
+	};
+}
+
+/** Whether a path is under a temporary root, where shell output is not an in-place edit. */
+export function temporaryIn(cwd: string, platform: NodeJS.Platform = process.platform): (path: string) => boolean {
+	const fold = foldPath(platform);
+	const root = resolve(cwd);
+	const temps = tempRoots(platform);
+	return (path) => {
+		if (path.trim() === "") return false;
+		const full = resolve(root, path);
+		const real = realOr(full);
+		return temps.some((temp) => within(full, temp, fold) || within(real, temp, fold));
 	};
 }
