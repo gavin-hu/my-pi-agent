@@ -37,6 +37,9 @@ The data path stays one shape: the server renders HTML with a JSON island (or a 
 shell) carrying no trusted markup from model or file text, the browser paints through `textContent`
 and the shared client runtime, and writes go through token-guarded routes with a stale-preview
 conflict check. Nothing in `surface/` reads Pi or the record; the extensions hand it plain values.
+The kit is base-owned and names no facet: the plan review ships in base, and facet pages (code
+browse/review, team board/desk) mount their own routers and stylesheets from their packs while
+importing the same kit, so a missing facet removes only its page.
 
 ## Where a new rule belongs
 

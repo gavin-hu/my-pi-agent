@@ -142,6 +142,32 @@ imperative, add a short why-body for a non-trivial change, and use no emojis.
 A skill is `skills/<name>/SKILL.md` whose frontmatter carries `name` and `description`,
 plus its row in both entry READMEs.
 
+## Pack boundary and contributions
+
+Base does not know its facets. `@gavin-hu/pi-bytefly` must not import a sibling pack or name a
+facet's tools, config sections or records in shipped source, and its tests must not read a
+sibling pack's directory:
+[`packages/pi-bytefly/extensions/pack-boundary.test.ts`](./packages/pi-bytefly/extensions/pack-boundary.test.ts)
+holds that as a hard law with an empty allowlist, so a reintroduced facet import or name reds the
+suite. Cross-pack suites belong at the repository root under `scripts/`; base-only guarantees are
+verified in a tree containing only the base pack.
+
+Facets (`pi-bytefly-code`, `pi-bytefly-team`, `pi-bytefly-wechat`) depend on base and contribute
+through base's contracts over `pi.events`, so each extension keeps its own module cache:
+
+| Contract | Base module | What a facet adds |
+|---|---|---|
+| Policy | [`lib/host/policy/contribution.ts`](./packages/pi-bytefly/lib/host/policy/contribution.ts) | effect rows, verb tables, plan-mode rules, routing exemptions |
+| Settings | [`lib/host/settings.ts`](./packages/pi-bytefly/lib/host/settings.ts) | declarative `/bytefly` rows |
+| Readiness | [`lib/host/readiness.ts`](./packages/pi-bytefly/lib/host/readiness.ts) | a project-readiness row |
+| Artifacts | [`lib/host/artifacts.ts`](./packages/pi-bytefly/lib/host/artifacts.ts) | held/landed answers for a base store |
+| Footer | [`lib/surface/tui/footer-slot.ts`](./packages/pi-bytefly/lib/surface/tui/footer-slot.ts) | footer cells and their refresh |
+
+Base owns the neutral contracts, its own tools, settings and records; a facet owns its tools,
+records, config sections, pages, and the contributions above. An effect class of `record` means a
+write to shared records in the agent directory. With no facet loaded every collect answers empty
+and the base loop runs solo; with facets loaded base never reads their directories or names them.
+
 ## Conventions
 
 A TUI surface is built from Pi's built-in design system and `lib/surface/tui/`, and neither

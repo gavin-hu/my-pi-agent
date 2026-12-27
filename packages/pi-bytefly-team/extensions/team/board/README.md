@@ -6,6 +6,12 @@ root (`root.ts`, `open.ts`). The id allocator, board write lock and card writer 
 as do the escalation ledger I/O and the interventions report under [`../escalation/`](../escalation/)
 (#1825). The team's key on a session record is [`../roster/teammate.ts`](../roster/teammate.ts).
 
+The board, round and bus records live here in the team pack, not in base; base names none of them, and
+`packages/pi-bytefly/extensions/pack-boundary.test.ts` holds that boundary with an empty allowlist. This
+pack contributes its tools' policy effects and verb tables, its settings rows, its readiness row and its
+artifact provider to base over `pi.events`; with the team pack absent base runs solo and those rows,
+cells and doors are absent.
+
 The direction is one way: nothing here reaches an extension or a surface. The one exception is base's
 shared identity module
 [`record/session/who.ts`](../../../../pi-bytefly/lib/record/session/who.ts), whose words the signature's

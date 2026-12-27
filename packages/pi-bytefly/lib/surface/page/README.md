@@ -3,10 +3,13 @@
 The trust wall and the atoms, the class table, the dialog scripts, the client runtime and the
 kit modules that serve a page's script: the assembly, and nothing that decides how it looks.
 The look is [`../web/`](../web/); the wire is [`../stream/`](../stream/); the document is
-[`../markdown/`](../../base/markdown/). Both loopback pages are assembled here —
-[`../../extensions/plan/web/web-page.ts`](../../../extensions/plan/web/web-page.ts) and
+[`../markdown/`](../../base/markdown/). The served pages are assembled here —
+[`../../extensions/plan/web/web-page.ts`](../../../extensions/plan/web/web-page.ts), the codebase pages and
 [`packages/pi-bytefly-team/extensions/team/page.ts`](../../../../../packages/pi-bytefly-team/extensions/team/page.ts) — and the module-by-module
-inventory is the `page/` row of [`../README.md`](../../README.md).
+inventory is the `page/` row of [`../README.md`](../../README.md). The assembly is base-owned and
+carries no facet vocabulary: the plan review ships in base, and the facet pages (code browse/review,
+team board) import the same kit and keep their own markup and state, so the kit behaves the same in
+a base-only install or with every facet loaded.
 
 ## One body, one builder, one published name
 

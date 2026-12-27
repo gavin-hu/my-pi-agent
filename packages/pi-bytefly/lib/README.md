@@ -31,6 +31,28 @@ layer at all — the failure a reader should see. `surface/` is what renders, se
 The layers are the paths themselves, so a module's import direction is its own location rather than
 a row in a table.
 
+## Contribution contracts
+
+Base never imports or names a facet: `@gavin-hu/pi-bytefly` installs and tests on its own, and
+`packages/pi-bytefly/extensions/pack-boundary.test.ts` holds that with an empty allowlist — no
+sibling package import or facet name in base source, no sibling-directory read in base tests. The
+facet packs build on base's `lib/` subpaths and contribute through contracts in this directory,
+answered over `pi.events` so each pack keeps its own module cache and an absent facet simply
+contributes nothing:
+
+- [`host/policy/contribution.ts`](./host/policy/contribution.ts) — effect rows, verb tables,
+  plan-mode rules and routing exemptions; the effect class for a write to shared records in the
+  agent directory is `record` ([`host/effects.ts`](./host/effects.ts)).
+- [`host/settings.ts`](./host/settings.ts) — declarative rows in `/bytefly`.
+- [`host/readiness.ts`](./host/readiness.ts) — a facet's row in project readiness.
+- [`host/artifacts.ts`](./host/artifacts.ts) — the held/landed protocol between a base store and a
+  facet that records the artifact's use.
+- [`surface/tui/footer-slot.ts`](./surface/tui/footer-slot.ts) — footer cells and their refresh.
+
+Base owns the neutral contracts, its own tools, settings and records; a facet owns its tools,
+records, config sections, pages and the contributions above. With no facet loaded every collect
+answers empty and the base loop runs solo; with facets loaded base never reads their directories.
+
 | Module | Responsibility |
 |---|---|
 | [`surface/browser.ts`](./surface/browser.ts) | Opening a page in the default browser: `browserCommand`, `openPageInBrowser`, `urlLauncher`, `launchDetached`, `$BROWSER`. |
@@ -66,7 +88,7 @@ a row in a table.
 | [`host/bus-request.ts`](./host/bus-request.ts) | The one-shot request/response over `pi.events`: `BusAnswer`, `BusRequest`, `requestOverBus`, `answerOn`, `ANSWER_BOUND_MS`. |
 | [`host/child.ts`](./host/child.ts) | One supervised child: `ChildSlot`, `ChildSink`, `createChildSupervisor`, `KILL_GRACE_MS`. |
 | [`host/config.ts`](./host/config.ts) | The `bytefly.json` document and its atomic writers: `loadConfigFile`, `SHARED_CONFIG_FILE`, `configSection`, `configValueAt`, `loadConfigSection`, `configStamp`, `sameConfigStamp`, `ConfigStamp`, `writeConfigFile`, `writeConfigSection`, `writeConfigValue`, `writeConfigValueAt`, `writeConfigValuesAt`, `unsetConfigValueAt`. |
-| [`host/effects.ts`](./host/effects.ts) | The surfaces a call can land on, as a vocabulary: `EffectClass`. |
+| [`host/effects.ts`](./host/effects.ts) | The surfaces a call can land on, as a vocabulary: `EffectClass` (`none`, `session`, `record`, `tree`, `remote`, `process`). |
 | [`host/env.ts`](./host/env.ts) | Env-var contracts: `ENV_ROOT`, `worktreeRoot`, `resolveEffectiveCwd`, `effectiveRealCwd`, `linkedWorktreeCheckout`, `extensionEnablement`, `ENV_DISABLED_EXTENSIONS`. |
 | [`host/events.ts`](./host/events.ts) | The inter-extension `pi.events` channels and payloads: `POLICY_CONTRIBUTION_CHANNEL`, `SETTINGS_CONTRIBUTION_CHANNEL`, `READINESS_COLLECT_CHANNEL`, `JOB_FINISHED_CHANNEL`, `SUBAGENT_FINISHED_CHANNEL`, `WORKTREE_CHANGED_CHANNEL`, and their event types. |
 | [`host/artifacts.ts`](./host/artifacts.ts) | The neutral artifact protocol: `ARTIFACT_HELD_CHANNEL`, `ARTIFACT_LANDED_COLLECT_CHANNEL`, `ARTIFACT_LANDED_CHANNEL`, their payloads, `readArtifactLanded`, and the collect/answer helpers. |

@@ -10,10 +10,13 @@ assembles a document, [`../stream/`](../stream/) keeps it current, and [`../mark
 reads what it says. The module-by-module inventory is the `web/` row of
 [`../README.md`](../../README.md); this file is the conventions those modules exist to make easy.
 
-Both pages serve a same-origin document through the shared HTTP layer
+Every served page serves a same-origin document through the shared HTTP layer
 ([`../http/index.ts`](../http/index.ts)) under one CSP. The kit is the one policy
 for how that document looks and moves — a second palette, focus ring, or dialog
-is the bug this directory prevents.
+is the bug this directory prevents. The web kit is base-owned and names no facet: the plan review
+styles itself through it in a base-only install, and the facet pages (code browse/review, team
+board) import the same tokens, components and sheet from their packs; an absent facet leaves the
+kit unchanged.
 
 ## Compose the layers in order
 

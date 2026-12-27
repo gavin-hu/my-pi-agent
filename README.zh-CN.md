@@ -79,6 +79,13 @@ pi install git:github.com/gavin-hu/my-pi-agent@v0.38.0
 `/team` 的看板页面，以及 `board-triage` 技能。`@gavin-hu/pi-bytefly-wechat` 提供 `wechat`
 扩展。
 
+## 分包如何协作
+
+基础包可以单独工作：只安装 `@gavin-hu/pi-bytefly`，核心闭环、共享库与界面就已齐备，不需要任何分面包。
+三个分面包依赖基础包，并通过基础包的契约 —— 策略效果与规则、设置行、就绪状态行、页脚单元、产物提供者，
+以及各自的工具、记录与页面 —— 经由扩展事件总线补充自己的界面。基础包从不导入也不点名任何分面包，
+因此缺少某个分面包时它就不会贡献任何内容，基础包的测试也只需在包含基础包的树中即可通过。
+
 ## 配置
 
 设置放在 Pi 的 `settings.json` 以及 agent 目录或项目 `.pi/` 目录下的 `bytefly.json` 中，

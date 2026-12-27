@@ -10,8 +10,13 @@ math instead of importing it is the bug this directory exists to prevent.
 
 The first half below is what a mark means when you *read* a screen and what a surface
 must do when you *write* one; the second half is the map — which primitive carries
-which rule, which member a screen subclasses, and which gate holds the number. Browser
-surfaces are drawn by four layers of their own instead, each deriving from these
+which rule, which member a screen subclasses, and which gate holds the number. The kit is
+base-owned and names no facet: base screens use it alone, and facet packs contribute their
+footer cells through `registerFooterContribution`/`collectFooterCells`
+([`footer-slot.ts`](./footer-slot.ts)) and contribute their own screens from their packs. With a
+facet absent its cells and screens are not registered; no base module reads a facet directory.
+`GLYPHS` and `STATUS_KEYS` are the shared neutral vocabulary — a facet reuses the mark or key it
+needs. Browser surfaces are drawn by four layers of their own instead, each deriving from these
 themes: [the look](../web/README.md) (palette, reset, shell, components),
 [the assembly](../page/README.md) (atoms, class table, client fragments),
 [the wire](../stream/README.md) (the event stream both halves), and
@@ -220,7 +225,7 @@ The vocabulary a reader meets most:
 | `✕` | Crossed out: cancelled, removed, failed a check. |
 | `⚠` | Attention: detached, or a finding worth reading. |
 | `⚑` | The lead of a team. |
-| `⋈` | A session joined to the team. |
+| `⋈` | A session joined with peers. |
 | `⎇` | A branch. |
 | `⑂` | A worktree. |
 | `↺` | A rewind: the prompt snapshot it returns to. |
