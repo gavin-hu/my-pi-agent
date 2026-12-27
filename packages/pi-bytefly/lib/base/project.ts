@@ -23,6 +23,8 @@ export interface ProjectRepo {
 export interface ProjectCheck {
 	command: string;
 	source: string;
+	/** Whether `team.land.gate` records it; a manifest suggestion alone is not inherited by cards. */
+	recorded: boolean;
 }
 
 /** Whether the round is installed and whether its tools are live in this session. */
@@ -122,7 +124,14 @@ export function evaluateReadiness(facts: ProjectFacts): ProjectReadiness {
 					detail: "no check command found",
 					action: "set-check",
 				}
-			: { id: "verify", state: "ok", detail: `${facts.check.command} · ${facts.check.source}` },
+			: facts.check.recorded
+				? { id: "verify", state: "ok", detail: `${facts.check.command} · ${facts.check.source}` }
+				: {
+						id: "verify",
+						state: "unknown",
+						detail: `${facts.check.command} · ${facts.check.source} (detected, not recorded)`,
+						action: "set-check",
+					},
 	);
 
 	if (facts.team?.installed === true) {

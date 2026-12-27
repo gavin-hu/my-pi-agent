@@ -9,7 +9,7 @@ import { evaluateReadiness, type ProjectFacts } from "./project.ts";
 const CLEAN: ProjectFacts = {
 	repo: { kind: "repo", branch: "main", defaultBranch: "main" },
 	instructions: "/repo/AGENTS.md",
-	check: { command: "bun run check", source: "package.json" },
+	check: { command: "bun run check", source: "team.land.gate", recorded: true },
 	team: { installed: true, active: true },
 	look: { theme: "bytefly-warm", explicitTheme: true },
 	price: { currency: "USD" },
@@ -49,6 +49,18 @@ describe("evaluateReadiness", () => {
 		expect(evaluateReadiness({ ...CLEAN, repo: { kind: "unborn", branch: "main" } }).blockers[0]?.action).toBe(
 			"git-commit",
 		);
+	});
+
+	test("a detected manifest check is unknown until recorded, not a blocker", () => {
+		const readiness = evaluateReadiness({
+			...CLEAN,
+			check: { command: "bun run check", source: "package.json", recorded: false },
+		});
+		const verify = readiness.items.find((item) => item.id === "verify");
+		expect(verify?.state).toBe("unknown");
+		expect(verify?.action).toBe("set-check");
+		expect(verify?.detail).toContain("detected, not recorded");
+		expect(readiness.blockers).toEqual([]);
 	});
 
 	test("skips the team row when the pack is not installed", () => {

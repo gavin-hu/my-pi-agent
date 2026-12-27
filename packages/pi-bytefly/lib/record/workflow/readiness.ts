@@ -37,7 +37,9 @@ export async function readProjectReadiness(
 	]);
 	const teamConfig = readTeamConfig(env.cwd, env.agentDir === undefined ? {} : { agentDir: env.agentDir });
 	const check: ProjectCheck | undefined =
-		teamConfig.land.gate === undefined ? detected : { command: teamConfig.land.gate, source: "team.land.gate" };
+		teamConfig.land.gate === undefined
+			? detected
+			: { command: teamConfig.land.gate, source: "team.land.gate", recorded: true };
 	const explicit = explicitPiSettings(env.cwd, env.agentDir === undefined ? {} : { agentDir: env.agentDir });
 	const registered = new Set(env.registeredTools ?? []);
 	const active = new Set(env.activeTools ?? []);
