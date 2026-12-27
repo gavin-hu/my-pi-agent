@@ -39,6 +39,7 @@ import {
 	resolvePlanArg,
 } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
 import { stateOf } from "@gavin-hu/pi-bytefly/lib/record/plans/plan-file.ts";
+import { planTextDigest } from "@gavin-hu/pi-bytefly/lib/record/plans/text.ts";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { ArtifactCheck, ArtifactProof } from "./answer.ts";
@@ -130,6 +131,27 @@ function presentAt(path: string): { present: boolean; file: boolean } {
 		return { present: true, file: statSync(path).isFile() };
 	} catch {
 		return { present: false, file: false };
+	}
+}
+
+/** Largest plan file whose words this board hashes: a plan past this is unreadable evidence. */
+const MAX_PLAN_BYTES = 4 * 1024 * 1024;
+
+/**
+ * The digest of a plan's words for a card's gate, or `undefined` when the record names no readable
+ * plan file of this store — outside it, a link, a directory, or past {@link MAX_PLAN_BYTES}.
+ *
+ * The same containment and legacy-store lookup the contract gate uses, so a card's recorded digest
+ * cannot be read from a file `contract` would have refused.
+ */
+export function planDigestAt(planDir: string, rawPath: string): string | undefined {
+	const found = locateRecorded(planDir, rawPath);
+	if (found.kind !== "plan" || !found.present || !found.file) return undefined;
+	try {
+		if (statSync(found.path).size > MAX_PLAN_BYTES) return undefined;
+		return planTextDigest(readFileSync(found.path, "utf8"));
+	} catch {
+		return undefined;
 	}
 }
 

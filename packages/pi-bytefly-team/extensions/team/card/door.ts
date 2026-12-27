@@ -48,7 +48,7 @@ import { type CardType, type Priority } from "@gavin-hu/pi-bytefly/lib/record/bo
 import type { Skip } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
 import { indexOf } from "../board/links.ts";
 import { writerOf } from "../board/lock.ts";
-import { gonePlans } from "./artifact.ts";
+import { gonePlans, planDigestAt } from "./artifact.ts";
 import { type BoardConfig, boardConfigReader, DEFAULT_BOARD_CONFIG } from "./config.ts";
 import { applyOp, createCard, mayOp } from "./rules.ts";
 import type { CardOp } from "./answer.ts";
@@ -291,19 +291,12 @@ export function createStore(
 	const paths = async (): Promise<Piles> => (piles ??= (await names()).boardPaths(dir));
 
 	/** The digest of the plan a card names, as `speaks()` reads it; undefined when it cannot be read. */
-	const planDigestOf = async (planPath: string | undefined): Promise<string | undefined> => {
-		if (planPath === undefined) return undefined;
-		const [{ resolvePlanArg }, { planTextDigest }] = await Promise.all([
-			import("@gavin-hu/pi-bytefly/lib/record/plans/paths.ts"),
-			import("@gavin-hu/pi-bytefly/lib/record/plans/text.ts"),
-		]);
-		const file = resolvePlanArg(join(dirname(dir), "plans"), planPath);
-		return readFile(file, "utf8").then(planTextDigest, () => undefined);
-	};
+	const planDigestOf = (planPath: string | undefined): string | undefined =>
+		planPath === undefined ? undefined : planDigestAt(join(dirname(dir), "plans"), planPath);
 
 	/** One card as the sign rule reads it: the plan's words stamped for the evidence digest. */
 	const stamped = async (card: Card): Promise<Card> => {
-		const digest = await planDigestOf(card.planPath);
+		const digest = planDigestOf(card.planPath);
 		return digest === undefined ? card : { ...card, planDigest: digest };
 	};
 

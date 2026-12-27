@@ -63,5 +63,6 @@ export function presenceDirFor(agentDir: string, key: string): string {
 
 /** `<id>.json`, zero-padded to four digits so a directory lists in card order. */
 export function fileNameFor(id: string): string {
+	if (!/^[0-9]+$/.test(id)) throw new Error(`fileNameFor: "${id}" is not a card id`);
 	return `${id.padStart(4, "0")}.json`;
 }

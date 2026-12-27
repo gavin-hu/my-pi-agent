@@ -15,8 +15,8 @@
  * buffer in a card file would grow with whatever the command decided to print.
  */
 
-import { statSync } from "node:fs";
-import { dirname } from "node:path";
+import { realpathSync, statSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { type ChildSink, type ChildSlot, createChildSupervisor } from "@gavin-hu/pi-bytefly/lib/host/child.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
@@ -414,6 +414,39 @@ function treeAt(cwd: string): string {
  * suite. So the one fact is answered before a process exists: the path is not there, or a file stands
  * where a directory was meant. A directory is `undefined`, and the run is the caller's to make.
  */
+/** Whether two paths name the same place, through symlinks when both exist. */
+function sameTree(a: string, b: string): boolean {
+	const canonical = (value: string): string => {
+		try {
+			return realpathSync.native(value);
+		} catch {
+			return resolve(value);
+		}
+	};
+	return canonical(a) === canonical(b);
+}
+
+/**
+ * What a spot-check is refused with when `root` names a tree of another repository, or no repository.
+ *
+ * The trees a card's run may start in are this repository's checkout and its linked worktrees: git
+ * answers each of them with the same common directory. Anything else would run the contract's verify
+ * command in a tree the board never read.
+ */
+export async function foreignTreeSentence(
+	pi: Pick<ExtensionAPI, "exec">,
+	base: string,
+	cwd: string,
+): Promise<string | undefined> {
+	const run = createExecRunner(pi);
+	const [here, there] = await Promise.all([gitCommonDir(run, base), gitCommonDir(run, cwd)]);
+	if (here !== undefined && there !== undefined && sameTree(here, there)) return undefined;
+	return (
+		`the tree at ${treeAt(cwd)} is not this repository's checkout or worktree, so the card's verify was not run — ` +
+		"`root` names the card's worktree of this repository, or leave it out to use the session's tree."
+	);
+}
+
 export function noTreeSentence(cwd: string, cmd: string): string | undefined {
 	let state: "directory" | "absent" | "file";
 	try {

@@ -16,7 +16,7 @@
 
 import { resolve } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { normalizeCardId } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { cardArg, normalizeCardId } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { Verification } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import type { Lane } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
@@ -74,7 +74,7 @@ export interface OpenedCall<Verb extends string, Args> {
 	/** The call's clock: read once, so every stamp one call writes is the same moment. */
 	now: number;
 	store: BoardStore;
-	/** The card id the call names, canonical when it is a valid spelling, else as typed. */
+	/** The card id the call names, canonical when it is a valid spelling, else `undefined`. */
 	card: string | undefined;
 	/** What the bus says the holder is called, when this call could read it. */
 	ownerLabel: string | undefined;
@@ -199,7 +199,11 @@ export async function openCall<Verb extends string, Args extends { action?: unkn
 		authority: store.config().authority,
 	});
 	const typed = cardOf(args);
-	const card = normalizeCardId(typed) ?? typed;
+	const arg = typed === undefined ? undefined : cardArg(typed);
+	if (arg !== undefined && "error" in arg) {
+		return { ok: false, result: refusal(action as AnyVerb, me, arg.error) };
+	}
+	const card = arg === undefined ? undefined : arg.id;
 	// The bus's name for the card's holder, read once for the whole call: every refusal that names a
 	// holder prints it, and so does the row a write returns. A read names nobody, and a tool whose verbs
 	// name no card has no holder — so both pay nothing for it, and a bus that cannot answer leaves it
@@ -284,15 +288,21 @@ async function verifiedFor(
 	// where the command may start — the tree it runs in and the seams it uses are the only things each
 	// knows. A presentation is a run, and no flag waives the gate.
 	const module = await import("./verify.ts");
+	// The tree the review names, or the session's own: `root` is the card's worktree (or a checkout at its
+	// commit) when the signer is not in it. A root of another repository is refused before the store's
+	// cache is read or any run is attempted.
+	const base = resolveEffectiveCwd(call.ctx.cwd);
+	const cwd = root === undefined ? base : resolve(base, root);
+	if (root !== undefined) {
+		const refusal = await module.foreignTreeSentence(call.pi, base, cwd);
+		if (refusal !== undefined) return { error: refusal };
+	}
 	// The board is the cache: every green run its own records hold, so one made on this very tree and
 	// command is cited instead of repeated. Read here because this is the only caller that runs one —
 	// a board that cannot be listed (a store mid-migration) simply runs, which is the old answer.
 	const listed = await call.store.list().catch(() => []);
 	const recorded = (await import("../evidence/evidence.ts")).recordedRuns(listed);
 	const gate = call.store.config().gate;
-	// The tree the review names, or the session's own: `root` is the card's worktree (or a checkout at its
-	// commit) when the signer is not in it.
-	const cwd = root === undefined ? resolveEffectiveCwd(call.ctx.cwd) : resolve(resolveEffectiveCwd(call.ctx.cwd), root);
 	return module.spotCheck({
 		card,
 		actor: call.me,
