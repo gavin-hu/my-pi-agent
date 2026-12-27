@@ -176,6 +176,9 @@ export function createRuntime(pi: ExtensionAPI): RewindRuntime {
 			const input: RestoreInput = { root, indexFile, target, paths };
 			const safety = config.safetySnapshot ? await safetySnapshot(ctx, root, config, indexFile) : undefined;
 			const summary = await applyRestore({ runGit }, input);
+			if (config.autoPrune) {
+				await pruneSnapshots(runGit, root, config.refNamespace, config.max, root);
+			}
 			return { ...summary, safety };
 		});
 
