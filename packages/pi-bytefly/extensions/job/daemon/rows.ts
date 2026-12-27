@@ -9,6 +9,7 @@
  * to name.
  */
 
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { JobRecord } from "../types.ts";
 import { LOG_NAME, openJobLog, type JobLog } from "./logs.ts";
@@ -43,6 +44,7 @@ export function createRowReader(options: RowReaderOptions): RowReader {
 	const lastLineOf = (id: string): string => {
 		const held = options.openLog(id);
 		if (held !== undefined) return tailLineOf(held);
+		if (!existsSync(join(records.pathOf(id), LOG_NAME))) return "";
 		let fresh: JobLog;
 		try {
 			fresh = openJobLog(records.pathOf(id), options.maxLogBytes);

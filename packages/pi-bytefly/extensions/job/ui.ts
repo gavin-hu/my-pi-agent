@@ -10,13 +10,8 @@
 import { GLYPHS, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { createStatusController, type StatusChip, type StatusController } from "./status-controller.ts";
 import type { JobsConfig } from "./config.ts";
-import { pendingFailures, shortLabel } from "./format.ts";
+import { pendingFailures } from "./format.ts";
 import type { JobRecord } from "./types.ts";
-
-export interface UiController extends StatusController {
-	/** Notify the user that a job failed, when a UI is attached. */
-	notifyFailure(job: JobRecord): void;
-}
 
 export interface UiOptions {
 	getJobs(): Iterable<JobRecord>;
@@ -25,7 +20,7 @@ export interface UiOptions {
 	getSessionId(): string;
 }
 
-export function createUiController(options: UiOptions): UiController {
+export function createUiController(options: UiOptions): StatusController {
 	const { getJobs, getConfig, getSessionId } = options;
 
 	const controller = createStatusController({
@@ -46,10 +41,5 @@ export function createUiController(options: UiOptions): UiController {
 		},
 	});
 
-	const notifyFailure = (job: JobRecord): void => {
-		const exit = job.exitCode !== null ? ` (exit ${job.exitCode})` : "";
-		controller.notify(`Job ${job.id} failed: ${shortLabel(job)}${exit}`, "error");
-	};
-
-	return { ...controller, notifyFailure };
+	return { ...controller };
 }

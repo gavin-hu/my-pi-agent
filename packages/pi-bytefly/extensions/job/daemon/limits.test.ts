@@ -26,6 +26,19 @@ describe("the launcher's limits", () => {
 		expect(limits.maxJobs).toBe(DAEMON_LIMITS.maxJobs);
 	});
 
+	test("carries the log-line bound and the two booleans the section sets", () => {
+		const limits = limitsFromEnv({
+			[LIMITS_ENV]: JSON.stringify({
+				maxLogLines: 500,
+				detachedByDefault: true,
+				wakeOnFinish: true,
+			}),
+		});
+		expect(limits.maxLogLines).toBe(500);
+		expect(limits.detachedByDefault).toBe(true);
+		expect(limits.wakeOnFinish).toBe(true);
+	});
+
 	test("the fallback matches the job section's defaults", () => {
 		expect({
 			maxRunning: DAEMON_LIMITS.maxRunning,
@@ -35,6 +48,7 @@ describe("the launcher's limits", () => {
 			killGraceMs: DAEMON_LIMITS.killGraceMs,
 			daemonIdleMs: DAEMON_LIMITS.daemonIdleMs,
 			detachedByDefault: DAEMON_LIMITS.detachedByDefault,
+			wakeOnFinish: DAEMON_LIMITS.wakeOnFinish,
 		}).toEqual({
 			maxRunning: DEFAULT_CONFIG.maxRunning,
 			maxJobs: DEFAULT_CONFIG.maxJobs,
@@ -43,6 +57,7 @@ describe("the launcher's limits", () => {
 			killGraceMs: DEFAULT_CONFIG.killGraceMs,
 			daemonIdleMs: DEFAULT_CONFIG.daemonIdleMs,
 			detachedByDefault: DEFAULT_CONFIG.detachedByDefault,
+			wakeOnFinish: DEFAULT_CONFIG.wakeOnFinish,
 		});
 	});
 });

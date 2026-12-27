@@ -69,7 +69,7 @@ const GUIDELINES = [
 	"Poll with `job status`/`job logs`, or use `job wait` when you must have the result before continuing.",
 	"Start a job with `stdin: true` to drive an interactive program.",
 	"Add `wake: true` only when a job finishing should start a turn immediately; otherwise it is reported at the next turn.",
-	"Use `job kill` to stop a running job and `job clear` to drop finished ones; `all: true` also kills running jobs.",
+	"Use `job kill` to stop a running job and `job clear` to drop finished ones; `all: true` also drops other sessions' finished jobs, while a running job is refused until killed.",
 ];
 
 export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
@@ -170,20 +170,23 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 					case "kill": {
 						const before = runtime.get(call.id);
 						if (!before) return refusal("kill", `no job "${call.id}".`);
-						const job = await runtime.kill(call.id, call.signal);
-						if (!job) return refusal("kill", `no job "${call.id}".`);
-						const wasRunning = before.status === "running";
-						return textResult(
-							wasRunning
-								? `Sent ${call.signal ?? "SIGTERM"} to ${job.id} (${job.label}).`
-								: `${job.id} already ${job.status}; nothing to kill.`,
-							{
+						const signal = call.signal ?? "SIGTERM";
+						if (before.status !== "running") {
+							return textResult(`${before.id} already ${before.status}; nothing to kill.`, {
 								action: "kill",
-								job: toRecord(job),
-								signalled: wasRunning,
-								signal: call.signal ?? "SIGTERM",
-							} satisfies JobDetails,
-						);
+								job: toRecord(before),
+								signalled: false,
+								signal,
+							} satisfies JobDetails);
+						}
+						const job = await runtime.kill(call.id, signal);
+						if (!job) return refusal("kill", `no job "${call.id}".`);
+						return textResult(`Sent ${signal} to ${job.id} (${job.label}).`, {
+							action: "kill",
+							job: toRecord(job),
+							signalled: true,
+							signal,
+						} satisfies JobDetails);
 					}
 
 					case "wait": {
@@ -198,16 +201,13 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 						if (!result) return refusal("wait", `no job "${call.id}".`);
 						const { job, timedOut, cancelled, capped } = result;
 						const state = waitState(result);
-						return textResult(
-							`${formatCompletion(job)}${state ? ` (${state})` : ""}${job.lastLine ? `\nlast: ${job.lastLine}` : ""}`,
-							{
-								action: "wait",
-								job: toRecord(job),
-								timedOut,
-								cancelled,
-								...(capped ? { capped } : {}),
-							} satisfies JobDetails,
-						);
+						return textResult(`${formatCompletion(job)}${state ? ` (${state})` : ""}`, {
+							action: "wait",
+							job: toRecord(job),
+							timedOut,
+							cancelled,
+							...(capped ? { capped } : {}),
+						} satisfies JobDetails);
 					}
 
 					case "clear": {
@@ -264,7 +264,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 				if (details.jobs.length === 0) {
 					return reuseLines(context.lastComponent, [{ text: paint(theme, "meta", "No jobs.") }]);
 				}
-				const ordered = [...details.jobs].sort(compareJobs);
+				const ordered = [...details.jobs].sort((a, b) => compareJobs(a, b, details.sessionId));
 				const shown = options.expanded ? ordered : ordered.slice(0, RESULT_ROWS);
 				const input: JobResultInput = {
 					kind: "list",
