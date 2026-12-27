@@ -18,11 +18,18 @@ export interface GitResult {
 	stderr: string;
 	code: number;
 	killed?: boolean;
+	/** Output exceeded the call's `maxBuffer`; stdout and stderr are incomplete. */
+	truncated?: boolean;
 }
 
 export interface RunGitOptions {
 	cwd: string;
 	timeoutMs?: number;
+	/**
+	 * Combined stdout/stderr byte limit; exceeding it terminates git and reports `truncated`.
+	 * Omitted leaves the host's default in place.
+	 */
+	maxBuffer?: number;
 	/**
 	 * The turn's abort: a call that outlives the turn is stopped with it. `pi.exec` takes it, so a
 	 * caller through this seam keeps the abort the direct call had.
@@ -94,8 +101,15 @@ export function createExecRunner(pi: Pick<ExtensionAPI, "exec">, runner: ExecRun
 				cwd: options.cwd,
 				...(timeoutMs !== undefined ? { timeout: timeoutMs } : {}),
 				...(options.signal === undefined ? {} : { signal: options.signal }),
+				...(options.maxBuffer === undefined ? {} : { maxBuffer: options.maxBuffer }),
 			});
-			return { stdout: result.stdout, stderr: result.stderr, code: result.code, killed: result.killed };
+			return {
+				stdout: result.stdout,
+				stderr: result.stderr,
+				code: result.code,
+				killed: result.killed,
+				...(result.truncated ? { truncated: true } : {}),
+			};
 		} finally {
 			for (const [key, value] of saved) {
 				if (value === undefined) delete process.env[key];

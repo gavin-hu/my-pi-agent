@@ -15,7 +15,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { lstat, readFile } from "node:fs/promises";
+import { lstat, open } from "node:fs/promises";
 import { join } from "node:path";
 import type { RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import type { ReviewScope } from "./scope.ts";
@@ -39,13 +39,38 @@ function digest(parts: readonly string[]): string {
 	return hash.digest("hex");
 }
 
+/** Cap on the index bytes hashed for a state fingerprint; past it the probe answers `undefined`. */
+export const MAX_INDEX_BYTES = 64 * 1024 * 1024;
+
+/** Read width for the streaming index digest. */
+const INDEX_READ_CHUNK_BYTES = 64 * 1024;
+
 /** The raw index file's digest, a marker for an absent one, or `undefined` when it cannot be read. */
 async function indexDigest(path: string): Promise<string | undefined> {
+	let handle: Awaited<ReturnType<typeof open>>;
 	try {
-		const bytes = await readFile(path);
-		return createHash("sha256").update(bytes).digest("hex");
+		handle = await open(path, "r");
 	} catch (error) {
 		return (error as NodeJS.ErrnoException).code === "ENOENT" ? "absent" : undefined;
+	}
+	try {
+		const info = await handle.stat();
+		if (info.size > MAX_INDEX_BYTES) return undefined;
+		const hash = createHash("sha256");
+		const buffer = Buffer.allocUnsafe(INDEX_READ_CHUNK_BYTES);
+		let total = 0;
+		for (;;) {
+			const { bytesRead } = await handle.read(buffer, 0, buffer.length, total);
+			if (bytesRead === 0) break;
+			total += bytesRead;
+			if (total > MAX_INDEX_BYTES) return undefined;
+			hash.update(buffer.subarray(0, bytesRead));
+		}
+		return hash.digest("hex");
+	} catch {
+		return undefined;
+	} finally {
+		await handle.close().catch(() => undefined);
 	}
 }
 
