@@ -7,9 +7,9 @@
  * beating, or whose pid is gone — is taken over.
  */
 
-import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { ensurePrivateDir, FILE_MODE } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { ensurePrivateDir, FILE_MODE, tempPathFor } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { hasErrorCode } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { defaultInterval, type RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { wechatDir } from "./credentials.ts";
@@ -40,6 +40,9 @@ export const DEFAULT_STALE_MS = HEARTBEAT_MS * 4;
  * costs an attempt, and a rival that keeps recreating it ends the loop with `false`.
  */
 const ACQUIRE_ATTEMPTS = 3;
+
+/** How long a leftover refresh temp may stay before the next acquire removes it. */
+const LOCK_TEMP_TTL_MS = 60_000;
 
 export interface LockInfo {
 	pid: number;
@@ -105,6 +108,28 @@ function stamp(deps: LockDeps): string {
 	return JSON.stringify({ pid: deps.pid, at: deps.now() } satisfies LockInfo);
 }
 
+/** Remove refresh temps a crashed holder left beside the lock, older than {@link LOCK_TEMP_TTL_MS}. */
+function sweepLockTemps(path: string, now: number): void {
+	const dir = dirname(path);
+	const prefix = `${basename(path)}.`;
+	let names: string[];
+	try {
+		names = readdirSync(dir);
+	} catch {
+		return;
+	}
+	for (const name of names) {
+		if (!name.startsWith(prefix) || !name.endsWith(".tmp")) continue;
+		const file = join(dir, name);
+		try {
+			if (now - statSync(file).mtimeMs < LOCK_TEMP_TTL_MS) continue;
+			rmSync(file, { force: true });
+		} catch {
+			// Raced with another sweep or another writer: leave it.
+		}
+	}
+}
+
 /**
  * Take the lock, or return false when another live session holds it.
  *
@@ -118,6 +143,7 @@ export function acquireLock(path: string, deps: LockDeps): boolean {
 	for (let attempt = 0; attempt < ACQUIRE_ATTEMPTS; attempt += 1) {
 		try {
 			writeFileSync(path, stamp(deps), { encoding: "utf-8", flag: "wx", mode: FILE_MODE });
+			sweepLockTemps(path, deps.now());
 			return true;
 		} catch (error) {
 			if (!hasErrorCode(error, "EEXIST")) throw error;
@@ -160,7 +186,7 @@ export function acquireLock(path: string, deps: LockDeps): boolean {
  */
 export function refreshLock(path: string, deps: LockDeps): boolean {
 	if (readLock(path)?.pid !== deps.pid) return acquireLock(path, deps);
-	const temp = `${path}.${process.pid}.tmp`;
+	const temp = tempPathFor(path);
 	try {
 		writeFileSync(temp, stamp(deps), { encoding: "utf-8", mode: FILE_MODE });
 		renameSync(temp, path);

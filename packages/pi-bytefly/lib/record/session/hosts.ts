@@ -14,10 +14,8 @@ import { randomBytes } from "node:crypto";
 import { hostname } from "node:os";
 import { join } from "node:path";
 import { JSON_SUFFIX, listJson, publishNew, readJsonAs } from "../../host/files.ts";
-import { busPaths } from "./layout.ts";
+import { busPaths, PRESENCE_DIR_NAME } from "./layout.ts";
 
-/** The machine-local directory that must never replicate: the board's write lock, and this identity. */
-const PRESENCE_DIR_NAME = "presence";
 /** This machine's identity, inside {@link PRESENCE_DIR_NAME}. */
 const HOST_IDENTITY_FILE = "host.json";
 

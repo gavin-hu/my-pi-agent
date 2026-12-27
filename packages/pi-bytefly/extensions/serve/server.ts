@@ -89,7 +89,15 @@ export function respond(
 		return;
 	}
 	if (final.filePath) {
-		const stream = createReadStream(final.filePath);
+		if (final.fileBytes === 0) {
+			response.end(afterFlush);
+			return;
+		}
+		// A file that grew after the route stat'd it must not stream past the size it promised.
+		const stream = createReadStream(
+			final.filePath,
+			final.fileBytes === undefined ? undefined : { end: final.fileBytes - 1 },
+		);
 		stream.on("error", () => response.destroy());
 		stream.pipe(response);
 		return;

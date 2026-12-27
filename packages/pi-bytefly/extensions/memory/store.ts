@@ -71,24 +71,37 @@ export interface MemoryPaths {
 	global: string;
 }
 
+/** What a caller may override when it reads the label: a suite's agent directory and repository seam. */
+export interface BusLabelOptions {
+	agentDir?: string;
+	repo?: StoreRepo;
+}
+
 /**
  * The label the bus records for a session, or `undefined` when it has no record here.
  *
- * The directory is built here because this is the module that already anchors on the agent
- * directory; a session that never writes a note pays for neither the roster nor the key.
+ * Read through the round's own open (`openTeamStore`), so the label comes from the same
+ * `repos/<id>/team/members/` store the board and the bus write — and any older layout is taken
+ * across once by the one adoption body rather than looked for a second time here.
  */
 export async function busLabelFor(
 	pi: Pick<ExtensionAPI, "exec">,
 	sessionId: string,
 	cwd: string,
+	options: BusLabelOptions = {},
 ): Promise<string | undefined> {
-	const [{ repoKeyFor }, { readRoster }, { BUS_DIR_NAME }] = await Promise.all([
-		import("@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts"),
-		import("@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts"),
-		import("@gavin-hu/pi-bytefly/lib/record/session/layout.ts"),
-	]);
-	const dir = join(getAgentDir(), BUS_DIR_NAME, (await repoKeyFor(pi, cwd)).key);
-	return (await readRoster(dir))?.find((entry) => entry.id === sessionId)?.label;
+	try {
+		const [{ openTeamStore }, { readRoster }] = await Promise.all([
+			import("@gavin-hu/pi-bytefly/lib/record/team/open.ts"),
+			import("@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts"),
+		]);
+		const located = await openTeamStore(pi, cwd, options.agentDir ?? getAgentDir(), {
+			...(options.repo === undefined ? {} : { repo: options.repo }),
+		});
+		return (await readRoster(located.dir))?.find((entry) => entry.id === sessionId)?.label;
+	} catch {
+		return undefined;
+	}
 }
 
 /**

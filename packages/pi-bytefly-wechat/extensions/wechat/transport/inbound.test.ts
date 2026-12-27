@@ -9,13 +9,15 @@
  */
 
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { tempDir } from "../../../fixtures/env.ts";
 import { encrypt, key, makeClient } from "../../../fixtures/wechat-bridge.ts";
 import type { ChatItem } from "../conversation/turn.ts";
 import type { FileRef, InboundItem } from "../types.ts";
 import { createInboundAdmission, type InboundDeps } from "./inbound.ts";
+import { savedFileName } from "./media.ts";
 
 /** A key as a sender writes it into `media.aes_key`: base64 of the hex string. */
 const wireKey = Buffer.from(key.toString("hex")).toString("base64");
@@ -37,6 +39,7 @@ async function admit(
 	url: string,
 	cipher: Buffer,
 	dir = tempDir("wechat-inbound-"),
+	maxMediaBytes = 20 * 1024 * 1024,
 ): Promise<Admitted> {
 	const { client } = makeClient([], { media: { [url]: cipher } });
 	const queued: ChatItem[] = [];
@@ -45,7 +48,7 @@ async function admit(
 	const deps: InboundDeps = {
 		client: () => client,
 		signal: () => undefined,
-		maxMediaBytes: () => 20 * 1024 * 1024,
+		maxMediaBytes: () => maxMediaBytes,
 		mediaDir: () => dir,
 		now: () => 1000,
 		notify: (message) => notices.push(message),
@@ -118,6 +121,21 @@ describe("a file the CDN deduplicated", () => {
 		expect(second.notices).toEqual([
 			"WeChat stored this repeat of rows.csv under a different key; used the copy saved earlier.",
 		]);
+	});
+
+	test("refuses a repeat whose saved copy is past the media cap", async () => {
+		const dir = tempDir("wechat-inbound-cap-");
+		const md5 = createHash("md5").update(plain).digest("hex");
+		writeFileSync(join(dir, savedFileName(1000, 1, md5, "rows.csv")), Buffer.alloc(100));
+		const second = await admit(
+			{ peer: "owner", text: "look", media: [fileRef(plain, "rows.csv", otherKey)], language: "en" },
+			"https://cdn/f",
+			encrypt(plain),
+			dir,
+			20,
+		);
+		expect(second.item?.text).toBe("look\n[WeChat media skipped: 1]");
+		expect(second.notices.join("\n")).toContain("the saved copy is 100 bytes, past the 20-byte media limit");
 	});
 
 	test("says why it cannot be read when no copy was kept", async () => {

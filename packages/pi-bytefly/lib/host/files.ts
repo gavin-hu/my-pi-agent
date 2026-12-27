@@ -15,8 +15,8 @@
  */
 
 import { randomBytes } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { link, mkdir, readdir, rename, rm, rmdir, stat, writeFile } from "node:fs/promises";
+import { chmodSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { link, readdir, rename, rm, rmdir, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 
 /** The mode a directory a store owns is created with: owner only. */
@@ -24,6 +24,9 @@ export const DIR_MODE = 0o700;
 
 /** The mode a file a store owns is created with: owner read and write. */
 export const FILE_MODE = 0o600;
+
+/** Largest JSON document {@link readJsonResult} reads: past this a store is corrupt, not merely big. */
+export const MAX_DOCUMENT_BYTES = 8 * 1024 * 1024;
 
 export function readJson(path: string): Record<string, unknown> | undefined {
 	const result = readJsonResult(path);
@@ -172,10 +175,24 @@ export type JsonReadResult =
 export function readJsonResult(path: string): JsonReadResult {
 	let text: string;
 	try {
-		if (!existsSync(path)) return { state: "absent" };
+		const info = statSync(path);
+		if (info.size > MAX_DOCUMENT_BYTES) {
+			return {
+				state: "error",
+				error: `the file is ${info.size} bytes, larger than the ${MAX_DOCUMENT_BYTES}-byte document limit`,
+			};
+		}
 		text = readFileSync(path, "utf-8");
 	} catch (error) {
+		const code = (error as NodeJS.ErrnoException).code;
+		if (code === "ENOENT" || code === "ENOTDIR") return { state: "absent" };
 		return { state: "error", error: error instanceof Error ? error.message : String(error) };
+	}
+	if (Buffer.byteLength(text, "utf-8") > MAX_DOCUMENT_BYTES) {
+		return {
+			state: "error",
+			error: `the file grew past the ${MAX_DOCUMENT_BYTES}-byte document limit while it was read`,
+		};
 	}
 
 	let parsed: unknown;
@@ -330,20 +347,24 @@ export async function present(dir: string): Promise<boolean> {
  * `MOVEFILE_REPLACE_EXISTING`, so replacing works and only the holder's refusal is left.
  */
 export async function writeJsonAtomic(path: string, value: unknown): Promise<void> {
-	await mkdir(dirname(path), { recursive: true, mode: DIR_MODE });
+	ensurePrivateDir(dirname(path));
 	const temp = tempPathFor(path);
-	await writeFile(temp, `${JSON.stringify(value, null, 2)}\n`, { encoding: "utf-8", mode: FILE_MODE });
 	try {
-		await rename(temp, path);
-	} catch (refused) {
+		await writeFile(temp, `${JSON.stringify(value, null, 2)}\n`, { encoding: "utf-8", mode: FILE_MODE });
 		try {
-			// The holder refusing it is usually a peer between two reads of its own record, and the
-			// temp file is ours and in nobody's way.
 			await rename(temp, path);
-		} catch {
-			await rm(temp, { force: true });
-			throw refused;
+		} catch (refused) {
+			try {
+				// The holder refusing it is usually a peer between two reads of its own record, and the
+				// temp file is ours and in nobody's way.
+				await rename(temp, path);
+			} catch {
+				throw refused;
+			}
 		}
+	} catch (error) {
+		await rm(temp, { force: true }).catch(() => undefined);
+		throw error;
 	}
 }
 
@@ -355,17 +376,19 @@ export async function writeJsonAtomic(path: string, value: unknown): Promise<voi
  * owner's. The temp is removed whatever happens.
  */
 export async function publishNew(path: string, value: unknown): Promise<boolean> {
-	await mkdir(dirname(path), { recursive: true, mode: DIR_MODE });
+	ensurePrivateDir(dirname(path));
 	const temp = tempPathFor(path);
-	await writeFile(temp, `${JSON.stringify(value, null, 2)}\n`, { encoding: "utf-8", mode: FILE_MODE });
 	try {
-		await link(temp, path);
-		return true;
-	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-		return false;
+		await writeFile(temp, `${JSON.stringify(value, null, 2)}\n`, { encoding: "utf-8", mode: FILE_MODE });
+		try {
+			await link(temp, path);
+			return true;
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+			return false;
+		}
 	} finally {
-		await rm(temp, { force: true });
+		await rm(temp, { force: true }).catch(() => undefined);
 	}
 }
 
@@ -377,10 +400,15 @@ export async function publishNew(path: string, value: unknown): Promise<boolean>
  * one directory is atomic and no reader sees the gap `rm` then create would open.
  */
 export async function replaceJson(path: string, value: unknown): Promise<void> {
-	await mkdir(dirname(path), { recursive: true, mode: DIR_MODE });
+	ensurePrivateDir(dirname(path));
 	const temp = tempPathFor(path);
-	await writeFile(temp, `${JSON.stringify(value, null, 2)}\n`, { encoding: "utf-8", mode: FILE_MODE });
-	await rename(temp, path);
+	try {
+		await writeFile(temp, `${JSON.stringify(value, null, 2)}\n`, { encoding: "utf-8", mode: FILE_MODE });
+		await rename(temp, path);
+	} catch (error) {
+		await rm(temp, { force: true }).catch(() => undefined);
+		throw error;
+	}
 }
 
 /** Create a directory a store writes into, owner-only, narrowing one that is already there. */

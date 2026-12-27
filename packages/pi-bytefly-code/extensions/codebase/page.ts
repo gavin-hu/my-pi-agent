@@ -244,7 +244,9 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 	const tree: BrowseRoute =
 		options.handler ??
 		((method: string, url: string, headers: Record<string, string | string[] | undefined>) =>
-			handleRequest(context, method, url, headers));
+			// One request reads one root: a reroot landing mid-request must not mix the old path with
+			// the new index or the other way around, so the context is snapshotted when the request starts.
+			handleRequest({ ...context }, method, url, headers));
 	const events = (request: LoopbackRequest): LoopbackReply => {
 		// A HEAD asks for the head alone — the same allowance the pages' other routes make — and a
 		// stream's head is its headers, with no body to hang.

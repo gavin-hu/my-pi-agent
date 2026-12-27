@@ -5,7 +5,7 @@
  */
 
 import { createDecipheriv, createCipheriv } from "node:crypto";
-import { readFileSync, statSync, writeFileSync } from "node:fs";
+import { readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { modeOfOwnerOnlyWrite, tempDir } from "../../../fixtures/env.ts";
@@ -62,6 +62,19 @@ describe("the saved-file name", () => {
 		expect(savedFileName(1000, 2, undefined, "rows.csv")).toBe("1000-2-rows.csv");
 	});
 
+	test("sanitizes the peer's name to one segment", () => {
+		expect(savedFileName(1000, 2, md5, "../x")).toBe(`1000-2-${md5}-_x`);
+		expect(savedFileName(1000, 2, md5, "a/b")).toBe(`1000-2-${md5}-a_b`);
+	});
+
+	test.skipIf(process.platform === "win32")("finds no symlink under a saved name", () => {
+		const dir = tempDir("wechat-saved-link-");
+		const outside = join(dir, "outside.txt");
+		writeFileSync(outside, "elsewhere");
+		symlinkSync(outside, join(dir, savedFileName(1000, 1, md5, "notes.txt")));
+		expect(findSavedFile(dir, md5)).toBeUndefined();
+	});
+
 	test("finds the file saved under a hash, and nothing else", () => {
 		const dir = tempDir("wechat-saved-");
 		writeFileSync(join(dir, savedFileName(1000, 1, md5, "notes.txt")), "older");
@@ -104,6 +117,13 @@ describe("the saved media file", () => {
 		const path = saveMedia(dir, "1-0-abc", new Uint8Array([1, 2, 3]));
 		expect(path).toBe(join(dir, "1-0-abc"));
 		expect(readFileSync(path)).toEqual(Buffer.from([1, 2, 3]));
+	});
+
+	test("refuses a name that is not one path segment", () => {
+		const dir = tempDir("wechat-media-segment-");
+		for (const name of ["../x", "a/b", "a\\b", "", ".", ".."]) {
+			expect(() => saveMedia(dir, name, new Uint8Array([1]))).toThrow("not one path segment");
+		}
 	});
 
 	test.skipIf(process.platform === "win32")("writes it owner-only, like the state it belongs to", () => {

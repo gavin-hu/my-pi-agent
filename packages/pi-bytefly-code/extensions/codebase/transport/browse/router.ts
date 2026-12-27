@@ -271,6 +271,12 @@ async function serveRaw(ctx: ServeContext, rawRel: string): Promise<ServeRespons
 	const rel = relativePath(ctx.root, abs);
 	const info = await stat(abs).catch(() => undefined);
 	if (!info || info.isDirectory()) throw new HttpError(404, "That file does not exist.");
+	if (info.size > ctx.config.maxFileBytes) {
+		throw new HttpError(
+			413,
+			`That file is ${info.size} bytes, larger than the ${ctx.config.maxFileBytes}-byte download limit.`,
+		);
+	}
 	const inline = isImageName(rel) && !/\.svg$/i.test(rel);
 	return {
 		status: 200,
@@ -281,6 +287,7 @@ async function serveRaw(ctx: ServeContext, rawRel: string): Promise<ServeRespons
 			"Content-Disposition": disposition(rel, inline),
 		},
 		filePath: abs,
+		fileBytes: info.size,
 	};
 }
 

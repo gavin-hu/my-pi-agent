@@ -6,7 +6,7 @@
  * behaviour, and the peer suite is a named height that may only fall.
  */
 
-import { readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { modeOfOwnerOnlyWrite, tempDir } from "../../../fixtures/env.ts";
@@ -136,6 +136,20 @@ describe("poller lock", () => {
 		releaseLock(path, 1);
 		expect(readLock(path)).toBeUndefined();
 		expect(acquireLock(path, lockDeps({ pid: 3 }))).toBe(true);
+	});
+
+	test("acquire removes stale refresh temps and leaves fresh ones", () => {
+		const path = newPath();
+		const dir = dirname(path);
+		const old = join(dir, "poller.lock.9.aaaa.tmp");
+		const fresh = join(dir, "poller.lock.8.bbbb.tmp");
+		writeFileSync(old, "x", "utf-8");
+		writeFileSync(fresh, "x", "utf-8");
+		utimesSync(old, new Date(0), new Date(0));
+		utimesSync(fresh, new Date(90_000), new Date(90_000));
+		expect(acquireLock(path, lockDeps({ now: () => 100_000 }))).toBe(true);
+		expect(existsSync(old)).toBe(false);
+		expect(existsSync(fresh)).toBe(true);
 	});
 
 	test("refresh re-stamps its own record by rename, leaving no temp file and the owner-only mode", () => {

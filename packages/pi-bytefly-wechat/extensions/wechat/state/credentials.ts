@@ -12,7 +12,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { writeJsonFile } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { DIR_MODE, writeJsonFile } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { DEFAULT_BASE_URL } from "../transport/client.ts";
 import type { BotCredentials, CredentialsFile } from "../types.ts";
 
@@ -92,7 +92,7 @@ export function readCredentials(path: string): CredentialsFile {
  * scan to get back in.
  */
 export function writeCredentials(path: string, file: CredentialsFile): void {
-	writeJsonFile(path, file, { mode: 0o600 });
+	writeJsonFile(path, file, { mode: 0o600, dirMode: DIR_MODE });
 }
 
 /** Store the account, replacing whatever was stored before it. */

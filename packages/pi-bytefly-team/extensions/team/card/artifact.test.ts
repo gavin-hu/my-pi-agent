@@ -7,11 +7,12 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { LEDGER_SCHEMA, type PlanLedger, renderLedger } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
-import { planForContract } from "./artifact.ts";
+import { planTextDigest } from "@gavin-hu/pi-bytefly/lib/record/plans/text.ts";
+import { planDigestAt, planForContract } from "./artifact.ts";
 
 const NAME = "2026-12-18-1803-rate-limit.md";
 const BODY = "# Rate limit\n\n## Goal\nThe API answers 429.\n";
@@ -94,5 +95,35 @@ describe("contract needs an approved plan", () => {
 		expect(error).toContain("closed");
 		expect(error).toContain("new plan");
 		expect(error).toContain("`plan` action `write`");
+	});
+});
+
+describe("a card's plan digest only reads a plan of this store", () => {
+	test("hashes a contained plan and skips a path outside the store, a symlink and an oversized file", () => {
+		const path = put(BODY, NAME);
+		expect(planDigestAt(planDir, NAME)).toBe(planTextDigest(BODY));
+
+		const outside = join(planDir, "..", "outside.md");
+		writeFileSync(outside, "# Outside\n");
+		try {
+			expect(planDigestAt(planDir, outside)).toBeUndefined();
+		} finally {
+			rmSync(outside, { force: true });
+		}
+
+		if (process.platform !== "win32") {
+			const link = join(planDir, "linked.md");
+			try {
+				symlinkSync(path, link);
+				expect(planDigestAt(planDir, "linked.md")).toBeUndefined();
+			} finally {
+				rmSync(link, { force: true });
+			}
+		}
+
+		const big = join(planDir, "big.md");
+		writeFileSync(big, "");
+		truncateSync(big, 4 * 1024 * 1024 + 1);
+		expect(planDigestAt(planDir, "big.md")).toBeUndefined();
 	});
 });

@@ -7,7 +7,7 @@
  * attachment the bridge could not read must not look like the model ignoring a photo.
  */
 
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import type { ImageContent } from "@earendil-works/pi-ai";
 import type { FileRef, ImageRef, InboundItem, MediaRef } from "../types.ts";
 import type { WechatClient } from "./client.ts";
@@ -138,6 +138,10 @@ export function createInboundAdmission(deps: InboundDeps): InboundAdmission {
 			if (!isPaddingFailure(error)) throw error;
 			const saved = findSavedFile(dir, ref.md5);
 			if (!saved) throw error;
+			const size = statSync(saved).size;
+			if (size > deps.maxMediaBytes()) {
+				throw new Error(`the saved copy is ${size} bytes, past the ${deps.maxMediaBytes()}-byte media limit`);
+			}
 			deps.notify(
 				`WeChat stored this repeat of ${ref.fileName} under a different key; used the copy saved earlier.`,
 				"info",

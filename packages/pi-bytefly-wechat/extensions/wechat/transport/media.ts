@@ -10,9 +10,10 @@
  */
 
 import { createCipheriv, createDecipheriv } from "node:crypto";
-import { readdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { lstatSync, readdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ensurePrivateDir, FILE_MODE } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { sanitizeFileName } from "../text/path.ts";
 import type { CDNMedia } from "../types.ts";
 
 /**
@@ -171,7 +172,7 @@ export function uploadUrlOf(
  * {@link findSavedFile} checks before it trusts the third.
  */
 export function savedFileName(now: number, counter: number, md5: string | undefined, fileName: string): string {
-	return [now, counter, ...(md5 ? [md5] : []), fileName].join("-");
+	return [now, counter, ...(md5 ? [md5] : []), sanitizeFileName(fileName)].join("-");
 }
 
 /** The file saved earlier under this content hash, or `undefined` when the directory holds none. */
@@ -187,14 +188,27 @@ export function findSavedFile(dir: string, md5: string | undefined): string | un
 		const [stamp, counter, hash] = name.split("-");
 		// The first two segments are this module's own, so a peer's name cannot spell them.
 		if (hash !== md5 || !/^\d+$/.test(stamp ?? "") || !/^\d+$/.test(counter ?? "")) continue;
-		return join(dir, name);
+		const path = join(dir, name);
+		try {
+			// Only a regular file this module saved: a link placed under the name is not a copy.
+			if (!lstatSync(path).isFile()) continue;
+		} catch {
+			continue;
+		}
+		return path;
 	}
 	return undefined;
+}
+
+/** Whether a name is one path segment of a media directory. */
+function isSingleSegment(name: string): boolean {
+	return name !== "" && name !== "." && name !== ".." && !/[\\/\0]/.test(name);
 }
 
 /** Write `bytes` to `dir/name`, owner-only, creating `dir`, and return the full path. */
 export function saveMedia(dir: string, name: string, bytes: Uint8Array): string {
 	ensurePrivateDir(dir);
+	if (!isSingleSegment(name)) throw new Error(`media name "${name}" is not one path segment`);
 	const path = join(dir, name);
 	// An inbound attachment is the account's: it lands `0600` like the state and the
 	// credentials beside it, and a turn reads it back as the same user whatever the mode.

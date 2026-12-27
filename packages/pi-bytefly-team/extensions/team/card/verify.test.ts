@@ -11,12 +11,16 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { EventEmitter } from "node:events";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { createChildSupervisor } from "@gavin-hu/pi-bytefly/lib/host/child.ts";
 import type { SpawnedProcess, SpawnFn } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import {
 	defaultVerifyRun,
+	foreignTreeSentence,
 	MAX_VERIFY_OUTPUT,
 	outputLine,
 	treeOf,
@@ -269,5 +273,34 @@ describe("treeOf base facts", () => {
 		const facts = await treeOf(fakePi(repoExec(), calls), "remote")("/repo");
 		expect(facts.behind).toEqual({ base: "origin/main", sha: ORIGIN });
 		expect(calls.some((args) => args.join(" ") === "rev-parse main")).toBe(false);
+	});
+});
+
+describe("a spot-check root of another repository", () => {
+	function commonDirPi(base: string, here: string, there: string): Pick<ExtensionAPI, "exec"> {
+		return {
+			exec: async (_command: string, args: string[], options?: { cwd?: string }) => {
+				if (args.join(" ") !== "rev-parse --path-format=absolute --git-common-dir") {
+					throw new Error(`unexpected git call: ${args.join(" ")}`);
+				}
+				const common = options?.cwd === base ? `${here}/.git` : `${there}/.git`;
+				return { stdout: `${common}\n`, stderr: "", code: 0, killed: false };
+			},
+		} as unknown as Pick<ExtensionAPI, "exec">;
+	}
+
+	test("accepts a worktree that shares the common dir and refuses a different repository", async () => {
+		const root = mkdtempSync(join(tmpdir(), "pi-verify-root-"));
+		const base = join(root, "base");
+		const other = join(root, "other");
+		mkdirSync(base, { recursive: true });
+		mkdirSync(other, { recursive: true });
+		try {
+			expect(await foreignTreeSentence(commonDirPi(base, base, base), base, base)).toBeUndefined();
+			const refusal = await foreignTreeSentence(commonDirPi(base, base, other), base, other);
+			expect(refusal).toContain("not this repository's checkout or worktree");
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
 	});
 });

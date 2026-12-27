@@ -22,6 +22,8 @@ export interface ServeResponse {
 	body?: string | Buffer;
 	/** When set, the server streams this file instead of `body`. */
 	filePath?: string;
+	/** How many bytes of {@link filePath} to stream, when the response was sized from one stat. */
+	fileBytes?: number;
 	/** When true, the server keeps the connection open as a Server-Sent Events stream. */
 	stream?: boolean;
 }

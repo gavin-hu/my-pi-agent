@@ -33,6 +33,7 @@ import {
 	type RunGit,
 } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { mapConcurrent } from "@gavin-hu/pi-bytefly/lib/base/pool.ts";
+import { isInsideReal } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 import { comparesNothing, MAX_BASE_LENGTH, NO_COMPARISON, type ReviewScope, scopeLabel, wireSide } from "./scope.ts";
 
 /** The header git prints for a combined diff, which has three columns and no two sides. */
@@ -374,7 +375,9 @@ export function createReviewReaderFrom(run: RunGit, root: string, options: Revie
 		baseRef,
 		async text(rel, side) {
 			if (side.kind === "tree") {
-				const read = await readTextFile(join(root, rel), maxFileBytes);
+				const abs = join(root, rel);
+				if (!isInsideReal(root, abs)) return { kind: "failed", message: NO_TEXT };
+				const read = await readTextFile(abs, maxFileBytes);
 				return read === undefined ? { kind: "failed", message: NO_TEXT } : textOutcome(read, maxLines);
 			}
 			if (outside()) return { kind: "failed", message: NOT_A_REPOSITORY };
@@ -527,7 +530,9 @@ export function createReviewReaderFrom(run: RunGit, root: string, options: Revie
 	/** An untracked file as an all-add diff, read up to the byte cap. */
 	async function untrackedFile(repo: string, rel: string, status: string): Promise<ReviewFile> {
 		const empty: ReviewFile = { rel, status, add: 0, del: 0, lines: [], binary: false, truncated: false };
-		const read = await readTextFile(join(repo, rel), maxFileBytes);
+		const abs = join(repo, rel);
+		if (!isInsideReal(repo, abs)) return empty;
+		const read = await readTextFile(abs, maxFileBytes);
 		if (read === undefined) return empty;
 		if (read.binary) return { ...empty, binary: true };
 		const truncated = read.truncated || read.lines.length > maxLines;

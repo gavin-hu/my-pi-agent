@@ -14,7 +14,6 @@
  * module scope, because Pi evaluates a module once per entry.
  */
 
-import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
@@ -25,8 +24,6 @@ import type { HostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts
 import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import { repoKeyFor } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
-import { resolvePlanArg } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
-import { planTextDigest } from "@gavin-hu/pi-bytefly/lib/record/plans/text.ts";
 import { scanPile } from "@gavin-hu/pi-bytefly/lib/record/board/pile.ts";
 import { readRoster } from "@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts";
 import { readHostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
@@ -122,8 +119,8 @@ export function openTeamWindow(pi: ExtensionAPI, options: TeamWindowOptions): Te
 		/** The digest a card records for the plan it names, as the gate reads it. */
 		const digestOf = async (planPath: string | undefined): Promise<string | undefined> => {
 			if (planPath === undefined) return undefined;
-			const file = resolvePlanArg(join(dirname(dir), "plans"), planPath);
-			return readFile(file, "utf8").then(planTextDigest, () => undefined);
+			const { planDigestAt } = await import("../card/artifact.ts");
+			return planDigestAt(join(dirname(dir), "plans"), planPath);
 		};
 		const { readTeamConfig } = await import("@gavin-hu/pi-bytefly/lib/record/board/settings.ts");
 		return {
