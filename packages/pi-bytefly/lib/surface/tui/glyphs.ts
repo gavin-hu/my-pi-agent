@@ -50,16 +50,17 @@ export const GLYPHS = {
 	/** A contract the step's own output parsed as: the expanded block's first faint row. */
 	parsed: "⇒",
 	plan: "≡",
-	lead: "⚑",
+	/** A held position: the mark a session wears when it holds one. */
+	flag: "⚑",
 	/** Two sessions joined together: the mark the footer's first cell wears. */
-	joined: "⋈",
+	paired: "⋈",
 	jobsRunning: "▸",
 	jobsFailure: "✗",
 	stopped: "⊘",
 	http: "◉",
 	delegation: "↳",
-	/** Mail is waiting in this session's inbox. */
-	mail: "✉",
+	/** A message is waiting in this session's inbox. */
+	envelope: "✉",
 	bridge: "✆",
 	gaugeFull: "▰",
 	gaugeEmpty: "▱",
@@ -154,14 +155,14 @@ export const GLYPH_SPECS: { readonly [K in GlyphName]: GlyphFacts } = {
 	ranNothing: { ink: "line", width: "ambiguous", says: "a step that ran nothing", prose: true },
 	parsed: { ink: "line", width: "ambiguous", says: "a contract a step's output parsed as" },
 	plan: { ink: "line", width: "ambiguous", says: "the plan, as a written list" },
-	lead: { ink: "solid", width: "neutral", says: "the seat is held" },
-	joined: { ink: "line", width: "neutral", says: "a session joined with peers" },
+	flag: { ink: "solid", width: "neutral", says: "a position is held" },
+	paired: { ink: "line", width: "neutral", says: "two sessions joined" },
 	jobsRunning: { ink: "solid", width: "neutral", says: "a job is running", also: ["fold closed"] },
 	jobsFailure: { ink: "line", width: "neutral", says: "a job failed" },
 	stopped: { ink: "outline", width: "neutral", says: "stopped, not failed" },
 	http: { ink: "outline", width: "neutral", says: "a served page's port", also: ["live"] },
 	delegation: { ink: "line", width: "neutral", says: "work handed to another agent" },
-	mail: { ink: "line", width: "neutral", says: "mail is waiting" },
+	envelope: { ink: "line", width: "neutral", says: "a message is waiting" },
 	bridge: { ink: "solid", width: "neutral", says: "a messaging bridge" },
 	gaugeFull: { ink: "solid", width: "neutral", says: "a filled gauge block" },
 	gaugeEmpty: { ink: "outline", width: "neutral", says: "an empty gauge block" },
@@ -210,16 +211,16 @@ export const GLYPH_SEQUENCES = {
 /**
  * The three session modes' glyphs, one silhouette each.
  *
- * `plan` is the document, `lead` the held position, `auto` the resting default.
+ * `plan` is the document, `held` the held position, `auto` the resting default.
  * The slot draws one of them at a time, so they are compared from memory rather
  * than side by side — which is why no two may share a silhouette, the reason
- * `lead` is not a second right-pointing triangle. A planted flag says the
+ * `held` is not a second right-pointing triangle. A planted flag says the
  * position is held, and its asymmetry keeps it apart from the round marks.
  */
 export const MODE_GLYPHS = {
 	auto: GLYPHS.autoMode,
 	plan: GLYPHS.plan,
-	lead: GLYPHS.lead,
+	held: GLYPHS.flag,
 } as const;
 
 /** Columns between a rail body glyph and its text. */
@@ -248,7 +249,8 @@ export const SEPARATORS = {
 export const STATUS_KEYS = {
 	worktree: "worktree",
 	planMode: "plan-mode",
-	leadMode: "lead-mode",
+	/** The second mode chip, kept out of the statuses segment by {@link MODE_STATUS_KEYS}. */
+	heldMode: "lead-mode",
 	jobs: "jobs",
 	jobsFailure: "jobs-failure",
 	watch: "watch",
@@ -266,7 +268,7 @@ export const STATUS_KEYS = {
  * One list rather than a field per key in the footer, so a third mode is one row
  * here and the bar and the mode reader cannot disagree about which keys are modes.
  */
-export const MODE_STATUS_KEYS = [STATUS_KEYS.planMode, STATUS_KEYS.leadMode] as const;
+export const MODE_STATUS_KEYS = [STATUS_KEYS.planMode, STATUS_KEYS.heldMode] as const;
 
 /**
  * The chips that are up right now, as one fact the dock can read.

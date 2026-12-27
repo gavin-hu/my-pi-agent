@@ -74,7 +74,7 @@ export const FOOTER_LADDER = {
 	worktreeName: 3,
 	statusesWords: 3,
 	/** The leading contributed cell, the path, the tree, the port, the price, the breakdowns, the thinking word, the chips. */
-	leadCell: 2,
+	leadingCell: 2,
 	path: 2,
 	worktreeCell: 2,
 	portCell: 2,

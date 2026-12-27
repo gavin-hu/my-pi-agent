@@ -239,8 +239,8 @@ export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 		if (!effective || read.kind !== "lease") return undefined;
 		const plan = seatPlaceOf(read, holder, now);
 		const term = read.lease.leaseUntil - now;
-		if (plan === "mine") return `${GLYPHS.lead} lead · ${termText(term)}`;
-		if (plan === "mine-lapsed") return `${GLYPHS.lead} lead · lapsed ${termText(-term)}`;
+		if (plan === "mine") return `${GLYPHS.flag} lead · ${termText(term)}`;
+		if (plan === "mine-lapsed") return `${GLYPHS.flag} lead · lapsed ${termText(-term)}`;
 		return undefined;
 	};
 
@@ -264,7 +264,7 @@ export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 		const next = chipOf(effective, read, holder, now);
 		if (next === chip) return;
 		chip = next;
-		setChip(ctx.ui, STATUS_KEYS.leadMode, next);
+		setChip(ctx.ui, STATUS_KEYS.heldMode, next);
 	};
 
 	/**
