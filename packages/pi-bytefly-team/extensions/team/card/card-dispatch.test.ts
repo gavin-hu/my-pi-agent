@@ -1,0 +1,184 @@
+/**
+ * The `card` tool's dispatch through `runCard`: the collection verbs routed to `runAction`, the
+ * pre-store refusals, and a card verb's contract/note path over a real temp store.
+ */
+
+import { afterAll, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { boardConfig } from "./config.ts";
+import { createStore } from "./door.ts";
+import { createDeferred } from "../round.ts";
+import type { BoardSession } from "./session.ts";
+import { runCard } from "./card-dispatch.ts";
+import { runAction } from "./dispatch.ts";
+
+const roots: string[] = [];
+afterAll(() => {
+	for (const root of roots) rmSync(root, { recursive: true, force: true });
+});
+
+const NOW = 10_000;
+
+function scratch() {
+	const dir = mkdtempSync(join(tmpdir(), "pi-card-dispatch-"));
+	roots.push(dir);
+	const store = createStore(dir, { lockDir: join(dir, "presence"), config: boardConfig() });
+	return { dir, store };
+}
+
+function piStub(): ExtensionAPI {
+	return {
+		events: { on: () => () => {}, emit: () => {} },
+		getAllTools: () => [],
+		exec: async () => ({ stdout: "", stderr: "", code: 0 }),
+	} as unknown as ExtensionAPI;
+}
+
+function ctxStub(cwd: string): ExtensionContext {
+	return { cwd, ui: { notify: () => {} } } as unknown as ExtensionContext;
+}
+
+function runtimeFor(store: ReturnType<typeof createStore>, dir: string, teamName = "api-core", id = "s-core") {
+	const defer = createDeferred();
+	return {
+		defer,
+		store: async () => store,
+		who: async () => ({ id, name: teamName }),
+		now: () => NOW,
+		roster: async () => undefined,
+		ownRoster: async () => undefined,
+		holderLabel: async () => undefined,
+		planDir: async () => join(dir, "plans"),
+		cross: async () => undefined,
+	} as unknown as BoardSession;
+}
+
+function textOf(result: { content?: Array<{ text?: string }> }): string {
+	return (result.content ?? []).map((entry) => entry.text ?? "").join("\n");
+}
+
+function seams() {
+	return {
+		dispatch: async () => ({ runAction }),
+	} as never;
+}
+
+describe("runCard", () => {
+	test("routes add, then show and note a card over a real store", async () => {
+		const { dir, store } = scratch();
+		const runtime = runtimeFor(store, dir);
+		const ctx = ctxStub(dir);
+		const pi = piStub();
+
+		const added = await runCard({
+			pi,
+			runtime,
+			ctx,
+			deps: seams(),
+			args: { action: "add", title: "One", paths: ["src/api"] } as never,
+		});
+		const addedText = textOf(added);
+		expect(addedText).toContain("#1 backlog · One");
+		expect((added.details as { card?: { id: string } }).card?.id).toBe("1");
+
+		const shown = await runCard({ pi, runtime, ctx, deps: seams(), args: { action: "show", id: "#1" } as never });
+		expect(textOf(shown)).toContain("#1 backlog · One");
+
+		const noted = await runCard({
+			pi,
+			runtime,
+			ctx,
+			deps: seams(),
+			args: { action: "note", id: "1", note: "from the tool" } as never,
+		});
+		expect((noted.details as { card?: { notes: Array<{ text: string }> } }).card?.notes.at(-1)?.text).toBe(
+			"from the tool",
+		);
+		expect((await store.read("1"))?.notes.at(-1)?.text).toBe("from the tool");
+	});
+
+	test("refuses an unknown action, a missing or malformed id, and a stray field", async () => {
+		const { dir, store } = scratch();
+		const runtime = runtimeFor(store, dir);
+		const ctx = ctxStub(dir);
+		const pi = piStub();
+
+		const unknown = await runCard({ pi, runtime, ctx, deps: seams(), args: { action: "bogus" } as never });
+		expect(unknown.isError).toBe(true);
+		expect(textOf(unknown)).toContain('unknown action "bogus"');
+
+		const missing = await runCard({ pi, runtime, ctx, deps: seams(), args: { action: "show" } as never });
+		expect(missing.isError).toBe(true);
+		expect(textOf(missing)).toContain("card needs an id");
+
+		const malformed = await runCard({ pi, runtime, ctx, deps: seams(), args: { action: "show", id: "x" } as never });
+		expect(malformed.isError).toBe(true);
+		expect(textOf(malformed)).toContain('"x" is not a card id');
+
+		const stray = await runCard({
+			pi,
+			runtime,
+			ctx,
+			deps: seams(),
+			args: { action: "show", id: "1", goal: "stray" } as never,
+		});
+		expect(stray.isError).toBe(true);
+		expect(textOf(stray)).toContain("does not act on goal");
+		expect(textOf(stray)).toContain("`contract` takes it");
+	});
+
+	test("refuses a contract without a plan path, and names the plan call", async () => {
+		const { dir, store } = scratch();
+		await store.create({ title: "One", paths: [] }, { id: "s-core", label: "api-core" }, NOW);
+		const claimed = await store.mutate("1", { kind: "claim" }, { id: "s-core", label: "api-core" }, NOW + 1);
+		if (!claimed.ok) throw new Error(claimed.error);
+		const result = await runCard({
+			pi: piStub(),
+			runtime: runtimeFor(store, dir),
+			ctx: ctxStub(dir),
+			deps: seams(),
+			args: {
+				action: "contract",
+				id: "1",
+				goal: "g",
+				acceptance: "a",
+				scopeOut: "s",
+				verify: "bun run check",
+			} as never,
+		});
+		expect(result.isError).toBe(true);
+		expect(textOf(result)).toContain("contract needs the approved plan file");
+	});
+
+	test("a refusal carries the card it left alone", async () => {
+		const { dir, store } = scratch();
+		await store.create({ title: "One", paths: [] }, { id: "s-core", label: "api-core" }, NOW);
+		const result = await runCard({
+			pi: piStub(),
+			runtime: runtimeFor(store, dir),
+			ctx: ctxStub(dir),
+			deps: seams(),
+			args: { action: "note", id: "1", note: "x".repeat(4001) } as never,
+		});
+		expect(result.isError).toBe(true);
+		expect((result.details as { card?: { id: string } }).card?.id).toBe("1");
+	});
+
+	test("routes the collection's list verb to the board read", async () => {
+		const { dir, store } = scratch();
+		await store.create({ title: "One", paths: [] }, { id: "s-core", label: "api-core" }, NOW);
+		const runtime = runtimeFor(store, dir);
+		const result = await runAction({
+			pi: piStub(),
+			runtime,
+			ctx: ctxStub(dir),
+			deps: seams(),
+			args: { action: "list" } as never,
+		});
+		expect(textOf(result)).toContain("#1 backlog · One");
+		expect((result.details as { cards?: Array<{ id: string }> }).cards?.map((card) => card.id)).toEqual(["1"]);
+	});
+});
