@@ -36,6 +36,8 @@ export interface GitStatusOptions {
 	repo?: RepoHint;
 	/** How long a result is reused, in ms (default 2000). */
 	ttlMs?: number;
+	/** Per-call git timeout in ms (default 4000). */
+	timeoutMs?: number;
 	/** Wall-clock seam; defaults to the real clock. */
 	now?: () => number;
 }
@@ -81,7 +83,7 @@ export function createGitStatus(
 	root: string,
 	options: GitStatusOptions = {},
 ): GitStatusProvider {
-	const runGit = createExecRunner(pi);
+	const runGit = createExecRunner(pi, { timeoutMs: options.timeoutMs ?? 4000 });
 
 	async function read(): Promise<GitStatus | undefined> {
 		if (options.repo?.fromGit === false || !insideRepository(root)) return undefined;
@@ -158,7 +160,10 @@ export function createGitDiff(
 	async function read(): Promise<RepoState | undefined> {
 		if (options.repo?.fromGit === false || !insideRepository(root)) return undefined;
 		if (!(await repoRoot(run, root))) return undefined;
-		const status = await run(["status", "--porcelain=v1", "-z", "--untracked-files=all"], { cwd: root });
+		// A browse read must not refresh the user's index or leave a lock behind.
+		const status = await run(["--no-optional-locks", "status", "--porcelain=v1", "-z", "--untracked-files=all"], {
+			cwd: root,
+		});
 		if (status.code !== 0) return undefined;
 		return { files: parseStatusZ(status.stdout), hasCommits: await hasCommits(run, root) };
 	}

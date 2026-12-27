@@ -25,7 +25,7 @@ function fakePi(root: string): { pi: Pi; calls: string[][] } {
 			if (args[0] === "rev-parse" && args[1] === "--show-toplevel") return ok(`${root}\n`);
 			if (args[0] === "rev-parse" && args[1] === "--abbrev-ref") return ok("main\n");
 			if (args[0] === "rev-parse" && args.includes("--verify")) return ok("abc123\n");
-			if (args[0] === "status") return ok("");
+			if (args[0] === "--no-optional-locks" && args[1] === "status") return ok("");
 			if (args[0] === "diff") return ok("");
 			return { stdout: "", stderr: "", code: 1, killed: false, truncated: false };
 		},
@@ -77,6 +77,23 @@ describe("codebase git readers and the repository seam", () => {
 			deletions: 0,
 		});
 		expect(calls.length).toBeGreaterThan(0);
+		expect(calls.some((args) => args.includes("--no-optional-locks"))).toBe(true);
+	});
+
+	test("createGitStatus bounds its git calls with a timeout", async () => {
+		const seen: Array<number | undefined> = [];
+		const ok = (stdout: string) => ({ stdout, stderr: "", code: 0, killed: false, truncated: false });
+		const pi: Pi = {
+			exec: async (_command, args, options) => {
+				seen.push(options?.timeout);
+				if (args[0] === "rev-parse" && args[1] === "--show-toplevel") return ok(`${repo}\n`);
+				if (args[0] === "rev-parse" && args[1] === "--abbrev-ref") return ok("main\n");
+				return { stdout: "", stderr: "", code: 1, killed: false, truncated: false };
+			},
+		};
+		expect(await createGitStatus(pi, repo)()).toEqual({ branch: "main", head: undefined });
+		expect(seen.length).toBeGreaterThan(0);
+		expect(seen.every((timeout) => timeout === 4000)).toBe(true);
 	});
 
 	test("the review reader answers NOT_A_REPOSITORY without calling its runner outside a repository", async () => {
