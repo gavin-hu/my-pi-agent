@@ -81,6 +81,7 @@ export function registerTools(pi: ExtensionAPI, runtime: GoalRuntime): void {
 		promptSnippet: "Record the session's high-level objective.",
 		promptGuidelines: [
 			"Use goal when starting a substantial task, so the objective stays on the user's screen and in front of you.",
+			'When the objective is finished, call goal again with the same objective and status "done".',
 		],
 		parameters: GoalParams,
 		outputSchema: GoalResult,
@@ -95,6 +96,15 @@ export function registerTools(pi: ExtensionAPI, runtime: GoalRuntime): void {
 				if (goal === null) {
 					recordGoal(pi, runtime, null, ctx);
 					return goalResult({ goal: null, action: "clear" });
+				}
+				if (
+					goal.status === "done" &&
+					previous?.status === "active" &&
+					goal.objective !== previous.objective
+				) {
+					throw new Error(
+						"to mark the current goal done, resend its objective unchanged; to change the objective, set the new one first.",
+					);
 				}
 				recordGoal(pi, runtime, goal, ctx);
 				const action = goal.status === "done" ? "done" : "set";

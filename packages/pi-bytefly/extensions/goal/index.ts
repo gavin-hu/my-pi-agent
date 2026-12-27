@@ -17,6 +17,8 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { isPursued } from "@gavin-hu/pi-bytefly/lib/record/goal/record.ts";
 import { registerCommands } from "./commands.ts";
+import { formatGoalTodoLine, type GoalTodoSummary } from "./format.ts";
+import { todoSummary } from "./open-todos.ts";
 import { createGoalRuntime } from "./runtime.ts";
 import type { Goal } from "./types.ts";
 import { registerTools } from "./tools.ts";
@@ -27,8 +29,14 @@ export const GOAL_CONTEXT_MARKER = "[SESSION GOAL]";
 /** Custom-entry type used for the injected context message. */
 export const GOAL_CONTEXT_TYPE = "goal-context";
 
-export function buildGoalContext(goal: Goal): string {
-	return `${GOAL_CONTEXT_MARKER}\n${goal.objective}`;
+export function buildGoalContext(goal: Goal, todo?: GoalTodoSummary): string {
+	const lines = [
+		GOAL_CONTEXT_MARKER,
+		goal.objective,
+		'When this objective is finished, call the goal tool with the same objective and status "done".',
+	];
+	if (todo !== undefined) lines.push(formatGoalTodoLine(todo));
+	return lines.join("\n");
 }
 
 function isGoalContext(message: AgentMessage): boolean {
@@ -53,10 +61,11 @@ export default function goal(pi: ExtensionAPI): void {
 	pi.on("session_shutdown", (_event, ctx) => runtime.clear(ctx));
 
 	// Restate the goal at the start of each turn while it is active.
-	pi.on("before_agent_start", () => {
+	pi.on("before_agent_start", async (_event, ctx) => {
 		const goal = runtime.getGoal();
 		if (!isPursued(goal)) return undefined;
-		return { message: { customType: GOAL_CONTEXT_TYPE, content: buildGoalContext(goal), display: false } };
+		const todo = await todoSummary(ctx.sessionManager.getBranch());
+		return { message: { customType: GOAL_CONTEXT_TYPE, content: buildGoalContext(goal, todo), display: false } };
 	});
 
 	// Keep stale goal restatements out of later turns (for example after the goal
