@@ -63,6 +63,19 @@ describe("pendingText", () => {
 		expect(lines.at(-1)).toBe("… 2 more sources");
 	});
 
+	test("a source beyond the line cap cannot spend a body slot", () => {
+		const many = Array.from({ length: 8 }, (_, index) =>
+			index === 0
+				? burst({ source: `s${index}`, at: index, bodies: ["shown body"] })
+				: index === 6
+					? burst({ source: `s${index}`, at: index, bodies: ["omitted body"] })
+					: burst({ source: `s${index}`, at: index }),
+		);
+		const content = pendingText(many) ?? "";
+		expect(content).toContain("> shown body");
+		expect(content).not.toContain("> omitted body");
+	});
+
 	test("one source may not take every body: each source's first is spent before any second", () => {
 		const long = "x".repeat(300);
 		const content = pendingText([
