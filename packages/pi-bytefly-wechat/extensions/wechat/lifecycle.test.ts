@@ -11,6 +11,7 @@ import { describe, expect, test } from "bun:test";
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isRemoteTurn } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
+import { STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { withAgentDir } from "../../fixtures/env.ts";
 import { fakeCtx } from "../../fixtures/context.ts";
 import { createFakePi, emit } from "../../fixtures/fakes.ts";
@@ -226,14 +227,14 @@ describe("wechat lifecycle", () => {
 			writeAccount(dir);
 			const { fake, client, ctx, statuses } = await start(dir);
 			await waitFor(() => client.polls() >= 1);
-			expect(statuses.get("wechat")).toContain("wechat");
+			expect(statuses.get(STATUS_KEYS.bridge)).toContain("wechat");
 			const polls = client.polls();
 			const appended = fake.appended.length;
 
 			await emit(fake.pi, "session_shutdown", { type: "session_shutdown" }, ctx);
 			expect(client.aborts()).toBe(1);
 			expect(client.polls()).toBe(polls);
-			expect(statuses.get("wechat")).toBeUndefined();
+			expect(statuses.get(STATUS_KEYS.bridge)).toBeUndefined();
 			// A shutdown stops the poller; only a stop or a logout unbinds, so a resume
 			// opens it again.
 			expect(fake.appended.length).toBe(appended);
