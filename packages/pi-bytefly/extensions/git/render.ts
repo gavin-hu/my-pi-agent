@@ -52,10 +52,17 @@ function operands(args: Partial<GitArgs>): string[] {
 		const paths = args.paths.filter((path): path is string => typeof path === "string" && path !== "");
 		if (paths.length > 0) parts.push(sanitizeUntrustedLine(paths.join(" ")));
 	}
+	if (typeof args.expected === "string" && args.expected !== "") {
+		parts.push(`expected ${sanitizeUntrustedLine(args.expected)}`);
+	}
+	if (typeof args.limit === "number" && Number.isFinite(args.limit)) parts.push(`limit ${args.limit}`);
+	if (typeof args.print === "string") parts.push(`print ${sanitizeUntrustedLine(args.print)}`);
 	if (args.staged === true) parts.push("staged");
 	if (args.amend === true) parts.push("amend");
 	if (args.stat === true) parts.push("stat");
 	if (args.tags === true) parts.push("tags");
+	if (args.always === true) parts.push("always");
+	if (args.short === true) parts.push("short");
 	if (args.recursive === true) parts.push("recursive");
 	return parts;
 }
