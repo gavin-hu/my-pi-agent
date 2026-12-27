@@ -18,14 +18,19 @@ export interface RepoHint {
 	fromGit?: boolean;
 }
 
-/**
- * Whether `cwd` sits inside a repository, by walking ancestors for a `.git` entry.
- *
- * The probe exists so callers can skip a git spawn before asking git: a directory outside a
- * repository has no `.git` anywhere above it, and a `git: false` fixture should perform zero git
- * execs on its first open. A `GIT_DIR` or `GIT_WORK_TREE` in the environment overrides discovery,
- * so the only safe answer there is to defer to git.
- */
+/** Whether `dir` itself looks like a bare repository. */
+function isBareRepository(dir: string): boolean {
+	try {
+		return (
+			statSync(join(dir, "HEAD")).isFile() &&
+			statSync(join(dir, "objects")).isDirectory() &&
+			statSync(join(dir, "refs")).isDirectory()
+		);
+	} catch {
+		return false;
+	}
+}
+
 /** The nearest `.git` marker above `cwd`, and whether it is a directory or a file. */
 function repositoryMarker(cwd: string): { isFile: boolean } | undefined {
 	let dir = resolve(cwd);
@@ -44,9 +49,25 @@ function repositoryMarker(cwd: string): { isFile: boolean } | undefined {
 	}
 }
 
+/**
+ * Whether `cwd` sits inside a repository, by walking ancestors for a `.git` entry or a bare
+ * repository's `HEAD` + `objects/` + `refs/` layout.
+ *
+ * The probe exists so callers can skip a git spawn before asking git: a directory outside a
+ * repository has no `.git` anywhere above it, and a `git: false` fixture should perform zero git
+ * execs on its first open. A `GIT_DIR` or `GIT_WORK_TREE` in the environment overrides discovery,
+ * so the only safe answer there is to defer to git.
+ */
 export function insideRepository(cwd: string): boolean {
 	if (process.env.GIT_DIR || process.env.GIT_WORK_TREE) return true;
-	return repositoryMarker(cwd) !== undefined;
+	if (repositoryMarker(cwd) !== undefined) return true;
+	let dir = resolve(cwd);
+	for (;;) {
+		if (isBareRepository(dir)) return true;
+		const parent = dirname(dir);
+		if (parent === dir) return false;
+		dir = parent;
+	}
 }
 
 /** Whether an executable `git` is on the host's PATH, checked without spawning it. */
