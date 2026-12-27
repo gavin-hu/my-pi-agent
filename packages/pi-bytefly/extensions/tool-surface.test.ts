@@ -833,10 +833,9 @@ describe("first-party tool surface", () => {
 				const route = ROUTES.find((row) => row.tool === tool.name);
 				if (route !== undefined) expect(guidelines).toContain(route.rule);
 				if (tool.exposure === "deferred" || tool.exposure === "codemode") {
-					expect(
-						route !== undefined || Object.prototype.hasOwnProperty.call(ROUTE_EXEMPT, tool.name),
-						tool.name,
-					).toBe(true);
+					expect(route !== undefined || Object.prototype.hasOwnProperty.call(ROUTE_EXEMPT, tool.name), tool.name).toBe(
+						true,
+					);
 				}
 			});
 

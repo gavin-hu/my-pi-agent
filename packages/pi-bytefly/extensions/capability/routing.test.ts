@@ -108,8 +108,7 @@ function harness(tools: readonly FakeTool[] = ALL_TOOLS, active: readonly string
 			(await handler("before_agent_start")(event, ctx)) as
 				| { message?: { customType?: unknown; content?: unknown; display?: unknown } }
 				| undefined,
-		result: (event: ToolResultEvent) =>
-			handler("tool_result")(event, undefined) as ToolResultPatch | undefined,
+		result: (event: ToolResultEvent) => handler("tool_result")(event, undefined) as ToolResultPatch | undefined,
 		command: async (args: string, ctx: Ctx = { cwd: tempDir }) =>
 			await Promise.resolve(command("capability")(args, ctx)),
 		handler,

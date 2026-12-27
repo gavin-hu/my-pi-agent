@@ -164,7 +164,15 @@ const GIT_VALUE_FLAGS: ReadonlySet<string> = new Set([
 ]);
 
 /** The options that spell their value inline (`-Cdir`, `--git-dir=…`), which skip no next word. */
-const GIT_INLINE_FLAGS: readonly string[] = ["-C", "-c", "--git-dir=", "--work-tree=", "--config-env=", "--namespace=", "--exec-path="];
+const GIT_INLINE_FLAGS: readonly string[] = [
+	"-C",
+	"-c",
+	"--git-dir=",
+	"--work-tree=",
+	"--config-env=",
+	"--namespace=",
+	"--exec-path=",
+];
 
 /**
  * The git subcommand in a word list, after the global options it can follow.
@@ -181,7 +189,11 @@ export function gitSubcommand(args: readonly string[]): string | undefined {
 			index += 1;
 			continue;
 		}
-		if (GIT_INLINE_FLAGS.some((flag) => flag.endsWith("=") ? word.startsWith(flag) : word.startsWith(flag) && word.length > flag.length)) {
+		if (
+			GIT_INLINE_FLAGS.some((flag) =>
+				flag.endsWith("=") ? word.startsWith(flag) : word.startsWith(flag) && word.length > flag.length,
+			)
+		) {
 			continue;
 		}
 		if (word.startsWith("-")) continue;
@@ -246,8 +258,7 @@ export function routeRules(info: RouteToolsInfo): string[] {
 		if (active.has(route.tool) && !hidden.has(route.tool)) continue;
 		if (rendered.has(route.tool)) continue;
 		rendered.add(route.tool);
-		const load =
-			!active.has(route.tool) && info.toolSearch ? ` Load it with \`${TOOL_SEARCH_TOOL}\` first.` : "";
+		const load = !active.has(route.tool) && info.toolSearch ? ` Load it with \`${TOOL_SEARCH_TOOL}\` first.` : "";
 		rules.push(`${route.rule}${load}`);
 	}
 	return rules;

@@ -95,10 +95,7 @@ export default function fileOpen(pi: ExtensionAPI, deps: FileOpenDeps = {}): voi
 		label: "Open",
 		description: "Open a file or directory in the OS-native application, or reveal it in the file manager.",
 		promptSnippet: "Open or reveal a path in the OS-native app.",
-		promptGuidelines: [
-			routeRule(TOOL_NAME),
-			"Do not use open_path to read file contents; use the read tool for that.",
-		],
+		promptGuidelines: [routeRule(TOOL_NAME), "Do not use open_path to read file contents; use the read tool for that."],
 		parameters: OpenPathParams,
 		outputSchema: OpenPathToolOutput,
 		exposure: "codemode",
