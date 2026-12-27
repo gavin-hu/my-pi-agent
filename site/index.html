@@ -234,6 +234,7 @@ code{font-family:var(--font-mono)}
 .seg__btn{
   appearance:none;background:transparent;color:var(--muted);
   font:600 12px/1 var(--font-mono);
+  display:inline-flex;align-items:center;justify-content:center;
   padding:7px 11px;border-radius:var(--pill);cursor:pointer;
 }
 .seg__btn:hover{color:var(--text)}
@@ -406,6 +407,7 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
   h1{max-width:20ch}
   .hl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .faq__list{grid-template-columns:1fr;gap:12px}
+  .nav__sections{display:none}
   .pack__head{grid-template-columns:1fr;gap:22px;align-items:start}
   .pack--wechat .pack__body{grid-template-columns:1fr;gap:36px}
   .phone{justify-self:start}
@@ -414,8 +416,10 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
 @media (max-width:660px){
   :root{--gutter:20px}
   .nav__in{gap:10px;padding-top:10px;padding-bottom:10px}
-  .nav__links{gap:12px}
-  .nav__links a.opt{display:none}
+  .nav__links{display:none}
+  .ctrls{gap:8px}
+  .seg__btn{font-size:11px;padding:8px 8px;min-height:36px}
+  .copy{min-height:36px}
   .ctrl__label{display:none}
   .hl-grid{grid-template-columns:1fr}
   .pack h2{max-width:none}
@@ -436,6 +440,11 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
 <header class="nav">
   <div class="wrap nav__in">
     <a class="brand" href="#top"><span class="brand__mark" aria-hidden="true"></span>bytefly <small>for pi</small></a>
+    <nav class="nav__links nav__sections" aria-label="Page sections">
+      <a href="#why">Why</a>
+      <a href="#packs">Packs</a>
+      <a href="#start">Quick start</a>
+    </nav>
     <span class="nav__spacer"></span>
     <div class="ctrls">
       <div class="ctrl" role="group" aria-label="Theme family">
