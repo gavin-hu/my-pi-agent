@@ -305,7 +305,15 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
 
 /* sections */
 .section{padding:56px 0 8px}
+.why__lede{margin:-8px 0 28px;max-width:72ch;font-size:16px;line-height:1.55;color:var(--muted)}
 .hl-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;padding-bottom:24px}
+.faq{padding-bottom:24px}
+.faq__list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px}
+.faq__item{min-width:0;border-radius:var(--radius-sm);background:var(--surface);box-shadow:inset 0 0 0 1px var(--inset-chip);padding:0 16px}
+.faq__item summary{cursor:pointer;padding:14px 0;font:700 15px/1.4 var(--font-ui);color:var(--text)}
+.faq__item summary::marker{color:var(--sand)}
+.faq__item[open] summary{padding-bottom:10px}
+.faq__item p{margin:0 0 14px;max-width:60ch;font-size:14px;line-height:1.6;color:var(--muted)}
 .hl__n{display:block;margin:0 0 10px;padding-bottom:8px;box-shadow:0 2px 0 var(--border);font:700 12px/1 var(--font-mono);letter-spacing:.1em;color:var(--sand)}
 .hl h3{margin:0 0 8px;font:700 16px/1.3 var(--font-ui);letter-spacing:-.01em}
 .hl p{margin:0;font-size:14px;line-height:1.55;color:var(--muted)}
@@ -397,6 +405,7 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
   .hero__shot{order:2}
   h1{max-width:20ch}
   .hl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .faq__list{grid-template-columns:1fr;gap:12px}
   .pack__head{grid-template-columns:1fr;gap:22px;align-items:start}
   .pack--wechat .pack__body{grid-template-columns:1fr;gap:36px}
   .phone{justify-self:start}
@@ -487,35 +496,36 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
 
     <div class="rule"></div>
 
-    <section class="section" aria-labelledby="why-title">
+    <section class="section" id="why" aria-labelledby="why-title">
       <h2 class="sec-cap" id="why-title">Why bytefly</h2>
+      <p class="why__lede">bytefly starts where Claude Code does — one session in your terminal — then adds four packs around it: the loop, the browser, the team and your phone.</p>
       <div class="hl-grid">
         <div class="hl">
           <span class="hl__n">01</span>
-          <h3>Plan, then execute.</h3>
-          <p>A read-only mode turns a task into a reviewed plan file that the agent then follows step by step.</p>
+          <h3>Plan, delegate, rewind, remember.</h3>
+          <p>The core loop: a reviewed plan before writes, specialist subagents and background jobs, a git worktree with one-command /rewind, and durable markdown notes.</p>
         </div>
         <div class="hl">
           <span class="hl__n">02</span>
-          <h3>Delegate and parallelize.</h3>
-          <p>Specialist subagents run in their own Pi processes, and long builds move to background jobs.</p>
+          <h3>The repository is a page.</h3>
+          <p>Browse the tree beside rendered markdown and highlighted source, then review a diff with comments anchored to the line they were written on.</p>
         </div>
         <div class="hl">
           <span class="hl__n">03</span>
-          <h3>Never wreck the checkout.</h3>
-          <p>Work moves onto its own branch in a git worktree, and each prompt's first change is snapshotted — a bad turn is one /rewind away.</p>
+          <h3>Several sessions, one repository.</h3>
+          <p>A shared board of cards, a plan approved by a person before it runs, path claims that keep sessions out of each other's files, and threaded session mail.</p>
         </div>
         <div class="hl">
           <span class="hl__n">04</span>
-          <h3>Remember across sessions.</h3>
-          <p>Durable notes live in plain markdown you can read, edit and search.</p>
+          <h3>Your phone can join.</h3>
+          <p>One WeChat chat bridged to the live session — a message from your phone is a turn in the same transcript, and dialogs can ask on the phone.</p>
         </div>
       </div>
     </section>
 
     <div class="rule"></div>
 
-    <section class="packs" aria-labelledby="packs-title">
+    <section class="packs" id="packs" aria-labelledby="packs-title">
       <h2 class="sec-cap" id="packs-title">The four packs</h2>
 
       <article class="pack" id="pack-bytefly">
@@ -712,9 +722,41 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
       </article>
     </section>
 
-    <div class="rule" style="margin-top:48px"></div>
+    <div class="rule"></div>
 
-    <section class="start" aria-labelledby="start-title">
+    <section class="section faq" id="questions" aria-labelledby="questions-title">
+      <h2 class="sec-cap" id="questions-title">Questions</h2>
+      <div class="faq__list">
+        <details class="faq__item">
+          <summary>Is bytefly a fork of Claude Code?</summary>
+          <p>No. It installs as Pi packages on top of a working Pi installation; nothing is forked and no installed Pi file is written to.</p>
+        </details>
+        <details class="faq__item">
+          <summary>What is Pi?</summary>
+          <p>Pi is the terminal coding agent bytefly builds on — install it from <a href="https://pi.dev" rel="noopener">pi.dev</a>. bytefly adds its extensions, skills and themes through Pi's own package and command surface.</p>
+        </details>
+        <details class="faq__item">
+          <summary>Do I need all four packs?</summary>
+          <p>No. The core pack works on its own; the code, team and WeChat packs each add one surface. Install the core, then add any of the other packs you want.</p>
+        </details>
+        <details class="faq__item">
+          <summary>How do several sessions share a repository?</summary>
+          <p>The team pack adds the board, the cards and the mail between sessions. Every card's plan is approved by a person before it runs, and a path claim keeps two sessions out of each other's files.</p>
+        </details>
+        <details class="faq__item">
+          <summary>What does the WeChat pack need?</summary>
+          <p>One WeChat account, one owner. The bridge replies only to you and joins the Pi session already open in your terminal.</p>
+        </details>
+        <details class="faq__item">
+          <summary>Which systems does it run on?</summary>
+          <p>macOS, Linux and Windows run the same check suite in CI. <code>git</code> must be on PATH for worktree and rewind. MIT licensed.</p>
+        </details>
+      </div>
+    </section>
+
+    <div class="rule"></div>
+
+    <section class="start" id="start" aria-labelledby="start-title">
       <h2 class="sec-cap" id="start-title">Quick start</h2>
       <div class="steps">
         <div class="step">
