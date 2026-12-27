@@ -67,6 +67,11 @@ export function viewportRows(source: ViewportRowsSource | undefined, options: Vi
  */
 export type ScreenHint = string | { text: string; color?: TuiRole };
 
+/** One hint as text: plain prose paints `faint`, an object hint its named role. */
+function hintText(theme: Theme, hint: ScreenHint): string {
+	return typeof hint === "string" ? paint(theme, "faint", hint) : paint(theme, hint.color ?? "faint", hint.text);
+}
+
 /**
  * A key-hint footer indented by `indent` columns (default `BODY_INDENT`, which
  * hangs it under a screen's title rule), joined with ` · `. Plain hints are
@@ -80,16 +85,14 @@ export function screenHint(theme: Theme, width: number, hints: readonly ScreenHi
 	const target = Math.max(1, width);
 	// Keep a column for the hint itself, however deep the caller indents.
 	const lead = " ".repeat(Math.max(0, Math.min(Math.floor(indent), target - 1)));
-	const render = (hint: ScreenHint): string =>
-		typeof hint === "string" ? paint(theme, "faint", hint) : paint(theme, hint.color ?? "faint", hint.text);
 	const separator = paint(theme, "faint", SEPARATORS.item);
 	const kept: ScreenHint[] = [];
 	for (const hint of hints) {
-		const candidate = [...kept, hint].map(render).join(separator);
+		const candidate = [...kept, hint].map((entry) => hintText(theme, entry)).join(separator);
 		if (kept.length > 0 && visibleWidth(`${lead}${candidate}`) > target) break;
 		kept.push(hint);
 	}
-	return truncateToWidth(`${lead}${kept.map(render).join(separator)}`, target);
+	return truncateToWidth(`${lead}${kept.map((entry) => hintText(theme, entry)).join(separator)}`, target);
 }
 
 /**
@@ -137,9 +140,7 @@ export function headerLine(theme: Theme, width: number, title: string, right: re
 	const w = Math.max(1, width);
 	if (right.length === 0) return titleRule(theme, w, title);
 	const separator = paint(theme, "faint", SEPARATORS.item);
-	const render = (segment: ScreenHint): string =>
-		typeof segment === "string" ? paint(theme, "faint", segment) : paint(theme, segment.color ?? "faint", segment.text);
-	const text = right.map(render).join(separator);
+	const text = right.map((segment) => hintText(theme, segment)).join(separator);
 	const rightWidth = visibleWidth(text);
 	if (text === "" || rightWidth + visibleWidth(title) + 4 > w) return titleRule(theme, w, title);
 	return `${titleRule(theme, w - rightWidth - 1, title)} ${text}`;
