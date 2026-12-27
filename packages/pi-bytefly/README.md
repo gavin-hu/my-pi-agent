@@ -130,6 +130,35 @@ Every other key is a `bytefly.json` section: `project`, `serve`, `chrome`, `pric
 and `PI_DISABLED_EXTENSIONS` names an extension to skip for a run
 (`PI_DISABLED_EXTENSIONS=web-access`).
 
+### Rewind
+
+`/rewind` lists the branch's prompts, newest first. A `⬥` row carries a code snapshot; choosing
+a point offers **Code and conversation**, **Conversation only**, or **Code only**. A code
+restore previews the diff and, in the TUI, can be narrowed to selected paths. Every restore
+first saves a `pre-restore` safety snapshot; `/rewind --undo` restores the newest one and
+`/rewind <snapshot-id>` restores any stored snapshot code-only. Refuse or cancel before the
+confirmation to leave both the working tree and the conversation untouched.
+
+Snapshots are local git commits under `refs/pi/rewind/` and are not pushed. The `rewind` section
+of `bytefly.json` accepts:
+
+| key | default | meaning |
+| --- | --- | --- |
+| `autoSnapshots` | `true` | Take one snapshot per prompt before its first mutating tool call. |
+| `max` | `20` | Snapshots kept per repository root (clamped to 1–1000); safety snapshots count. |
+| `includeUntracked` | `true` | Include untracked, non-ignored files in a snapshot. |
+| `safetySnapshot` | `true` | Save the current tree before every restore so a rewind is undoable. |
+| `autoPrune` | `true` | Sweep stale rewind refs and prune beyond `max` after snapshots and restores. |
+| `showStatus` | `true` | Show the `↺ N` prompt count in the status bar. |
+| `watch` | `[]` | Extra tool names to treat as mutating for snapshots. |
+| `ignore` | `[]` | Tool names never snapshotted; the interactive question prompt is always excluded. |
+| `refNamespace` | `refs/pi/rewind` | Ref namespace for snapshots; any value outside `refs/pi/` falls back to the default. |
+
+Untracked, non-ignored files included in a snapshot are written to the repository's object store;
+set `includeUntracked: false` to leave them out. Snapshot metadata carries a schema version: on
+the next automatic snapshot, older-schema and malformed marked refs are swept, while refs without
+the rewind marker and refs from a newer rewind are kept.
+
 ## What it needs
 
 - **Pi 1.12.0 or newer** — the runtime dependencies (`unpdf`, `mammoth`, `tabularjs`) come with
