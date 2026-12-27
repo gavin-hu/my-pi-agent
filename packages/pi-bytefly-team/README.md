@@ -56,8 +56,7 @@ The `team` section of `bytefly.json`, the project's `.pi/` over the global one:
 - `contract.deps`, `contract.tests`, `contract.paths` — each `open`, `lead` or `closed` (default).
 - `land.mode` — `auto` (default), `remote` or `local`. The check command itself is base's neutral
   `project.check`, recorded by the `project` tool's `verify` action after one confirmation and
-  inherited by a card's `verify` when its contract omits it; an older `team.land.gate` is read and
-  migrated into `project.check` on read or write.
+  inherited by a card's `verify` when its contract omits it.
 - `mail.ttlMinutes`, `mail.unheldGraceMinutes`, `mail.clearOnRead` — a day, an hour, and off.
 - `worktree.required` — `true` requires a worktree for a card; false by default.
 

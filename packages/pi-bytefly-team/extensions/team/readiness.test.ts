@@ -1,10 +1,10 @@
 /**
  * The team readiness contribution: its row follows the registered and active tools and the repo
- * state, and a collect migrates the legacy gate into the neutral setting.
+ * state.
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ReadinessCollectFacts } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
@@ -67,17 +67,6 @@ describe("teamReadinessRow", () => {
 			id: "team",
 			state: "missing",
 			detail: "team tools are inactive (enable in /bytefly)",
-		});
-	});
-
-	test("a collect migrates a legacy gate into the neutral setting", () => {
-		mkdirSync(join(dir, ".pi"), { recursive: true });
-		const agentDir = join(dir, "agent");
-		mkdirSync(agentDir, { recursive: true });
-		writeFileSync(join(dir, ".pi", "bytefly.json"), JSON.stringify({ team: { land: { gate: "bun run check" } } }));
-		teamReadinessRow(facts({ agentDir }));
-		expect(JSON.parse(readFileSync(join(dir, ".pi", "bytefly.json"), "utf8"))).toEqual({
-			project: { check: "bun run check" },
 		});
 	});
 });
