@@ -40,7 +40,7 @@ import { renderCardCall, renderCardResult } from "./render.ts";
  * measure the text that is really registered instead of a second copy of it. The verbs are stated once,
  * in the table `actions.ts` owns.
  */
-export const CARD_DESCRIPTION = `${ROUND_CLOSED} The board and one card: collection verbs name no id, a card's name one. ${verbHelp(CARD_VERBS)}`;
+export const CARD_DESCRIPTION = `${ROUND_CLOSED} The board and one card: \`list\` and \`add\` work on the board, \`sweep\` on the board or one card by \`id\`, and every card's own verb names one by \`id\`. ${verbHelp(CARD_VERBS)}`;
 
 /**
  * The workflow itself: the order a card moves in, the lane count, and the offer.
