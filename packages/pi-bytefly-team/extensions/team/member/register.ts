@@ -58,9 +58,9 @@ export function registerMember(pi: ExtensionAPI, deps: TeamDeps = {}): MemberReg
 	const deferred = createDeferred();
 	const session =
 		deps.window ?? teamWindowFor(pi, { defer: deferred, ...(deps.repo === undefined ? {} : { repo: deps.repo }) });
-	// The model's tool list is membership's (#1869): reconcile it at every run boundary from the live
-	// set, never from a cached flag. A join activates immediately through `activate`; a leave or lapse
-	// waits for the next boundary so an in-flight response cannot name a tool the process just removed.
+	// The model's tool list follows the repository (#1869): reconcile it at every run boundary from
+	// the live set, never from a cached flag. A join or take activates immediately through `activate`;
+	// leaving waits for the next boundary so an in-flight response cannot name a tool just removed.
 	// The round is a git repository's, so outside one the two tools are withdrawn and never offered.
 	const hasGit =
 		deps.hasGit ??
@@ -68,7 +68,7 @@ export function registerMember(pi: ExtensionAPI, deps: TeamDeps = {}): MemberReg
 			const { teamGitRefusal } = await import("@gavin-hu/pi-bytefly/lib/record/team/open.ts");
 			return (await teamGitRefusal(pi, ctx.cwd)) === undefined;
 		});
-	const tools = joinModule.createMemberTools(pi, session, { hasGit });
+	const tools = joinModule.createMemberTools(pi, { hasGit });
 	pi.on("session_start", async (_event, ctx) => {
 		await tools.sync(ctx);
 	});

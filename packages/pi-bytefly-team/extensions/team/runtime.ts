@@ -6,22 +6,22 @@
  * is the difference from the mode this replaces: a `/resume` or a `/tree` cannot revive an office
  * nobody holds, because nothing on the branch can say who leads.
  *
- * - `acquire` takes the seat for a session the bus holds, or renews one it already holds, and the
- *   tools narrow with it. `drop` gives the seat back and touches nothing else: membership is
- *   `/team join`'s, and a drop that moved the roster was one door doing two jobs.
+ * - `acquire` takes the seat for a session the bus holds, or renews one it already holds.
+ *   `drop` gives the seat back and touches nothing else: membership is `/team join`'s, and a drop
+ *   that moved the roster was one door doing two jobs.
  * - `reconcile` is the door every turn, `/tree` and `/resume` come through: it reads the record,
  *   renews once two thirds of the term are spent — the heartbeat that keeps a busy lead seated and
  *   lets a dead one's seat fall free — and stands down for a lease somebody else holds, a record it
  *   cannot read, or a session the bus no longer holds.
- * - The tool set is membership's, not the seat's: `board`, `card`, `git` and `session` are offered
- *   while this session is on the team (`join.ts`'s `createMemberTools`), and nothing but plan mode
- *   ever moves the set. A card's lane is admission, not availability — the gate says why, in words
- *   (`write-gate.ts`).
+ * - The tool set follows the repository, not the seat: `card`, `team` and `git` are offered in every
+ *   git repository (`join.ts`'s `createMemberTools`), and nothing but plan mode ever moves the set.
+ *   A card's lane is admission, not availability — the gate says why, in words (`write-gate.ts`).
  *
  * The seat is a licence and nothing more (#1173): it removes no tool and refuses no call. A lead is
- * not narrowed — the set is the session's, and only membership writes it — so a coordinator can run
- * the build it lands. What the seat still buys is `penRefusal`'s pen on a `pen.who: lead`
- * board (sign, stop, decide, and a close by declaration), the lease that says who leads, and the chip.
+ * not narrowed — the set is the session's, and only the repository and plan mode move it — so a
+ * coordinator can run the build it lands. What the seat still buys is `penRefusal`'s pen on a
+ * `pen.who: lead` board (sign, stop, decide, and a close by declaration), the lease that says who
+ * leads, and the chip.
  *
  * Work and the seat stay exclusive on purpose, and the reason is four eyes rather than a missing
  * tool: `lead.ts`'s `seatTakes` refuses a session working a card, so the session that approves a
@@ -194,8 +194,8 @@ export const CHIP_TICK_MS = 15_000;
  * The seat's runtime: a lease, a chip, and the doors that write them.
  *
  * It refuses nothing and narrows nothing (#1173). Admission is the card's lane (`write-gate.ts`),
- * availability is membership's (`join.ts`), and authority is `penRefusal`'s on a board that grants
- * the lead the pen. What is left here is the one thing none of those own: who holds the office.
+ * availability is the repository's (`join.ts`), and authority is `penRefusal`'s on a board that
+ * grants the lead the pen. What is left here is the one thing none of those own: who holds the office.
  */
 export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 	/** Whether this session holds the seat, as the lease last said: the one fact every door reads. */

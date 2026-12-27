@@ -109,6 +109,8 @@ describe("the round's tool surface", () => {
 				expect(typeof tool.label === "string" && tool.label.trim() !== "").toBe(true);
 				expect(tool.description).toBe(toolCase.description);
 				expect(String(tool.description)).toContain(verbHelp(toolCase.verbs));
+				expect(String(tool.description)).toContain("solo board needs no join");
+				expect(String(tool.description)).not.toContain("stay hidden");
 				expect(tool.promptSnippet).toBe(toolCase.snippet);
 				expect(tool.promptGuidelines).toEqual([...toolCase.guidelines]);
 				expect(String(tool.promptSnippet).trim()).not.toBe("");

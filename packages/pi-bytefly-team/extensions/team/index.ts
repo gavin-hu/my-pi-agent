@@ -1,11 +1,11 @@
 /**
  * team — the round: who is here, what is on the board, and what it says to itself.
  *
- * Three surfaces that were three extensions, because they are one subject: a session joins the
- * round (`/team`), works a card (`card`, `/board`) and hears its peers (`team send`, `/mails`).
- * Membership is the precondition all three obey — a join is what puts the board, the card, git and
- * the session tools in the model's tool list — so it is the entry's switch, and the three halves
- * are registered from here rather than from three `index.ts` files.
+ * Three surfaces that were three extensions, because they are one subject: a session works a
+ * card (`card`, `/board`), joins the round (`/team`) and hears its peers (`team send`, `/mails`).
+ * The board and round tools are active in every git repository for solo work; joining adds mail,
+ * the seat and peer handoff. It is one entry's switch, and the three halves are registered from
+ * here rather than from three `index.ts` files.
  *
  * This file only registers, and it is the one place that may wire the halves: an area imports `lib/`
  * or its own area and never a sibling, so the parts that reach across —

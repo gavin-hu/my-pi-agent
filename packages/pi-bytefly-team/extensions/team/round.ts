@@ -14,8 +14,8 @@
  * `/board` asks for it, and `session_shutdown` closes it — so a session that never touches the
  * board writes nothing and binds nothing.
  *
- * The tools arrive with membership (#1869): `member/register.ts` reconciles the model's list from
- * the live active set at every run boundary, while this half gates the turn line and the calls.
+ * The tools live in every git repository (#1869): `member/register.ts` reconciles the model's list
+ * from the live active set at every run boundary, while this half gates the turn line and the calls.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -264,7 +264,7 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 				await requestPlanLeave(pi, ctx);
 			}
 			const answer = await (await lead(ctx)).acquire(ctx, { steal: options?.steal === true });
-			// A taken or renewed seat confirms membership, so the member's tools follow the lease.
+			// A taken or renewed seat confirms membership; joining also keeps the round's tools active.
 			if (answer.kind !== "refused") await deps.activate?.(ctx).catch(() => undefined);
 			return answer;
 		},
