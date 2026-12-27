@@ -24,7 +24,6 @@
 <meta name="twitter:description" content="Plan before you write, delegate to subagents, keep every checkout in a worktree, and remember across sessions. Four Pi packages, one repository.">
 <meta name="twitter:image" content="https://gavin-hu.github.io/my-pi-agent/assets/og-card.png">
 <meta name="twitter:image:alt" content="bytefly — a Claude Code alternative, published as Pi packages">
-<link rel="preload" as="image" href="assets/screens/bytefly-warm.webp" type="image/webp">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -48,12 +47,20 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <script>
 (function(){
+  var valid={cool:1,"cool-light":1,warm:1,"warm-light":1};
+  var palette="warm-light";
   try{
-    var valid={cool:1,"cool-light":1,warm:1,"warm-light":1};
     var stored=localStorage.getItem("bytefly-site-theme");
-    var palette=valid[stored]?stored:"warm-light";
-    document.documentElement.setAttribute("data-theme",palette);
+    if(valid[stored]) palette=stored;
   }catch(e){}
+  document.documentElement.setAttribute("data-theme",palette);
+  var hero=palette.indexOf("cool")===0?"assets/screens/bytefly-cool.webp":"assets/screens/bytefly-warm.webp";
+  var preload=document.createElement("link");
+  preload.rel="preload";
+  preload.as="image";
+  preload.href=hero;
+  preload.type="image/webp";
+  (document.head||document.documentElement).appendChild(preload);
 })();
 </script>
 <style>
@@ -718,12 +725,12 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
             </div>
           </div>
           <figure class="phone">
-            <a class="shot shot--phone" href="assets/screens/wechat-phone.png" target="_blank" rel="noopener">
+            <a class="shot shot--phone" href="assets/screens/wechat-phone.webp" target="_blank" rel="noopener">
               <img class="shot__img" loading="lazy" decoding="async" width="1170" height="2532"
                    alt="A real iPhone screenshot of the WeChat chat bridged to a bytefly session."
-                   src="assets/screens/wechat-phone.png"
+                   src="assets/screens/wechat-phone.webp"
                    onerror="this.closest('.shot').classList.add('shot--missing')">
-              <span class="shot__placeholder" aria-hidden="true">assets/screens/wechat-phone.png</span>
+              <span class="shot__placeholder" aria-hidden="true">assets/screens/wechat-phone.webp</span>
             </a>
             <figcaption>WeChat — the same session, in your pocket</figcaption>
           </figure>
