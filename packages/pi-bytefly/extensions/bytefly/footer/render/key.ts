@@ -23,6 +23,11 @@ export function snapshotKey(snapshot: StatusSnapshot): string {
 	return keyPart(snapshot);
 }
 
+/** The key for any value the bar derives from, such as the contributed cells beside the snapshot. */
+export function keyOf(value: unknown): string {
+	return keyPart(value);
+}
+
 /** One value's part of the key, tagged by kind so `1` and `"1"` cannot collide. */
 function keyPart(value: unknown): string {
 	if (value === undefined) return "~";

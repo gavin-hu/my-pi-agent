@@ -6,19 +6,23 @@
  * configuration is read once per install, so starting a new session or changing the session
  * tree is how an edited `bytefly.json` is picked up. Nothing watches the file.
  *
- * The teammate chip is a read, not a message. The bar asks the roster for this session's membership
- * — one rule, `lib/record/session/membership.ts`'s — and draws the name of the row it is, while that row's
- * process is still one: a `/new` moves the transcript's id while the row keeps the one it minted
- * (#915), so a bar keyed on the transcript loses the chip and the pane's row read cannot. The channel
- * between extensions carries one fact, "the row changed, look again" (`lib/host/events.ts`), and a
- * two-second tick covers the rest, so a row that goes quiet stops naming a teammate without anything
- * announcing it.
+ * Base owns the shell and its own cells; another pack contributes cells through
+ * `lib/surface/tui/footer-slot.ts`'s neutral contract. The bar collects the loaded contributions
+ * when it installs, asks them to refresh on the two-second tick and when the generic refresh signal
+ * fires, and repaints only when a contribution reports a change. A contribution reads its own facts
+ * and holds them between reads, so a render never touches a file, a store or a process on any
+ * pack's behalf.
  */
 
-import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
-import { SUBAGENT_FINISHED_CHANNEL, TEAMMATE_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import { type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { SUBAGENT_FINISHED_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import type { Tracking } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
+import {
+	collectFooterContributions,
+	type FooterContribution,
+	onFooterRefresh,
+} from "@gavin-hu/pi-bytefly/lib/surface/tui/footer-slot.ts";
 import { createSnapshotReader, type SnapshotReader } from "./collect/snapshot.ts";
 import { createDelegationLedger } from "./delegation.ts";
 import { loadByteflyConfig } from "./price/config.ts";
@@ -35,150 +39,21 @@ import { unpricedBody, unpricedNotice } from "./unpriced.ts";
  */
 export const loadDock = () => import("@gavin-hu/pi-bytefly/lib/surface/tui/dock.ts");
 
-/** How often the bar re-reads its own name: the cadence the board's Team tab pays for the same rows. */
-const NAME_TICK_MS = 2_000;
+/** How often the bar asks its contributions to re-read what they draw. */
+const REFRESH_TICK_MS = 2_000;
 
 /** Host seams, injected by the composition root and by tests. */
 export interface FooterDeps {
 	/** Raise one OS notification through bytefly's notify capability. */
 	notify?: (body: string) => void;
-	/** The team's word for this session, read for the chip; absent reads the session's own row. */
-	readName?: (ctx: ExtensionContext) => Promise<string | null>;
 	/** The home a path shortens against; absent is the process's own. */
 	readHome?: () => string | undefined;
-	/** How much mail waits for this session; absent counts the bus's own inbox. */
-	readMail?: (ctx: ExtensionContext) => Promise<number>;
 	/** The branch's distance from its upstream, read for the branch chip; absent asks git. */
 	readTracking?: (cwd: string) => Promise<Tracking | undefined>;
-	/** The repeat timer behind that re-read; absent is the host's own. */
+	/** The repeat timer behind the contribution refresh; absent is the host's own. */
 	interval?: (ms: number, run: () => void) => () => void;
-}
-
-/**
- * The name this session's row carries, read from the roster the bus and the board already share.
- *
- * The modules arrive by `import()`: an entry pays for its static graph, and a footer that draws no
- * chip must not pay for the roster reader. The board session is opened once and asked for a roster
- * per read, because a `/new` is where the cwd a read resolves against can move.
- */
-function rosterName(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<string | null> {
-	const reader = lazy(() => createRosterReader(pi));
-	return async (ctx) => (await reader.get())(ctx);
-}
-
-/**
- * One row's word for the chip: its recorded team name when it carries one, else the configured
- * teammate its label names — matched without case — and nothing when neither answers.
- *
- * Exported for the footer's own suite: the fallback is a rule over a row and the team's list, and
- * stating it here keeps the chip and the default `team.names` list on one reading.
- */
-export async function teammateNameOf(
-	row: { readonly details?: Readonly<Record<string, unknown>>; readonly label: string },
-	names: readonly string[],
-): Promise<string | null> {
-	const [{ teammateOf }, { sameWord }] = await Promise.all([
-		import("@gavin-hu/pi-bytefly/lib/record/team/teammate.ts"),
-		import("@gavin-hu/pi-bytefly/lib/record/session/who.ts"),
-	]);
-	const named = teammateOf(row.details)?.name;
-	if (named !== undefined) return named;
-	return names.find((name) => sameWord(name, row.label)) ?? null;
-}
-
-/**
- * The chip's answer: `lib/record/session/membership.ts`'s, and the row's word only while it is a membership.
- *
- * One rule, asked by the bar and by `/lead` alike — which is the point: a name drawn from a record
- * whose process has ended was a chip the gate would refuse, and this reader used to take the row's
- * name alone, so the two surfaces disagreed for the life of the record. A read that does not name
- * this machine cannot vouch for any row (`recordFacts` calls every hosted one foreign), so it draws
- * nothing rather than guessing.
- *
- * The store and the settings root follow the session's current effective directory: a session that
- * enters a worktree or moves repositories reads that root's roster and `bytefly.json`, not the first
- * one it saw. A missed host identity is asked again on the next read, while a found one is held.
- */
-export async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: ExtensionContext) => Promise<string | null>> {
-	const [
-		{ openTeamStore },
-		{ readRoster },
-		{ membershipOf },
-		{ sessionIdOf },
-		{ readHostIdentity },
-		{ readTeamConfig },
-		{ resolveEffectiveCwd },
-	] = await Promise.all([
-		import("@gavin-hu/pi-bytefly/lib/record/team/open.ts"),
-		import("@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts"),
-		import("@gavin-hu/pi-bytefly/lib/record/session/membership.ts"),
-		import("@gavin-hu/pi-bytefly/lib/record/session/self.ts"),
-		import("@gavin-hu/pi-bytefly/lib/record/session/hosts.ts"),
-		import("@gavin-hu/pi-bytefly/lib/record/board/settings.ts"),
-		import("@gavin-hu/pi-bytefly/lib/host/env.ts"),
-	]);
-	const agentDir = getAgentDir();
-	/** The store and settings root one effective directory resolves to, keyed by that directory. */
-	const roots = new Map<string, Promise<{ dir: string; settingsRoot: string }>>();
-	const rootOf = (base: string): Promise<{ dir: string; settingsRoot: string }> => {
-		const cached = roots.get(base);
-		if (cached !== undefined) return cached;
-		const pending = openTeamStore(pi, base, agentDir)
-			.then((located) => ({
-				dir: located.dir,
-				settingsRoot: located.repo.settingsRoot ?? located.repo.root,
-			}))
-			.catch((error: unknown) => {
-				roots.delete(base);
-				throw error;
-			});
-		roots.set(base, pending);
-		return pending;
-	};
-	// This machine's identity: a miss on a fresh agent dir is asked again on the next read, while a
-	// found identity is held, as `member/window.ts` and `card/session.ts` settle it.
-	let host: Promise<string | undefined> | undefined;
-	const hostId = async (): Promise<string | undefined> => {
-		const found = await (host ??= readHostIdentity(agentDir).then((identity) => identity?.id));
-		if (found === undefined) host = undefined;
-		return found;
-	};
-	return async (ctx) => {
-		const id = sessionIdOf(ctx);
-		if (id === undefined) return null;
-		const base = resolveEffectiveCwd(ctx.cwd);
-		const [located, machine] = await Promise.all([rootOf(base), hostId()]);
-		const rows = await readRoster(located.dir, { host: machine });
-		const membership = membershipOf(rows, { id, pid: process.pid }, Date.now());
-		if (membership.kind !== "member") return null;
-		const { names } = readTeamConfig(located.settingsRoot, { agentDir });
-		return teammateNameOf(membership.row, names);
-	};
-}
-
-/**
- * How many messages this session's inbox holds, read from the bus's own layout.
- *
- * A `readdir` on the roster tick, never on a frame — and never a take: the mail module's own rule is
- * that waiting is a read, so a bar that counted by consuming would eat the mail it described. The
- * modules arrive by `import()`, and a directory no bus ever wrote simply has no files.
- */
-function inboxCounter(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<number> {
-	const modules = lazy(() =>
-		Promise.all([
-			import("@gavin-hu/pi-bytefly/lib/record/team/open.ts"),
-			import("@gavin-hu/pi-bytefly/lib/record/session/self.ts"),
-			import("@gavin-hu/pi-bytefly/lib/record/session/layout.ts"),
-			import("@gavin-hu/pi-bytefly/lib/record/session/mail.ts"),
-		]),
-	);
-	return async (ctx) => {
-		const [store, self, layout, mail] = await modules.get();
-		const id = self.sessionIdOf(ctx);
-		if (id === undefined) return 0;
-		const dir = (await store.openTeamStore(pi, ctx.cwd, getAgentDir())).dir;
-		return (await mail.listMessages(layout.busPaths(dir).inboxOf(id))).length;
-	};
+	/** Test seam: contributions of its own, instead of the ones collected from loaded extensions. */
+	contributions?: readonly FooterContribution[];
 }
 
 /** The host's repeat timer, as the factory hands one out. */
@@ -194,14 +69,13 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 	const delegation = createDelegationLedger();
 	pi.events.on(SUBAGENT_FINISHED_CHANNEL, (event) => delegation.note(event));
 
-	const readName = deps.readName ?? rosterName(pi);
 	const interval = deps.interval ?? hostInterval;
-	/** The name the bar draws: the last read, because a render cannot wait on a file. */
-	let ownName: string | null | undefined;
-	/** The context the bar is installed over: what a read resolves its roster against. */
+	/** The contributions the bar paints: collected on install unless a suite handed its own in. */
+	let contributions: readonly FooterContribution[] = deps.contributions ?? [];
+	/** The context the bar is installed over: what a contribution's read resolves against. */
 	let installed: ExtensionContext | undefined;
 	let stopTick: (() => void) | undefined;
-	/** The host of the installed bar, so a changed name repaints now rather than at the next frame. */
+	/** The host of the installed bar, so a changed contribution repaints now rather than at the next frame. */
 	let liveTui: TuiLike | undefined;
 
 	/**
@@ -242,58 +116,32 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 	let stopBranchWatch: (() => void) | undefined;
 
 	/**
-	 * Read the name again, and repaint only when it changed.
+	 * Ask every contribution to read again, and repaint only when one reports a change.
 	 *
-	 * A failed read costs the chip and not the bar: this is derived state feeding a footer, so a
-	 * roster that will not read leaves the last word rather than taking the surface down with it.
+	 * A failed read costs that contribution's cells and not the bar: this is derived state feeding a
+	 * footer, so a read that will not settle leaves the contribution's last state rather than taking
+	 * the surface down with it.
 	 */
-	const refreshName = async (): Promise<void> => {
+	const refreshContributions = async (): Promise<void> => {
 		const ctx = installed;
 		if (ctx === undefined) return;
-		let next: string | null;
-		try {
-			next = await readName(ctx);
-		} catch {
-			return;
+		const list = contributions;
+		const outcomes = await Promise.allSettled(
+			list.map(async (contribution) => {
+				if (contribution.refresh === undefined) return false;
+				return await contribution.refresh(ctx);
+			}),
+		);
+		if (outcomes.some((outcome) => outcome.status === "fulfilled" && outcome.value)) {
+			liveTui?.requestRender();
 		}
-		if (next === ownName) return;
-		ownName = next;
-		liveTui?.requestRender();
 	};
 
-	// One subscription for the process: a door says the row changed and the bar reads it back. The
-	// payload is never read — a name in flight is a name a listener can lose.
-	pi.events.on(TEAMMATE_CHANNEL, () => {
-		void refreshName();
+	// One subscription for the process: a contribution's source says something it draws moved, and the
+	// bar asks every contribution to read again. The signal carries nothing in flight.
+	onFooterRefresh(pi, () => {
+		void refreshContributions();
 	});
-
-	/** The name for the render: the last read, and never a lookup. */
-	const nameOf = (): string | null => ownName ?? null;
-
-	/** The count for the render: the last tick's answer, and never a read. */
-	let waiting: number | undefined;
-	const mailOf = (): number => waiting ?? 0;
-	const readMail = deps.readMail ?? inboxCounter(pi);
-
-	/**
-	 * Read the inbox again, and repaint only when the count moved.
-	 *
-	 * A tree that cannot be read is not an error surface: the badge is a nudge, so a failed count
-	 * leaves the last number rather than taking the bar down or clearing it.
-	 */
-	const refreshMail = async (): Promise<void> => {
-		const ctx = installed;
-		if (ctx === undefined) return;
-		let next: number;
-		try {
-			next = await readMail(ctx);
-		} catch {
-			return;
-		}
-		if (next === waiting) return;
-		waiting = next;
-		liveTui?.requestRender();
-	};
 
 	/** The installed reader, while a footer is up: the unpriced notice reads it after a turn. */
 	let installedRead: SnapshotReader | undefined;
@@ -308,8 +156,8 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 		stopTick?.();
 		stopTick = undefined;
 		installed = ctx;
-		void refreshName();
-		void refreshMail();
+		contributions = deps.contributions ?? collectFooterContributions(pi);
+		void refreshContributions();
 		// The counts beside the branch are read off frame and re-read at every settle point below.
 		attachTracking(ctx);
 		// The bar is chrome under the editor slot, so a docked screen budgets `terminal − these rows`.
@@ -321,12 +169,12 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 			clearChromeBelow = registerChromeBelow("bytefly.footer", FOOTER_ROWS);
 		});
 		const config = loadByteflyConfig(ctx.cwd);
-		const read = createSnapshotReader(config, delegation, nameOf, deps.readHome, mailOf, trackingOf);
+		const read = createSnapshotReader(config, delegation, deps.readHome, trackingOf);
 		installedRead = read;
 
 		ctx.ui.setFooter((tui, _theme, footerData) => {
-			// The one host handle a changed name needs: the bar is already up, so the repaint is what
-			// draws it rather than a frame nobody asks the observer for.
+			// The one host handle a changed contribution needs: the bar is already up, so the repaint is
+			// what draws it rather than a frame nobody asks the observer for.
 			liveTui = tui;
 			// A branch change is a new distance from a different upstream: the chip's counts are re-read
 			// there, once, rather than guessed at from the branch name.
@@ -339,18 +187,16 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 				footerData,
 				() => read(ctx, footerData),
 				() => ctx.ui.theme,
+				contributions,
 			);
 		});
-		stopTick = interval(NAME_TICK_MS, () => {
-			void refreshName();
-			void refreshMail();
+		stopTick = interval(REFRESH_TICK_MS, () => {
+			void refreshContributions();
 		});
 	};
 
 	pi.on("session_start", (_event, ctx) => {
-		// A new session in this process starts from zero: the ledger is not branch state. The name is
-		// read rather than reset — a `/new` and a `/reload` keep the row it belongs to, and the read
-		// follows the row rather than the transcript id the reset replaced.
+		// A new session in this process starts from zero: the ledger is not branch state.
 		delegation.reset();
 		warnedUnpriced = false;
 		install(ctx);
@@ -394,12 +240,12 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 		stopTick = undefined;
 		stopBranchWatch?.();
 		stopBranchWatch = undefined;
-		// A transcript that ends keeps no name of its own: the next install reads the row it belongs to,
-		// and a word left here would be drawn before that read landed.
+		// A transcript that ends keeps no contribution state of its own: the next install reads what its
+		// contributions draw rather than drawing a word left from the previous session.
+		for (const contribution of contributions) contribution.reset?.();
+		contributions = deps.contributions ?? [];
 		installed = undefined;
-		ownName = undefined;
 		liveTui = undefined;
-		waiting = undefined;
 		// The next session reads its own branch: a count left here would be drawn before that read, for a
 		// directory the session may have left.
 		tracking?.clear();

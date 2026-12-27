@@ -25,9 +25,10 @@ import { registerReadinessContribution } from "@gavin-hu/pi-bytefly/lib/host/rea
 import { registerSettingsContribution } from "@gavin-hu/pi-bytefly/lib/host/settings.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import { TEAM_POLICY } from "./contribution.ts";
+import { registerTeamFooter } from "./footer.ts";
+import { registerMail, type SessionBusDeps } from "./mail/register.ts";
 import { teamReadinessRow } from "./readiness.ts";
 import { TEAM_SETTINGS } from "./settings.ts";
-import { registerMail, type SessionBusDeps } from "./mail/register.ts";
 import { registerMember, type TeamDeps } from "./member/register.ts";
 import { type BoardDeps, registerRound } from "./round.ts";
 
@@ -59,6 +60,8 @@ export default function team(pi: ExtensionAPI, deps: TeamEntryDeps = {}): void {
 	registerReadinessContribution(pi, teamReadinessRow);
 	// The round contributes its settings rows when `/bytefly` asks for them.
 	registerSettingsContribution(pi, TEAM_SETTINGS);
+	// The teammate and mail cells ride base's footer through the neutral slot contract.
+	registerTeamFooter(pi);
 	// The membership half first, because it owns the tool-list reconcile and its `activate` seam is
 	// handed to each join/take path (#1869); the cards half hands the mail half its doors (#1607). Each
 	// half still reads its own old name inside its own gate, so switching one off closes exactly what

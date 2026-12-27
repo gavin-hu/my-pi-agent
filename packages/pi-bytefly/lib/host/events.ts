@@ -191,16 +191,6 @@ export interface WorktreeChangedEvent {
 	borrowed?: boolean;
 }
 
-/**
- * EventBus channel: a session's record changed — a door joined or left, so a bar should look again.
- *
- * No payload, deliberately. A name is a fact of the record: the surface draws it by reading the row
- * that is this session's, so the value never travels and a listener cannot lose it by comparing the
- * wrong id — a `/new` moves the transcript's id while the row keeps the one it minted (#915).
- * Whoever hears this re-reads, and whoever misses it is one tick behind rather than wrong.
- */
-export const TEAMMATE_CHANNEL = "my-pi-agent/teammate";
-
 /** Payload on {@link JOB_FINISHED_CHANNEL}: one job that just stopped. */
 export interface JobFinishedEvent {
 	/** Job id, e.g. `j3`. */

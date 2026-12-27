@@ -40,44 +40,6 @@ function steps(previous: string, forms: readonly Shift[]): Shift[] {
 const faint = (theme: Theme, text: string): string => paint(theme, "faint", text);
 
 /**
- * The session's teammate: its mark (the state) and its exact name (the identity).
- *
- * Three facts, one cell, and each wears the ink it means: `⚑` says this session holds the board's seat
- * and wears `accent` — a place the session chose — while the name wears `meta` like every other place
- * on the row. A session on the team but not in the seat opens with `⋈`, the vocabulary's join mark, so
- * the mark itself states which of the two it is and no noun has to. The word `team` is gone: five
- * columns saying what the mark now says.
- *
- * The name is never truncated. An address a peer types is exact, and `gavin…` is an address that names
- * somebody else; when the bar cannot hold the name the cell steps to its mark, and only then leaves.
- *
- * Its cell drops at `LADDER.teammateCell`, the rung that clears the places: the name is the one thing
- * on this bar nothing else can re-derive, but a bar too narrow to carry it is also too narrow to carry
- * a mark with no name in it.
- *
- * A session the roster does not name draws nothing at all: the seat alone would be a mark with no
- * subject, and a mark is not a cell.
- */
-export function teammateSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
-	const name = snapshot.teammateName ? sanitizeLine(snapshot.teammateName) : "";
-	// No name, no cell. A session on no team has no teammate to name, and the seat alone would be a mark
-	// with no subject: the bar states the seat only beside the name of the session holding it.
-	if (!name) return null;
-	const seat = snapshot.statuses.has(CONFIG.seatStatusKey);
-	const separator = separatorInk(theme);
-	const mark = seat ? paint(theme, "accent", CONFIG.icons.leadMode) : paint(theme, "meta", GLYPHS.joined);
-	return {
-		id: "teammate",
-		text: `${mark} ${paint(theme, "meta", name)}`,
-		// It does not step to its mark: `⋈` with no name is the same mark with no subject the gate above
-		// refuses, so the cell leaves whole — before the path, so the name never outlives its places.
-		shifts: [],
-		drop: LADDER.teammateCell,
-		separator,
-	};
-}
-
-/**
  * Where the session actually is: the live directory, anchored at `~` or `..`.
  *
  * The cell names `ctx.cwd`, not the repository it belongs to. A session in a worktree or a subdirectory
@@ -376,36 +338,6 @@ export function costSegment(snapshot: StatusSnapshot, theme: Theme): Segment | n
 		text: paint(theme, "meta", formatCost(total, snapshot.currency)),
 		shifts: [],
 		drop: LADDER.price,
-		separator: separatorInk(theme),
-	};
-}
-
-/**
- * The mail waiting in this session's inbox: `✉ 2`.
- *
- * The one teammate fact that is a decision, and the only one drawn on the right margin with the alert
- * and the unpriced count: a person waiting on a reply is not a place and not a measurement. `wait` is
- * its own role — `mdListBullet`, a token no verdict owns — because a reply owed and a rate missing are
- * two different acts, and sharing `warn` made the bar say "something" without saying which.
- *
- * The count never leaves. A badge that dropped to a bare envelope would be a glyph a reader has to
- * count nothing against, so the badge has no drop: the number is the fact, and the cell is either there
- * or the session has no mail. Its one step is the badge's own — the space, taken with every other count
- * on the line — so mail arrives in the shape the bar draws counts in instead of the tight one
- * `✉2` that used to sit beside a spaced `✗ 1`.
- */
-export function mailSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
-	// Mail is a teammate fact: a session on no team has no inbox this bar should speak for, so the badge
-	// asks the same question the teammate cell does rather than counting files nobody was addressed by.
-	if (!snapshot.teammateName || snapshot.mail <= 0) return null;
-	const badge = `${GLYPHS.mail} ${snapshot.mail}`;
-	const text = paint(theme, "wait", badge);
-	const tight = paint(theme, "wait", tightenStatus(badge));
-	return {
-		id: "mail",
-		text,
-		shifts: steps(text, [{ text: tight, rung: LADDER.badgeSpace, together: true }]),
-		drop: null,
 		separator: separatorInk(theme),
 	};
 }

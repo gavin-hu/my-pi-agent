@@ -304,10 +304,6 @@ const facetFinding = (file: string, rule: string, facet: string): string => `${f
 
 /** The baseline: today's coupling, pinned both ways and shrunk one decoupling wave at a time. */
 const ALLOWLIST: readonly string[] = [
-	"extensions/bytefly/footer/register.ts → facet-record-path:lib/record/board/settings.ts",
-	"extensions/bytefly/footer/register.ts → facet-record-path:lib/record/team/open.ts",
-	"extensions/bytefly/footer/register.ts → facet-record-path:lib/record/team/teammate.ts",
-	"extensions/bytefly/footer/register.ts → facet-vocab:team",
 	facetFinding("extensions/bytefly/release.test.ts", "test-sibling", "code"),
 	facetFinding("extensions/bytefly/release.test.ts", "test-sibling", "team"),
 	facetFinding("extensions/bytefly/release.test.ts", "test-sibling", "wechat"),

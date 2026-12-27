@@ -46,9 +46,7 @@ export interface SnapshotReader {
 export function createSnapshotReader(
 	config: ByteflyConfig,
 	delegation: DelegationLedger,
-	resolveName: () => string | null = () => null,
 	resolveHome: () => string | undefined = homedir,
-	resolveMail: () => number = () => 0,
 	resolveTracking: () => StatusSnapshot["tracking"] = () => null,
 ): SnapshotReader {
 	const price = createPricer(config);
@@ -89,23 +87,15 @@ export function createSnapshotReader(
 			last = usage;
 		}
 
-		// The resolver is asked every frame and answers from the last name event the team announced, by
-		// this transcript's id: an announcement moves it, so this costs a comparison.
-		const teammateName = resolveName();
-
 		const model = current
 			? { id: current.id, provider: current.provider, reasoning: current.reasoning === true }
 			: null;
 
 		return {
-			teammateName,
 			// The live directory, and the home it shortens against: neither is a read, so a frame asks
 			// the context and gets an answer.
 			cwd: ctx.cwd,
 			home,
-			// Held like the name above it: counting an inbox is a `readdir`, so a frame asks the resolver
-			// rather than the file system.
-			mail: resolveMail(),
 			// The counts are held for the same reason: the read behind them is a process, and a frame asks
 			// the resolver rather than git.
 			tracking: resolveTracking(),

@@ -6,6 +6,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { stripTerminalSequences } from "@earendil-works/pi-tui";
+import type { FooterCell, FooterSegment } from "@gavin-hu/pi-bytefly/lib/surface/tui/footer-slot.ts";
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { CONFIG } from "../config.ts";
 import { DEFAULT_CURRENCY } from "../price/config.ts";
@@ -17,9 +18,7 @@ import {
 	contextSegment,
 	costSegment,
 	delegationSegment,
-	mailSegment,
 	modelSegment,
-	teammateSegment,
 	thinkingSegment,
 	unpricedSegment,
 } from "./segments.ts";
@@ -32,10 +31,8 @@ const plainTheme = {
 
 function snapshot(overrides: Partial<StatusSnapshot> = {}): StatusSnapshot {
 	return {
-		teammateName: null,
 		cwd: "",
 		home: "/home/u",
-		mail: 0,
 		tracking: null,
 		branch: null,
 		statuses: new Map(),
@@ -64,7 +61,6 @@ describe("buildLines", () => {
 
 	test("draws a full snapshot across both rows", () => {
 		const statuses = new Map<string, string>([
-			[CONFIG.seatStatusKey, "lead"],
 			[CONFIG.worktreeStatusKey, "⑂ feature-branch"],
 			[CONFIG.httpStatusKey, "◉ 4173"],
 			[CONFIG.alertStatusKeys[0] ?? "", "1 failed"],
@@ -72,7 +68,6 @@ describe("buildLines", () => {
 			["custom", "chip"],
 		]);
 		const full = snapshot({
-			teammateName: "Ada",
 			cwd: "/home/u/repo",
 			branch: "main",
 			tracking: { ahead: 2, behind: 1 },
@@ -91,7 +86,6 @@ describe("buildLines", () => {
 				unpricedModels: [{ key: "a/b", records: 1 }],
 			},
 			cacheHitRate: 62,
-			mail: 2,
 			delegation: {
 				runs: 1,
 				usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0.01 },
@@ -99,7 +93,6 @@ describe("buildLines", () => {
 		});
 		const [first, second] = buildLines(full, plainTheme);
 		const row1 = text([...(first?.left ?? []), ...(first?.right ?? [])].map((cell) => cell.text).join(" | "));
-		expect(row1).toContain("Ada");
 		expect(row1).toContain("repo");
 		expect(row1).toContain("main");
 		expect(row1).toContain("+2");
@@ -107,7 +100,6 @@ describe("buildLines", () => {
 		expect(row1).toContain("feature-branch");
 		expect(row1).toContain("4173");
 		expect(row1).toContain("failed");
-		expect(row1).toContain(`${GLYPHS.mail} 2`);
 		expect(row1).toContain("1 unpriced");
 		expect(row1).toContain("chip");
 
@@ -120,20 +112,50 @@ describe("buildLines", () => {
 	});
 });
 
-describe("the cells", () => {
-	test("a teammate cell needs a name and marks the seat or the join", () => {
-		expect(teammateSegment(snapshot(), plainTheme)).toBeNull();
-		const joined = teammateSegment(snapshot({ teammateName: "Ada" }), plainTheme);
-		expect(text(joined?.text)).toContain(GLYPHS.joined);
-		expect(joined?.shifts).toEqual([]);
-		expect(joined?.drop).toBeGreaterThan(0);
-		const seated = teammateSegment(
-			snapshot({ teammateName: "Ada", statuses: new Map([[CONFIG.seatStatusKey, "lead"]]) }),
-			plainTheme,
-		);
-		expect(text(seated?.text)).toContain(CONFIG.icons.leadMode);
+function contributedSegment(id: string, copy: string): FooterSegment {
+	return { id, text: copy, shifts: [], drop: null, separator: " | " };
+}
+
+describe("contributed cells", () => {
+	test("places contributed cells at their before and after anchors", () => {
+		const statuses = new Map<string, string>([[CONFIG.alertStatusKeys[0] ?? "", "1 failed"]]);
+		const cells: FooterCell[] = [
+			{
+				slot: { line: 1, zone: "left", before: "cwd" },
+				segment: contributedSegment("lead", "LEAD"),
+				order: 0,
+			},
+			{ slot: { line: 1, zone: "left", before: "cwd" }, segment: null, order: 1 },
+			{
+				slot: { line: 1, zone: "right", after: "alert" },
+				segment: contributedSegment("note", "NOTE"),
+				order: 0,
+			},
+		];
+		const [first] = buildLines(snapshot({ cwd: "/home/u/repo", branch: "main", statuses }), plainTheme, cells);
+		expect(first?.left.map((cell) => cell.id)).toEqual(["lead", "cwd", "branch"]);
+		expect(first?.right.map((cell) => cell.id)).toEqual(["alert", "note"]);
 	});
 
+	test("keeps an after anchor's order when the anchored cell draws nothing", () => {
+		const cells: FooterCell[] = [
+			{
+				slot: { line: 1, zone: "right", after: "alert" },
+				segment: contributedSegment("note", "NOTE"),
+				order: 0,
+			},
+			{
+				slot: { line: 1, zone: "right", after: "alert" },
+				segment: contributedSegment("tail", "TAIL"),
+				order: 1,
+			},
+		];
+		const [first] = buildLines(snapshot({ cwd: "/home/u/repo" }), plainTheme, cells);
+		expect(first?.right.map((cell) => cell.id)).toEqual(["note", "tail"]);
+	});
+});
+
+describe("the cells", () => {
 	test("a branch chip carries its counts as the forms it gives up first", () => {
 		expect(branchSegment(snapshot(), plainTheme)).toBeNull();
 		const tracking = branchSegment(snapshot({ branch: "main", tracking: { ahead: 2, behind: 3 } }), plainTheme);
@@ -197,14 +219,6 @@ describe("the cells", () => {
 			plainTheme,
 		);
 		expect(text(paid?.text)).toBe("$0.750");
-	});
-
-	test("the mail badge asks for a teammate and a positive count", () => {
-		expect(mailSegment(snapshot({ mail: 2 }), plainTheme)).toBeNull();
-		expect(mailSegment(snapshot({ teammateName: "Ada" }), plainTheme)).toBeNull();
-		const badge = mailSegment(snapshot({ teammateName: "Ada", mail: 2 }), plainTheme);
-		expect(text(badge?.text)).toBe(`${GLYPHS.mail} 2`);
-		expect(badge?.drop).toBeNull();
 	});
 
 	test("the unpriced cell counts records and compacts to the count", () => {

@@ -9,8 +9,9 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
+import { collectFooterCells, type FooterContribution } from "@gavin-hu/pi-bytefly/lib/surface/tui/footer-slot.ts";
 import { RenderCache } from "@gavin-hu/pi-bytefly/lib/surface/tui/render-cache.ts";
-import { snapshotKey } from "./key.ts";
+import { keyOf, snapshotKey } from "./key.ts";
 import { renderLine } from "./layout.ts";
 import { buildLines } from "./lines.ts";
 import type { FooterData, StatusSnapshot, TuiLike } from "../types.ts";
@@ -32,6 +33,7 @@ class StatusBar implements Component {
 	constructor(
 		private readonly read: () => StatusSnapshot,
 		private readonly getTheme: () => Theme,
+		private readonly contributions: readonly FooterContribution[],
 	) {}
 
 	invalidate(): void {
@@ -44,8 +46,9 @@ class StatusBar implements Component {
 		const snapshot = this.read();
 		const theme = this.getTheme();
 		const target = Math.max(1, width);
-		return this.cache.keyed([target, theme, snapshotKey(snapshot)], () =>
-			buildLines(snapshot, theme).map((line) => renderLine(line, target, theme)),
+		const cells = collectFooterCells(this.contributions, { theme, statuses: snapshot.statuses });
+		return this.cache.keyed([target, theme, snapshotKey(snapshot), keyOf(cells)], () =>
+			buildLines(snapshot, theme, cells).map((line) => renderLine(line, target, theme)),
 		);
 	}
 }
@@ -56,8 +59,9 @@ export function createFooter(
 	footerData: FooterData,
 	read: () => StatusSnapshot,
 	getTheme: () => Theme,
+	contributions: readonly FooterContribution[] = [],
 ): Component & { dispose?(): void } {
-	const bar = new StatusBar(read, getTheme);
+	const bar = new StatusBar(read, getTheme, contributions);
 	bar.dispose = footerData.onBranchChange(() => tui.requestRender());
 	return bar;
 }
