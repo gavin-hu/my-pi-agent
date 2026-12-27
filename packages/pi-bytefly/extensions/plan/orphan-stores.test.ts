@@ -5,18 +5,18 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { repoKeyOf, reposRoot } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 import { findOrphanStores, isLocalStoreId, removeOrphanStore } from "./orphan-stores.ts";
-
-type Pi = Pick<ExtensionAPI, "exec">;
+import { pruneAll, pruneText, sweepQuestion } from "./prune.ts";
+import { type StoreDoor, sweepAnswer } from "./store-actions.ts";
 
 const FAILED = { stdout: "", stderr: "", code: 1, killed: false, truncated: false };
 
-function fakePi(answers: { root?: string; common?: string } = {}): Pi {
+function fakePi(answers: { root?: string; common?: string } = {}): ExtensionAPI {
 	return {
 		exec: async (command: string, args: string[]) => {
 			if (command !== "git") return FAILED;
@@ -29,7 +29,7 @@ function fakePi(answers: { root?: string; common?: string } = {}): Pi {
 			}
 			return FAILED;
 		},
-	} as unknown as Pi;
+	} as unknown as ExtensionAPI;
 }
 
 function storeDir(agentDir: string, id: string): string {
@@ -40,6 +40,15 @@ function seedStore(dir: string, file = "data.txt", content = "hello"): void {
 	const path = join(dir, file);
 	mkdirSync(dirname(path), { recursive: true });
 	writeFileSync(path, content);
+}
+
+function seedOldPlan(dir: string, name = "old.md"): string {
+	const path = join(dir, "plans", name);
+	mkdirSync(dirname(path), { recursive: true });
+	writeFileSync(path, "# old");
+	const seconds = Date.UTC(2000, 0, 1) / 1000;
+	utimesSync(path, seconds, seconds);
+	return path;
 }
 
 describe("orphan repo stores", () => {
@@ -178,5 +187,87 @@ describe("orphan repo stores", () => {
 			"not a local store",
 		);
 		expect(existsSync(outside)).toBe(true);
+	});
+
+	test("pruneAll reports and removes an orphan-only sweep through /plans S", async () => {
+		const id = `local-${"9".repeat(12)}`;
+		const dir = storeDir(agentDir, id);
+		seedOldPlan(dir);
+
+		const dry = await pruneAll(fakePi(), elsewhere, { dryRun: true, agentDir });
+		expect(dry).toMatchObject({ stores: 0, removed: 0, orphanStores: 1, orphanBytes: 5 });
+		expect(sweepQuestion(dry, "machine")).toBe("Sweep every store: remove 1 orphan store (5 B)? y/N");
+		expect(pruneText(dry, true)).toBe("plan: would remove 1 orphan store · 5 B");
+		expect(existsSync(dir)).toBe(true);
+
+		const act = await pruneAll(fakePi(), elsewhere, { dryRun: false, agentDir });
+		expect(act).toMatchObject({ orphanStores: 1, orphanBytes: 5 });
+		expect(existsSync(dir)).toBe(false);
+		expect(pruneText(act, false)).toBe("plan: removed 1 orphan store · 5 B freed");
+	});
+
+	test("pruneAll names plans and orphan stores together and leaves no orphan plan counted twice", async () => {
+		const project = join(base, "project");
+		mkdirSync(project, { recursive: true });
+		writeFileSync(join(project, "package.json"), "{}");
+		const liveId = `local-${repoKeyOf(realpathSync.native(project))}`;
+		const livePlan = seedOldPlan(storeDir(agentDir, liveId));
+		const orphanId = `local-${"8".repeat(12)}`;
+		const orphanDir = storeDir(agentDir, orphanId);
+		const orphanPlan = seedOldPlan(orphanDir);
+
+		const dry = await pruneAll(fakePi(), project, { dryRun: true, agentDir });
+		expect(dry).toMatchObject({ stores: 1, removed: 1, orphanStores: 1, orphanBytes: 5 });
+		expect(sweepQuestion(dry, "machine")).toBe(
+			"Sweep every store: remove 1 plan from 1 store and 1 orphan store (5 B)? y/N",
+		);
+		const dryText = pruneText(dry, true);
+		expect(dryText).toContain("would remove 1 plan from 1 store");
+		expect(dryText).toContain("and 1 orphan store");
+		expect(existsSync(livePlan)).toBe(true);
+		expect(existsSync(orphanPlan)).toBe(true);
+
+		const act = await pruneAll(fakePi(), project, { dryRun: false, agentDir });
+		expect(act).toMatchObject({ removed: 1, orphanStores: 1 });
+		expect(existsSync(livePlan)).toBe(false);
+		expect(existsSync(orphanDir)).toBe(false);
+		expect(existsSync(storeDir(agentDir, liveId))).toBe(true);
+	});
+
+	test("/plans S asks when only orphan stores are due and removes them on confirm", async () => {
+		const id = `local-${"7".repeat(12)}`;
+		const dir = storeDir(agentDir, id);
+		seedOldPlan(dir);
+		const previous = process.env.PI_CODING_AGENT_DIR;
+		process.env.PI_CODING_AGENT_DIR = agentDir;
+		try {
+			const door = {
+				pi: fakePi(),
+				ctx: { cwd: elsewhere },
+				web: { current: () => undefined },
+				runtime: {
+					deferred: {
+						prune: {
+							get: async () => ({
+								pruneAll,
+								pruneText,
+								sweepQuestion,
+								sweepOne: async () => {
+									throw new Error("not reached by the machine scope");
+								},
+							}),
+						},
+					},
+				},
+			} as unknown as StoreDoor;
+			const answer = await sweepAnswer(door, "machine");
+			if (!("question" in answer)) throw new Error("the orphan sweep should ask before removing");
+			expect(answer.question).toContain("remove 1 orphan store");
+			expect(await answer.run()).toContain("removed 1 orphan store");
+			expect(existsSync(dir)).toBe(false);
+		} finally {
+			if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
+			else process.env.PI_CODING_AGENT_DIR = previous;
+		}
 	});
 });

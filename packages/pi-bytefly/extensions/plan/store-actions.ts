@@ -153,7 +153,7 @@ export async function sweepAnswer(door: StoreDoor, scope: SweepScope): Promise<S
 	const { pruneAll, pruneText, sweepOne, sweepQuestion } = await door.runtime.deferred.prune.get();
 	if (scope === "machine") {
 		const planned = await pruneAll(door.pi, door.ctx.cwd, { dryRun: true, nowMs, review });
-		if (planned.removed === 0) return { report: pruneText(planned, true) };
+		if (planned.removed === 0 && planned.orphanStores === 0) return { report: pruneText(planned, true) };
 		return {
 			question: sweepQuestion(planned, scope),
 			run: async () => pruneText(await pruneAll(door.pi, door.ctx.cwd, { nowMs, review }), false),
@@ -163,7 +163,7 @@ export async function sweepAnswer(door: StoreDoor, scope: SweepScope): Promise<S
 	const config = loadPlanConfig(door.ctx.cwd);
 	const dir = await door.runtime.plans.dirFor(door.ctx.cwd);
 	const planned = await sweepOne(dir, { config, dryRun: true, nowMs, review });
-	if (planned.removed === 0) return { report: pruneText(planned, true) };
+	if (planned.removed === 0 && planned.orphanStores === 0) return { report: pruneText(planned, true) };
 	return {
 		question: sweepQuestion(planned, scope),
 		run: async () => pruneText(await sweepOne(dir, { config, nowMs, review }), false),
