@@ -1,10 +1,10 @@
 /**
  * The serialized git operation queue.
  *
- * `GIT_INDEX_FILE` is applied to `process.env` for the duration of a git call
- * (see `lib/host/git/runner.ts`), which is process-wide. Every operation that stages
- * through a temporary index therefore runs through one queue, so two of them
- * cannot interleave. Read-only listings never set the index and need not queue.
+ * Every snapshot and restore stages through the same per-process temporary index file (see
+ * `temp-index.ts`), so operations that touch it run through one queue and cannot interleave.
+ * Read-only listings never use the temporary index and need not queue; per-call environment
+ * overrides are scoped to the spawn by `lib/host/git/runner.ts` and cannot leak across callers.
  */
 
 export interface OperationQueue {
