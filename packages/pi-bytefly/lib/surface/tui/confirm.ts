@@ -2,15 +2,15 @@
  * The y/N confirmation layer every destructive screen action shares.
  *
  * A screen that can kill, stop, clear, or forget asks first, and the ask is
- * always the same: `y`/`Y`/Enter acts, `n`/`N`/Escape/`q` backs out, and any
- * other key is left to the screen so a stray arrow does not cancel the question.
- * The payload stays with the caller: it hands over a whole closure, so this
- * holds no type parameter and no half-built arguments.
+ * always the same: `y`/`Y` acts, `n`/`N`/Escape/`q` backs out, and any other
+ * key — `Enter` included — is left to the screen so neither a stray arrow nor a
+ * reflex Enter answers a destructive question. The payload stays with the
+ * caller: it hands over a whole closure, so this holds no type parameter and no
+ * half-built arguments.
  *
  * Value-only: the pending request lives on the instance.
  */
 
-import { Key, matchesKey } from "@earendil-works/pi-tui";
 import { isDismissKey } from "./cursor.ts";
 
 /** What a resolved key asked for. */
@@ -50,7 +50,7 @@ export class ConfirmState {
 	 */
 	resolve(data: string): ConfirmOutcome | undefined {
 		if (!this.request) return undefined;
-		if (data === "y" || data === "Y" || matchesKey(data, Key.enter)) {
+		if (data === "y" || data === "Y") {
 			const request = this.request;
 			this.request = undefined;
 			request.accept();

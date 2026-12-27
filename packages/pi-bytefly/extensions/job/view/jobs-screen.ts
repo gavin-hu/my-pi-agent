@@ -148,8 +148,8 @@ export class JobListComponent extends DockListScreen<JobRecord> {
 	}
 
 	protected listHints(_rows: readonly JobRecord[], focused?: JobRecord): ScreenHint[] {
-		// The one verb's words come before the `Enter` hint: a hint row that cannot fit drops its last
-		// cell without marking the loss, so the act this screen exists for must not be that cell.
+		// The one verb's words come before the `Enter` hint: a hint row that cannot fit drops its
+		// last cells behind `…`, so the act this screen exists for must not be in that dropped tail.
 		return [
 			"Esc close",
 			`${GLYPHS.update}/${GLYPHS.hintDown} or j/k select`,
