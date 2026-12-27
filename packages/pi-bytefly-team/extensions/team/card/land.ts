@@ -480,8 +480,8 @@ async function openArena(options: ArenaOpen): Promise<ArenaAnswer> {
  *
  * The sibling directories under the root are other attempts' trees, or this attempt's own from a run
  * that was killed — an arena lives seconds, so a directory an hour old has no owner left to remove
- * it. This is the only code that touches a path another attempt named, and it reads the clock for
- * exactly that reason: the age is the whole of the proof.
+ * it. Only a directory whose `.pi-landing-token` reads is one of ours: a directory a person or another
+ * tool left under `.pi/landing` is not this sweep's to remove.
  */
 async function sweepArenas(options: { root: string; repo: string; run: RunGit; token: string }): Promise<void> {
 	const { root, repo, run, token } = options;
@@ -498,6 +498,7 @@ async function sweepArenas(options: { root: string; repo: string; run: RunGit; t
 		const path = join(root, entry);
 		const info = statSync(path, { throwIfNoEntry: false });
 		if (info === undefined || !info.isDirectory() || info.mtimeMs >= cutoff) continue;
+		if (readToken(path) === undefined) continue;
 		await callAt(run, repo, ["worktree", "remove", "--force", path]);
 		if (existsSync(path)) rmSync(path, { recursive: true, force: true });
 	}
