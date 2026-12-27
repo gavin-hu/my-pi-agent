@@ -24,6 +24,8 @@ import type { Snapshot, SnapshotReason, RestoreSummary } from "../types.ts";
 export interface SnapshotOptions {
 	reason: SnapshotReason;
 	prompt?: string;
+	/** Anchor to the last user message; false for a wake run with no prompt. */
+	anchor?: boolean;
 }
 
 export interface RewindRuntime {
@@ -107,7 +109,7 @@ export function createRuntime(pi: ExtensionAPI): RewindRuntime {
 					prompt: options.prompt,
 					includeUntracked: config.includeUntracked,
 					sessionId: ctx.sessionManager.getSessionId(),
-					entryId: lastUserEntryId(ctx.sessionManager.getBranch()),
+					entryId: options.anchor === false ? null : lastUserEntryId(ctx.sessionManager.getBranch()),
 				},
 			);
 			// Two passes over one namespace: the sweep drops the refs this build cannot

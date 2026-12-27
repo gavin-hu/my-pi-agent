@@ -52,6 +52,6 @@ export function registerRewind(pi: ExtensionAPI): void {
 	});
 
 	pi.on("tool_call", async (event, ctx) => {
-		await run.onToolCall(event.toolName, ctx);
+		await run.onToolCall(event.toolName, event.input, ctx);
 	});
 }

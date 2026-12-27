@@ -26,7 +26,7 @@ export interface SnapshotRun {
 	 */
 	beginRun(prompt: string | undefined, ctx: ExtensionContext): Promise<void>;
 	/** Take the run's single snapshot before the first mutating call, at most once. */
-	onToolCall(toolName: string, ctx: ExtensionContext): Promise<void>;
+	onToolCall(toolName: string, input: unknown, ctx: ExtensionContext): Promise<void>;
 	/** Drop run-scoped state (on session shutdown). */
 	reset(): void;
 	/** Drop caches and run state, then repaint status (on session start). */
@@ -51,6 +51,7 @@ export function createSnapshotRun(pi: ExtensionAPI, runtime: RewindRuntime): Sna
 	let runRoot: string | undefined;
 	let runPolicy: SnapshotPolicy | undefined;
 	let runAutoSnapshots = false;
+	let runAnchor = false;
 
 	const policyFor = (root: string): SnapshotPolicy => {
 		let policy = policies.get(root);
@@ -68,6 +69,7 @@ export function createSnapshotRun(pi: ExtensionAPI, runtime: RewindRuntime): Sna
 		runRoot = undefined;
 		runPolicy = undefined;
 		runAutoSnapshots = false;
+		runAnchor = false;
 	};
 
 	const beginRun = async (prompt: string | undefined, ctx: ExtensionContext): Promise<void> => {
@@ -76,6 +78,8 @@ export function createSnapshotRun(pi: ExtensionAPI, runtime: RewindRuntime): Sna
 		await scanning;
 		reset();
 		pendingPrompt = summarizePrompt(prompt);
+		// A custom-message wake has no user prompt to anchor a snapshot to.
+		runAnchor = typeof prompt === "string";
 		try {
 			const root = await runtime.rootFor(ctx);
 			if (!root) return;
@@ -87,16 +91,16 @@ export function createSnapshotRun(pi: ExtensionAPI, runtime: RewindRuntime): Sna
 		}
 	};
 
-	const onToolCall = async (toolName: string, ctx: ExtensionContext): Promise<void> => {
+	const onToolCall = async (toolName: string, input: unknown, ctx: ExtensionContext): Promise<void> => {
 		// Synchronous guard: no `await` before the claim. A throw below is caught,
 		// because a failure here must not block the model's tool call.
 		if (!runRoot || !runPolicy || !runAutoSnapshots) return;
 		if (snapshotTakenForRun) return;
-		if (!runPolicy.shouldSnapshot(toolName)) return;
+		if (!runPolicy.shouldSnapshot(toolName, input)) return;
 		snapshotTakenForRun = true;
 
 		try {
-			await runtime.snapshot(ctx, { reason: "auto", prompt: pendingPrompt });
+			await runtime.snapshot(ctx, { reason: "auto", prompt: pendingPrompt, anchor: runAnchor });
 			await runtime.setStatus(ctx);
 		} catch (error) {
 			// Release the claim so a later mutating call in this run can retry.
