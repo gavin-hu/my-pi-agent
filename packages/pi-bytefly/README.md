@@ -34,8 +34,8 @@ The sixteen extensions:
 - `goal` — the session's objective (`/goal [<objective> | done | clear | help]`), kept in view
   and restated each turn.
 - `plan` — read-only planning (`/plan [<task>]`, or `--plan` at launch) and a plan you approve
-  before anything is written; `/plans` lists the stored ones, and a present serves the review
-  page on the session's port.
+  before anything is written; `/plans` lists the stored ones (`S` sweeps stale plans and orphan
+  repository stores), and a present serves the review page on the session's port.
 - `subagent` — a task delegated to a specialist process, one run or a declared graph of steps.
 - `job` — long commands in the background (`/jobs`), and watchers over what they print.
 - `pending` — one notice for what the session owes the model, and how to expand it.

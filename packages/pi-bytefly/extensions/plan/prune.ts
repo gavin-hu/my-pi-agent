@@ -1,19 +1,21 @@
 /**
  * When a pruning pass runs, over which stores, and the line it answers (one job).
  *
- * One store is `<agent-dir>/repos/<id>/plans`, and nothing beside it is read — except the board
- * that shares its id: a card records the plan it executes by **name**, so a plan a card still
- * waits on is what a pass may not take. That set is read from `repos/<id>/board/cards` (see
- * {@link heldNames}), and only when a pass turns out to have something to take, so a session that
- * writes a plan and sweeps nothing pays no board read at all.
+ * One plan store is `<agent-dir>/repos/<id>/plans`, and the plan sweep reads nothing beside it —
+ * except the board that shares its id: a card records the plan it executes by **name**, so a plan
+ * a card still waits on is what a pass may not take. That set is read from
+ * `repos/<id>/board/cards` (see {@link heldNames}), and only when a pass turns out to have
+ * something to take, so a session that writes a plan and sweeps nothing pays no board read at all.
  *
  * Three doors, and the difference between them is who asked:
  *
  * - after a successful `write`, and at `session_start`, one bounded pass over *this*
  *   repository, silent — a session pays a fixed cost and reports nothing;
  * - `s` on the `/plans` screen, this repository's store, reported;
- * - `S` on that screen, every store the machine holds, reported. It walks every repository
- *   directory, which is what reclaims the ids no repository on this disk answers to any more.
+ * - `S` on that screen, every store the machine holds, reported. It sweeps each live store's plans
+ *   and reclaims orphan machine-local store directories — `local-<12 hex>` ids no project on this
+ *   disk claims (see `orphan-stores.ts`) — behind a dry pass and one confirmation. Shared ids
+ *   are never candidates, and an orphan leaves whole rather than being plan-swept twice.
  *
  * A person's pass runs even when `plan.enabled` is false: that switch governs the automatic
  * passes, never the person asking.
@@ -305,7 +307,8 @@ export function pruneText(report: PruneReport, dryRun: boolean): string {
 		return `plan: nothing to remove · ${report.kept} kept in ${plural(report.stores, "store")} · ${heldText(report)}${sparedText(report)}${refusedText(report)}${orphanRefusedText(report)}`;
 	const verb = dryRun ? "would remove" : "removed";
 	const freed = dryRun ? "" : " freed";
-	const orphanPart = report.orphanStores > 0 ? `${plural(report.orphanStores, "orphan store")} · ${formatSize(report.orphanBytes)}` : "";
+	const orphanPart =
+		report.orphanStores > 0 ? `${plural(report.orphanStores, "orphan store")} · ${formatSize(report.orphanBytes)}` : "";
 	if (report.removed === 0) return `plan: ${verb} ${orphanPart}${freed}${orphanRefusedText(report)}`;
 	const planPart = `${removalCounts(report, true)} · ${formatSize(report.bytes)}`;
 	const head = orphanPart === "" ? planPart : `${planPart} and ${orphanPart}`;

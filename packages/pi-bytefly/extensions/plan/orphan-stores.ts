@@ -117,10 +117,7 @@ async function knownProjectPaths(cwd: string, agentDir: string): Promise<string[
 }
 
 /** The local ids a set of project paths claims, including the pre-git keys they may still hold. */
-async function liveLocalIds(
-	pi: Pick<ExtensionAPI, "exec">,
-	paths: readonly string[],
-): Promise<ReadonlySet<string>> {
+async function liveLocalIds(pi: Pick<ExtensionAPI, "exec">, paths: readonly string[]): Promise<ReadonlySet<string>> {
 	const live = new Set<string>();
 	const add = (key: string): void => {
 		live.add(`local-${key}`);
