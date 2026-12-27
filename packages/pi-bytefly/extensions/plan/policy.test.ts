@@ -158,7 +158,7 @@ describe("the records plan mode refuses", () => {
 	});
 
 	test("refuses a git writer with the verb it names", () => {
-		for (const action of ["commit", "restore", "switch", "branch", "push"]) {
+		for (const action of ["add", "commit", "restore", "switch", "branch", "push"]) {
 			const verdict = plan().verdict("git", { action });
 			expect(verdict.tier, action).toBe("deny");
 			expect(verdict.why, action).toContain(`\`git\` \`${action}\` changes the repository.`);

@@ -1,5 +1,5 @@
 /**
- * The `git` tool: sixteen views and writes, built as argv and never handed to a shell.
+ * The `git` tool: seventeen views and writes, built as argv and never handed to a shell.
  *
  * The whole of the surface lives here — the schema, the description and the guidelines the prompt
  * budget measures, the argv builder, and the formatter — because one extension uses them all and
@@ -123,7 +123,7 @@ export const GitParams = Type.Object({
 	paths: Type.Optional(
 		Type.Array(Type.String({ pattern: GIT_PATH_PATTERN, maxLength: MAX_PATH }), {
 			maxItems: MAX_PATHS,
-			description: "`commit`, `restore`: the paths it writes, after `--`; never `.`.",
+			description: "`add`, `commit`, `restore`: the paths it writes, after `--`; never `.`.",
 		}),
 	),
 	message: Type.Optional(Type.String({ maxLength: MAX_MESSAGE, description: "`commit`: the message." })),
@@ -476,6 +476,8 @@ export function gitArgv(args: GitArgs): string[] {
 				...(args.always ? ["--always"] : []),
 				revisionOf(args.ref, "HEAD", "describe"),
 			];
+		case "add":
+			return ["add", "--", ...pathList(args, "add")];
 		case "commit": {
 			const message = (args.message ?? "").trim();
 			if (message === "") throw new Error("`git commit` needs a `message`.");

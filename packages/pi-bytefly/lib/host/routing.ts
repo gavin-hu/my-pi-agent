@@ -67,6 +67,7 @@ export const GIT_SHELL_VERBS: Readonly<Record<string, string>> = {
 	"rev-parse": "rev-parse",
 	"merge-base": "merge-base",
 	describe: "describe",
+	add: "add",
 	commit: "commit",
 	restore: "restore",
 	switch: "switch",

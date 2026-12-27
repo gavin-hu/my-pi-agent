@@ -40,6 +40,23 @@ describe("git write path guards", () => {
 	});
 });
 
+describe("git add", () => {
+	test("stages explicit paths after --", () => {
+		expect(gitArgv({ action: "add", paths: ["src/new.ts", "docs/b.md"] })).toEqual([
+			"add",
+			"--",
+			"src/new.ts",
+			"docs/b.md",
+		]);
+	});
+
+	test("refuses whole-tree and pattern paths, and an empty list", () => {
+		expect(() => gitArgv({ action: "add", paths: ["./"] })).toThrow("needs explicit paths");
+		expect(() => gitArgv({ action: "add", paths: ["**"] })).toThrow("needs literal paths");
+		expect(() => gitArgv({ action: "add" })).toThrow("needs the `paths` it writes");
+	});
+});
+
 describe("git restore", () => {
 	test("restores the working tree from the index when no ref is named", () => {
 		expect(gitArgv({ action: "restore", paths: ["a.ts"] })).toEqual(["restore", "--", "a.ts"]);
