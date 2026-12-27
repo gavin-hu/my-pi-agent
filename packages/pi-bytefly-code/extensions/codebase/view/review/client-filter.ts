@@ -9,23 +9,37 @@
  */
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { readingLine } from "./client-reveal.ts";
+import { readingLine as readingLineImpl } from "./client-reveal.ts";
 import {
-	byId,
-	commentsFor,
-	nodeList,
-	numberedRows,
-	reviewedSet,
-	rowAnchor,
-	sectionFor,
-	sections,
-	splitPath,
-	visibleFiles,
+	byId as byIdImpl,
+	commentsFor as commentsForImpl,
+	nodeList as nodeListImpl,
+	numberedRows as numberedRowsImpl,
+	reviewedSet as reviewedSetImpl,
+	rowAnchor as rowAnchorImpl,
+	sectionFor as sectionForImpl,
+	sections as sectionsImpl,
+	splitPath as splitPathImpl,
+	visibleFiles as visibleFilesImpl,
 	type Cursor,
 	type ReviewData,
 	type ReviewDocument,
 	type ReviewNode,
 } from "./client-state.ts";
+
+// Page-scope bindings for spliced bodies: the host's transpiler rewrites imported call sites to
+// namespaces the page never defines, while a local binding stays bare.
+const byId = byIdImpl;
+const commentsFor = commentsForImpl;
+const nodeList = nodeListImpl;
+const numberedRows = numberedRowsImpl;
+const readingLine = readingLineImpl;
+const reviewedSet = reviewedSetImpl;
+const rowAnchor = rowAnchorImpl;
+const sectionFor = sectionForImpl;
+const sections = sectionsImpl;
+const splitPath = splitPathImpl;
+const visibleFiles = visibleFilesImpl;
 
 export interface FilterDeps {
 	doc: ReviewDocument;

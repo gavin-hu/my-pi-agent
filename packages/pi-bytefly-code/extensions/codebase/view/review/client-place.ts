@@ -11,20 +11,20 @@
  * root builds.
  */
 
-import { pageSource, pathRef } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { clipQuote } from "@gavin-hu/pi-bytefly/lib/surface/page/note/composer.ts";
+import { pageSource, pathRef as pathRefImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { clipQuote as clipQuoteImpl } from "@gavin-hu/pi-bytefly/lib/surface/page/note/composer.ts";
 import {
-	byId,
-	nodeList,
-	numberedRows,
-	railFor,
-	rowAnchor,
-	rowAtCursor,
-	rowFor,
-	rowText,
-	sectionFor,
-	sections,
-	visibleFiles,
+	byId as byIdImpl,
+	nodeList as nodeListImpl,
+	numberedRows as numberedRowsImpl,
+	railFor as railForImpl,
+	rowAnchor as rowAnchorImpl,
+	rowAtCursor as rowAtCursorImpl,
+	rowFor as rowForImpl,
+	rowText as rowTextImpl,
+	sectionFor as sectionForImpl,
+	sections as sectionsImpl,
+	visibleFiles as visibleFilesImpl,
 	type Anchor,
 	type Cursor,
 	type RangeAnchor,
@@ -34,6 +34,22 @@ import {
 	type ReviewWindow,
 	type SelectionResult,
 } from "./client-state.ts";
+
+// Page-scope bindings for spliced bodies: the host's transpiler rewrites imported call sites to
+// namespaces the page never defines, while a local binding stays bare.
+const byId = byIdImpl;
+const clipQuote = clipQuoteImpl;
+const nodeList = nodeListImpl;
+const numberedRows = numberedRowsImpl;
+const pathRef = pathRefImpl;
+const railFor = railForImpl;
+const rowAnchor = rowAnchorImpl;
+const rowAtCursor = rowAtCursorImpl;
+const rowFor = rowForImpl;
+const rowText = rowTextImpl;
+const sectionFor = sectionForImpl;
+const sections = sectionsImpl;
+const visibleFiles = visibleFilesImpl;
 
 export interface ResizeHandle {
 	observe(node: ReviewNode): void;

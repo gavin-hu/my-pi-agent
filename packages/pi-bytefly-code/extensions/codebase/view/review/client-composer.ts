@@ -8,15 +8,18 @@
  * path is driven by a unit suite with plain nodes and an in-memory write instead of a browser.
  */
 
-import { pageSource, pathRef, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { checkComposerText, submitOnModEnter } from "@gavin-hu/pi-bytefly/lib/surface/page/note/composer.ts";
-import { composerAt, composerSpan, type DraftAll } from "./client-drafts.ts";
+import { pageSource, pathRef as pathRefImpl, plural as pluralImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import {
-	byId,
-	draftsOf,
-	excerpt,
-	rowFor,
-	splitPath,
+	checkComposerText as checkComposerTextImpl,
+	submitOnModEnter as submitOnModEnterImpl,
+} from "@gavin-hu/pi-bytefly/lib/surface/page/note/composer.ts";
+import { composerAt as composerAtImpl, composerSpan as composerSpanImpl, type DraftAll } from "./client-drafts.ts";
+import {
+	byId as byIdImpl,
+	draftsOf as draftsOfImpl,
+	excerpt as excerptImpl,
+	rowFor as rowForImpl,
+	splitPath as splitPathImpl,
 	type ComposerOptions,
 	type ComposerSpan,
 	type PostAnswer,
@@ -28,6 +31,20 @@ import {
 	type ReviewWindow,
 	type SelectionResult,
 } from "./client-state.ts";
+
+// Page-scope bindings for spliced bodies: the host's transpiler rewrites imported call sites to
+// namespaces the page never defines, while a local binding stays bare.
+const byId = byIdImpl;
+const checkComposerText = checkComposerTextImpl;
+const composerAt = composerAtImpl;
+const composerSpan = composerSpanImpl;
+const draftsOf = draftsOfImpl;
+const excerpt = excerptImpl;
+const pathRef = pathRefImpl;
+const plural = pluralImpl;
+const rowFor = rowForImpl;
+const splitPath = splitPathImpl;
+const submitOnModEnter = submitOnModEnterImpl;
 
 export interface ComposerDeps {
 	doc: ReviewDocument;
