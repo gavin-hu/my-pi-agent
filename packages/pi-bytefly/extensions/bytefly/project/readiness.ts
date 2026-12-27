@@ -4,7 +4,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { ProjectReadiness, ReadinessAction, ReadinessItem } from "@gavin-hu/pi-bytefly/lib/base/project.ts";
+import type { ProjectReadiness, ReadinessAction } from "@gavin-hu/pi-bytefly/lib/base/project.ts";
 import { noticeMessage, retainNewest, type NoticeMessage } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
 import { readProjectReadiness } from "@gavin-hu/pi-bytefly/lib/record/workflow/readiness.ts";
 import { loadByteflyConfig } from "../footer/price/config.ts";
@@ -58,12 +58,11 @@ export function contextDoorOf(action: ReadinessAction | undefined): string {
 	}
 }
 
-/** One row's label, in the fixed order. */
-const LABELS: Record<ReadinessItem["id"], string> = {
+/** Base row labels; a contributed row's own id is its label. */
+const LABELS: Record<string, string> = {
 	git: "git",
 	agents: "agents",
 	verify: "verify",
-	team: "team",
 	look: "look",
 	price: "price",
 };
@@ -75,7 +74,7 @@ export function readinessContextText(readiness: ProjectReadiness): string {
 		.map((item) => {
 			const door = item.action === undefined ? "" : ` → ${contextDoorOf(item.action)}`;
 			const state = item.state === "missing" ? "missing: " : "unknown: ";
-			return `${LABELS[item.id].padEnd(8)} ${state}${item.detail}${door}`;
+			return `${(LABELS[item.id] ?? item.id).padEnd(8)} ${state}${item.detail}${door}`;
 		});
 	return ["[project readiness]", ...(lines.length === 0 ? ["ready"] : lines)].join("\n");
 }
@@ -104,7 +103,7 @@ function isProjectContext(message: unknown): boolean {
 }
 
 async function readinessOf(
-	pi: Pick<ExtensionAPI, "exec" | "getActiveTools" | "getAllTools" | "getSettings">,
+	pi: Pick<ExtensionAPI, "exec" | "events" | "getActiveTools" | "getAllTools" | "getSettings">,
 	ctx: Pick<ExtensionContext, "cwd" | "model">,
 	deps: ProjectReadinessDeps,
 ): Promise<ProjectReadiness> {

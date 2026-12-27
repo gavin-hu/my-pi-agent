@@ -29,6 +29,7 @@ import {
 	type WipLimits,
 } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import { configStamp, sameConfigStamp, type ConfigStamp } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
+import { readGateSetting } from "./gate.ts";
 
 /** What one board's `team` section says, flattened for the round's callers. */
 export interface BoardConfig {
@@ -38,7 +39,7 @@ export interface BoardConfig {
 	wip: WipLimits;
 	/** Who answers the pen: the person at the keyboard, or the lead's own judgement. */
 	authority: BoardAuthority;
-	/** The command the repository's own gate runs, absent until a file states it: a red check's diagnosis. */
+	/** The command the repository's own gate runs (`project.check`), absent until a file states it: a red check's diagnosis. */
 	gate?: BoardGate;
 	/** Which trunk the landing publishes to: auto picks remote with origin, local without. */
 	landMode: LandingMode;
@@ -75,7 +76,7 @@ export function boardConfigNow(cwd: string, options: { agentDir?: string } = {})
 		names: team.names,
 		wip: team.wip,
 		authority: team.pen.authority,
-		gate: team.land.gate,
+		gate: readGateSetting(cwd, options),
 		landMode: team.land.mode,
 		contract: team.contract,
 		worktreeRequired: team.worktree.required,
