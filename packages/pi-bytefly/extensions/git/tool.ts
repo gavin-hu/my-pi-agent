@@ -354,18 +354,40 @@ function pathOf(path: string | undefined): string[] {
 }
 
 /**
+ * One explicit path a write is handed, as git will take it: trimmed, folded to a
+ * repository-relative spelling, and refused when it names the whole tree, leaves it, or is a
+ * pathspec pattern.
+ *
+ * A leading `./` is folded away, while `.` and `./` name the whole tree, `..` leaves the
+ * repository, and the pathspec magic and wildcards (`:`, `*`, `?`, `[`) are refused so a path
+ * cannot widen into a pattern. This keeps the tool's stated rule — every write names explicit
+ * files — true of the argv rather than only of the sentence.
+ */
+function explicitPath(raw: string, verb: string): string {
+	const trimmed = raw.trim();
+	const segments = trimmed.split("/").filter((segment) => segment !== "" && segment !== ".");
+	const normalized = segments.join("/");
+	if (normalized === "" || segments.includes("..")) {
+		throw new Error(
+			`\`git ${verb}\` needs explicit paths inside the repository: \`${trimmed === "" ? "." : trimmed}\` would write the whole tree or leave it.`,
+		);
+	}
+	if (normalized.startsWith(":") || /[*?[]/.test(normalized)) {
+		throw new Error(`\`git ${verb}\` needs literal paths, not a pathspec pattern: \`${trimmed}\`.`);
+	}
+	return normalized;
+}
+
+/**
  * The paths a write is handed, as git will take them: explicit, after `--`, and never the tree.
  *
- * `.` and the empty string are refused rather than trimmed into something git would read as "all of
- * it", which is the `add -A` this tool does not have a spelling for.
+ * `.`, `./`, `..` and the empty string are refused rather than trimmed into something git would
+ * read as "all of it", which is the `add -A` this tool does not have a spelling for.
  */
 function pathList(args: GitArgs, verb: string): string[] {
-	const paths = (args.paths ?? []).map((path) => path.trim());
-	if (paths.length === 0) throw new Error(`\`git ${verb}\` needs the \`paths\` it writes.`);
-	if (paths.some((path) => path === "" || path === ".")) {
-		throw new Error(`\`git ${verb}\` needs explicit paths: \`.\` would write the whole tree.`);
-	}
-	return paths;
+	const raw = args.paths ?? [];
+	if (raw.length === 0) throw new Error(`\`git ${verb}\` needs the \`paths\` it writes.`);
+	return raw.map((path) => explicitPath(path, verb));
 }
 
 /** `cat-file`'s flag for the requested part of the object. */
