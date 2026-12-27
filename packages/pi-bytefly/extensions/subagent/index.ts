@@ -36,10 +36,10 @@ import { SubagentToolResult, toSubagentStructured } from "./result.ts";
 import { SUBAGENT_FINISHED_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { finishedEvent } from "./accounting.ts";
 import { runSingleAgent, type RunOptions } from "./run.ts";
-import { SubagentParams, MAX_CONCURRENCY, resolveMode, type SubagentArgs } from "./schema.ts";
+import { SubagentParams, resolveMode, type SubagentArgs } from "./schema.ts";
 import { toRecord } from "./stream.ts";
-import type { DispatchDefaults, SingleResult, SubagentDetails } from "./types.ts";
-import { planGraph, type PlannedGraph } from "./workflow.ts";
+import type { DispatchDefaults, RunRecord, SingleResult, SubagentDetails } from "./types.ts";
+import { planGraph, plannedConcurrency, type PlannedGraph } from "./workflow.ts";
 
 export const TOOL_NAME = SUBAGENT_TOOL;
 
@@ -183,9 +183,19 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 			const agents = discovery.agents;
 			const requestedTotal = args.steps?.length ?? 1;
 			const config = settings ?? loadSubagentConfig(ctx.cwd);
+			// A finished result is immutable, so its record is projected once per call; only the
+			// running child(ren) are re-projected as their stream grows.
+			const records = new WeakMap<SingleResult, RunRecord>();
+			const recordOf = (result: SingleResult): RunRecord => {
+				const cached = records.get(result);
+				if (cached !== undefined) return cached;
+				const record = toRecord(result);
+				if (result.finishedAt !== undefined) records.set(result, record);
+				return record;
+			};
 			const makeDetails = (results: SingleResult[]): SubagentDetails => ({
 				mode,
-				results: results.map(toRecord),
+				results: results.map(recordOf),
 				total: requestedTotal,
 				agentScope,
 				projectAgentsDir: discovery.projectAgentsDir,
@@ -219,8 +229,9 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 			}
 
 			// A call is refused whole rather than half-run, and it reserves what it *plans*:
-			// a graph never runs more than MAX_CONCURRENCY at once, and a single run holds one.
-			const planned = mode === "workflow" ? MAX_CONCURRENCY : 1;
+			// a graph holds its widest wave (within its concurrency and run budget), and a single
+			// run holds one, so a short graph does not claim the pool's whole worst case.
+			const planned = mode === "workflow" && workflow ? plannedConcurrency(workflow, args.budget) : 1;
 			const refusal = live.plan(planned);
 			if (refusal) return failedResult(refusal, makeDetails([]));
 

@@ -17,7 +17,17 @@ import {
 	resolveMode,
 	type StepSpec,
 } from "./schema.ts";
-import { expandFanOut, planGraph, readContract, readGuard, substitute, type ParentOutput } from "./workflow.ts";
+import {
+	expandFanOut,
+	NO_CONTRACT,
+	planGraph,
+	plannedConcurrency,
+	readContract,
+	readGuard,
+	substitute,
+	type ParentOutput,
+	type PlannedGraph,
+} from "./workflow.ts";
 
 /** The outputs a wave's parents hand down, keyed by the step id the call declared. */
 function outputs(entries: Record<string, ParentOutput>): Map<string, ParentOutput> {
@@ -157,9 +167,18 @@ describe("a guard", () => {
 		}
 	});
 
-	test("a parent whose reply was prose is a parent with no fields", () => {
+	test("a parent whose reply was prose names the missing contract, not a missing field", () => {
 		const prose = outputs({ scan: { raw: "all good" } });
 		expect(readGuard({ field: "scan.clean" }, parents, prose)).toEqual({
+			pass: false,
+			reason: { field: "scan.clean", value: NO_CONTRACT },
+		});
+		expect(readGuard({ field: "clean", op: "exists" }, parents, prose)).toEqual({
+			pass: false,
+			reason: { field: "clean", value: NO_CONTRACT },
+		});
+		// A valid contract that simply lacks the field keeps the absence word.
+		expect(readGuard({ field: "scan.clean" }, parents, saidClean({ files: [] }))).toEqual({
 			pass: false,
 			reason: { field: "scan.clean", value: "absent" },
 		});
@@ -190,6 +209,12 @@ describe("a fan-out's width", () => {
 		});
 		expect(expandFanOut({ over: "files" }, parents, outputs({ scan: said({ files: "a.ts" }) }))).toEqual({
 			reason: { field: "files", value: "a.ts" },
+		});
+	});
+
+	test("a prose parent names the missing contract instead of a missing list", () => {
+		expect(expandFanOut({ over: "files" }, parents, outputs({ scan: { raw: "all good" } }))).toEqual({
+			reason: { field: "files", value: NO_CONTRACT },
 		});
 	});
 });
@@ -226,6 +251,12 @@ describe("a task's hand-off", () => {
 		expect(substitute("{scan.count}", parents, contract).task).toBe("absent");
 	});
 
+	test("a prose parent hands down the missing-contract word, not a JSON claim", () => {
+		const prose = outputs({ scan: { raw: "all good" } });
+		expect(substitute("clean is {scan.clean}", parents, prose).task).toBe(`clean is ${NO_CONTRACT}`);
+		expect(substitute("all: {scan}", parents, prose).task).toBe(`all: ${NO_CONTRACT}`);
+	});
+
 	test("the substitution is bounded, and $ patterns in a reply survive it", () => {
 		const huge = outputs({
 			scan: { raw: "x".repeat(PREVIOUS_OUTPUT_CAP * 3), contract: { big: "y".repeat(PREVIOUS_OUTPUT_CAP * 3) } },
@@ -233,6 +264,36 @@ describe("a task's hand-off", () => {
 		const filled = substitute("{scan.big}{previous}", parents, huge);
 		expect(Buffer.byteLength(filled.task, "utf8")).toBeLessThanOrEqual(PREVIOUS_OUTPUT_CAP + 128);
 		expect(substitute("a $& b", parents, contract).task).toBe("a $& b");
+	});
+});
+
+describe("the slots a workflow reserves", () => {
+	const graphOf = (steps: StepSpec[]): PlannedGraph => {
+		const planned = planGraph(steps);
+		if ("error" in planned) throw new Error(planned.error);
+		return planned.graph;
+	};
+
+	test("a chain and a lone step take one slot, siblings take theirs, and the cap holds", () => {
+		expect(plannedConcurrency(graphOf([step("scan")]))).toBe(1);
+		expect(plannedConcurrency(graphOf([step("scan"), step("fix", ["scan"])]))).toBe(1);
+		expect(plannedConcurrency(graphOf([step("a"), step("b")]))).toBe(2);
+		expect(plannedConcurrency(graphOf(Array.from({ length: 6 }, (_, index) => step(`s${index}`))))).toBe(4);
+	});
+
+	test("a fan-out counts its declared width and a later wide wave raises the reservation", () => {
+		const fan = { items: { over: "scan.files", max: 2 } };
+		expect(plannedConcurrency(graphOf([{ ...step("scan"), ...fan }]))).toBe(2);
+		const wide = { items: { over: "scan.files" } };
+		expect(plannedConcurrency(graphOf([{ ...step("scan"), ...wide }]))).toBe(4);
+		expect(plannedConcurrency(graphOf([step("a"), step("b", ["a"]), step("c", ["a"]), step("d", ["a"])]))).toBe(3);
+	});
+
+	test("a declared run budget caps the reservation, never below one", () => {
+		const roots = graphOf([step("a"), step("b"), step("c")]);
+		expect(plannedConcurrency(roots, { runs: 1 })).toBe(1);
+		expect(plannedConcurrency(roots, { runs: 2 })).toBe(2);
+		expect(plannedConcurrency(roots, { runs: 12 })).toBe(3);
 	});
 });
 
