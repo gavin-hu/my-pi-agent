@@ -41,6 +41,16 @@ jobs:
       # No bun-version: setup-bun reads package.json's packageManager, so the pin has one home.
       - uses: oven-sh/setup-bun@v2
 
+      # Downloaded tarballs only, keyed by OS and lockfile; Bun 1.5's warm-cache hoisted
+      # linker links them on up to 8 threads.
+      - name: Cache Bun install cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-install-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-install-
+
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
@@ -67,6 +77,14 @@ jobs:
           fetch-depth: 0
 
       - uses: oven-sh/setup-bun@v2
+
+      - name: Cache Bun install cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-install-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-install-
 
       # Node 22.18+ strips TypeScript natively; the e2e runner needs no build step.
       - uses: actions/setup-node@v6
@@ -116,6 +134,14 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
 
+      - name: Cache Bun install cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-install-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-install-
+
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
@@ -148,6 +174,14 @@ jobs:
           fetch-depth: 0
 
       - uses: oven-sh/setup-bun@v2
+
+      - name: Cache Bun install cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-install-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-install-
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -184,6 +218,14 @@ jobs:
           fetch-depth: 0
 
       - uses: oven-sh/setup-bun@v2
+
+      - name: Cache Bun install cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-install-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-install-
 
       - name: Install the locked dependencies
         run: bun install --frozen-lockfile
