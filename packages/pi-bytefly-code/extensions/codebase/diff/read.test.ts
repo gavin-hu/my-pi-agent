@@ -79,8 +79,7 @@ describe("review reads stay inside the checkout", () => {
 			if (args[0] === "--literal-pathspecs") {
 				maxBuffer = options.maxBuffer;
 				return {
-					stdout:
-						"diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-old\n+new\n+partial",
+					stdout: "diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-old\n+new\n+partial",
 					stderr: "",
 					code: 1,
 					truncated: true,
