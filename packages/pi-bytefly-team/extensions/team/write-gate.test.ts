@@ -35,7 +35,7 @@ describe("the write gate's tool table", () => {
 			{
 				effects: {
 					send_wechat: { class: "remote" },
-					code_review: { class: "board" },
+					code_review: { class: "record" },
 				},
 			},
 		]);

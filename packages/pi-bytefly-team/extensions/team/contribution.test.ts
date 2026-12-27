@@ -27,9 +27,9 @@ describe("the team policy contribution", () => {
 	test("contributes the card and team effects and both action tables", () => {
 		expect(effectOf(CARD_TOOL, { action: "list" })).toBeUndefined();
 		expect(effectOf(CARD_TOOL, { action: "list" }, TABLE)).toBe("none");
-		expect(effectOf(CARD_TOOL, { action: "add" }, TABLE)).toBe("board");
+		expect(effectOf(CARD_TOOL, { action: "add" }, TABLE)).toBe("record");
 		expect(effectOf(TEAM_TOOL, { action: "status" }, TABLE)).toBe("none");
-		expect(effectOf(TEAM_TOOL, { action: "send" }, TABLE)).toBe("board");
+		expect(effectOf(TEAM_TOOL, { action: "send" }, TABLE)).toBe("record");
 		expect(TABLE.verbs.map((verbs) => verbs.tool)).toEqual(["git", CARD_TOOL, TEAM_TOOL]);
 	});
 

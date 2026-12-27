@@ -10,7 +10,7 @@ import { TOOL_NAME } from "./schema.ts";
 
 export const CODEBASE_POLICY: PolicyContribution = {
 	effects: {
-		[TOOL_NAME]: { class: "board" },
+		[TOOL_NAME]: { class: "record" },
 	},
 	planRules: [
 		{

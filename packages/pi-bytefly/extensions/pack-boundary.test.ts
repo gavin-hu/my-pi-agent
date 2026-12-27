@@ -3,10 +3,9 @@
  *
  * The code, team and wechat packs build on this one. Base may share its `lib/` with them, but it may
  * not name their packages, tools, config sections or records, and its tests may not reach into their
- * directories (AGENTS.md#invariants). This gate measures that edge before the records move: it scans
- * shipped non-test sources for facet imports and vocabulary, scans base tests for sibling-pack
- * references, and pins today's findings in the allowlist below. Each decoupling wave shrinks the
- * list; a new finding reds, and a fixed one whose entry was not removed also reds.
+ * directories (AGENTS.md#invariants). This gate measures that edge: it scans shipped non-test
+ * sources for facet imports and vocabulary and base tests for sibling-pack references. There is no
+ * allowlist: every finding reds, and a facet name or import reintroduced into base is refused.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -299,17 +298,6 @@ function findingsIn(baseRoot: string): string[] {
 	return [...findings].sort();
 }
 
-/** The baseline: today's coupling, pinned both ways and shrunk one decoupling wave at a time. */
-const ALLOWLIST: readonly string[] = [
-	"extensions/plan/doc/notes.ts → facet-vocab:card",
-	"extensions/plan/policy.ts → facet-vocab:board",
-	"lib/host/effects.ts → facet-vocab:board",
-	"lib/host/policy/mode-stack.ts → facet-vocab:board",
-	"lib/surface/tui/glyphs.ts → facet-vocab:card",
-	"lib/surface/tui/glyphs.ts → facet-vocab:team",
-	"lib/surface/tui/glyphs.ts → facet-vocab:wechat",
-];
-
 /** A synthetic base tree written to a temp dir and scanned by the same walker. */
 function syntheticBase(files: Record<string, string>): string {
 	const root = mkdtempSync(join(tmpdir(), "bytefly-pack-boundary-"));
@@ -324,10 +312,8 @@ function syntheticBase(files: Record<string, string>): string {
 }
 
 describe("base-pack boundary", () => {
-	test("names no facet in base sources and no sibling pack in base tests, with the allowlist both ways", () => {
-		const measured = findingsIn(BASE_ROOT);
-		const declared = [...ALLOWLIST].sort();
-		expect(measured).toEqual(declared);
+	test("names no facet in base sources and no sibling pack in base tests", () => {
+		expect(findingsIn(BASE_ROOT)).toEqual([]);
 	});
 
 	test("flags a facet import, package, tool, config, record path and sibling test reference", () => {

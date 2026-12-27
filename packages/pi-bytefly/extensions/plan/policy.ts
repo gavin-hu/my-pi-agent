@@ -3,13 +3,13 @@
  * hatch every refusal ends with.
  *
  * The record answers per *call*, because a tool name is not one thing here: `git` is ten readers and six
- * writers, `board` is `read` and `add`, `card` is `show` and `land`. A class default says what most calls
+ * writers, `memory` is `list` and `add`, `todo` is `list` and `add`. A class default says what most calls
  * of a tool deserve, and a `Rule` moves the ones that land elsewhere — generated from the verb tables
  * where they exist, so a verb added tomorrow is answered by the table rather than by a list here.
  *
  * What plan mode refuses is what it cannot undo: a write to the working tree, a process, a landing. What
  * it *asks* about is a change a person can weigh and that costs little to regret — a `git fetch`, a body
- * sent to a third party, a board record. The active set is `allow ∪ ask`: a tool hidden while its own verb
+ * sent to a third party, a shared record. The active set is `allow ∪ ask`: a tool hidden while its own verb
  * is merely `ask` could never be asked about.
  *
  * Value-only: one construction answers one caller, the tool lookup is the caller's, and no module here
@@ -82,18 +82,19 @@ function gitWriteRules(): Rule[] {
 const WEB_EGRESS_CLAUSE = "leaves the machine for a third party; nothing in the tree changes.";
 
 /**
- * Plan mode as data: readers and trackers allowed, a session or board write asked about, and everything
- * that writes the tree, starts a process or reaches a remote refused.
+ * Plan mode as data: readers and trackers allowed, a session or shared-record write asked about, and
+ * everything that writes the tree, starts a process or reaches a remote refused.
  *
- * `none` is the readers and the trackers; `session` and `board` are writes a person can weigh (`memory`,
- * `board add`, `open_path`'s editor); `tree`, `remote` and `process` are the class default this mode
- * keeps at `deny`. `door` is `ask` rather than `allow`: an MCP tool's own `readOnlyHint` is testimony, so
+ * `none` is the readers and the trackers; `session` and `record` are writes a person can weigh
+ * (`memory add`, a facet's shared-record verb, `open_path`'s editor); `tree`, `remote` and `process`
+ * are the class default this mode keeps at `deny`. `door` is `ask` rather than `allow`: an MCP tool's
+ * own `readOnlyHint` is testimony, so
  * a person says yes once and the yes is never remembered.
  */
 export function planMode(extraRules: readonly Rule[] = []): Mode {
 	return {
 		name: "plan",
-		tiers: { none: "allow", session: "ask", board: "ask", tree: "deny", remote: "deny", process: "deny" },
+		tiers: { none: "allow", session: "ask", record: "ask", tree: "deny", remote: "deny", process: "deny" },
 		door: "ask",
 		rules: [
 			// The mode's own verbs: each one refuses outside the mode, so asking about them would ask about

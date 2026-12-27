@@ -79,8 +79,8 @@ describe("wechat registration", () => {
 	});
 
 	test("renders a chip for every bridge state, persistent for an expiry", () => {
-		expect(wechatChip(coloringTheme, "running")).toBe(`[success]${GLYPHS.wechat} wechat`);
-		expect(wechatChip(coloringTheme, "expired")).toBe(`[error]${GLYPHS.wechat} wechat expired`);
+		expect(wechatChip(coloringTheme, "running")).toBe(`[success]${GLYPHS.bridge} wechat`);
+		expect(wechatChip(coloringTheme, "expired")).toBe(`[error]${GLYPHS.bridge} wechat expired`);
 		expect(wechatChip(coloringTheme, "stopped")).toBeUndefined();
 	});
 });

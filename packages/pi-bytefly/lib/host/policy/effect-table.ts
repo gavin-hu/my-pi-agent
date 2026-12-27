@@ -126,8 +126,8 @@ export interface PolicyTable {
 /**
  * Every tool this package can be asked about, one row each.
  *
- * A row is the *surface*, not the emphasis: `review` runs a command and is still `board`, because
- * the seat's board grant is what admits it (see `isVerbWork` for the tree question). A tool from
+ * A row is the *surface*, not the emphasis: `review` runs a command and is still `record`, because
+ * the shared record's grant is what admits it (see `isVerbWork` for the tree question). A tool from
  * another package has no row and is the gap.
  */
 export const EFFECTS: Readonly<Record<string, Effect>> = {
@@ -204,7 +204,7 @@ const GIT_REMOTE_ACTIONS: ReadonlySet<string> = new Set(["fetch", "push"]);
  * An absent or unknown action answers `none`, and that is load-bearing rather than lenient: `stack`
  * asks `effectOf(name)` with no input to decide whether a tool stays in a mode's active set, and the
  * answer there is what keeps the reader visible while planning. A call the schema does not publish
- * never reaches `execute`, and the board's gate is the strict reader — it refuses a verb its list
+ * never reaches `execute`, and a tool's own gate is the strict reader — it refuses a verb its list
  * does not name.
  */
 function gitVerbClass(raw: unknown): EffectClass {
@@ -234,13 +234,13 @@ export const WORKSPACE_READERS = ["read", "grep", "find", "ls", READ_DOC_TOOL] a
  * must not start a writing child, and a `subagent` that cannot honour the flag is refused rather
  * than run read-write — which is why the probe, the pin, and the parameter name agree here, beside
  * the classification both modes already share, instead of in the extension that happened to need it
- * first. Two callers: plan mode pins every call while planning, and the board's write gate pins one
- * while the session holds no card in `execute`.
+ * first. Two callers: plan mode pins every call while planning, and a facet's write gate pins one
+ * while the session holds a record in `execute`.
  */
 /**
  * Whether a `subagent` registration declares the read-only parameter a mode pins. Exported for the
  * modes that read it through their own tool lookup (plan mode's `pin`), beside the one that reads it
- * from the extension API (the board's write gate).
+ * from the extension API (a facet's write gate).
  */
 export function supportsReadOnlyDelegation(tool: { parameters?: unknown } | undefined): boolean {
 	const properties = (tool?.parameters as { properties?: Record<string, unknown> } | undefined)?.properties;
@@ -252,7 +252,7 @@ export function supportsReadOnlyDelegation(tool: { parameters?: unknown } | unde
  *
  * The pair plan mode used to hold alone — probe the tool, refuse when it cannot honour the
  * parameter, then set the parameter in place so the model cannot forget it — is one body, because
- * the board's write gate pins the same flag while the session holds no card in `execute`. The
+ * a facet's write gate pins the same flag while the session holds a record in `execute`. The
  * sentence comes back bare: the caller prefixes its own mode and appends its own guidance.
  *
  * `undefined` is the ordinary answer, and the call now runs read-only.
@@ -278,8 +278,9 @@ export function pinReadOnlySubagent(pi: Pick<ExtensionAPI, "getAllTools">, input
 /**
  * Whether a call to a tool with a verb table can have changed a working tree.
  *
- * The table answers it, from the `effect` each verb carries: a board write is the agent directory, a
- * landing runs in a tree, a `git` commit changes the tree while a `git` log changes nothing. The verb
+ * The table answers it, from the `effect` each verb carries: a shared-record write is the agent
+ * directory, a landing runs in a tree, a `git` commit changes the tree while a `git` log changes
+ * nothing. The verb
  * is read from the result’s own `details`, which is the record a `tool_execution_end` event carries.
  */
 function isVerbWork(verbs: Verbs<string>, call: unknown): boolean {
@@ -315,8 +316,8 @@ function isSubagentWork(call: unknown): boolean {
  *
  * `tree` is `write`, `edit`, `worktree` and the `subagent` tool, whose child is judged by the mode
  * its result publishes; `process` is the shells and `job`, where the command may already
- * have run. Every other class lands somewhere else: `none` reads, `session` writes the plan file or
- * the agent directory, `board` writes the board's records, `remote` reaches a third party.
+ * have run. Every other class lands somewhere else: `none` reads, `session` writes this session's
+ * own state, `record` writes shared records in the agent directory, `remote` reaches a third party.
  */
 const TREE_WORK_CLASSES: ReadonlySet<EffectClass> = new Set(["tree", "process"]);
 
@@ -325,7 +326,7 @@ const TREE_WORK_CLASSES: ReadonlySet<EffectClass> = new Set(["tree", "process"])
  * opposed to which grant admits the call.
  *
  * The classes answer it for every tool but the two a *result* has to refine, so this reads them
- * first: a board card write is the agent directory while `review` and `land` run in a tree, and a
+ * first: a shared-record write is the agent directory while `review` and `land` run in a tree, and a
  * `subagent` child is work only in its writing mode. That is what {@link isVerbWork} and
  * {@link isSubagentWork} are for, and why the tree question is not a column this table's rows could
  * hold.

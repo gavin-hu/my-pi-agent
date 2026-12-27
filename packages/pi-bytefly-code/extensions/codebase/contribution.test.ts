@@ -1,5 +1,5 @@
 /**
- * The code pack's policy contribution: `code_review`'s board effect, plan-mode deny rule and route
+ * The code pack's policy contribution: `code_review`'s record effect, plan-mode deny rule and route
  * exemption.
  */
 
@@ -19,9 +19,9 @@ const pi = {
 } as unknown as ExtensionAPI;
 
 describe("the codebase policy contribution", () => {
-	test("contributes code_review's board effect, plan deny rule and route exemption", () => {
+	test("contributes code_review's record effect, plan deny rule and route exemption", () => {
 		expect(effectOf(TOOL_NAME)).toBeUndefined();
-		expect(effectOf(TOOL_NAME, undefined, TABLE)).toBe("board");
+		expect(effectOf(TOOL_NAME, undefined, TABLE)).toBe("record");
 		expect(CODEBASE_POLICY.planRules?.map((rule) => rule.tool)).toContain(TOOL_NAME);
 		expect((CODEBASE_POLICY.routeExempt?.[TOOL_NAME] ?? "").trim()).not.toBe("");
 	});

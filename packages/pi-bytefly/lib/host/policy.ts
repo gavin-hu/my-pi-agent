@@ -3,18 +3,19 @@
  *
  * One table, `EFFECTS`, classes every tool this package knows by the surface its call lands on
  * (the classes themselves are the floor's, `effects.ts`) —
- * `none`, `session`, `board`, `tree`, `remote`, `process` — and a mode is a tier per class: `allow`
+ * `none`, `session`, `record`, `tree`, `remote`, `process` — and a mode is a tier per class: `allow`
  * runs the call, `ask` asks the human first, `deny` refuses it. The seat, plan mode and rewind all
  * build from it, so a tool added tomorrow is classified once and answered by three modes that never
  * name it.
  *
  * **Two questions, deliberately apart.** This table answers *which grant admits a call* — a review
- * lands on the board and a shell lands in a process, so the seat's grants admit the first and judge
- * the second. Whether a call can have changed a working tree is a different question, answered by
- * `isWork` over these classes plus `isVerbWork`/`isSubagentWork` for the two calls a result refines.
- * It reads the table rather than adding a column to it: `board`'s `review` runs a command in the tree
- * it names and is still `board` class, because the seat's grant is what admits it, so a row cannot
- * hold the answer. Folding the two would make the table claim something its rows cannot say.
+ * lands on a shared record and a shell lands in a process, so the admitting mode's grants decide the
+ * first and judge the second. Whether a call can have changed a working tree is a different question,
+ * answered by `isWork` over these classes plus `isVerbWork`/`isSubagentWork` for the two calls a
+ * result refines. It reads the table rather than adding a column to it: a review runs a command in
+ * the tree it names and is still `record` class, because the admitting mode's grant is what admits
+ * it, so a row cannot hold the answer. Folding the two would make the table claim something its rows
+ * cannot say.
  *
  * **The gap.** A tool with no row is refused, never admitted by default: a permission decision
  * cannot rest on a name nobody classified. A mode may still open its `door` for one — the tool's own
@@ -28,8 +29,8 @@
  * verb that lands elsewhere than its neighbour's, a published flag, a body that leaves — and each is
  * a `Rule` with the sentence it applies.
  *
- * **One call, one tier.** A tool name is not a call: `git` is ten readers and six writers, `board` is
- * `read` and `add`. So a mode answers the *call* (`verdict`), and the active-set question
+ * **One call, one tier.** A tool name is not a call: `git` is ten readers and six writers, `memory`
+ * is `list` and `add`. So a mode answers the *call* (`verdict`), and the active-set question
  * (`tierOf`) answers the easiest call a tool can make — which is the only answer that keeps an `ask`
  * tier visible long enough to be asked about.
  *
