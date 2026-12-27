@@ -29,8 +29,8 @@ function modelNames(models: readonly UnpricedModel[]): string {
 /**
  * What a count of records reads as: `1 record`, `2 records`.
  *
- * Exported because the notice, its OS body, and `/bytefly prices` all say it, and three
- * wordings for one fact is how a report starts disagreeing with the message beside it.
+ * Exported because the notice and its OS body both say it, and two wordings for one fact
+ * is how a notice starts disagreeing with the message beside it.
  */
 export function recordsText(count: number): string {
 	return count === 1 ? "1 record" : `${count} records`;

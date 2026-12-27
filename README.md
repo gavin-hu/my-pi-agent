@@ -85,9 +85,9 @@ view and a Review view. `@gavin-hu/pi-bytefly-team` adds the `team` extension â€
 ## Configuration
 
 Settings live in Pi's `settings.json` and in `bytefly.json` under the agent directory or a
-project's `.pi/` directory, the project's file over the global one. `/bytefly` (or `/bytefly
-settings`) opens the settings center, which shows the Global and Project layers side by side
-and takes `s` to choose the layer a change writes to; `pi config` switches extensions and
+project's `.pi/` directory, the project's file over the global one. `/bytefly` opens the
+settings center, which shows the Global and Project layers side by side and takes `s` to
+choose the layer a change writes to; `pi config` switches extensions and
 skills, and `PI_DISABLED_EXTENSIONS` names an extension to skip for a run. The table above links
 each pack's README, which owns the keys it reads. See [`CHANGELOG.md`](./CHANGELOG.md) for
 release history.
