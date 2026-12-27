@@ -34,6 +34,8 @@ export interface Fragment {
 	family: Family;
 	/** The offending segment, collapsed to one line and cut to {@link QUOTE_CHARS}. */
 	quote: string;
+	/** The full offending segment before quoting, for subject-word lookup. */
+	source?: string;
 	/** The command inside `sh -c '<code>'` or `eval`, when this fragment was found through one. */
 	inner?: string;
 	/** The family that command is, so a refusal can answer the wrapper with its contents. */
@@ -200,23 +202,195 @@ export function fragmentOf(command: string, options: ShapeOptions = {}): Fragmen
 function firstFragment(command: string, options: ShapeOptions, depth: number): Fragment | undefined {
 	if (depth > 3) return undefined;
 	const segments = segmentsOf(stripHeredocs(command));
-	for (const segment of segments) {
-		const opened = unwrapped(segment.text, options, depth);
-		if (opened !== undefined) {
-			const inner = firstFragment(opened.text, options, depth + 1);
-			return { family: "unwrapped", quote: quote(segment.text), inner: quote(opened.text), inside: inner?.family };
-		}
-	}
 	for (const [index, segment] of segments.entries()) {
-		const words = wordsOf(segment.text);
+		const nested = nestedFragment(segment.text, options, depth);
+		if (nested !== undefined) return nested;
+		const cleaned = normalizeSegment(segment.text);
+		if (cleaned === "") continue;
+		const opened = unwrapped(cleaned);
+		if (opened !== undefined) {
+			const inner = firstFragment(opened, options, depth + 1);
+			if (inner !== undefined) {
+				return {
+					family: "unwrapped",
+					quote: quote(segment.text),
+					source: inner.source ?? opened,
+					inner: quote(opened),
+					inside: inner.family,
+				};
+			}
+		}
+		const words = wordsOf(cleaned);
 		const head = words[0];
 		if (head === undefined) continue;
-		if (isEdit(head, words, segment.text)) return { family: "in-place edit", quote: quote(segment.text) };
-		if (isWalk(head, words)) return { family: "whole-disk walk", quote: quote(segment.text) };
-		if (isProgram(head, words, segment.text, pipedIn(segments, index), options))
-			return { family: "program", quote: quote(segment.text) };
-		if (isPiped(segments, index)) return { family: "pipe to shell", quote: quote(segment.text) };
-		if (isUnpinned(head, words)) return { family: "unpinned runner", quote: quote(segment.text) };
+		if (isEdit(head, words, cleaned))
+			return { family: "in-place edit", quote: quote(segment.text), source: segment.text };
+		if (isWalk(head, words)) return { family: "whole-disk walk", quote: quote(segment.text), source: segment.text };
+		if (isProgram(head, words, cleaned, pipedIn(segments, index), options))
+			return { family: "program", quote: quote(segment.text), source: segment.text };
+		if (isPiped(segments, index))
+			return { family: "pipe to shell", quote: quote(segment.text), source: segment.text };
+		if (isUnpinned(head, words))
+			return { family: "unpinned runner", quote: quote(segment.text), source: segment.text };
+	}
+	return undefined;
+}
+
+/** A leading assignment, control keyword, group or subshell is syntax, not the command. */
+function normalizeSegment(text: string): string {
+	let current = text.trim();
+	let opened = 0;
+	while (current !== "") {
+		let changed = false;
+		while (current.startsWith("(")) {
+			current = current.slice(1).trimStart();
+			opened += 1;
+			changed = true;
+		}
+		if (current.startsWith("{")) {
+			current = current.slice(1).trimStart();
+			changed = true;
+		}
+		if (current.startsWith("!") && /\s/.test(current[1] ?? "")) {
+			current = current.slice(1).trimStart();
+			changed = true;
+		}
+		const keyword = /^(?:if|then|else|elif|while|until|do|for)\s+/.exec(current);
+		if (keyword !== null) {
+			current = current.slice(keyword[0].length);
+			changed = true;
+		}
+		if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(current)) {
+			const end = firstWordEnd(current);
+			if (end > 0) {
+				current = current.slice(end).trimStart();
+				changed = true;
+			}
+		}
+		if (!changed) break;
+	}
+	if (opened > 0 && current.endsWith(")")) current = current.slice(0, -1).trimEnd();
+	return current;
+}
+
+/** The index just after the first shell word, quote-aware. */
+function firstWordEnd(text: string): number {
+	let quoted: string | undefined;
+	for (let index = 0; index < text.length; index += 1) {
+		const char = text[index];
+		if (quoted !== undefined) {
+			if (char === quoted) quoted = undefined;
+			continue;
+		}
+		if (char === "'" || char === '"') {
+			quoted = char;
+			continue;
+		}
+		if (/\s/.test(char ?? "")) return index;
+	}
+	return text.length;
+}
+
+/** The first refused construct inside `$(…)`, backticks or process substitution. */
+function nestedFragment(text: string, options: ShapeOptions, depth: number): Fragment | undefined {
+	for (const body of nestedBodies(text)) {
+		const found = firstFragment(body, options, depth + 1);
+		if (found !== undefined) return found;
+	}
+	return undefined;
+}
+
+/** Command-substitution bodies in a segment, quote-aware so quoted text stays text. */
+function nestedBodies(text: string): string[] {
+	const bodies: string[] = [];
+	let quote: "'" | '"' | undefined;
+	let index = 0;
+	while (index < text.length) {
+		const char = text[index];
+		if (quote === "'") {
+			if (char === "'") quote = undefined;
+			index += 1;
+			continue;
+		}
+		if (char === "\\" && quote !== "'") {
+			index += 2;
+			continue;
+		}
+		if (quote === '"' && char === '"') {
+			quote = undefined;
+			index += 1;
+			continue;
+		}
+		if (quote === undefined && (char === "'" || char === '"')) {
+			quote = char;
+			index += 1;
+			continue;
+		}
+		if (char === "`") {
+			const closed = backtickEnd(text, index + 1);
+			if (closed !== undefined) {
+				bodies.push(text.slice(index + 1, closed));
+				index = closed + 1;
+				continue;
+			}
+			index += 1;
+			continue;
+		}
+		if ((char === "$" || char === "<" || char === ">") && text[index + 1] === "(") {
+			const closed = parenEnd(text, index + 1);
+			if (closed !== undefined) {
+				bodies.push(text.slice(index + 2, closed));
+				index = closed + 1;
+				continue;
+			}
+			index += 2;
+			continue;
+		}
+		index += 1;
+	}
+	return bodies;
+}
+
+/** The closing backtick after `start`, or undefined when the quote is unterminated. */
+function backtickEnd(text: string, start: number): number | undefined {
+	for (let index = start; index < text.length; index += 1) {
+		if (text[index] === "\\") {
+			index += 1;
+			continue;
+		}
+		if (text[index] === "`") return index;
+	}
+	return undefined;
+}
+
+/** The closing parenthesis for a substitution opened at `open`, quote-aware. */
+function parenEnd(text: string, open: number): number | undefined {
+	let quote: "'" | '"' | undefined;
+	let depth = 1;
+	for (let index = open + 1; index < text.length; index += 1) {
+		const char = text[index];
+		if (quote === "'") {
+			if (char === "'") quote = undefined;
+			continue;
+		}
+		if (char === "\\" && quote !== "'") {
+			index += 1;
+			continue;
+		}
+		if (quote === '"' && char === '"') {
+			quote = undefined;
+			continue;
+		}
+		if (quote === undefined && (char === "'" || char === '"')) {
+			quote = char;
+			continue;
+		}
+		if (quote !== undefined) continue;
+		if (char === "(") depth += 1;
+		if (char === ")") {
+			depth -= 1;
+			if (depth === 0) return index;
+		}
 	}
 	return undefined;
 }
@@ -229,6 +403,7 @@ function isEdit(head: string, words: readonly string[], text: string): boolean {
 	if (name === "awk" || name === "gawk") {
 		const at = words.indexOf("-i");
 		if (at > 0 && words[at + 1] === "inplace") return true;
+		if (words.slice(1).some((word) => word === "-iinplace" || word === "-i=inplace")) return true;
 	}
 	if (WRITERS.has(name)) return words.slice(1).some((word) => !word.startsWith("-") && !isDevice(word));
 	if (name === "dd" && words.some((word) => word.startsWith("of=") && !isDevice(word.slice(3)))) return true;
@@ -289,7 +464,7 @@ function isProgram(
 	const flags = CODE_FLAGS[name];
 	if (flags === undefined) return false;
 	const args = words.slice(1);
-	if (args.some((arg) => flags.includes(arg))) return true;
+	if (args.some((arg) => flags.some((flag) => usesCodeFlag(arg, flag)))) return true;
 	if (BUNDLED.has(name) && args.some((arg) => /^-{1,2}[a-zA-Z]*[eE][a-zA-Z]*$/.test(arg))) return true;
 	if (args.some((arg) => STDIN.has(arg))) return true;
 	// A heredoc marker in this segment means the program arrives on stdin, whichever flag says so.
@@ -299,6 +474,13 @@ function isProgram(
 	const script = scriptOf(name, args);
 	if (script === undefined) return piped;
 	return !(options.exists?.(script) ?? false);
+}
+
+/** Whether a word carries a code flag, including an attached value (`-c…`, `--eval=…`). */
+function usesCodeFlag(arg: string, flag: string): boolean {
+	if (arg === flag) return true;
+	if (flag.startsWith("--")) return arg.startsWith(`${flag}=`);
+	return /^-[A-Za-z]$/.test(flag) && arg.startsWith(flag) && arg.length > flag.length;
 }
 
 /** The file an interpreter was pointed at, when it names one. */
@@ -372,22 +554,53 @@ function isUnpinned(head: string, words: readonly string[]): boolean {
 
 /** Whether a package spec names its version, and so names a dependency rather than today's release. */
 function pinned(spec: string): boolean {
-	return spec.startsWith("@") ? /^@[^/]+\/[^/@]+@/.test(spec) : /^[^@]+@/.test(spec);
+	const version = spec.startsWith("@") ? /^@[^/]+\/[^@]+@(.+)$/.exec(spec)?.[1] : /^[^@]+@(.+)$/.exec(spec)?.[1];
+	if (version === undefined) return false;
+	return /^v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(version);
 }
+
+/** Flags that take the next word, per special wrapper. */
+const TIMEOUT_VALUE_FLAGS = new Set(["-k", "--kill-after", "-s", "--signal"]);
+const XARGS_VALUE_FLAGS = new Set(["-I", "-n", "-P", "-d", "-L", "-s", "-E", "-a", "-e"]);
+const SSH_VALUE_FLAGS = new Set([
+	"-p",
+	"-i",
+	"-l",
+	"-o",
+	"-F",
+	"-J",
+	"-L",
+	"-R",
+	"-D",
+	"-W",
+	"-b",
+	"-c",
+	"-m",
+	"-O",
+	"-Q",
+	"-S",
+	"-w",
+	"-e",
+]);
 
 /**
  * The command a wrapper is hiding, when one is: `env A=1 python3 -c …`, `sudo -u x node -e …`,
- * `sh -c '…'`, `eval "…"`. A wrapper that hides nothing is a command like any other.
+ * `sh -c '…'`, `eval "…"`, `timeout 5 …`, `xargs …`, `ssh host …`. A wrapper that hides
+ * nothing is a command like any other.
  */
-function unwrapped(text: string, options: ShapeOptions, depth: number): { text: string } | undefined {
+function unwrapped(text: string): string | undefined {
 	const words = wordsOf(text);
+	const first = words[0];
+	if (first === undefined) return undefined;
+	const special = specialWrapper(words);
+	if (special !== undefined) return special;
 	let index = 0;
 	while (index < words.length) {
-		if (!WRAPPERS.has(bare(words[index]))) break;
+		if (!WRAPPERS.has(bare(words[index] ?? ""))) break;
 		index += 1;
 		// The wrapper's own flags and assignments: `sudo -u root`, `env A=1`, `nice -n 5`.
 		while (index < words.length) {
-			const word = words[index];
+			const word = words[index] ?? "";
 			if (word.startsWith("-")) {
 				index += ARG_FLAGS.has(word) ? 2 : 1;
 				continue;
@@ -407,13 +620,43 @@ function unwrapped(text: string, options: ShapeOptions, depth: number): { text: 
 	const opens = index > 0 || SHELLS.has(name) || name === "eval";
 	if (!opens) return undefined;
 	const body = name === "eval" ? rest.join(" ") : SHELLS.has(name) ? shellBody(rest) : [head, ...rest].join(" ");
-	if (body.trim() === "") return undefined;
-	return firstFragment(body, options, depth + 1) === undefined ? undefined : { text: body };
+	return body.trim() === "" ? undefined : body;
 }
 
-/** What `sh -c` was handed: everything after the flag, quoted or not. */
+/** The body of `timeout`, `xargs` or `ssh`, after its own flags and fixed positional words. */
+function specialWrapper(words: readonly string[]): string | undefined {
+	const name = bare(words[0] ?? "");
+	if (name === "timeout") {
+		const afterOptions = skipOptions(words, 1, TIMEOUT_VALUE_FLAGS);
+		return joinFrom(words, afterOptions + 1);
+	}
+	if (name === "xargs") return joinFrom(words, skipOptions(words, 1, XARGS_VALUE_FLAGS));
+	if (name === "ssh") {
+		const host = skipOptions(words, 1, SSH_VALUE_FLAGS);
+		return joinFrom(words, host + 1);
+	}
+	return undefined;
+}
+
+/** The first word after a wrapper's leading options. */
+function skipOptions(words: readonly string[], start: number, valueFlags: ReadonlySet<string>): number {
+	let index = start;
+	while (index < words.length && (words[index] ?? "").startsWith("-")) {
+		index += valueFlags.has(words[index] ?? "") ? 2 : 1;
+	}
+	return index;
+}
+
+/** The words from `start` joined back into a command, or undefined when nothing is left. */
+function joinFrom(words: readonly string[], start: number): string | undefined {
+	if (start >= words.length) return undefined;
+	const body = words.slice(start).join(" ");
+	return body.trim() === "" ? undefined : body;
+}
+
+/** What `sh -c` was handed: everything after the flag, including a bundled `-lc`/`-ec`. */
 function shellBody(rest: readonly string[]): string {
-	const at = rest.findIndex((word) => word === "-c");
+	const at = rest.findIndex((word) => word === "-c" || /^-[A-Za-z]*c[A-Za-z]*$/.test(word));
 	return at < 0 ? "" : rest.slice(at + 1).join(" ");
 }
 
