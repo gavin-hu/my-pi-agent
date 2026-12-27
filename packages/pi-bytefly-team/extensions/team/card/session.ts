@@ -33,8 +33,8 @@ import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/rost
 import { presenceOf } from "../roster/who.ts";
 import type { TeamRead } from "@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts";
 import type { BoardDeferred } from "../round.ts";
-import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { normalizeCardId } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { type Card } from "../board/card";
+import { normalizeCardId } from "../board/card";
 import type { Claims } from "./claims.ts";
 import { type SessionName, type TeamStanding, type TeamState, whoAt } from "../roster/who.ts";
 import { liveLabelOf } from "../round/round-text.ts";

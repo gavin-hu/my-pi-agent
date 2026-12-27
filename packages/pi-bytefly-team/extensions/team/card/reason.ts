@@ -19,13 +19,13 @@
 
 import { ageWords as ageWordsOf, pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
-import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { type Card } from "../board/card";
 import {
 	landOwed as landOwedOf,
 	type SignKind,
 	type SignRecord,
 	speaks as speaksOf,
-} from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+} from "../board/sign";
 import { heldSentence as heldSentenceOf } from "../round/round-text.ts";
 
 /** What a reason is about, which is what a row's edge and a dot are coloured by. */

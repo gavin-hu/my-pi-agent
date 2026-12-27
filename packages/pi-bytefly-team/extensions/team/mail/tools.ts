@@ -13,7 +13,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { ToolFailure, ToolResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
-import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { Actor } from "../board/contract";
 import { type Static, Type } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import { ROUND_SCOPE } from "../round/round.ts";
@@ -56,7 +56,7 @@ import {
 	settleReadCursor,
 	TOOL_NAME,
 } from "./protocol.ts";
-import { ESCALATION_REASONS } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
+import { ESCALATION_REASONS } from "../board/escalation";
 import { TeamOutput } from "./output.ts";
 import { collapsedLine, resultSections } from "./result.ts";
 import type { BusRow } from "./rows.ts";

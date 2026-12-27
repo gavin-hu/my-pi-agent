@@ -11,24 +11,24 @@
  */
 
 import { artifactRefusal } from "./artifact.ts";
-import { type Card, holds, MAX_NOTES, normalizeNote } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { terminal } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
+import { type Card, holds, MAX_NOTES, normalizeNote } from "../board/card";
+import { cardRef } from "../board/card";
+import { terminal } from "../board/lane";
 import {
 	type Contract,
 	isVerification,
 	missingContractFields,
 	TELL_FIELDS,
-} from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+} from "../board/contract";
 import {
 	signedAs,
 	type SignKind,
 	signRecord,
 	type SignRequest,
 	speaks,
-} from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+} from "../board/sign";
 import type { CardOp, Prepared } from "./answer.ts";
-import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { Actor } from "../board/contract";
 
 /**
  * A card's notes after one more, with {@link MAX_NOTES} kept and the rest counted: one body for the two
@@ -102,7 +102,7 @@ export function announced(card: Card, op: Extract<CardOp, { kind: "announced" }>
  * re-exported here so every board caller keeps one import site. What a sign *writes*, and the refusals
  * that guard it, stay below.
  */
-export { liveRequest, signOfLane } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+export { liveRequest, signOfLane } from "../board/sign";
 
 /**
  * Why the person's word may not sign this card yet, or `undefined` when it may.

@@ -7,7 +7,7 @@
  */
 
 import type { Locator, Page } from "@playwright/test";
-import type { Lane } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
+import type { Lane } from "@gavin-hu/pi-bytefly-team/extensions/team/board/lane";
 import { LANE_WORDS } from "@gavin-hu/pi-bytefly-team/extensions/team/card/tone.ts";
 
 export type BoardView = "works" | "mails";

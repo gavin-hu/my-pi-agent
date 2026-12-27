@@ -9,8 +9,8 @@
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { ALARM_REASON } from "../roster/who.ts";
 import { type DeliveryFailure, notDeliveredLine } from "../session/client.ts";
-import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { type Card } from "../board/card";
+import { cardRef } from "../board/card";
 
 /**
  * Why an offer needs a team, in the words a model acts on.

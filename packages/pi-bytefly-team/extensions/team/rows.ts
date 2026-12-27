@@ -15,9 +15,9 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { type Card, cardRef, holds } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import { DEFAULT_PRIORITY, priorityOf } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
+import { type Card, cardRef, holds } from "./board/card";
+import type { Actor } from "./board/contract";
+import { DEFAULT_PRIORITY, priorityOf } from "./board/mark";
 import { cells, clip, ROW_HOLD, usableWidth } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";

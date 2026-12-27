@@ -11,7 +11,7 @@ import { EMPTY_PATH, outsideRepository, overLimit, tooManyPaths } from "@gavin-h
 import { memberOf } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
 import { type BusMessage, type MessageKind } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 import { inboxAsk, shownAsk, MAX_MESSAGE_TEXT, MESSAGE_KINDS, type ShownAsk } from "../inbox/mail.ts";
-import type { EscalationReason } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
+import type { EscalationReason } from "../board/escalation";
 import { normalizeReason } from "../escalation/ledger.ts";
 import { TEAM_TOOL } from "../names.ts";
 import type { ClaimRecord } from "./types.ts";

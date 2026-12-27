@@ -16,7 +16,7 @@
 
 import { revParse, revParseMany, type RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { short } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
-import type { Verification } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { Verification } from "./contract.ts";
 
 /** The tree a commit names, or `undefined` when git will not say. */
 export type TreeOfSha = (sha: string) => Promise<string | undefined>;

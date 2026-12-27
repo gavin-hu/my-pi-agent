@@ -10,9 +10,9 @@
  * stated here too, so a surface and a rule meet in one module rather than in the rule's own.
  */
 
-import { type Card, type CardOwner } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import type { Actor, NoticeField } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import type { Lane } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
+import { type Card, type CardOwner } from "../board/card";
+import type { Actor, NoticeField } from "../board/contract";
+import type { Lane } from "../board/lane";
 import { toolError } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import type { DeliveryFailure } from "../session/client.ts";
 import type { SessionPresence } from "../roster/who.ts";
@@ -396,7 +396,7 @@ export interface HolderFact {
  * The body lives in `lib/record/board/sign.ts` (#1553), because the round asks it too; it is re-exported
  * here so the board's own callers keep one import site.
  */
-export { isUntold } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+export { isUntold } from "../board/sign";
 
 /**
  * What a session holding the seat is told when it reaches for work the seat cannot do.

@@ -9,7 +9,7 @@
 
 import { join } from "node:path";
 import { readJsonResult, writeJsonAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { Card } from "../board/card";
 import { lockBoard } from "../board/lock.ts";
 import { recordEscalation } from "../escalation/ledger.ts";
 import { type WaitingMail, readMailLedger } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";

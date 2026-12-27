@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { clipText, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { asRecord } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
 import { listJson, readJsonAs, writeJsonAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { Actor } from "../board/contract";
 import {
 	ESCALATION_DIR_NAME,
 	ESCALATION_REASONS,
@@ -22,9 +22,9 @@ import {
 	type EscalationTrigger,
 	isEscalationReason,
 	isEscalationTrigger,
-} from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
-import type { BoardAuthority } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
-import { isPerson } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+} from "../board/escalation";
+import type { BoardAuthority } from "../board/settings";
+import { isPerson } from "../board/sign";
 
 /** The longest one line of why an escalation happened, matching a park's `why` cap. */
 export const MAX_ESCALATION_WHY = 200;

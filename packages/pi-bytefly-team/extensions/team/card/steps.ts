@@ -11,7 +11,7 @@ import {
 	normalizePathHints,
 	normalizePlanPath,
 	normalizeTitle,
-} from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+} from "../board/card";
 import {
 	type Actor,
 	CONTRACT_LINES,
@@ -20,18 +20,18 @@ import {
 	mergedContract,
 	missingContractFields,
 	normalizeContractField,
-} from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+} from "../board/contract";
 import { parkEscalation } from "../escalation/ledger.ts";
-import { type Lane, normalizeWaiting, terminal } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
+import { type Lane, normalizeWaiting, terminal } from "../board/lane";
 import {
 	breakingOf,
 	normalizeBreaking,
 	normalizePriority,
 	normalizeType,
 	priorityOf,
-} from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
-import { effectiveAuthority, type WipLimits } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
-import { isPerson, penMark, promiseEvidence, signedAs, speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+} from "../board/mark";
+import { effectiveAuthority, type WipLimits } from "../board/settings";
+import { isPerson, penMark, promiseEvidence, signedAs, speaks } from "../board/sign";
 import { listOf } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { ArtifactProof, CardOp, LandingVerdict, Prepared } from "./answer.ts";
 import { artifactRefusal, planCollision, proved } from "./artifact.ts";

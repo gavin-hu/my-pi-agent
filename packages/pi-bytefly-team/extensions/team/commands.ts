@@ -21,7 +21,7 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { cardRef, type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { cardRef, type Card } from "./board/card";
 import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { type Deliver } from "./session/client.ts";
 import type { BoardSession } from "./card/session.ts";

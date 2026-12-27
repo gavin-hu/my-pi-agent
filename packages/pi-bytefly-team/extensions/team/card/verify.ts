@@ -28,9 +28,9 @@ import {
 	defaultBranch,
 	gitCommonDir,
 } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
-import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import type { Verification } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import type { LandingMode } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import type { Card } from "../board/card";
+import type { Verification } from "../board/contract";
+import type { LandingMode } from "../board/settings";
 import { commitAndTree, pairRefusal, treeOfCommit, type TreeOfSha } from "../board/pair.ts";
 import { planEvidence, type RecordedRun, reusedEvidence } from "../evidence/evidence.ts";
 import { short } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
@@ -39,7 +39,7 @@ import { landSubject } from "./land-subject.ts";
 import { failedSpotCheck, killedSpotCheck } from "./lead.ts";
 import { presentGate } from "./signs.ts";
 import type { VerifyOutcome, VerifyRun } from "./answer.ts";
-import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { Actor } from "../board/contract";
 
 /**
  * The tree one commit names, bound to the tree the run was made in.

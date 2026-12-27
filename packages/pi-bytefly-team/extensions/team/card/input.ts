@@ -11,8 +11,8 @@ import {
 	normalizeNote,
 	normalizePathHints,
 	normalizeTitle,
-} from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { normalizeBreaking, normalizePriority, normalizeType } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
+} from "../board/card";
+import { normalizeBreaking, normalizePriority, normalizeType } from "../board/mark";
 import type { CreateInput } from "./door.ts";
 
 /** The first note, or nothing when the body carries none. */

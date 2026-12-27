@@ -5,7 +5,7 @@
  * `store.ts` and the lifecycle in `runtime.ts`.
  */
 
-import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { Actor } from "../board/contract";
 import type { SessionRecord } from "@gavin-hu/pi-bytefly/lib/record/session/record.ts";
 import type { ClaimRecord } from "../session/record.ts";
 /**

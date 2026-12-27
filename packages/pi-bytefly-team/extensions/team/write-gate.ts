@@ -40,9 +40,9 @@
 import { resolve } from "node:path";
 import { isInsideReal } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 import { GIT_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
-import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { type Card } from "./board/card";
+import { cardRef } from "./board/card";
+import { speaks } from "./board/sign";
 import { laneFacts } from "./card/view.ts";
 import { worktreeCardRefusal } from "./card/worktree.ts";
 import {

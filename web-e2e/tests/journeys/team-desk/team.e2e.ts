@@ -14,7 +14,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, tempDir, test } from "../../../fixtures/test.ts";
-import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly-team/extensions/team/board/contract";
 import {
 	BUS_DIR_NAME,
 	HOSTS_DIR_NAME,

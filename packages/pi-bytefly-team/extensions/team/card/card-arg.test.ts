@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { cardArg, cardRefOf } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { cardArg, cardRefOf } from "../board/card";
 
 describe("cardArg", () => {
 	test("names the id every spelling reaches, and words the one refusal a tool prints", () => {

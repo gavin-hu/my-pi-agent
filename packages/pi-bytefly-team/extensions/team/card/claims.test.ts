@@ -16,7 +16,7 @@ import {
 	claimsWrite,
 	CLAIMS_OTHER as OTHER_LABEL,
 } from "../../../fixtures/claims.ts";
-import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { Card } from "../board/card";
 import { holdPaths, reclaimHeld } from "./claims.ts";
 
 describe("the lane crossing", () => {

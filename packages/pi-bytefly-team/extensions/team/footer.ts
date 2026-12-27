@@ -146,7 +146,7 @@ async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: ExtensionCont
 		import("@gavin-hu/pi-bytefly/lib/record/session/membership.ts"),
 		import("@gavin-hu/pi-bytefly/lib/record/session/self.ts"),
 		import("@gavin-hu/pi-bytefly/lib/record/session/hosts.ts"),
-		import("@gavin-hu/pi-bytefly/lib/record/board/settings.ts"),
+		import("./board/settings"),
 		import("@gavin-hu/pi-bytefly/lib/host/env.ts"),
 	]);
 	const agentDir = getAgentDir();

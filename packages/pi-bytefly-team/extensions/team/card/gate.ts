@@ -19,7 +19,7 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
 import { readJson } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { loadProjectConfig } from "@gavin-hu/pi-bytefly/lib/host/project.ts";
-import { normalizeGate, type BoardGate } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import { normalizeGate, type BoardGate } from "../board/settings";
 
 /** The legacy section and leaf this migration retires. */
 const LEGACY_SECTION = "team";

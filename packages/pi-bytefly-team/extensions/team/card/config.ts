@@ -27,7 +27,7 @@ import {
 	type LandingMode,
 	type TeamContractConfig,
 	type WipLimits,
-} from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+} from "../board/settings";
 import { configStamp, sameConfigStamp, type ConfigStamp } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
 import { readGateSetting } from "./gate.ts";
 

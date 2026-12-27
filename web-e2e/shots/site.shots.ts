@@ -17,7 +17,7 @@ import { placeNotes } from "@gavin-hu/pi-bytefly/extensions/plan/doc/notes.ts";
 import { reviewPageData } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-payload.ts";
 import type { ReviewPageData } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-page.ts";
 import type { PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
-import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly-team/extensions/team/board/contract";
 import type { BoardStore } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";
 import { SHOT_DPR, SHOT_VIEWPORT } from "../playwright.shots.config.ts";
 import { NOW, openTeamBoard } from "../fixtures/board.ts";

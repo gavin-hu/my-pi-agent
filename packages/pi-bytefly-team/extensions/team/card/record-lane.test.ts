@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { CARD_VERSION, type Card as CardRecord } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { CARD_VERSION, type Card as CardRecord } from "../board/card";
 import {
 	isLane,
 	LANES,
@@ -19,8 +19,8 @@ import {
 	pulled,
 	terminal,
 	type Waiting,
-} from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
-import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+} from "../board/lane";
+import { promiseEvidence } from "../board/sign";
 import { LANE_WORDS } from "@gavin-hu/pi-bytefly-team/extensions/team/card/tone.ts";
 
 /** A card whose facts derive `lane`, with only the fields the derivation reads set. */

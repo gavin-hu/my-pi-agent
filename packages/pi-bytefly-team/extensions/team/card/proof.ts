@@ -17,8 +17,8 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { normalizeCardId } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import type { Lane } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
+import { normalizeCardId } from "../board/card";
+import type { Lane } from "../board/lane";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import type { ArtifactProof, LandingVerdict } from "./answer.ts";
 import { planForExecute } from "./artifact.ts";

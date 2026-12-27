@@ -16,7 +16,7 @@
  */
 
 import { lastSegment, posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
-import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { Card } from "../board/card";
 
 /**
  * A card's title often opens with its scope — `board:`, or the `docs(board):` a typed title uses.

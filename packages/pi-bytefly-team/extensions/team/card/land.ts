@@ -25,8 +25,8 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import type { LandingMode } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import type { Card } from "../board/card";
+import type { LandingMode } from "../board/settings";
 import { posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import {
 	currentBranch,

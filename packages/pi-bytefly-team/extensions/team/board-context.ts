@@ -21,8 +21,8 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { type Card, holds } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { type Card, holds } from "./board/card";
+import { cardRef } from "./board/card";
 import { laneFacts } from "./card/view.ts";
 import { reasonFor } from "./card/reason.ts";
 import { actorOf, type BoardSession } from "./card/session.ts";

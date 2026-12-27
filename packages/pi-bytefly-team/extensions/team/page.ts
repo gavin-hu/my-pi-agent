@@ -34,7 +34,7 @@ import {
 import { PAGE_FILE } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
 import { type BoardStore } from "./card/door.ts";
 import type { BoardSession } from "./card/session.ts";
-import { CARDS_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/board/path.ts";
+import { CARDS_DIR_NAME } from "./board/path";
 import { createSnapshot, stampBus } from "./snapshot.ts";
 import type { BoardDeferred } from "./round.ts";
 import { type BoardServer, createBoardServer } from "./transport/server.ts";

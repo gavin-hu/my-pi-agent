@@ -7,8 +7,8 @@ import { presenceOf, type SessionPresence } from "../roster/who.ts";
 import type { WaitingPage, WaitingRecipient } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
 import { type MailDebt, owedOf } from "../dispatch/dispatch-rules.ts";
 import { type ActivityFeed, activityOf } from "./activity.ts";
-import { type Card, laneSince, signatureOf } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { priorityOf, type Priority, type Skip } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
+import { type Card, laneSince, signatureOf } from "../board/card";
+import { priorityOf, type Priority, type Skip } from "../board/mark";
 import {
 	LANES,
 	type Lane,
@@ -16,7 +16,7 @@ import {
 	OWNERLESS_LANES,
 	pulled,
 	terminal,
-} from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
+} from "../board/lane";
 import { LANE_WORDS, type LaneRole } from "./tone.ts";
 import { limitOf } from "./limits.ts";
 import {
@@ -24,7 +24,7 @@ import {
 	DEFAULT_WIP,
 	type BoardAuthority,
 	type WipLimits,
-} from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+} from "../board/settings";
 import { blockersOf, dependentIndexOf, indexOf, lanesText, openDependentsIn, readiedBy } from "../board/links.ts";
 import type { DependentIndex } from "../board/links.ts";
 import { noRecordOf, withLiveOwner } from "../round/round-text.ts";
@@ -102,7 +102,7 @@ export interface ViewHumanDebt {
 	/** The role word it was addressed by: always `person` for this queue. */
 	toRole: string;
 	/** The escalation code the ledger recorded for this ask, when it carries one. */
-	reason?: import("@gavin-hu/pi-bytefly/lib/record/board/escalation.ts").EscalationReason;
+	reason?: import("../board/escalation").EscalationReason;
 	key?: string;
 	about?: string;
 }

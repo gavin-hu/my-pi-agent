@@ -16,9 +16,9 @@
 
 import { resolve } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { cardArg, normalizeCardId } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import type { Verification } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import type { Lane } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
+import { cardArg, normalizeCardId } from "../board/card";
+import type { Verification } from "../board/contract";
+import type { Lane } from "../board/lane";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { attempt } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { createDeliver, type Deliver } from "../session/client.ts";
