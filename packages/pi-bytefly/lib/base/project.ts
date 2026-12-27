@@ -6,7 +6,7 @@
  * what is missing or which door opens it.
  */
 
-export type ProjectRepoKind = "none" | "unborn" | "repo";
+export type ProjectRepoKind = "none" | "unborn" | "repo" | "no-git";
 
 /** What kind of tree the session stands in, and the branches worth naming. */
 export interface ProjectRepo {

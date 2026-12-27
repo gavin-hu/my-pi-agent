@@ -7,8 +7,8 @@
  * definition instead of re-implementing `rev-parse` or a log search.
  */
 
-import { existsSync, realpathSync, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { accessSync, constants, existsSync, realpathSync, statSync } from "node:fs";
+import { delimiter, dirname, join, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { createExecRunner, runGitOrThrow, type RunGit } from "./runner.ts";
 
@@ -47,6 +47,32 @@ function repositoryMarker(cwd: string): { isFile: boolean } | undefined {
 export function insideRepository(cwd: string): boolean {
 	if (process.env.GIT_DIR || process.env.GIT_WORK_TREE) return true;
 	return repositoryMarker(cwd) !== undefined;
+}
+
+/** Whether an executable `git` is on the host's PATH, checked without spawning it. */
+export function gitOnPath(env: NodeJS.ProcessEnv = process.env): boolean {
+	const pathValue = env.PATH ?? env.Path ?? "";
+	const dirs = pathValue.split(delimiter).filter((dir) => dir !== "");
+	const names =
+		process.platform === "win32"
+			? (env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD")
+					.split(";")
+					.filter((ext) => ext !== "")
+					.map((ext) => `git${ext.toLowerCase()}`)
+			: ["git"];
+	for (const dir of dirs) {
+		for (const name of names) {
+			const candidate = join(dir, name);
+			try {
+				if (!statSync(candidate).isFile()) continue;
+				accessSync(candidate, constants.X_OK);
+				return true;
+			} catch {
+				// Not an executable here; keep looking.
+			}
+		}
+	}
+	return false;
 }
 
 /**
@@ -466,8 +492,8 @@ export async function currentBranch(runGit: RunGit, cwd: string): Promise<string
 	return branch === "HEAD" ? undefined : branch;
 }
 
-/** What a working directory is as far as git can say: outside a repository, inside one with no commit, or a repository. */
-export type RepoStateKind = "none" | "unborn" | "repo";
+/** What a working directory is as far as git can say: outside a repository, inside one with no commit, a repository, or no runnable git on PATH. */
+export type RepoStateKind = "none" | "unborn" | "repo" | "no-git";
 
 /** The repository facts a tool, a hint or a capability line branches on. */
 export interface RepoState {
@@ -506,13 +532,23 @@ export async function repoState(runGit: RunGit, cwd: string): Promise<RepoState>
 	};
 }
 
-/** The same state over a host: zero spawn outside a repository, and no throw for a failed read. */
-export async function repoStateFor(pi: Pick<ExtensionAPI, "exec">, cwd: string): Promise<RepoState> {
+/** Host seams for {@link repoStateFor}: whether git can run, instead of reading process PATH. */
+export interface RepoStateProbeOptions {
+	readonly gitAvailable?: () => boolean;
+}
+
+/** The same state over a host: zero spawn outside a repository, and a missing or unspawnable git is `no-git`. */
+export async function repoStateFor(
+	pi: Pick<ExtensionAPI, "exec">,
+	cwd: string,
+	options: RepoStateProbeOptions = {},
+): Promise<RepoState> {
+	if (!(options.gitAvailable ?? gitOnPath)()) return { kind: "no-git" };
 	if (!insideRepository(cwd)) return { kind: "none" };
 	try {
 		return await repoState(createExecRunner(pi), cwd);
 	} catch {
-		return { kind: "unborn" };
+		return { kind: "no-git" };
 	}
 }
 

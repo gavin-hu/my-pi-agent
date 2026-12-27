@@ -101,6 +101,12 @@ describe("probeRepo", () => {
 		expect(fake.calls()).toBe(0);
 	});
 
+	test("reports no-git without spawning when git is missing", async () => {
+		const fake = fakePi({ committed: true, branch: "main" });
+		expect(await probeRepo(fake.pi, dir, { gitAvailable: () => false })).toEqual({ kind: "no-git" });
+		expect(fake.calls()).toBe(0);
+	});
+
 	test("reads an unborn branch through symbolic-ref and a committed branch directly", async () => {
 		mkdirSync(join(dir, ".git"));
 		const root = realpathSync.native(dir);
