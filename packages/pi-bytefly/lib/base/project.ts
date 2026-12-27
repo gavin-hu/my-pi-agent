@@ -2,7 +2,7 @@
  * Pure project-readiness model: derived facts and the one action each unmet fact needs.
  *
  * Nothing here reads a file, a git ref or a setting. A host probe fills the facts and this module
- * turns them into rows, so the session notice, `/start` and an inline gate cannot disagree about
+ * turns them into rows, so the session notice, hidden context and doctor cannot disagree about
  * what is missing or which door opens it.
  */
 
@@ -35,7 +35,6 @@ export interface ProjectTools {
 export interface ProjectLook {
 	theme?: string;
 	explicitTheme: boolean;
-	explicitStartup: boolean;
 }
 
 /** Price facts the footer uses, shown so a reader knows the default before an unpriced turn. */
@@ -55,22 +54,15 @@ export interface ProjectFacts {
 }
 
 /** The one action an unmet row offers. */
-export type ReadinessAction =
-	| "git-init"
-	| "git-commit"
-	| "init-instructions"
-	| "set-check"
-	| "join-team"
-	| "open-settings";
+export type ReadinessAction = "git-init" | "git-commit" | "init-instructions" | "set-check";
 
 export type ReadinessState = "ok" | "missing" | "unknown";
 
-/** One row of the checklist: fact, evidence, what it unlocks, and its single door. */
+/** One row of the checklist: fact, evidence, and its single door. */
 export interface ReadinessItem {
 	id: "git" | "agents" | "verify" | "team" | "look" | "price";
 	state: ReadinessState;
 	detail: string;
-	unlocks: string;
 	action?: ReadinessAction;
 }
 
@@ -90,7 +82,6 @@ export function evaluateReadiness(facts: ProjectFacts): ProjectReadiness {
 			id: "git",
 			state: "missing",
 			detail: "not a git repository yet",
-			unlocks: "worktree, rewind, git history, team board",
 			action: "git-init",
 		});
 	} else if (git.kind === "unborn") {
@@ -98,7 +89,6 @@ export function evaluateReadiness(facts: ProjectFacts): ProjectReadiness {
 			id: "git",
 			state: "missing",
 			detail: `unborn repository${git.branch === undefined ? "" : ` on ${git.branch}`} · no commit yet`,
-			unlocks: "worktree and landing",
 			action: "git-commit",
 		});
 	} else {
@@ -110,7 +100,6 @@ export function evaluateReadiness(facts: ProjectFacts): ProjectReadiness {
 			id: "git",
 			state: "ok",
 			detail: `repository · ${branch}${trunk}${tree}`,
-			unlocks: "",
 		});
 	}
 
@@ -120,10 +109,9 @@ export function evaluateReadiness(facts: ProjectFacts): ProjectReadiness {
 					id: "agents",
 					state: "missing",
 					detail: "no AGENTS.md here",
-					unlocks: "project conventions and commands",
 					action: "init-instructions",
 				}
-			: { id: "agents", state: "ok", detail: facts.instructions, unlocks: "" },
+			: { id: "agents", state: "ok", detail: facts.instructions },
 	);
 
 	items.push(
@@ -132,38 +120,33 @@ export function evaluateReadiness(facts: ProjectFacts): ProjectReadiness {
 					id: "verify",
 					state: "missing",
 					detail: "no check command found",
-					unlocks: "card spot-check and landing evidence",
 					action: "set-check",
 				}
-			: { id: "verify", state: "ok", detail: `${facts.check.command} · ${facts.check.source}`, unlocks: "" },
+			: { id: "verify", state: "ok", detail: `${facts.check.command} · ${facts.check.source}` },
 	);
 
 	if (facts.team?.installed === true) {
 		if (facts.team.active) {
-			items.push({ id: "team", state: "ok", detail: "card & team active", unlocks: "" });
+			items.push({ id: "team", state: "ok", detail: "card & team active" });
 		} else if (git.kind === "none") {
 			items.push({
 				id: "team",
-				state: "missing",
+				state: "unknown",
 				detail: "needs a git repository",
-				unlocks: "solo board and team round",
 				action: "git-init",
 			});
 		} else if (git.kind === "unborn") {
 			items.push({
 				id: "team",
-				state: "missing",
+				state: "unknown",
 				detail: "needs a first commit",
-				unlocks: "solo board and team round",
 				action: "git-commit",
 			});
 		} else {
 			items.push({
 				id: "team",
 				state: "missing",
-				detail: "team tools are inactive",
-				unlocks: "solo board and team round",
-				action: "open-settings",
+				detail: "team tools are inactive (enable in /bytefly)",
 			});
 		}
 	}
@@ -173,15 +156,13 @@ export function evaluateReadiness(facts: ProjectFacts): ProjectReadiness {
 		theme === "bytefly default"
 			? "bytefly default (explicit settings win)"
 			: `${theme}${facts.look.explicitTheme ? "" : " (default)"}`;
-	items.push({ id: "look", state: "ok", detail: lookState, unlocks: "", action: "open-settings" });
+	items.push({ id: "look", state: "ok", detail: lookState });
 
 	const price = facts.price.currency === "USD" ? "USD · Pi recorded cost" : "CNY · published rates";
 	items.push({
 		id: "price",
 		state: "ok",
 		detail: facts.price.model === undefined ? price : `${price} · ${facts.price.model}`,
-		unlocks: "",
-		action: "open-settings",
 	});
 
 	return { facts, items, blockers: items.filter((item) => item.state === "missing") };

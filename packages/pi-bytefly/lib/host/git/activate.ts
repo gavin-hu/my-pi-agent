@@ -54,14 +54,15 @@ export async function hasAnyCommit(run: RunGit, cwd: string): Promise<boolean> {
 /** Make an empty baseline commit when HEAD names no commit yet; never stages untracked files. */
 export async function ensureBaselineCommit(run: RunGit, cwd: string): Promise<ActivationAnswer> {
 	const root = await rootOf(run, cwd);
-	if (await hasAnyCommit(run, cwd)) return { ok: true, root, committed: false, ignored: true };
+	const ignored = await excludePiDir(run, cwd);
+	if (await hasAnyCommit(run, cwd)) return { ok: true, root, committed: false, ignored };
 	const created = await run(["commit", "--allow-empty", "-m", "chore: initialize repository"], { cwd }).catch(
 		() => undefined,
 	);
 	if (created === undefined || created.code !== 0) {
 		return { ok: false, error: `could not create the baseline commit: ${firstLine(created?.stderr, created?.stdout)}` };
 	}
-	return { ok: true, root, committed: true, ignored: true };
+	return { ok: true, root, committed: true, ignored };
 }
 
 /** Initialize a repository on `main`, ignore `.pi/` privately, and make its baseline commit. */
@@ -74,8 +75,5 @@ export async function initializeRepository(run: RunGit, cwd: string): Promise<Ac
 	if (branch === undefined || branch.code !== 0) {
 		return { ok: false, error: `could not set branch main: ${firstLine(branch?.stderr, branch?.stdout)}` };
 	}
-	const ignored = await excludePiDir(run, cwd);
-	const baseline = await ensureBaselineCommit(run, cwd);
-	if (!baseline.ok) return baseline;
-	return { ...baseline, ignored };
+	return ensureBaselineCommit(run, cwd);
 }

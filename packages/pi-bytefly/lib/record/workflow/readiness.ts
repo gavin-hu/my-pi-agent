@@ -17,7 +17,7 @@ export interface ReadinessEnv {
 	agentDir?: string;
 	activeTools?: readonly string[];
 	registeredTools?: readonly string[];
-	settings?: { theme?: unknown; quietStartup?: unknown };
+	settings?: { theme?: unknown };
 	currency?: "CNY" | "USD";
 	model?: string;
 }
@@ -54,7 +54,6 @@ export async function readProjectReadiness(
 		look: {
 			...(theme === undefined ? {} : { theme }),
 			explicitTheme: explicit.theme,
-			explicitStartup: explicit.quietStartup,
 		},
 		price: {
 			currency: env.currency ?? "USD",

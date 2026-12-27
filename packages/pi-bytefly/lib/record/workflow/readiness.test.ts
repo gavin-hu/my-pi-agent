@@ -47,8 +47,9 @@ describe("readProjectReadiness", () => {
 			settings: {},
 		});
 		expect(readiness.facts.repo).toEqual({ kind: "none" });
-		expect(readiness.blockers.map((item) => item.id)).toEqual(["git", "agents", "verify", "team"]);
+		expect(readiness.blockers.map((item) => item.id)).toEqual(["git", "agents", "verify"]);
 		expect(readiness.items.find((item) => item.id === "team")?.detail).toBe("needs a git repository");
+		expect(readiness.items.find((item) => item.id === "team")?.state).toBe("unknown");
 	});
 
 	test("prefers team.land.gate and detects a package.json command; active tools are ok", async () => {

@@ -2,7 +2,7 @@
  * bytefly — the package's terminal chrome, organized by screen zone and
  * capability. Zones: `header/` (the themed startup mark and version), `footer/`
  * (the two-line, width-adaptive status bar with its price calculation), `project/`
- * (the derived Project Start checklist, session notice and `/start`),
+ * (the derived project readiness notice and hidden context),
  * `transcript/` (`message/` the user-message nameplate, `notice/` the shared
  * transcript notice renderer, `block/` the unified tool-block frame, `separator/`
  * the transcript turn rule), `composer/` (`working/` the live run line on the
@@ -42,7 +42,7 @@ import { registerUpdate, type UpdateDeps } from "./update/register.ts";
 import { createUpdateState } from "./update/state.ts";
 import { registerWorkingTimer } from "./composer/working/register.ts";
 import { registerAppearance, type AppearanceDeps } from "./appearance.ts";
-import { registerProjectStart, type ProjectStartDeps } from "./project/start.ts";
+import { registerProjectReadiness, type ProjectReadinessDeps } from "./project/readiness.ts";
 
 /** Host seams, injected by tests. */
 export interface ByteflyDeps {
@@ -56,8 +56,8 @@ export interface ByteflyDeps {
 	mode?: { load?: () => Promise<typeof import("./composer/mode/editor.ts")> };
 	/** Seam for the check-phase task that re-seats the editor after host teardown. */
 	defer?: Defer;
-	/** Seam for the project-start checklist's agent directory. */
-	projectStart?: ProjectStartDeps;
+	/** Seam for project readiness's agent directory. */
+	projectReadiness?: ProjectReadinessDeps;
 	/** Seam for the package-default appearance and explicit-settings reads. */
 	appearance?: AppearanceDeps;
 }
@@ -83,7 +83,7 @@ export default function bytefly(pi: ExtensionAPI, deps: ByteflyDeps = {}): void 
 	const piUpdates = createUpdateState();
 	const header = registerHeader(pi, updates, piUpdates, deps.appearance);
 	registerAppearance(pi, deps.appearance);
-	registerProjectStart(pi, deps.projectStart);
+	registerProjectReadiness(pi, deps.projectReadiness);
 	// Notify first, so the footer's unpriced-models notice can raise one OS
 	// notification through the same capability the triggers use instead of a second
 	// dispatch path.

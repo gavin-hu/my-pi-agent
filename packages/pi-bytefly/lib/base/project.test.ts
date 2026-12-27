@@ -11,7 +11,7 @@ const CLEAN: ProjectFacts = {
 	instructions: "/repo/AGENTS.md",
 	check: { command: "bun run check", source: "package.json" },
 	team: { installed: true, active: true },
-	look: { theme: "bytefly-warm", explicitTheme: true, explicitStartup: true },
+	look: { theme: "bytefly-warm", explicitTheme: true },
 	price: { currency: "USD" },
 };
 
@@ -22,21 +22,21 @@ describe("evaluateReadiness", () => {
 		expect(readiness.items.map((item) => item.id)).toEqual(["git", "agents", "verify", "team", "look", "price"]);
 	});
 
-	test("a bare directory asks for git, an instruction file and a check", () => {
+	test("a bare directory asks for git, an instruction file and a check, not a second team blocker", () => {
 		const readiness = evaluateReadiness({
 			...CLEAN,
 			repo: { kind: "none" },
 			instructions: undefined,
 			check: undefined,
 			team: { installed: true, active: false },
-			look: { explicitTheme: false, explicitStartup: false },
+			look: { explicitTheme: false },
 		});
 		expect(readiness.blockers.map((item) => [item.id, item.action])).toEqual([
 			["git", "git-init"],
 			["agents", "init-instructions"],
 			["verify", "set-check"],
-			["team", "git-init"],
 		]);
+		expect(readiness.items.find((item) => item.id === "team")?.state).toBe("unknown");
 	});
 
 	test("an unborn repository asks for a commit, and a master default is named", () => {
@@ -59,8 +59,10 @@ describe("evaluateReadiness", () => {
 	test("shows the look default while keeping explicit settings visible", () => {
 		const readiness = evaluateReadiness({
 			...CLEAN,
-			look: { theme: "bytefly-warm", explicitTheme: false, explicitStartup: false },
+			look: { theme: "bytefly-warm", explicitTheme: false },
 		});
 		expect(readiness.items.find((item) => item.id === "look")?.detail).toContain("default");
+		expect(readiness.items.find((item) => item.id === "look")?.action).toBeUndefined();
+		expect(readiness.items.find((item) => item.id === "price")?.action).toBeUndefined();
 	});
 });
