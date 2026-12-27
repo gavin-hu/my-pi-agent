@@ -312,7 +312,7 @@ function nestedBodies(text: string): string[] {
 			index += 1;
 			continue;
 		}
-		if (char === "\\" && quote !== "'") {
+		if (char === "\\") {
 			index += 2;
 			continue;
 		}
@@ -373,7 +373,7 @@ function parenEnd(text: string, open: number): number | undefined {
 			if (char === "'") quote = undefined;
 			continue;
 		}
-		if (char === "\\" && quote !== "'") {
+		if (char === "\\") {
 			index += 1;
 			continue;
 		}
