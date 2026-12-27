@@ -8,7 +8,9 @@ import { claimTreeNote, worktreeCardRefusal, worktreePremise, worktreeRequiredRe
 
 describe("claimTreeNote", () => {
 	test("names no commit yet in an unborn repository", () => {
-		expect(claimTreeNote({ kind: "unborn" })).toContain("git commit");
+		const note = claimTreeNote({ kind: "unborn" });
+		expect(note).toContain("no commit yet");
+		expect(note).toContain("project");
 	});
 
 	test("names the main checkout and the worktree door", () => {
@@ -27,7 +29,7 @@ describe("worktreePremise", () => {
 	test("names the commit an unborn repository owes before a worktree can branch", () => {
 		const premise = worktreePremise({ kind: "unborn" });
 		expect(premise).toContain("no commit yet");
-		expect(premise).toContain("git commit");
+		expect(premise).toContain("project");
 		expect(premise).toContain("worktree enter");
 	});
 

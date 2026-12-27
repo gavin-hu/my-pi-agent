@@ -79,7 +79,7 @@ export function detectCheckCommand(cwd: string): ProjectCheck | undefined {
 				for (const name of CHECK_SCRIPTS) {
 					const value = scripts[name];
 					if (typeof value === "string" && value.trim() !== "") {
-						return { command: `${manager} run ${name}`, source: "package.json" };
+						return { command: `${manager} run ${name}`, source: "package.json", recorded: false };
 					}
 				}
 			}
@@ -92,7 +92,9 @@ export function detectCheckCommand(cwd: string): ProjectCheck | undefined {
 		try {
 			const text = readFileSync(makefile, "utf8");
 			for (const target of ["check", "test"] as const) {
-				if (new RegExp(`^${target}:`, "m").test(text)) return { command: `make ${target}`, source: "Makefile" };
+				if (new RegExp(`^${target}:`, "m").test(text)) {
+					return { command: `make ${target}`, source: "Makefile", recorded: false };
+				}
 			}
 		} catch {
 			// Same as a malformed manifest: no command from this file.

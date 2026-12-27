@@ -14,12 +14,13 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
-import { createRegister, createUnregister } from "../session/client.ts";
+import { busLoaded, createRegister, createUnregister } from "../session/client.ts";
 import { registerCommands } from "./commands.ts";
 import { type TeamDeferred, type TeamWindow, teamWindowFor } from "./window.ts";
 import * as teammateModule from "../roster/name.ts";
 import * as selfModule from "@gavin-hu/pi-bytefly/lib/record/session/self.ts";
 import * as joinModule from "../roster/join.ts";
+import { createPeerOffer } from "./offer.ts";
 
 /**
  * Every module this entry defers, behind one `lazy` each: one place, one idiom, and the record is
@@ -58,9 +59,9 @@ export function registerMember(pi: ExtensionAPI, deps: TeamDeps = {}): MemberReg
 	const deferred = createDeferred();
 	const session =
 		deps.window ?? teamWindowFor(pi, { defer: deferred, ...(deps.repo === undefined ? {} : { repo: deps.repo }) });
-	// The model's tool list is membership's (#1869): reconcile it at every run boundary from the live
-	// set, never from a cached flag. A join activates immediately through `activate`; a leave or lapse
-	// waits for the next boundary so an in-flight response cannot name a tool the process just removed.
+	// The model's tool list follows the repository (#1869): reconcile it at every run boundary from
+	// the live set, never from a cached flag. A join or take activates immediately through `activate`;
+	// leaving waits for the next boundary so an in-flight response cannot name a tool just removed.
 	// The round is a git repository's, so outside one the two tools are withdrawn and never offered.
 	const hasGit =
 		deps.hasGit ??
@@ -68,16 +69,7 @@ export function registerMember(pi: ExtensionAPI, deps: TeamDeps = {}): MemberReg
 			const { teamGitRefusal } = await import("@gavin-hu/pi-bytefly/lib/record/team/open.ts");
 			return (await teamGitRefusal(pi, ctx.cwd)) === undefined;
 		});
-	const tools = joinModule.createMemberTools(pi, session, { hasGit });
-	pi.on("session_start", async (_event, ctx) => {
-		await tools.sync(ctx);
-	});
-	pi.on("session_tree", async (_event, ctx) => {
-		await tools.sync(ctx);
-	});
-	pi.on("before_agent_start", async (_event, ctx) => {
-		await tools.sync(ctx);
-	});
+	const tools = joinModule.createMemberTools(pi, { hasGit });
 	// One register for the tool and the command: a round's claim and `/team join` are two doors to the
 	// same team, and the command is a request over `pi.events` because it cannot call a tool.
 	const register = createRegister(pi);
@@ -90,6 +82,24 @@ export function registerMember(pi: ExtensionAPI, deps: TeamDeps = {}): MemberReg
 		const { TEAMMATE_CHANNEL } = await events.get();
 		pi.events.emit(TEAMMATE_CHANNEL, undefined);
 	};
+	const peerOffer = createPeerOffer({
+		session,
+		team: register,
+		activate: tools.activate,
+		announce,
+		busLoaded: () => busLoaded(pi),
+	});
+	pi.on("session_start", async (_event, ctx) => {
+		await tools.sync(ctx);
+		peerOffer.reset();
+	});
+	pi.on("session_tree", async (_event, ctx) => {
+		await tools.sync(ctx);
+	});
+	pi.on("before_agent_start", async (_event, ctx) => {
+		await tools.sync(ctx);
+		await peerOffer.offer(ctx).catch(() => undefined);
+	});
 	registerCommands(pi, session, {
 		team: register,
 		leave,

@@ -60,18 +60,14 @@ function fakeHost(initial: { active?: string[]; tools?: string[] } = {}) {
 	};
 }
 
-function toolsFor(
-	host: Parameters<typeof createMemberTools>[0],
-	state: { member: boolean },
-	hasGit: () => Promise<boolean> = async () => true,
-) {
-	return createMemberTools(host, joinSession(state), { hasGit });
+function toolsFor(host: Parameters<typeof createMemberTools>[0], hasGit: () => Promise<boolean> = async () => true) {
+	return createMemberTools(host, { hasGit });
 }
 
 describe("createMemberTools", () => {
 	test("a solo non-member in a git repository gets both tools, and a repeat sync writes nothing", async () => {
 		const fake = fakeHost({ active: ["read"], tools: ["read", "card", "team"] });
-		const tools = toolsFor(fake.host, { member: false });
+		const tools = toolsFor(fake.host);
 		await tools.sync(AUTOMATIC);
 		expect(fake.active()).toEqual(["read", "card", "team"]);
 		expect(fake.writes()).toBe(1);
@@ -81,7 +77,7 @@ describe("createMemberTools", () => {
 
 	test("activate is additions-only and keeps the surviving order", async () => {
 		const fake = fakeHost({ active: ["read", "team"], tools: ["read", "team", "card"] });
-		const tools = toolsFor(fake.host, { member: false });
+		const tools = toolsFor(fake.host);
 		await tools.activate(AUTOMATIC);
 		expect(fake.active()).toEqual(["read", "team", "card"]);
 		expect(fake.writes()).toBe(1);
@@ -91,11 +87,9 @@ describe("createMemberTools", () => {
 
 	test("leave or lapse keeps the tools at the next boundary", async () => {
 		const fake = fakeHost({ active: ["read"], tools: ["read", "card", "team"] });
-		const state = { member: true };
-		const tools = toolsFor(fake.host, state);
+		const tools = toolsFor(fake.host);
 		await tools.sync(AUTOMATIC);
 		expect(fake.active()).toEqual(["read", "card", "team"]);
-		state.member = false;
 		await tools.sync(AUTOMATIC);
 		expect(fake.active()).toEqual(["read", "card", "team"]);
 		expect(fake.writes()).toBe(1);
@@ -103,7 +97,7 @@ describe("createMemberTools", () => {
 
 	test("a writer that removes the names is repaired at the boundary", async () => {
 		const fake = fakeHost({ active: ["read"], tools: ["read", "card", "team"] });
-		const tools = toolsFor(fake.host, { member: true });
+		const tools = toolsFor(fake.host);
 		await tools.sync(AUTOMATIC);
 		fake.replace(["edit", "read"]);
 		await tools.sync(AUTOMATIC);
@@ -113,12 +107,12 @@ describe("createMemberTools", () => {
 
 	test("outside a git repository neither tool is offered", async () => {
 		const member = fakeHost({ active: ["read", "card", "team"], tools: ["read", "card", "team"] });
-		await toolsFor(member.host, { member: true }, async () => false).sync(AUTOMATIC);
+		await toolsFor(member.host, async () => false).sync(AUTOMATIC);
 		expect(member.active()).toEqual(["read"]);
 		expect(member.writes()).toBe(1);
 
 		const solo = fakeHost({ active: ["read"], tools: ["read", "card", "team"] });
-		const soloTools = toolsFor(solo.host, { member: false }, async () => false);
+		const soloTools = toolsFor(solo.host, async () => false);
 		await soloTools.sync(AUTOMATIC);
 		await soloTools.activate(AUTOMATIC);
 		expect(solo.active()).toEqual(["read"]);
@@ -127,7 +121,7 @@ describe("createMemberTools", () => {
 
 	test("plan mode stays authoritative: activation while planning adds nothing, and the next sync adds after exit", async () => {
 		const fake = fakeHost({ active: ["read", "plan"], tools: ["read", "plan", "card", "team"] });
-		const tools = toolsFor(fake.host, { member: false });
+		const tools = toolsFor(fake.host);
 		await tools.sync(PLANNING);
 		await tools.activate(PLANNING);
 		expect(fake.active()).toEqual(["read", "plan"]);

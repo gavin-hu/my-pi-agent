@@ -34,6 +34,12 @@ export const SUBAGENT_TOOL = "subagent";
 export const QUESTION_TOOL = "question";
 
 /**
+ * The `project` tool: confirmed project-readiness activations (git initialization or baseline
+ * commit, and the project check command recorded in `team.land.gate`).
+ */
+export const PROJECT_TOOL = "project";
+
+/**
  * The `team` tool. The round's own surface: who is here, the mail between sessions, the claims a card
  * takes and the seat that signs. It was `session` (the bus's) and the `/team` entry's sentences until
  * #1607 made the three one extension.
@@ -130,9 +136,9 @@ export const CARD_TOOL = "card";
 /**
  * The three tools the round offers, as a fact about the build rather than about a session.
  *
- * `card` and `team` are registered inactive and reconciled with membership at every run boundary
- * (#1869): a loaded-bus non-member has neither, a member has both, and a bus-less solo board keeps
- * `card` alone. `git` is the base's own and stays active. This list is what a page must name and what
+ * `card` and `team` are registered inactive and reconciled with the repository at every run
+ * boundary (#1869): both are active in every git repository, solo or joined, and neither is offered
+ * outside one. `git` is the base's own and stays active. This list is what a page must name and what
  * a proof reads when it asks whether the documentation covers the round.
  */
 export const ROUND_TOOLS: readonly string[] = [TEAM_TOOL, CARD_TOOL, GIT_TOOL];

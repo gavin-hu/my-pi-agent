@@ -16,7 +16,7 @@ import type { ToolFailure, ToolResult } from "@gavin-hu/pi-bytefly/lib/host/tool
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { type Static, Type } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
-import { ROUND_CLOSED } from "../round/round.ts";
+import { ROUND_SCOPE } from "../round/round.ts";
 import { TEAM_ACTIONS, TEAM_VERBS, VERBS, verbHelp } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { type NameAnswer, teamPatch } from "../roster/name.ts";
 import { notDeliveredLine, sendOutcome } from "../session/client.ts";
@@ -148,7 +148,7 @@ type SessionArgs = Static<typeof TeamParams>;
  * equality in `tools.test.ts` is the whole contract — free text cannot join the description without
  * becoming a verb's own doc.
  */
-export const TEAM_DESCRIPTION = `${ROUND_CLOSED} ${verbHelp(TEAM_VERBS)}`;
+export const TEAM_DESCRIPTION = `${ROUND_SCOPE} ${verbHelp(TEAM_VERBS)}`;
 
 /** The one line in the system prompt's tools list: the nouns, and no verb a reader has to check. */
 export const TEAM_SNIPPET = "The round: people, paths, mail, and the seat's read.";
@@ -339,7 +339,8 @@ export function registerTools(
 	pi.registerTool({
 		name: TOOL_NAME,
 		label: "Team",
-		// Registered inactive until this session is on the team; a solo board never activates it (#1869).
+		// Registered inactive: the member tools reconcile `team` into the active list in every git
+		// repository (#1869); mail and seat verbs still require membership.
 		defaultActive: false,
 		description: TEAM_DESCRIPTION,
 		promptSnippet: TEAM_SNIPPET,

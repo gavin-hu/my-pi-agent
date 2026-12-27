@@ -61,6 +61,13 @@ describe("git activation", () => {
 		expect(readFileSync(exclude, "utf8")).toContain(".pi/");
 	});
 
+	test("a baseline-only activation still writes the private .pi/ exclude", async () => {
+		const fake = runner();
+		const answer = await ensureBaselineCommit(fake.run, dir);
+		expect(answer).toMatchObject({ ok: true, committed: true, ignored: true });
+		expect(readFileSync(join(dir, ".git", "info", "exclude"), "utf8")).toContain(".pi/");
+	});
+
 	test("an existing commit is left alone and an existing exclude is not duplicated", async () => {
 		mkdirSync(join(dir, ".git", "info"), { recursive: true });
 		const exclude = join(dir, ".git", "info", "exclude");

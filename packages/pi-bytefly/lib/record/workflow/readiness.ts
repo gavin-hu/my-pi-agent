@@ -1,7 +1,7 @@
 /**
  * The session's project readiness: host probes, the team's configured check gate, and the active
- * tools, evaluated through the pure model. One read-only call feeds the session notice, `/start`
- * and the inline gates, so no surface invents a second answer.
+ * tools, evaluated through the pure model. One read-only call feeds the session notice, hidden
+ * context, doctor and the project tool, so no surface invents a second answer.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -17,7 +17,7 @@ export interface ReadinessEnv {
 	agentDir?: string;
 	activeTools?: readonly string[];
 	registeredTools?: readonly string[];
-	settings?: { theme?: unknown; quietStartup?: unknown };
+	settings?: { theme?: unknown };
 	currency?: "CNY" | "USD";
 	model?: string;
 }
@@ -37,7 +37,9 @@ export async function readProjectReadiness(
 	]);
 	const teamConfig = readTeamConfig(env.cwd, env.agentDir === undefined ? {} : { agentDir: env.agentDir });
 	const check: ProjectCheck | undefined =
-		teamConfig.land.gate === undefined ? detected : { command: teamConfig.land.gate, source: "team.land.gate" };
+		teamConfig.land.gate === undefined
+			? detected
+			: { command: teamConfig.land.gate, source: "team.land.gate", recorded: true };
 	const explicit = explicitPiSettings(env.cwd, env.agentDir === undefined ? {} : { agentDir: env.agentDir });
 	const registered = new Set(env.registeredTools ?? []);
 	const active = new Set(env.activeTools ?? []);
@@ -54,7 +56,6 @@ export async function readProjectReadiness(
 		look: {
 			...(theme === undefined ? {} : { theme }),
 			explicitTheme: explicit.theme,
-			explicitStartup: explicit.quietStartup,
 		},
 		price: {
 			currency: env.currency ?? "USD",

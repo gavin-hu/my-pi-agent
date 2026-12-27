@@ -82,15 +82,15 @@ describe("detectCheckCommand", () => {
 	test("prefers check, then test/typecheck/build, using the lockfile's manager", () => {
 		writeFileSync(join(dir, "bun.lock"), "");
 		writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { build: "tsc", test: "bun test" } }));
-		expect(detectCheckCommand(dir)).toEqual({ command: "bun run test", source: "package.json" });
+		expect(detectCheckCommand(dir)).toEqual({ command: "bun run test", source: "package.json", recorded: false });
 		writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { check: "bun run check" } }));
-		expect(detectCheckCommand(dir)).toEqual({ command: "bun run check", source: "package.json" });
+		expect(detectCheckCommand(dir)).toEqual({ command: "bun run check", source: "package.json", recorded: false });
 	});
 
 	test("falls back to a Makefile target and returns nothing when no source states one", () => {
 		expect(detectCheckCommand(dir)).toBeUndefined();
 		writeFileSync(join(dir, "Makefile"), "check:\n\ttrue\n");
-		expect(detectCheckCommand(dir)).toEqual({ command: "make check", source: "Makefile" });
+		expect(detectCheckCommand(dir)).toEqual({ command: "make check", source: "Makefile", recorded: false });
 	});
 });
 

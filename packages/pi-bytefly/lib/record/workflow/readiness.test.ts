@@ -47,8 +47,9 @@ describe("readProjectReadiness", () => {
 			settings: {},
 		});
 		expect(readiness.facts.repo).toEqual({ kind: "none" });
-		expect(readiness.blockers.map((item) => item.id)).toEqual(["git", "agents", "verify", "team"]);
+		expect(readiness.blockers.map((item) => item.id)).toEqual(["git", "agents", "verify"]);
 		expect(readiness.items.find((item) => item.id === "team")?.detail).toBe("needs a git repository");
+		expect(readiness.items.find((item) => item.id === "team")?.state).toBe("unknown");
 	});
 
 	test("prefers team.land.gate and detects a package.json command; active tools are ok", async () => {
@@ -62,7 +63,28 @@ describe("readProjectReadiness", () => {
 			registeredTools: ["read", "card", "team"],
 			settings: {},
 		});
-		expect(readiness.facts.check).toEqual({ command: "bun run check", source: "team.land.gate" });
+		expect(readiness.facts.check).toEqual({ command: "bun run check", source: "team.land.gate", recorded: true });
 		expect(readiness.items.find((item) => item.id === "team")?.state).toBe("ok");
+	});
+
+	test("a detected manifest command is unknown and actionable until the gate is recorded", async () => {
+		writeFileSync(join(dir, "bun.lock"), "");
+		writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { check: "bun run check" } }));
+		const readiness = await readProjectReadiness(pi, {
+			cwd: dir,
+			agentDir,
+			activeTools: [],
+			registeredTools: ["read"],
+			settings: {},
+		});
+		expect(readiness.facts.check).toEqual({
+			command: "bun run check",
+			source: "package.json",
+			recorded: false,
+		});
+		const verify = readiness.items.find((item) => item.id === "verify");
+		expect(verify?.state).toBe("unknown");
+		expect(verify?.action).toBe("set-check");
+		expect(readiness.blockers.some((item) => item.id === "verify")).toBe(false);
 	});
 });

@@ -16,7 +16,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { Deliver } from "./session/client.ts";
 import { createDispatchTrigger } from "./doors.ts";
 import { CARD_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import { ROUND_CLOSED } from "./round/round.ts";
+import { ROUND_SCOPE } from "./round/round.ts";
 import type { BoardSession } from "./card/session.ts";
 import type { BoardDeferred } from "./round.ts";
 import type { VerifyRun } from "./card/answer.ts";
@@ -40,7 +40,7 @@ import { renderCardCall, renderCardResult } from "./render.ts";
  * measure the text that is really registered instead of a second copy of it. The verbs are stated once,
  * in the table `actions.ts` owns.
  */
-export const CARD_DESCRIPTION = `${ROUND_CLOSED} The board and one card: \`list\` and \`add\` work on the board, \`sweep\` on the board or one card by \`id\`, and every card's own verb names one by \`id\`. ${verbHelp(CARD_VERBS)}`;
+export const CARD_DESCRIPTION = `${ROUND_SCOPE} The board and one card: \`list\` and \`add\` work on the board, \`sweep\` on the board or one card by \`id\`, and every card's own verb names one by \`id\`. ${verbHelp(CARD_VERBS)}`;
 
 /**
  * The workflow itself: the order a card moves in, the lane count, and the offer.
@@ -81,8 +81,8 @@ export function registerTools(
 	pi.registerTool({
 		name: CARD_TOOL,
 		label: "Card",
-		// Registered inactive: membership activates `card` on a solo board or after a join (#1869), and
-		// the description and `card/call.ts` refuse a stale call in the same words.
+		// Registered inactive: the member tools reconcile `card` into the active list in every git
+		// repository (#1869), and the description and `card/call.ts` refuse a stale call in the same words.
 		defaultActive: false,
 		description: CARD_DESCRIPTION,
 		promptSnippet: CARD_SNIPPET,

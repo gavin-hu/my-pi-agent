@@ -24,6 +24,7 @@ interface Records {
 	messageRenderers: string[];
 	entryRenderers: string[];
 	toolRenderers: number;
+	tools: string[];
 	commands: string[];
 	busChannels: string[];
 	sent: unknown[];
@@ -48,6 +49,7 @@ function harness(
 		messageRenderers: [],
 		entryRenderers: [],
 		toolRenderers: 0,
+		tools: [],
 		commands: [],
 		busChannels: [],
 		sent: [],
@@ -80,6 +82,9 @@ function harness(
 		},
 		registerToolRenderer: () => {
 			records.toolRenderers += 1;
+		},
+		registerTool: (tool: { name?: unknown }) => {
+			records.tools.push(String(tool?.name));
 		},
 		registerCommand: (name: string) => {
 			records.commands.push(name);
@@ -144,7 +149,8 @@ describe("the composition root", () => {
 		expect(h.records.messageRenderers).toEqual(["my-pi-agent/notice"]);
 		expect(h.records.entryRenderers).toEqual(["bytefly-separator"]);
 		expect(h.records.toolRenderers).toBe(1);
-		expect(h.records.commands).toEqual(["start", "bytefly"]);
+		expect(h.records.commands).toEqual(["bytefly"]);
+		expect(h.records.tools).toContain("project");
 		expect(h.records.busChannels).toHaveLength(2);
 		expect(h.records.sent).toEqual([]);
 		expect(h.records.appended).toBe(0);

@@ -17,7 +17,8 @@ import type { RepoState } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
  * `undefined` is the ordinary answer for a linked worktree in a commit-bearing repository.
  */
 export function claimTreeNote(state: Pick<RepoState, "kind" | "inWorktree">): string | undefined {
-	if (state.kind === "unborn") return "  tree: no commit yet — `git commit` before `worktree enter` or a landing";
+	if (state.kind === "unborn")
+		return '  tree: no commit yet — create a baseline commit (`project({ action: "git" })`) before `worktree enter` or a landing';
 	if (state.kind === "repo" && state.inWorktree !== true)
 		return "  tree: main checkout — `worktree enter <name>` before executing so the card lands from its own branch";
 	return undefined;
@@ -30,7 +31,7 @@ export function claimTreeNote(state: Pick<RepoState, "kind" | "inWorktree">): st
  */
 export function worktreePremise(state: Pick<RepoState, "kind" | "inWorktree">): string | undefined {
 	if (state.kind === "unborn")
-		return "this repository has no commit yet (`git commit` first so `worktree enter <name>` can branch from it)";
+		return 'this repository has no commit yet (create a baseline commit with `project({ action: "git" })` first so `worktree enter <name>` can branch from it)';
 	if (state.kind === "repo" && state.inWorktree !== true)
 		return "this session is in the main checkout (`worktree enter <name>` first)";
 	return undefined;
