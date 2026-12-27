@@ -299,31 +299,12 @@ function findingsIn(baseRoot: string): string[] {
 	return [...findings].sort();
 }
 
-/** One facet package finding, spelled without a literal sibling package name in this suite. */
-const facetFinding = (file: string, rule: string, facet: string): string => `${file} → ${rule}:${facetName(facet)}`;
-
 /** The baseline: today's coupling, pinned both ways and shrunk one decoupling wave at a time. */
 const ALLOWLIST: readonly string[] = [
-	facetFinding("extensions/bytefly/release.test.ts", "test-sibling", "code"),
-	facetFinding("extensions/bytefly/release.test.ts", "test-sibling", "team"),
-	facetFinding("extensions/bytefly/release.test.ts", "test-sibling", "wechat"),
-	facetFinding("extensions/bytefly/release.ts", "facet-package", "code"),
-	facetFinding("extensions/bytefly/release.ts", "facet-package", "team"),
-	facetFinding("extensions/bytefly/release.ts", "facet-package", "wechat"),
-	facetFinding("extensions/bytefly/skill-surface.test.ts", "test-sibling", "code"),
-	facetFinding("extensions/bytefly/skill-surface.test.ts", "test-sibling", "team"),
-	facetFinding("extensions/bytefly/skill-surface.test.ts", "test-sibling", "wechat"),
-	facetFinding("extensions/bytefly/stage-packages.test.ts", "test-sibling", "code"),
-	facetFinding("extensions/bytefly/stage-packages.test.ts", "test-sibling", "team"),
-	facetFinding("extensions/bytefly/stage-packages.test.ts", "test-sibling", "wechat"),
-	facetFinding("extensions/bytefly/update/register.test.ts", "test-sibling", "team"),
 	"extensions/plan/doc/notes.ts → facet-vocab:card",
 	"extensions/plan/policy.ts → facet-vocab:board",
 	"lib/host/effects.ts → facet-vocab:board",
 	"lib/host/policy/mode-stack.ts → facet-vocab:board",
-	facetFinding("lib/surface/page/examples.test.ts", "test-sibling", "code"),
-	facetFinding("lib/surface/page/examples.test.ts", "test-sibling", "team"),
-	facetFinding("lib/surface/page/examples.test.ts", "test-sibling", "wechat"),
 	"lib/surface/tui/glyphs.ts → facet-vocab:card",
 	"lib/surface/tui/glyphs.ts → facet-vocab:team",
 	"lib/surface/tui/glyphs.ts → facet-vocab:wechat",

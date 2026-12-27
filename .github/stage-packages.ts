@@ -30,12 +30,13 @@
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, posix } from "node:path";
+import { ALL_IN_ONE as ALL_IN_ONE_NAME, BASE_PACK, FACET_PACKS, PACKS } from "../scripts/release.ts";
 
 /** The repository root: this module sits in `.github/`. */
 const REPO = join(import.meta.dir, "..");
 
 /** Where the base pack sits: the one package that owns the version, the deps and the library. */
-const BASE = "packages/pi-bytefly";
+const BASE = BASE_PACK.dir;
 
 /**
  * The all-in-one: what it carries, and the words its package card carries for it.
@@ -60,22 +61,16 @@ interface Publishable {
 /** The all-in-one name, the view over the four packs: nineteen entries, one install. */
 const ALL_IN_ONE: Publishable = {
 	root: BASE,
-	name: "@gavin-hu/my-pi-agent",
+	name: ALL_IN_ONE_NAME,
 	allInOne: {
-		carries: ["packages/pi-bytefly-code", "packages/pi-bytefly-team", "packages/pi-bytefly-wechat"],
+		carries: FACET_PACKS.map((pack) => pack.dir),
 		description:
 			"The all-in-one: the base pack and its three facets — nineteen extensions, seven skills and two themes in one install.",
 	},
 };
 
 /** The five names one tag publishes: the four packs, then the all-in-one that views them. */
-const PUBLISHED: readonly Publishable[] = [
-	{ root: BASE, name: "@gavin-hu/pi-bytefly" },
-	{ root: "packages/pi-bytefly-code", name: "@gavin-hu/pi-bytefly-code" },
-	{ root: "packages/pi-bytefly-team", name: "@gavin-hu/pi-bytefly-team" },
-	{ root: "packages/pi-bytefly-wechat", name: "@gavin-hu/pi-bytefly-wechat" },
-	ALL_IN_ONE,
-];
+const PUBLISHED: readonly Publishable[] = [...PACKS.map((pack) => ({ root: pack.dir, name: pack.name })), ALL_IN_ONE];
 
 /** Where one name is staged: a directory named after it, so a scratch tree holds five tellable parts. */
 function stageDir(into: string, name: string): string {

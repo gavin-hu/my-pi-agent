@@ -7,9 +7,9 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
-import { fileURLToPath } from "node:url";
 
-const REPO = fileURLToPath(new URL("../../../../", import.meta.url));
+/** The repository root: this suite sits in `scripts/`. */
+const REPO = join(import.meta.dir, "..");
 
 const PACKS = [
 	"packages/pi-bytefly",

@@ -8,10 +8,10 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
-import { fileURLToPath } from "node:url";
-import { manifestOf, shippedPictures, stageAll, type Manifest } from "../../../../.github/stage-packages.ts";
+import { manifestOf, shippedPictures, stageAll, type Manifest } from "../.github/stage-packages.ts";
 
-const REPO = fileURLToPath(new URL("../../../../", import.meta.url));
+/** The repository root: this suite sits in `scripts/`. */
+const REPO = join(import.meta.dir, "..");
 
 const BASE = "@gavin-hu/pi-bytefly";
 const CODE = "@gavin-hu/pi-bytefly-code";
