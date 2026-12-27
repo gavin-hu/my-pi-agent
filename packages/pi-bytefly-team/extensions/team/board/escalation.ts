@@ -11,7 +11,7 @@
  * `escalation/ledger.ts` and `escalation/report.ts` since #1825; this module keeps the vocabulary.
  */
 
-import { asRecord } from "../../base/value.ts";
+import { asRecord } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
 
 /** The closed reason vocabulary: why an agent could not settle this one level below. */
 export const ESCALATION_REASONS = ["authority", "judgment", "context", "risk"] as const;

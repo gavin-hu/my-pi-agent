@@ -16,11 +16,11 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { cardArg, cardRef, type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { signNext } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import { penHand, signMark, signWord } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { cardArg, cardRef, type Card } from "../board/card.ts";
+import { signNext } from "../board/contract.ts";
+import { penHand, signMark, signWord } from "../board/sign.ts";
 import { parkEscalation } from "../escalation/ledger.ts";
-import { effectiveAuthority } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import { effectiveAuthority } from "../board/settings.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { repoStateFor } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
@@ -414,9 +414,7 @@ async function contract(call: CardCall, args: CardArgs): Promise<CallResult> {
 	const plan = planDir === undefined || file === undefined ? undefined : () => planForContract(planDir, file);
 	// The peer is the one session that knows its wording is ready, so the same write tells the lead — by
 	// its record, else by the seat's holder, whose label is the address a team name is not.
-	const notice = async (
-		card: import("@gavin-hu/pi-bytefly/lib/record/board/card.ts").Card,
-	): Promise<{ line?: string }> => {
+	const notice = async (card: import("../board/card.ts").Card): Promise<{ line?: string }> => {
 		const { deliverNotice } = await call.runtime.defer.notices.get();
 		const { readSeat } = await call.runtime.defer.seatLease.get();
 		const read = await readSeat(call.store.dir).catch(() => undefined);

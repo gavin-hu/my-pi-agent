@@ -25,8 +25,8 @@
  * `card.contract`.
  */
 
-import { overLimit } from "../../base/copy.ts";
-import { sanitizeLine } from "../../base/text.ts";
+import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { optionalText } from "./verification.ts";
 /**
  * The run a sign records moved to the floor of the record's modules.

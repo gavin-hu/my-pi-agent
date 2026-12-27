@@ -10,12 +10,12 @@
 import { mkdirSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import type { BrowserContext, Page } from "@playwright/test";
-import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
-import { DEFAULT_WIP, MAX_WIP } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
-import type { WaitingMail } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
-import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import { readTeam } from "@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly-team/extensions/team/board/contract.ts";
+import { personActor } from "@gavin-hu/pi-bytefly-team/extensions/team/board/sign.ts";
+import { DEFAULT_WIP, MAX_WIP } from "@gavin-hu/pi-bytefly-team/extensions/team/board/settings.ts";
+import type { WaitingMail } from "@gavin-hu/pi-bytefly-team/extensions/team/session/ledger.ts";
+import type { RosterSession } from "@gavin-hu/pi-bytefly-team/extensions/team/session/roster.ts";
+import { readTeam } from "@gavin-hu/pi-bytefly-team/extensions/team/session/roster-read.ts";
 import { boardConfig } from "@gavin-hu/pi-bytefly-team/extensions/team/card/config.ts";
 import { type BoardStore, createStore } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";
 import { BOARD_BASE } from "@gavin-hu/pi-bytefly-team/extensions/team/card/page-pointer.ts";

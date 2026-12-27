@@ -27,14 +27,14 @@ import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { PLANS_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
-import type { HostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
-import { readHostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
-import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { HostIdentity } from "../session/hosts.ts";
+import { readHostIdentity } from "../session/hosts.ts";
+import type { RosterSession } from "../session/roster.ts";
 import { presenceOf } from "../roster/who.ts";
-import type { TeamRead } from "@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts";
+import type { TeamRead } from "../session/roster-read.ts";
 import type { BoardDeferred } from "../round.ts";
-import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { normalizeCardId } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { type Card } from "../board/card.ts";
+import { normalizeCardId } from "../board/card.ts";
 import type { Claims } from "./claims.ts";
 import { type SessionName, type TeamStanding, type TeamState, whoAt } from "../roster/who.ts";
 import { liveLabelOf } from "../round/round-text.ts";
@@ -249,7 +249,7 @@ export interface BoardSessionOptions {
 /**
  * Where this repository's round files its records.
  *
- * Answered by `lib/record/team/open.ts`, which is the one body that asks the identity: the bus's
+ * Answered by `extensions/team/board/open.ts`, which is the one body that asks the identity: the bus's
  * records are a directory of the round's root, and a second derivation here would make the root's
  * layout load-bearing for the roster. The wrapper that lived here took the board store's directory
  * for the same answer, which is why a footer could not read a roster without opening a board
@@ -369,15 +369,15 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions)
 		async roster(cwd) {
 			// Loaded where it is read, like every other read here: a static import of the record
 			// reader put the bus's file layer in this entry's registration graph (#1286).
-			const { readRoster } = await import("@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts");
+			const { readRoster } = await import("../session/roster-read.ts");
 			return readRoster(await session.busDir(cwd));
 		},
 		async ownRoster(cwd) {
-			const { readRoster } = await import("@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts");
+			const { readRoster } = await import("../session/roster-read.ts");
 			return readRoster(await session.busDir(cwd), { host: await session.host() });
 		},
 		async bus(cwd) {
-			const { readTeam } = await import("@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts");
+			const { readTeam } = await import("../session/roster-read.ts");
 			return readTeam(await session.busDir(cwd), { host: await session.host() });
 		},
 		async holder(cwd, card) {

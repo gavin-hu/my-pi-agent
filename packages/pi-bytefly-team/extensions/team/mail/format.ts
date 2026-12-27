@@ -12,7 +12,7 @@
 
 import { ageWords, clipText, formatAge, plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { MAX_MESSAGE_TEXT, unreadableText } from "../inbox/mail.ts";
-import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { RosterState } from "../session/roster.ts";
 import { type PeerMark, peerMark } from "../roster/who.ts";
 import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { shortId } from "./protocol.ts";
@@ -79,7 +79,7 @@ export function keptMailText(entry: KeptMail): string {
  * middle of, because the mark is what a caller acts on. And an idle peer is every peer, so a word on
  * every row would say nothing.
  *
- * Here rather than in `lib/record/session/roster.ts`, which owns the mark: a module the entry pays for
+ * Here rather than in `extensions/team/session/roster.ts`, which owns the mark: a module the entry pays for
  * before its first draw is a budget that may only fall. This is the bus's row vocabulary —
  * `peerMark` is still the roster's — so it costs the registration graph nothing, and a second
  * screen that wants it lifts it then.

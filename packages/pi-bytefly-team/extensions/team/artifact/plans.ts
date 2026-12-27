@@ -30,10 +30,10 @@
 import { stat } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import type { ArtifactHeld, ArtifactLandedEvent } from "@gavin-hu/pi-bytefly/lib/host/artifacts.ts";
-import { BOARD_DIR_NAME, boardPaths } from "@gavin-hu/pi-bytefly/lib/record/board/path.ts";
-import { scanPile } from "@gavin-hu/pi-bytefly/lib/record/board/pile.ts";
+import { BOARD_DIR_NAME, boardPaths } from "../board/path.ts";
+import { scanPile } from "../board/pile.ts";
 import { isContainedPlan, resolvePlanArg } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
-import { roundDirBesidePlans } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
+import { roundDirBesidePlans } from "../board/root.ts";
 import { PLAN_ARTIFACT_KIND } from "./kind.ts";
 
 /**

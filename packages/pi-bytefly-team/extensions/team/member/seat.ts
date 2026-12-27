@@ -19,9 +19,9 @@ import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { hasErrorCode, messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { ensurePrivateDir, FILE_MODE } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import type { SeatStanding } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { SeatStanding } from "../board/contract.ts";
 import { sameWho } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
-import { SEAT_FILE } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
+import { SEAT_FILE } from "../board/root.ts";
 import { type BoardLock, lockBoard } from "../board/lock.ts";
 import { removeIfProven, renameInto } from "../board/write.ts";
 

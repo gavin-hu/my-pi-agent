@@ -7,8 +7,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { SessionRecord } from "@gavin-hu/pi-bytefly/lib/record/session/record.ts";
-import { SESSION_TTL_MS } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { SessionRecord } from "../session/record.ts";
+import { SESSION_TTL_MS } from "../session/roster.ts";
 import { actorOf, presenceOf, sessionRow, stateOfRecord, wordOf } from "./who.ts";
 
 const NAMED = { id: "s-9f2c41aa", name: "gavin" };

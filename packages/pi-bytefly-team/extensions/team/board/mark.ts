@@ -12,7 +12,7 @@
  * the record: no I/O, no state.
  */
 
-import { sanitizeLine } from "../../base/text.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { Card, FieldError } from "./card.ts";
 
 /**

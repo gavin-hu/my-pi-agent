@@ -14,8 +14,8 @@
  * Value-only: no I/O, no state.
  */
 
-import { EMPTY_PATH, outsideRepository, overLimit, tooManyPaths } from "../../base/copy.ts";
-import { pageSource, sanitizeLine } from "../../base/text.ts";
+import { EMPTY_PATH, outsideRepository, overLimit, tooManyPaths } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
+import { pageSource, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { type CardLanding, type Contract, type Handoff, isCardLanding, isContract, isHandoff } from "./contract.ts";
 import { isWaiting, LANES, type Lane, OWNERLESS_LANES, type Waiting } from "./lane.ts";
 import { CARD_TYPES, type CardType, PRIORITIES, type Priority } from "./mark.ts";

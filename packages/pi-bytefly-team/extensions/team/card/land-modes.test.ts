@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { Card } from "../board/card.ts";
 import type { RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
 import { landCard, publishLocalTrunk, resolveLandingTrunk, type LandTrunk } from "./land.ts";
 import type { LandingVerb } from "./verb.ts";

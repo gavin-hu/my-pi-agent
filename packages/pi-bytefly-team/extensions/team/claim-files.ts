@@ -15,8 +15,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { busPaths } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
-import { type ClaimRecord, parseClaimRecord } from "./session/record.ts";
+import { busPaths } from "./session/layout.ts";
+import { type ClaimRecord, parseClaimRecord } from "./session/pane.ts";
 import type { BoardSession } from "./card/session.ts";
 
 /**

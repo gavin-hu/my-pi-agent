@@ -4,15 +4,9 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { HostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
+import type { HostIdentity } from "../session/hosts.ts";
 import { messageId, type ShownAsk } from "../inbox/mail.ts";
-import {
-	type RosterSeams,
-	type RosterState,
-	recordFacts,
-	rosterStateOf,
-	SESSION_TTL_MS,
-} from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { type RosterSeams, type RosterState, recordFacts, rosterStateOf, SESSION_TTL_MS } from "../session/roster.ts";
 import { peerRowOf } from "../roster/who.ts";
 import { isPidAlive, startTokenOf } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import { defaultInterval } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
@@ -140,7 +134,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 	const ensureStarted = async (context: ExtensionContext): Promise<void> => {
 		if (starting) return starting;
 		starting = (async () => {
-			const { teamGitRefusal } = await import("@gavin-hu/pi-bytefly/lib/record/team/open.ts");
+			const { teamGitRefusal } = await import("../board/open.ts");
 			const refused = await teamGitRefusal(pi, context.cwd);
 			if (refused !== undefined) throw new Error(refused);
 			const opened = await (await import("./open.ts")).openBus({ pi, context, options, seams, pid, now });
@@ -425,9 +419,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			// on the bus on its way to being told.
 			// Deferred: a block is merged on the first register, and the entry pays nothing for it at load.
 			const { withDetails } =
-				input.details === undefined
-					? { withDetails: undefined }
-					: await import("@gavin-hu/pi-bytefly/lib/record/session/details.ts");
+				input.details === undefined ? { withDetails: undefined } : await import("../session/details.ts");
 			const merged =
 				input.details === undefined || withDetails === undefined
 					? undefined

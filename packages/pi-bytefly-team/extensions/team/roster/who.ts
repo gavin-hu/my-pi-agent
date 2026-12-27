@@ -16,8 +16,8 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { Actor, SeatStanding } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import type { SessionRecord } from "@gavin-hu/pi-bytefly/lib/record/session/record.ts";
+import type { Actor, SeatStanding } from "../board/contract.ts";
+import type { SessionRecord } from "../session/record.ts";
 import {
 	type RosterFacts,
 	type RosterSeams,
@@ -25,7 +25,7 @@ import {
 	type RosterState,
 	rosterStateOf,
 	SESSION_TTL_MS,
-} from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+} from "../session/roster.ts";
 import { sameWord, shortId, type Who } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 
 /**

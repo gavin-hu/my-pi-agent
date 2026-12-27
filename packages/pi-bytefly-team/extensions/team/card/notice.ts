@@ -15,14 +15,14 @@
  */
 
 import { clipText } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import type { MessageKind } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import type { MessageKind } from "../session/mail.ts";
 import { MAX_MESSAGE_TEXT } from "../inbox/mail.ts";
-import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { SIGN_WORDS, TELL_FIELDS } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import { PERSON_SIGN, type SignKind } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { type Card } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
+import { SIGN_WORDS, TELL_FIELDS } from "../board/contract.ts";
+import { PERSON_SIGN, type SignKind } from "../board/sign.ts";
 import { type PeerRow, peerNamed } from "../roster/who.ts";
-import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { Actor } from "../board/contract.ts";
 
 /** One transition a notice is composed for. */
 export type NoticeKind = "ready" | "offer" | "approve" | "review" | "land" | "reclaim";

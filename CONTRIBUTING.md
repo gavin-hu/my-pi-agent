@@ -197,9 +197,10 @@ Do not duplicate across these:
 - Each pack's own `README.md` — a short overview of what that package ships and needs.
 - `CONTRIBUTING.md` — this file: the contributor entry point and the release.
 - [`packages/pi-bytefly/lib/README.md`](./packages/pi-bytefly/lib/README.md) and the per-area
-  READMEs inside its layers (`base/markdown/`, `record/board/`, `record/team/`,
-  `surface/page/`, `surface/stream/`, `surface/tui/`, `surface/web/`) — the deep area
-  contracts, with no copy beside the code.
+  READMEs inside its layers (`base/markdown/`, `surface/page/`, `surface/stream/`, `surface/tui/`,
+  `surface/web/`) plus the team pack's board area
+  ([`packages/pi-bytefly-team/extensions/team/board/README.md`](./packages/pi-bytefly-team/extensions/team/board/README.md))
+  — the deep area contracts, with no copy beside the code.
 
 ## Compatibility and stability
 

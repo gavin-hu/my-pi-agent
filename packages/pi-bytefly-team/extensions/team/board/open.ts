@@ -24,13 +24,13 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { shortenPath } from "../../base/text.ts";
-import { presenceDirFor } from "../board/path.ts";
-import { resolveEffectiveCwd } from "../../host/env.ts";
-import { gitOnPath } from "../../host/git/read.ts";
-import { adoptStoreDir } from "../store/adopt.ts";
-import { repoIdFor, repoKeyFor, storeIdOf } from "../store/repo-key.ts";
-import { adoptPreGitStore, type StoreRepo } from "../store/store-paths.ts";
+import { shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { presenceDirFor } from "./path.ts";
+import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { gitOnPath } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
+import { adoptStoreDir } from "@gavin-hu/pi-bytefly/lib/record/store/adopt.ts";
+import { repoIdFor, repoKeyFor, storeIdOf } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
+import { adoptPreGitStore, type StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import { type TeamPaths, adoptionSources, teamDirFor, teamPaths } from "./root.ts";
 
 /** The repository shape this body needs: what a caller may have resolved already. */

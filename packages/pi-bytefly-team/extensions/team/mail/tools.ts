@@ -13,7 +13,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { ToolFailure, ToolResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
-import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { Actor } from "../board/contract.ts";
 import { type Static, Type } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import { ROUND_SCOPE } from "../round/round.ts";
@@ -56,7 +56,7 @@ import {
 	settleReadCursor,
 	TOOL_NAME,
 } from "./protocol.ts";
-import { ESCALATION_REASONS } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
+import { ESCALATION_REASONS } from "../board/escalation.ts";
 import { TeamOutput } from "./output.ts";
 import { collapsedLine, resultSections } from "./result.ts";
 import type { BusRow } from "./rows.ts";
@@ -358,7 +358,7 @@ export function registerTools(
 				const action = normalizeAction(args.action);
 				if (!action) return errorResult("status", `unknown action "${String(args.action)}".`);
 				// The round is a git repository's: every verb, before the join or any record read, says so.
-				const { teamGitRefusal } = await import("@gavin-hu/pi-bytefly/lib/record/team/open.ts");
+				const { teamGitRefusal } = await import("../board/open.ts");
 				const refused = await teamGitRefusal(pi, ctx.cwd);
 				if (refused !== undefined) return errorResult(action, refused);
 				// Before the join and before any mailbox read: a refused call has touched nothing, and a

@@ -23,7 +23,7 @@ import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/li
 import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { busLoaded, createDeliver } from "./session/client.ts";
 import { CARD_TOOL, TEAM_TOOL } from "./names.ts";
-import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { Card } from "./board/card.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import type { Claims } from "../team/card/claims.ts";
 import { type BoardSession, actorOf, openBoardSession } from "../team/card/session.ts";
@@ -296,7 +296,7 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 	registerCommands(pi, session, page, { defer: deferred });
 	/** Whether this directory is outside a git repository, and the round's one refusal sentence. */
 	const outsideGit = async (ctx: ExtensionContext): Promise<string | undefined> => {
-		const { teamGitRefusal } = await import("@gavin-hu/pi-bytefly/lib/record/team/open.ts");
+		const { teamGitRefusal } = await import("./board/open.ts");
 		return teamGitRefusal(pi, ctx.cwd);
 	};
 	// `/lead` is the mode's one door, registered here because this is where the seat's door lives. Its body

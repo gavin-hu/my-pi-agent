@@ -26,7 +26,7 @@ import { abortableSleep } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { removeIfProven } from "../board/write.ts";
 
 /** The file, beside the board's `cards/` directory. */
-import { PAGE_FILE } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
+import { PAGE_FILE } from "../board/root.ts";
 
 /**
  * The prefix the page answers under on the session's one server.

@@ -5,7 +5,7 @@
  * the seam a case answers stops matching the seam the rule calls.
  */
 
-import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { Card } from "../extensions/team/board/card.ts";
 import type { Claims } from "@gavin-hu/pi-bytefly-team/extensions/team/card/claims.ts";
 import type { MutateResult } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";
 import type { ClaimPathsResult, ReleasePathsResult } from "@gavin-hu/pi-bytefly-team/extensions/team/session/client.ts";

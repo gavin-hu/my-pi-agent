@@ -74,7 +74,7 @@ export function registerMail(pi: ExtensionAPI, deps: SessionBusDeps = {}): void 
 			load: async (ctx, event) => {
 				try {
 					// Outside a git repository the round is closed: a silent skip, not a warning every start.
-					const { teamGitRefusal } = await import("@gavin-hu/pi-bytefly/lib/record/team/open.ts");
+					const { teamGitRefusal } = await import("../board/open.ts");
 					if ((await teamGitRefusal(pi, ctx.cwd)) !== undefined) return;
 					await bus.start(ctx, event);
 				} catch (error) {

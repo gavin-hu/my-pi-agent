@@ -9,16 +9,16 @@
 
 import { join } from "node:path";
 import { readJsonResult, writeJsonAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { Card } from "../board/card.ts";
 import { lockBoard } from "../board/lock.ts";
 import { recordEscalation } from "../escalation/ledger.ts";
-import { type WaitingMail, readMailLedger } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
+import { type WaitingMail, readMailLedger } from "../session/ledger.ts";
 import { messageId } from "../inbox/mail.ts";
-import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { RosterSession } from "../session/roster.ts";
 import { readSeat } from "../member/seat.ts";
 import { discardHuman, writeHumanMessage } from "../human/human-queue.ts";
 import type { RoleAddress } from "../role/role-address.ts";
-import { DISPATCH_FILE } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
+import { DISPATCH_FILE } from "../board/root.ts";
 import { refileParkedAsk, type RefileAskInput } from "./role-ask.ts";
 import {
 	type CandidateFacts,

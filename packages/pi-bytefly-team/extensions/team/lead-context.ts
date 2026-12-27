@@ -11,15 +11,15 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { attempt } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import { SESSION_TTL_MS } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { SESSION_TTL_MS } from "./session/roster.ts";
+import { type Card } from "./board/card.ts";
+import { cardRef } from "./board/card.ts";
 import { reasonFor } from "./card/reason.ts";
 import { buildRound } from "./board/round.ts";
 import { readSeat, termText } from "./card/seat-text.ts";
 import { type EscalationRecord, readEscalations } from "./escalation/ledger.ts";
 import { type EscalationGates, formatInterventions } from "./escalation/report.ts";
-import { type BoardAuthority, effectiveAuthority } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import { type BoardAuthority, effectiveAuthority } from "./board/settings.ts";
 import type { BoardSession } from "./card/session.ts";
 import { namedRows, wordFor } from "./roster/name.ts";
 import { fitLine } from "./board-context.ts";

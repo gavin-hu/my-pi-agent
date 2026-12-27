@@ -14,14 +14,14 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, tempDir, test } from "../../../fixtures/test.ts";
-import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly-team/extensions/team/board/contract.ts";
 import {
 	BUS_DIR_NAME,
 	HOSTS_DIR_NAME,
 	MAIL_DIR_NAME,
 	MEMBERS_DIR_NAME,
-} from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
-import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+} from "@gavin-hu/pi-bytefly-team/extensions/team/session/layout.ts";
+import type { RosterSession } from "@gavin-hu/pi-bytefly-team/extensions/team/session/roster.ts";
 import { UNTOUCHED_MS } from "@gavin-hu/pi-bytefly-team/extensions/team/board/round.ts";
 import { NOW, openTeamBoard, type PageDisplay, type TeamBoardSession } from "../../../fixtures/board.ts";
 import {

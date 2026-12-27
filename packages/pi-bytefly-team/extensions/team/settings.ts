@@ -7,13 +7,7 @@
  */
 
 import type { SettingsContribution } from "@gavin-hu/pi-bytefly/lib/host/settings.ts";
-import {
-	DEFAULT_AUTHORITY,
-	DEFAULT_TEAM_CONFIG,
-	DEFAULT_WIP,
-	MAX_TEAMMATES,
-	MAX_WIP,
-} from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import { DEFAULT_AUTHORITY, DEFAULT_TEAM_CONFIG, DEFAULT_WIP, MAX_TEAMMATES, MAX_WIP } from "./board/settings.ts";
 import { MAX_LABEL } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 
 const MAX_NAMES_LENGTH = MAX_TEAMMATES * (MAX_LABEL + 2);

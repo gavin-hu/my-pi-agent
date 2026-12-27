@@ -146,7 +146,7 @@ export function registerCommands(
 			return names.map((name) => ({ value: rest.length > 0 ? `join ${name}` : name, label: name }));
 		},
 		handler: async (args: string, ctx: ExtensionCommandContext) => {
-			const { teamGitRefusal } = await import("@gavin-hu/pi-bytefly/lib/record/team/open.ts");
+			const { teamGitRefusal } = await import("../board/open.ts");
 			const refused = await teamGitRefusal(pi, ctx.cwd);
 			if (refused !== undefined) {
 				ctx.ui.notify(plainDoor(refused), "warning");

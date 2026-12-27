@@ -16,7 +16,7 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { cardRef } from "../board/card.ts";
 import { defaultInterval } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import type { LandPhase } from "./land.ts";
 

@@ -15,9 +15,9 @@
  */
 
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { cardRef, normalizeCardId } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { MAX_WAITING } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
-import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { cardRef, normalizeCardId } from "./board/card.ts";
+import { MAX_WAITING } from "./board/lane.ts";
+import { personActor } from "./board/sign.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { ArtifactProof, CardOp } from "./card/answer.ts";

@@ -9,7 +9,7 @@
  */
 
 import { rememberAsks, type ShownAsk } from "../inbox/mail.ts";
-import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { RosterState } from "../session/roster.ts";
 import type { PaneFacts } from "./own-record.ts";
 import { MAX_LIMIT, normalizeLimit, type ReadCursor, settleReadCursor } from "./protocol.ts";
 import type { BusStore } from "./store.ts";

@@ -16,8 +16,8 @@
  * that refuses one (`workflow/lead.ts`) are above it and say their own sentences.
  */
 
-import { overLimit } from "../../base/copy.ts";
-import { pageSource, sanitizeLine } from "../../base/text.ts";
+import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
+import { pageSource, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { Card, FieldError } from "./card.ts";
 import type { Actor } from "./contract.ts";
 import { isVerification, type Verification } from "./verification.ts";

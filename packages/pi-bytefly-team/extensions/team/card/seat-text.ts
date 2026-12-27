@@ -7,9 +7,9 @@
  * the pen renews its own term before a call spends it.
  */
 
-import { cardRef, holds } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import type { BoardAuthority } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import { cardRef, holds } from "../board/card.ts";
+import type { Actor } from "../board/contract.ts";
+import type { BoardAuthority } from "../board/settings.ts";
 import {
 	RENEW_AFTER_MS,
 	type SeatFile,

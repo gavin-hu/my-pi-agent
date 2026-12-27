@@ -3,7 +3,7 @@
  *
  * Base's footer knows neither the roster nor the mailbox: it collects this contribution over the
  * neutral footer contract and paints the two cells at their slots. The reads live here — the
- * membership rule `lib/record/session/membership.ts` states, the row's recorded name with the
+ * membership rule `extensions/team/session/membership.ts` states, the row's recorded name with the
  * configured `team.names` fallback, and a count of the inbox's files that never consumes mail — and
  * the modules behind them load with `import()` on the first refresh, so a session that never draws
  * the footer pays nothing for them.
@@ -110,7 +110,7 @@ export async function teammateNameOf(
 	names: readonly string[],
 ): Promise<string | null> {
 	const [{ teammateOf }, { sameWord }] = await Promise.all([
-		import("@gavin-hu/pi-bytefly/lib/record/team/teammate.ts"),
+		import("./roster/teammate.ts"),
 		import("@gavin-hu/pi-bytefly/lib/record/session/who.ts"),
 	]);
 	const named = teammateOf(row.details)?.name;
@@ -119,7 +119,7 @@ export async function teammateNameOf(
 }
 
 /**
- * The chip's answer: `lib/record/session/membership.ts`'s, and the row's word only while it is a membership.
+ * The chip's answer: `extensions/team/session/membership.ts`'s, and the row's word only while it is a membership.
  *
  * One rule, asked by the bar and by `/lead` alike — which is the point: a name drawn from a record
  * whose process has ended was a chip the gate would refuse, and this reader used to take the row's
@@ -141,12 +141,12 @@ async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: ExtensionCont
 		{ readTeamConfig },
 		{ resolveEffectiveCwd },
 	] = await Promise.all([
-		import("@gavin-hu/pi-bytefly/lib/record/team/open.ts"),
-		import("@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts"),
-		import("@gavin-hu/pi-bytefly/lib/record/session/membership.ts"),
+		import("./board/open.ts"),
+		import("./session/roster-read.ts"),
+		import("./session/membership.ts"),
 		import("@gavin-hu/pi-bytefly/lib/record/session/self.ts"),
-		import("@gavin-hu/pi-bytefly/lib/record/session/hosts.ts"),
-		import("@gavin-hu/pi-bytefly/lib/record/board/settings.ts"),
+		import("./session/hosts.ts"),
+		import("./board/settings.ts"),
 		import("@gavin-hu/pi-bytefly/lib/host/env.ts"),
 	]);
 	const agentDir = getAgentDir();
@@ -204,10 +204,10 @@ function rosterName(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<string
 function inboxCounter(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<number> {
 	const modules = lazy(() =>
 		Promise.all([
-			import("@gavin-hu/pi-bytefly/lib/record/team/open.ts"),
+			import("./board/open.ts"),
 			import("@gavin-hu/pi-bytefly/lib/record/session/self.ts"),
-			import("@gavin-hu/pi-bytefly/lib/record/session/layout.ts"),
-			import("@gavin-hu/pi-bytefly/lib/record/session/mail.ts"),
+			import("./session/layout.ts"),
+			import("./session/mail.ts"),
 		]),
 	);
 	return async (ctx) => {

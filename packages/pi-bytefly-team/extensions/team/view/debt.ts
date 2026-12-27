@@ -16,7 +16,7 @@
  *   all predate the transition log. Earliest, because the age the foot prints is how long the
  *   longest-sitting card has been here, so the moment has to be the smallest one; the same sense as
  *   `extensions/team/roster/tab.ts`'s "the oldest one's age". `updatedAt` is a different fact and would be
- *   wrong exactly when a card is being worked on (`lib/record/board/card.ts:275-282` says so in the
+ *   wrong exactly when a card is being worked on (`extensions/team/board/card.ts:275-282` says so in the
  *   same words).
  *
  * Pure, clockless and argument-fed: `now` and `untouchedMs` come in, so the transcript can ask it

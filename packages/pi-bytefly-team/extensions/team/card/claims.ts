@@ -27,10 +27,10 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { type Card } from "../board/card.ts";
 import { heldClaimPaths } from "../claim-files.ts";
 import type { BoardSession } from "./session.ts";
-import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { cardRef } from "../board/card.ts";
 import type { MutateResult } from "./door.ts";
 import { plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { sameWord } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";

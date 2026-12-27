@@ -19,8 +19,8 @@
 import { isLanding } from "./card.ts";
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { hasErrorCode } from "../../base/errors.ts";
-import { mapConcurrent } from "../../base/pool.ts";
+import { hasErrorCode } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { mapConcurrent } from "@gavin-hu/pi-bytefly/lib/base/pool.ts";
 import type { Skip } from "./mark.ts";
 import { type Card, CARD_VERSION, isCard, SUPPORTED_VERSIONS } from "./card.ts";
 import { canonicalCardId } from "./card.ts";

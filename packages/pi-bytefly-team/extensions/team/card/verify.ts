@@ -2,7 +2,7 @@
  * The acceptance command a contract names, and the one run a spot-check records.
  *
  * A contract's `verify` line is a promise the board can check: the sign's own call runs it and
- * keeps `{ cmd, exit, at, root, branch, checkout, sha }` on the sign (`lib/record/board/contract.ts`).
+ * keeps `{ cmd, exit, at, root, branch, checkout, sha }` on the sign (`extensions/team/board/contract.ts`).
  * Nothing here decides anything — the board never executes a command on its own, and the store
  * never reads this module — so what it owns is the run itself: one shell, a bound, and the tail of
  * what it said, beside the tree it was started in.
@@ -28,9 +28,9 @@ import {
 	defaultBranch,
 	gitCommonDir,
 } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
-import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import type { Verification } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import type { LandingMode } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import type { Card } from "../board/card.ts";
+import type { Verification } from "../board/contract.ts";
+import type { LandingMode } from "../board/settings.ts";
 import { commitAndTree, pairRefusal, treeOfCommit, type TreeOfSha } from "../board/pair.ts";
 import { planEvidence, type RecordedRun, reusedEvidence } from "../evidence/evidence.ts";
 import { short } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
@@ -39,7 +39,7 @@ import { landSubject } from "./land-subject.ts";
 import { failedSpotCheck, killedSpotCheck } from "./lead.ts";
 import { presentGate } from "./signs.ts";
 import type { VerifyOutcome, VerifyRun } from "./answer.ts";
-import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { Actor } from "../board/contract.ts";
 
 /**
  * The tree one commit names, bound to the tree the run was made in.

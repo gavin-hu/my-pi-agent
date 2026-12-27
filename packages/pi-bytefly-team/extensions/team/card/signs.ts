@@ -11,24 +11,13 @@
  */
 
 import { artifactRefusal } from "./artifact.ts";
-import { type Card, holds, MAX_NOTES, normalizeNote } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { terminal } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
-import {
-	type Contract,
-	isVerification,
-	missingContractFields,
-	TELL_FIELDS,
-} from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import {
-	signedAs,
-	type SignKind,
-	signRecord,
-	type SignRequest,
-	speaks,
-} from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { type Card, holds, MAX_NOTES, normalizeNote } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
+import { terminal } from "../board/lane.ts";
+import { type Contract, isVerification, missingContractFields, TELL_FIELDS } from "../board/contract.ts";
+import { signedAs, type SignKind, signRecord, type SignRequest, speaks } from "../board/sign.ts";
 import type { CardOp, Prepared } from "./answer.ts";
-import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { Actor } from "../board/contract.ts";
 
 /**
  * A card's notes after one more, with {@link MAX_NOTES} kept and the rest counted: one body for the two
@@ -98,11 +87,11 @@ export function announced(card: Card, op: Extract<CardOp, { kind: "announced" }>
 /**
  * The request a card owes a sign for, and the lane's own word for it.
  *
- * The bodies live in `lib/record/board/sign.ts` (#1553), because the round asks them too; they are
+ * The bodies live in `extensions/team/board/sign.ts` (#1553), because the round asks them too; they are
  * re-exported here so every board caller keeps one import site. What a sign *writes*, and the refusals
  * that guard it, stay below.
  */
-export { liveRequest, signOfLane } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+export { liveRequest, signOfLane } from "../board/sign.ts";
 
 /**
  * Why the person's word may not sign this card yet, or `undefined` when it may.

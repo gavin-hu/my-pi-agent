@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { BusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import type { BusMessage } from "../session/mail.ts";
 import { inboxAsk, MAX_SHOWN_ASKS, MAX_MESSAGE_TEXT, rememberAsks, shownAsk } from "./mail.ts";
 
 const NOW = 1_700_000_000_000;

@@ -43,12 +43,8 @@ import { JOIN_DOORS } from "../round/round.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { isPlanModeEnabled } from "@gavin-hu/pi-bytefly/lib/host/mode-state.ts";
 import { CARD_TOOL, TEAM_TOOL } from "../names.ts";
-import {
-	type Membership,
-	type MembershipSeams,
-	membershipOf,
-} from "@gavin-hu/pi-bytefly/lib/record/session/membership.ts";
-import { type RosterSession, rosterStateOf } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { type Membership, type MembershipSeams, membershipOf } from "../session/membership.ts";
+import { type RosterSession, rosterStateOf } from "../session/roster.ts";
 import { teammateOf } from "./name.ts";
 import { NO_BUS_ERROR, type Register, type Registered, type RegisterInput } from "../session/client.ts";
 import { stateOfRecord, type TeamState, type TeamStanding } from "./who.ts";
@@ -153,7 +149,7 @@ export function wornOf(rows: readonly RosterSession[] | undefined, now: number):
 }
 
 /**
- * The roster's answer about this session, in `lib/record/session/membership.ts`'s terms.
+ * The roster's answer about this session, in `extensions/team/session/membership.ts`'s terms.
  *
  * That module owns the rule — which record is this session's, and whether its process is still one —
  * because the board, the footer and the tool list all need the same answer. This file reads the roster
@@ -241,7 +237,7 @@ export async function teamStatus(session: JoinSession, ctx: ExtensionContext): P
 
 /** A team question's two halves: the four causes, and the standing a record that cannot state one keeps. */
 export interface TeamAnswer {
-	/** `lib/record/session/membership.ts`'s answer: what every refusal is worded from. */
+	/** `extensions/team/session/membership.ts`'s answer: what every refusal is worded from. */
 	answer: Membership;
 	/** The standing, when it is what the page's line prints. */
 	state?: TeamState;
@@ -271,7 +267,7 @@ async function ask(team: Register, ctx: ExtensionContext, input: RegisterInput):
 }
 
 /**
- * Whether this session is on the team: `lib/record/session/membership.ts`'s answer, and the only one.
+ * Whether this session is on the team: `extensions/team/session/membership.ts`'s answer, and the only one.
  *
  * A pure read of the roster — the answer is what the files say, not what a join once answered —
  * so it costs no request and can be asked at every turn. `absent` is every way of not being on
@@ -406,7 +402,7 @@ export function notOnTeam(answer: Membership): string {
 }
 
 /**
- * What this session's roster says: `lib/record/session/membership.ts`'s answer, read once.
+ * What this session's roster says: `extensions/team/session/membership.ts`'s answer, read once.
  *
  * Exported because every not-on-team sentence is this answer's: `onTeam` spends it on a boolean, and
  * a door that then refuses needs the four causes back, which is what `causeOf` words. One read for

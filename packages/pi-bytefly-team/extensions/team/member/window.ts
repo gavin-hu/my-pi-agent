@@ -17,18 +17,18 @@
 import { dirname, join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { Card } from "../board/card.ts";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import type { Lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
-import type { HostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
-import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { HostIdentity } from "../session/hosts.ts";
+import type { RosterSession } from "../session/roster.ts";
 import { repoKeyFor } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
-import { scanPile } from "@gavin-hu/pi-bytefly/lib/record/board/pile.ts";
-import { readRoster } from "@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts";
-import { readHostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
+import { scanPile } from "../board/pile.ts";
+import { readRoster } from "../session/roster-read.ts";
+import { readHostIdentity } from "../session/hosts.ts";
 import { openRound } from "../round.ts";
-import type { SeatStanding } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { SeatStanding } from "../board/contract.ts";
 import { type SessionName, type TeamStanding, type TeamState, whoAt } from "../roster/who.ts";
 
 /**
@@ -122,7 +122,7 @@ export function openTeamWindow(pi: ExtensionAPI, options: TeamWindowOptions): Te
 			const { planDigestAt } = await import("../card/artifact.ts");
 			return planDigestAt(join(dirname(dir), "plans"), planPath);
 		};
-		const { readTeamConfig } = await import("@gavin-hu/pi-bytefly/lib/record/board/settings.ts");
+		const { readTeamConfig } = await import("../board/settings.ts");
 		return {
 			dir,
 			lockDir: () => located.lockDir,

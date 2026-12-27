@@ -20,11 +20,12 @@ paths and the escape-first tokenizers — and it is *pure*: no Pi and no I/O, so
 this library that could be lifted out of the package whole. `host/` is above it, and it holds the
 machine as well as the runtime: tool names and results, the event bus, modes, config, files, timers,
 child processes and git. `record/` is what the record is made of, ordered inside itself one rung per
-subject: `session/`, the bus's floor (records, reads and the caller contract), then `store/`, the disk
-those records are written to, then the session's own `goal/`, `todo/` and `plans/` together, then
-`board/`, the record (the card, its contract, its signature and the files it is written to), `team/`,
-the vocabulary above it (the key a record carries, the take, the retirement), and `workflow/`, the
-domain. `record/` itself has no rung: every module sits in one, so a file left directly there is in no
+subject: `session/`, the minimal session identity base tools need (the label contract and its identity
+rules), then `store/`, the disk those records are written to, then the session's own `goal/`, `todo/`
+and `plans/` together, then `workflow/`, base's own verbs, repository state and project readiness. The
+board, round and bus records live in the team pack under
+`packages/pi-bytefly-team/extensions/team/` (`board/`, `session/`, `roster/`).
+`record/` itself has no rung: every module sits in one, so a file left directly there is in no
 layer at all — the failure a reader should see. `surface/` is what renders, serves or launches: `tui/`,
 `web/`, `page/`, `http/`, `stream/`, `diff/`, `markdown/`, `browser.ts` and `qr.ts`.
 The layers are the paths themselves, so a module's import direction is its own location rather than
@@ -107,34 +108,12 @@ a row in a table.
 | [`surface/tui/verbs.ts`](./surface/tui/verbs.ts) | A key's three surfaces and the footer's line: `Verb`, `VerbPress`, `PressRun`, `verbHints`. |
 | [`surface/tui/compose.ts`](./surface/tui/compose.ts) | The footer's field: `ComposeState`. |
 | [`surface/tui/footer-slot.ts`](./surface/tui/footer-slot.ts) | The footer slot and contribution contract: `FooterContribution`, `FooterCell`, `FooterSlot`, `FooterSegment`, `FooterShift`, `FooterRenderFacts`, `FOOTER_LADDER`, `FOOTER_CONTRIBUTION_CHANNEL`, `FOOTER_REFRESH_CHANNEL`, `registerFooterContribution`, `collectFooterContributions`, `collectFooterCells`, `emitFooterRefresh`, `onFooterRefresh`. |
-| [`record/workflow/`](./record/workflow/) | The closed verb table an extension may import; the board's rules and records moved to `extensions/team/card/`. |
-| [`record/board/card.ts`](./record/board/card.ts) | The card record and its boundary: `Card`, the field caps, the `normalize*` rules, the id's spelling, `isOwner`, priority, `matchesQuery`, `laneSince`, `CLOSE_BY_INSTRUCTION`. |
-| [`record/board/mark.ts`](./record/board/mark.ts) | What kind of work a card is, and whether it breaks an existing user: `CARD_TYPES`, `normalizeType`, `normalizeBreaking`, `breakingOf`, `PRIORITIES`, `normalizePriority`, `priorityOf`, `priorityRank`. |
-| [`record/board/pile.ts`](./record/board/pile.ts) | Reading the pile: `readCard`, `scanPile`. |
-| [`record/board/settings.ts`](./record/board/settings.ts) | The `board`, `pen` and `team` sections of `bytefly.json`: `MAX_WIP`, `WipLimits`, `DEFAULT_WIP`, `normalizeWip`, `readWipSettings`, `TeamConfig`, `DEFAULT_TEAM_CONFIG`, `MAX_TEAMMATES`, `normalizeTeamConfig`, `readTeamConfig`, `TeamPenConfig`. |
-| [`record/board/lane.ts`](./record/board/lane.ts) | The lanes, and the one park: `LANES`, `Lane`, `isLane`, `laneOf`, `Waiting`/`isWaiting`/`normalizeWaiting`, `MAX_WAITING`, `OWNERLESS_LANES`, `terminal`, `pulled`, `laneIndex`. |
-| [`record/board/escalation.ts`](./record/board/escalation.ts) | Escalation vocabulary: `ESCALATION_REASONS`, `EscalationReason`, `ESCALATION_TRIGGERS`, `EscalationTrigger`, `EscalationMark`, `isEscalationReason`, `isEscalationTrigger`, `isEscalationMark`, `ESCALATION_DIR_NAME`. |
-| [`record/board/contract.ts`](./record/board/contract.ts) | What a card promises: the three fields, the completeness gate, the sign an edit drops. |
-| [`record/board/verification.ts`](./record/board/verification.ts) | The run a sign keeps, and the floor of the record's four modules: `Verification`/`SizeGatesOutcome`, `isVerification`, `optionalText`, and the checks that read a run's optional fields. |
-| [`record/board/sign.ts`](./record/board/sign.ts) | The signature's record — `SignRecord`, `SignKind`, `isSign`, `SignRequest`/`isSignRequest`, `PERSON_LABEL`/`PERSON_SIGN`, `personActor`/`isPerson`, `signWord`, `signOfLane`/`liveRequest`, `isUntold`, `signMark`/`penMark`, `signedAs`, `PenHand`/`penHand`, and `speaks`/`promiseOf` for which one still speaks. |
-| [`record/workflow/actions.ts`](./record/workflow/actions.ts) | The action list, and which of them can change a working tree. |
+| [`record/workflow/actions.ts`](./record/workflow/actions.ts) | Base's own `git` verb table (`GIT_ACTIONS`, `GIT_VERBS`) and the generic verb helpers re-exported from `host/policy/verbs.ts`; facet verb tables live in their packs. |
+| [`record/workflow/readiness.ts`](./record/workflow/readiness.ts) | The session's project readiness: `readProjectReadiness`, `ReadinessEnv` — host probes, the recorded check, contributed rows and active tools through the pure model. |
 | [`record/workflow/tree.ts`](./record/workflow/tree.ts) | The repository states a door names before the work needs it: `repoStateNote`, `repoStateNoteFor` (unborn tree, missing git, detached HEAD). |
 | [`record/store/store-paths.ts`](./record/store/store-paths.ts) | Moving a store to its repository key: `migrateStoreDir`, `repoStoreDirFor`, `StoreRepo`. |
 | [`record/store/adopt.ts`](./record/store/adopt.ts) | Adopting a shared root: `adoptStoreDir`, `AdoptEntry`, `AdoptStatus`/`AdoptOutcome`. |
-| [`record/board/path.ts`](./record/board/path.ts) | Every name in a board's directory: the three piles, `NEXT_ID_FILE`, `boardPaths`, `boardDirFor`, `presenceDirFor` and a card's `fileNameFor`. |
-| [`record/team/root.ts`](./record/team/root.ts) | The round's one root: `TEAM_DIR_NAME`, `HUMAN_DIR_NAME`, `TEAM_FILE`, `SEAT_FILE`, `LEGACY_DIR`, `LEGACY_DONE_DIR`, `PAGE_FILE`, `DISPATCH_FILE`, `TeamPaths`/`teamPaths` (with `escalations` and `dispatch`), `teamDirFor`, `roundDirBesidePlans`, `adoptionSources`, `BOARD_ADOPT_ENTRIES`/`BUS_ADOPT_ENTRIES`. |
-| [`record/team/open.ts`](./record/team/open.ts) | Opening it, with its `repo` seam: `openTeamStore`, `TeamLocation`, `TeamRepo`, `OpenTeamOptions`. |
-| [`record/session/layout.ts`](./record/session/layout.ts) | The bus's layout and the machine-local root: `busPaths`, `BusPaths`, `storedName`, `PRESENCE_DIR_NAME`. |
-| [`record/session/hosts.ts`](./record/session/hosts.ts) | Machine records: `HostRecord`, `HostIdentity`, `readHosts`, `readHostIdentity`, `ensureHostIdentity`. |
-| [`record/session/record.ts`](./record/session/record.ts) | A session record's shape: `SessionRecord`, `SessionMode`, `parseSessionRecord`, `seenOf`. |
-| [`record/session/details.ts`](./record/session/details.ts) | The extensions' half of a record, stored and never read: `SessionDetails`, `MAX_DETAIL_CHARS`, `MAX_DETAIL_KEYS`, `withDetails`. |
-| [`record/team/teammate.ts`](./record/team/teammate.ts) | The team's key on a session: `TEAM_KEY`, `Teammate`, `teammateOf`. |
-| [`record/session/roster.ts`](./record/session/roster.ts) | The bus as rows: `RosterSession`, `RosterState`, `RosterFacts`, `RosterSeams`, `recordFacts`, `rosterStateOf`, `SESSION_TTL_MS`. |
-| [`record/session/roster-read.ts`](./record/session/roster-read.ts) | The disk: `readRoster`, `readTeam`, `TeamRead`, `TeamReadOptions`. |
-| [`record/session/membership.ts`](./record/session/membership.ts) | Membership: `Me`, `Membership`, `MembershipSeams`, `membershipOf`. |
-| [`record/session/mail.ts`](./record/session/mail.ts) | The mailbox: `BusMessage`, `MessageKind`, `isBusMessage`, `Arrival`, `listArrivals`, `listMessages`, `WatchMode`, `isWatchMode`, `watchingOf`. |
-| [`record/session/ledger.ts`](./record/session/ledger.ts) | Mail counted: `MailLedger`, `readMailLedger`, `untoldIn`, `mailOf`, `refusedIn`, `overdue`, `answered`. |
-| [`record/session/who.ts`](./record/session/who.ts) | The one identity: `Who`, `sameWho`, `sameWord`, `labelKey`, `shortId`, `normalizeLabel`, `MAX_LABEL`. |
+| [`record/session/who.ts`](./record/session/who.ts) | The one identity base tools need: `Who`, `sameWho`, `sameWord`, `labelKey`, `shortId`, `normalizeLabel`, `MAX_LABEL`. |
 | [`record/session/self.ts`](./record/session/self.ts) | This process's own session, from the host: `sessionNameOf`, `sessionIdOf`. |
 | [`record/session/label.ts`](./record/session/label.ts) | The session-label contract: `SESSION_LABEL_REQUEST`, `SessionLabelRequest`, `ANONYMOUS_SESSION_LABEL`, `defaultSessionLabel`, `resolveSessionLabel`. |
 | [`record/goal/record.ts`](./record/goal/record.ts) | Row: `Goal`, `GoalStatus`, `GOAL_STATUSES`, `MAX_OBJECTIVE`, `readGoal`, `isGoal`, `isPursued`, `resolveGoal`. |

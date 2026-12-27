@@ -9,7 +9,7 @@
  * like. The roster is the board's own read of the same records — the one the page's Team tab and
  * the round already use — so resolving here costs one read and needs no bus to be loaded.
  *
- * Which record a name reaches is `lib/record/session/roster.ts`'s `peerOf`, the rule the round addresses
+ * Which record a name reaches is `extensions/team/session/roster.ts`'s `peerOf`, the rule the round addresses
  * by as well: a card cannot be addressed one way by the sign that closes it and another by the
  * handoff that assigned it. What is the board's own is the fallback — a name no record answers to
  * keeps the card's word, so the bus names the ambiguity in its own sentence instead of the board
@@ -23,10 +23,10 @@
  * Pure: a filter over records a caller read, and the caller's clock for the liveness rule.
  */
 
-import type { RosterSession, RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { RosterSession, RosterState } from "../session/roster.ts";
 import { type PeerRow, peerOf, peerRowOf } from "../roster/who.ts";
 import { shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
-import type { CardOwner } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { CardOwner } from "../board/card.ts";
 import type { SeatHolder } from "./seat-text.ts";
 
 /** One addressee: what to send to, what to call it, and whether it is listening. */

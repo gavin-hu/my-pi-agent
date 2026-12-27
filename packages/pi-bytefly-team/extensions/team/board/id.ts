@@ -13,8 +13,8 @@
 
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { NEXT_ID_FILE } from "@gavin-hu/pi-bytefly/lib/record/board/path.ts";
-import { CARD_FILE, readdirSafe } from "@gavin-hu/pi-bytefly/lib/record/board/pile.ts";
+import { NEXT_ID_FILE } from "./path.ts";
+import { CARD_FILE, readdirSafe } from "./pile.ts";
 
 export { NEXT_ID_FILE };
 

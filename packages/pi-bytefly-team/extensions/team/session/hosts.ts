@@ -13,7 +13,7 @@
 import { randomBytes } from "node:crypto";
 import { hostname } from "node:os";
 import { join } from "node:path";
-import { JSON_SUFFIX, listJson, publishNew, readJsonAs } from "../../host/files.ts";
+import { JSON_SUFFIX, listJson, publishNew, readJsonAs } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { busPaths, PRESENCE_DIR_NAME } from "./layout.ts";
 
 /** This machine's identity, inside {@link PRESENCE_DIR_NAME}. */

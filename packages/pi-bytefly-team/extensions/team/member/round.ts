@@ -25,12 +25,12 @@
  */
 
 import { formatAge, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { rosterStateOf } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { rosterStateOf } from "../session/roster.ts";
 import { presenceOf, type SessionPresence } from "../roster/who.ts";
 import { labelKey } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import { type TeammateRow, teammateOf } from "../roster/name.ts";
-import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { type Card } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
 import { buildRound, type RoundSummary } from "../board/round.ts";
 import { formatDecisions, historyLines, holdingLine, SCREEN_REFS, withLiveOwner } from "../round/round-text.ts";
 

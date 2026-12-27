@@ -36,23 +36,23 @@ import { basename, dirname, join } from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { repoKeyFor } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
-import type { TeamLocation } from "@gavin-hu/pi-bytefly/lib/record/team/open.ts";
+import type { TeamLocation } from "../board/open.ts";
 import type { BoardDeferred } from "../round.ts";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { ensurePrivateDir } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { type Card } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
 import { recordParkEscalation } from "../escalation/ledger.ts";
-import { type CardType, type Priority } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
-import type { Skip } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
+import { type CardType, type Priority } from "../board/mark.ts";
+import type { Skip } from "../board/mark.ts";
 import { indexOf } from "../board/links.ts";
 import { writerOf } from "../board/lock.ts";
 import { gonePlans, planDigestAt } from "./artifact.ts";
 import { type BoardConfig, boardConfigReader, DEFAULT_BOARD_CONFIG } from "./config.ts";
 import { applyOp, createCard, mayOp } from "./rules.ts";
 import type { CardOp } from "./answer.ts";
-import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { Actor } from "../board/contract.ts";
 import { notToldLine } from "./lead.ts";
 import type { NoticeKind } from "./notice.ts";
 
@@ -166,7 +166,7 @@ export interface BoardStore {
 /**
  * The round's root for a working directory, which the store and the bus's directory both ask.
  *
- * The one deferral site for `lib/record/team/open.ts` in this entry (#1193): every other caller
+ * The one deferral site for `extensions/team/board/open.ts` in this entry (#1193): every other caller
  * reaches this function rather than loading the module a second time.
  */
 export async function openRound(
@@ -175,7 +175,7 @@ export async function openRound(
 	agentDir: string,
 	options: { repo?: StoreRepo } = {},
 ): Promise<TeamLocation> {
-	const { openTeamStore } = await import("@gavin-hu/pi-bytefly/lib/record/team/open.ts");
+	const { openTeamStore } = await import("../board/open.ts");
 	return openTeamStore(pi, cwd, agentDir, options);
 }
 
@@ -199,7 +199,7 @@ export async function openBoard(
 	const agentDir = options.agentDir ?? getAgentDir();
 	// The identity two machines agree on, the one root the round files its state in, and any store an
 	// older build left under either earlier spelling taken across once — shared with the bus, the
-	// round's window and the footer (`lib/record/team/open.ts`).
+	// round's window and the footer (`extensions/team/board/open.ts`).
 	const base = resolveEffectiveCwd(cwd);
 	const repo = options.repo ?? (await repoKeyFor(pi, base));
 	const located = await openRound(pi, base, agentDir, { repo });
@@ -282,12 +282,12 @@ export function createStore(
 	const given = options.config;
 	const config: () => BoardConfig = typeof given === "function" ? given : () => given ?? DEFAULT_BOARD_CONFIG;
 	/** The floor's names, loaded by the first call that needs one and never at registration. */
-	let layout: Promise<typeof import("@gavin-hu/pi-bytefly/lib/record/board/path.ts")> | undefined;
+	let layout: Promise<typeof import("../board/path.ts")> | undefined;
 	/** The board's writer, loaded by the first write and never by a read. */
 	const write = writerOf;
 	/** The three piles, joined once: {@link layout} is what names them. */
 	let piles: Piles | undefined;
-	const names = () => (layout ??= import("@gavin-hu/pi-bytefly/lib/record/board/path.ts"));
+	const names = () => (layout ??= import("../board/path.ts"));
 	const paths = async (): Promise<Piles> => (piles ??= (await names()).boardPaths(dir));
 
 	/** The digest of the plan a card names, as `speaks()` reads it; undefined when it cannot be read. */
@@ -311,23 +311,21 @@ export function createStore(
 	};
 
 	const scan = async (): Promise<{ cards: Card[]; skipped: Skip[]; bytes: number }> => {
-		const read = await (await import("@gavin-hu/pi-bytefly/lib/record/board/pile.ts")).scanPile((await paths()).cards);
+		const read = await (await import("../board/pile.ts")).scanPile((await paths()).cards);
 		return { ...read, cards: await Promise.all(read.cards.map(stamped)) };
 	};
 
 	const list = async (): Promise<Card[]> => (await scan()).cards;
 
 	const archived = async (): Promise<{ cards: Card[]; skipped: Skip[] }> => {
-		const read = await (await import("@gavin-hu/pi-bytefly/lib/record/board/pile.ts")).scanPile(
-			(await paths()).archive,
-		);
+		const read = await (await import("../board/pile.ts")).scanPile((await paths()).archive);
 		return { ...read, cards: await Promise.all(read.cards.map(stamped)) };
 	};
 
 	// A directory listing and a name pattern, with no file opened: a plain `list` prints this
 	// count so the archive it left out cannot read as history that was deleted.
 	const archivedCount = async (): Promise<number> => {
-		const { CARD_FILE, readdirSafe } = await import("@gavin-hu/pi-bytefly/lib/record/board/pile.ts");
+		const { CARD_FILE, readdirSafe } = await import("../board/pile.ts");
 		return (await readdirSafe((await paths()).archive)).filter((entry) => CARD_FILE.test(entry)).length;
 	};
 
@@ -348,10 +346,7 @@ export function createStore(
 			[cards, "board"],
 			[archive, "archive"],
 		] as const) {
-			const result = await (await import("@gavin-hu/pi-bytefly/lib/record/board/pile.ts")).readCardFile(
-				pile,
-				fileNameFor(id),
-			);
+			const result = await (await import("../board/pile.ts")).readCardFile(pile, fileNameFor(id));
 			if ("card" in result) return { card: await stamped(result.card), pile, place };
 		}
 		return undefined;
@@ -503,8 +498,8 @@ export function createStore(
 
 /** The revision on disk, when the file the guard read is still a card this build understands. */
 async function revisionOnDisk(dir: string, id: string): Promise<number | undefined> {
-	const { fileNameFor } = await import("@gavin-hu/pi-bytefly/lib/record/board/path.ts");
-	const read = await (await import("@gavin-hu/pi-bytefly/lib/record/board/pile.ts")).readCardFile(dir, fileNameFor(id));
+	const { fileNameFor } = await import("../board/path.ts");
+	const read = await (await import("../board/pile.ts")).readCardFile(dir, fileNameFor(id));
 	return "card" in read ? read.card.rev : undefined;
 }
 

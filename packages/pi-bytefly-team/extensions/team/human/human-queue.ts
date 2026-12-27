@@ -19,8 +19,8 @@ import {
 	readJsonAs,
 	writeJsonAtomic,
 } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import { type BusMessage, isBusMessage, listArrivals } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
-import { HUMAN_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
+import { type BusMessage, isBusMessage, listArrivals } from "../session/mail.ts";
+import { HUMAN_DIR_NAME } from "../board/root.ts";
 
 /** One message in the human queue, with the arrival the queue orders it by. */
 export interface HumanEntry {

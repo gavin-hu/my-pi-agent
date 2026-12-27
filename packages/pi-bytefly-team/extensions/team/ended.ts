@@ -18,12 +18,12 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { holds } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { holds } from "./board/card.ts";
+import { cardRef } from "./board/card.ts";
 import { laneFacts } from "./card/view.ts";
 import { actorOf, type BoardSession } from "./card/session.ts";
 import { listOf } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { SESSION_TTL_MS } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { SESSION_TTL_MS } from "./session/roster.ts";
 import { presenceOf } from "./roster/who.ts";
 
 /**

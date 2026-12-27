@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { busPaths } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
+import { busPaths } from "../session/layout.ts";
 import { createClaimsStore, type ClaimsStore } from "./claims-store.ts";
 
 describe("the claims store and unreadable claim files", () => {

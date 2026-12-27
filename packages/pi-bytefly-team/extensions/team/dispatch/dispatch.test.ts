@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { CARD_VERSION, type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { CARD_VERSION, type Card } from "../board/card.ts";
 import { dispatchPathOf, readDispatchLedger, readDispatchLedgerState, runDispatch } from "./dispatch.ts";
 
 const CARD: Card = {

@@ -9,18 +9,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { CARD_VERSION, type Card as CardRecord } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import {
-	isLane,
-	LANES,
-	laneIndex,
-	laneOf,
-	OWNERLESS_LANES,
-	pulled,
-	terminal,
-	type Waiting,
-} from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
-import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { CARD_VERSION, type Card as CardRecord } from "../board/card.ts";
+import { isLane, LANES, laneIndex, laneOf, OWNERLESS_LANES, pulled, terminal, type Waiting } from "../board/lane.ts";
+import { promiseEvidence } from "../board/sign.ts";
 import { LANE_WORDS } from "@gavin-hu/pi-bytefly-team/extensions/team/card/tone.ts";
 
 /** A card whose facts derive `lane`, with only the fields the derivation reads set. */

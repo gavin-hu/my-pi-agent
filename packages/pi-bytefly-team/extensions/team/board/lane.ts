@@ -21,8 +21,8 @@
 import type { Card } from "./card.ts";
 import { isEscalationMark, type EscalationMark } from "./escalation.ts";
 import { speaks } from "./sign.ts";
-import { sanitizeLine } from "../../base/text.ts";
-import { overLimit } from "../../base/copy.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
 
 /** The lanes, in the order the page, the rollup, and the transcript read them. */
 export const LANES = ["backlog", "plan", "execute", "blocked", "done"] as const;

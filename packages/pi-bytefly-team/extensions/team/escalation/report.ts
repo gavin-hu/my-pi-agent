@@ -3,10 +3,10 @@
  * escalations grouped by reason with each reason's per-card counts.
  *
  * Pure: it reads the ledger records a caller already has and answers one string; the ledger and its
- * vocabulary live beside it in `ledger.ts` and `lib/record/board/escalation.ts` (#1825).
+ * vocabulary live beside it in `ledger.ts` and `extensions/team/board/escalation.ts` (#1825).
  */
 
-import { ESCALATION_REASONS, type EscalationReason } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
+import { ESCALATION_REASONS, type EscalationReason } from "../board/escalation.ts";
 import type { EscalationRecord } from "./ledger.ts";
 
 /** The two structural gate counts and the agent escalations, kept apart on purpose. */

@@ -45,8 +45,8 @@ export const RULE_SOURCES: readonly string[] = [
 	fileURLToPath(new URL("./landing.ts", import.meta.url)),
 	fileURLToPath(new URL("./steps.ts", import.meta.url)),
 	fileURLToPath(new URL("./rules.ts", import.meta.url)),
-	within("@gavin-hu/pi-bytefly/lib/record/board/lane.ts"),
-	within("@gavin-hu/pi-bytefly/lib/record/board/sign.ts"),
+	within("../board/lane.ts"),
+	within("../board/sign.ts"),
 	// Last, and here at all because this file spells the list: a tree that changes only this one —
 	// weakening `staleRule` itself — would otherwise be invisible to the comparison it runs.
 	fileURLToPath(import.meta.url),

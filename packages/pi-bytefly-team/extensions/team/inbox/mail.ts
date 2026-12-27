@@ -1,7 +1,7 @@
 /**
  * The inbox's own half of the mail vocabulary: message ids, the text cap, and the ask helpers.
  *
- * `lib/record/session/mail.ts` keeps the seam every bus reader needs — the message shape, its guard,
+ * `extensions/team/session/mail.ts` keeps the seam every bus reader needs — the message shape, its guard,
  * and the order a queue is read in. What only the team extension's doors and tools ask for lives
  * here: minting an id, folding a keyed resend, naming the asks a read keeps answerable, and wording
  * an ask's text (#1825).
@@ -11,12 +11,7 @@ import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { clipText } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { readJsonAs } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import {
-	type BusMessage,
-	isBusMessage,
-	listArrivals,
-	type MessageKind,
-} from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { type BusMessage, isBusMessage, listArrivals, type MessageKind } from "../session/mail.ts";
 
 /** The kinds this build reads, in one list, so a guard and a label table cannot disagree. */
 export const MESSAGE_KINDS: readonly MessageKind[] = ["message", "event", "ask", "handoff"];

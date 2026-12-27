@@ -15,24 +15,16 @@
 
 import { sameWord } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import type { SessionPresence } from "../roster/who.ts";
-import { type Card, holds, normalizeNote } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { isVerification, SIGN_WORDS, type Verification } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import type { Lane } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
-import { terminal } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
+import { type Card, holds, normalizeNote } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
+import { isVerification, SIGN_WORDS, type Verification } from "../board/contract.ts";
+import type { Lane } from "../board/lane.ts";
+import { terminal } from "../board/lane.ts";
 import { contractRoute } from "./artifact.ts";
 import { type Prepared, seatCannot } from "./answer.ts";
-import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import { effectiveAuthority, type BoardAuthority } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
-import {
-	isPerson,
-	penHand,
-	penMark,
-	promiseEvidence,
-	signedAs,
-	type SignKind,
-	speaks,
-} from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import type { Actor } from "../board/contract.ts";
+import { effectiveAuthority, type BoardAuthority } from "../board/settings.ts";
+import { isPerson, penHand, penMark, promiseEvidence, signedAs, type SignKind, speaks } from "../board/sign.ts";
 import type { HolderFact } from "./answer.ts";
 import { withoutRequest, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
 

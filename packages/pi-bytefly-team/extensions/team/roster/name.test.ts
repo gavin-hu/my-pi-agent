@@ -7,9 +7,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { withDetails } from "@gavin-hu/pi-bytefly/lib/record/session/details.ts";
-import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import { TEAM_KEY } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
+import { withDetails } from "../session/details.ts";
+import type { RosterSession } from "../session/roster.ts";
+import { TEAM_KEY } from "./teammate.ts";
 import {
 	displayName,
 	freeNames,

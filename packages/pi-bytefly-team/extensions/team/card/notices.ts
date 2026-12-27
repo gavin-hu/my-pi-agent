@@ -16,16 +16,16 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import type { NoticeField } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import { type Card } from "../board/card.ts";
+import type { NoticeField } from "../board/contract.ts";
 import { notToldLine } from "./lead.ts";
 import { owesAnnouncement } from "./signs.ts";
 import { composeNotice, type NoticeKind, NOTICES } from "./notice.ts";
-import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { Actor } from "../board/contract.ts";
 import type { SeatHolder } from "./seat-text.ts";
 import type { BoardStore } from "./door.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { RosterSession } from "../session/roster.ts";
 import { ALARM_REASON, peerAlarm } from "../roster/who.ts";
 import { type Deliver, type SendInput } from "../session/client.ts";
 import { type Recipient, recipientOf, seatRecipient } from "./recipient.ts";
@@ -192,7 +192,7 @@ function recipientFor(
 /**
  * The clause for a peer that will not read the message now: its record aged out, or its watch is off.
  *
- * Which of the two it is, and which outranks which, is `lib/record/session/roster.ts`'s `peerAlarm`, and
+ * Which of the two it is, and which outranks which, is `extensions/team/session/roster.ts`'s `peerAlarm`, and
  * the words are `ALARM_REASON`'s, so a peer cannot be told it is asleep by one surface and quiet
  * by another.
  */

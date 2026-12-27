@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { repoKeyOf } from "../store/repo-key.ts";
+import { repoKeyOf } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 import { openTeamStore, teamGitRefusal, teamNeedsGit, teamNeedsGitOnPath } from "./open.ts";
 
 type Pi = Pick<ExtensionAPI, "exec">;

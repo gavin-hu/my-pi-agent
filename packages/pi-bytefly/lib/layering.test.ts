@@ -3,9 +3,8 @@
  * extension's module, and no directory is named by exclusion or by residue.
  *
  * The rungs are the paths (AGENTS.md#invariants): `base` < `host` <
- * `record/session` < `record/store` < `record/{goal,todo,plans}` < `record/board`
- * < `record/team` < `record/workflow` < `surface`. `base` is the floor and imports
- * no Pi package and no host I/O module.
+ * `record/session` < `record/store` < `record/{goal,todo,plans}` < `record/workflow`
+ * < `surface`. `base` is the floor and imports no Pi package and no host I/O module.
  *
  * One upward import exists in the tree and is declared in the ledger below; the
  * suite fails when a second appears and when a ledger entry goes stale, the
@@ -32,10 +31,8 @@ const RUNGS: readonly { prefix: string; rank: number }[] = [
 	{ prefix: "record/goal/", rank: 5 },
 	{ prefix: "record/todo/", rank: 5 },
 	{ prefix: "record/plans/", rank: 5 },
-	{ prefix: "record/board/", rank: 6 },
-	{ prefix: "record/team/", rank: 7 },
-	{ prefix: "record/workflow/", rank: 8 },
-	{ prefix: "surface/", rank: 9 },
+	{ prefix: "record/workflow/", rank: 6 },
+	{ prefix: "surface/", rank: 7 },
 ];
 
 /** The one upward import the tree carries today, pinned both ways. */
@@ -219,9 +216,9 @@ describe("lib layering", () => {
 	test("the gate flags an upward import, an unlayered target and a base I/O import", () => {
 		const faults = syntheticLib({
 			"base/floor.ts": 'import { readFileSync } from "node:fs";\nimport { x } from "../host/thing.ts";\n',
-			"host/thing.ts": 'import { card } from "../record/board/card.ts";\n',
+			"host/thing.ts": 'import { card } from "../record/workflow/actions.ts";\n',
 			"host/sloppy.ts": 'import { loose } from "../record/loose.ts";\n',
-			"record/board/card.ts": "export const card = 1;\n",
+			"record/workflow/actions.ts": "export const card = 1;\n",
 			"record/loose.ts": "export const loose = 1;\n",
 		});
 		const summary = faults.map((fault) => `${fault.kind}:${fault.from}->${fault.to}`).sort();
@@ -230,7 +227,7 @@ describe("lib layering", () => {
 				"base-io:base/floor.ts->node:fs",
 				"unlayered:host/sloppy.ts->record/loose.ts",
 				"upward:base/floor.ts->host/thing.ts",
-				"upward:host/thing.ts->record/board/card.ts",
+				"upward:host/thing.ts->record/workflow/actions.ts",
 			].sort(),
 		);
 	});

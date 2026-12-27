@@ -9,9 +9,9 @@
  * screen that declared its own default would drift from the loader's.
  */
 
-import { asRecord, clampInteger } from "../../base/value.ts";
-import { loadConfigSection } from "../../host/config.ts";
-import { labelKey, normalizeLabel } from "../session/who.ts";
+import { asRecord, clampInteger } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
+import { loadConfigSection } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
+import { labelKey, normalizeLabel } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import type { Contract, ContractRule } from "./contract.ts";
 
 /** The largest limit a misconfigured file may ask for. */

@@ -12,12 +12,12 @@
  * keeps its static graph small.
  */
 
-import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { RosterSession } from "../session/roster.ts";
 import type { BoardDeferred } from "../round.ts";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { planIsGone } from "./artifact.ts";
-import { holds, matchesQuery } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { cardArg, cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { holds, matchesQuery } from "../board/card.ts";
+import { cardArg, cardRef } from "../board/card.ts";
 import { indexOf } from "../board/links.ts";
 import { buildRound } from "../board/round.ts";
 import { formatRound, withLiveOwner } from "../round/round-text.ts";

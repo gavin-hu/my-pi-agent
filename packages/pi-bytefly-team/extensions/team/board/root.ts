@@ -18,8 +18,8 @@
  */
 
 import { dirname, join } from "node:path";
-import { ESCALATION_DIR_NAME } from "../board/escalation.ts";
-import { type AdoptEntry } from "../store/adopt.ts";
+import { ESCALATION_DIR_NAME } from "./escalation.ts";
+import { type AdoptEntry } from "@gavin-hu/pi-bytefly/lib/record/store/adopt.ts";
 import {
 	ARCHIVE_DIR_NAME,
 	BOARD_DIR_NAME,
@@ -28,7 +28,7 @@ import {
 	NEXT_ID_FILE,
 	boardDirFor,
 	boardPaths,
-} from "../board/path.ts";
+} from "./path.ts";
 import {
 	busPaths,
 	BUS_DIR_NAME,
@@ -38,7 +38,7 @@ import {
 	MEMBERS_DIR_NAME,
 	legacyBusDir,
 } from "../session/layout.ts";
-import { repoStoreDir } from "../store/repo-key.ts";
+import { repoStoreDir } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 
 /** The directory under `repos/<id>/` a repository's round is filed in. */
 export const TEAM_DIR_NAME = "team";

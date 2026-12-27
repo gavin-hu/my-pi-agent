@@ -12,8 +12,8 @@
 import { beforeEach, describe, expect, tempDir, test } from "../../../fixtures/test.ts";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { storedName } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
-import type { BusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { storedName } from "@gavin-hu/pi-bytefly-team/extensions/team/session/layout.ts";
+import type { BusMessage } from "@gavin-hu/pi-bytefly-team/extensions/team/session/mail.ts";
 import { NOW, openTeamBoard, type TeamBoardSession } from "../../../fixtures/board.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../../fixtures/board-fixture.ts";
 import { filedAt, filedBy, landMessage, writeBusRecord } from "../../../fixtures/bus.ts";

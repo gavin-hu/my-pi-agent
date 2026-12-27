@@ -12,7 +12,7 @@
 
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { labelKey } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
-import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { RosterSession } from "../session/roster.ts";
 import { namesOf } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { TeamWindow } from "./window.ts";
 

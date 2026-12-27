@@ -24,9 +24,9 @@
 
 import { clipText, pageSource, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { recordOf } from "../roster/who.ts";
-import { type Card, CLOSE_BY_INSTRUCTION } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import type { Verification } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import { type Card, CLOSE_BY_INSTRUCTION } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
+import type { Verification } from "../board/contract.ts";
 import type { DecisionKind, RoundSummary } from "../board/round.ts";
 import type { TeamState } from "../roster/who.ts";
 

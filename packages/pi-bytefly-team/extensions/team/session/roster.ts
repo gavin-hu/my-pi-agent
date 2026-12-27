@@ -28,7 +28,7 @@
  */
 
 import type { SessionDetails } from "./details.ts";
-import { isPidAlive, type LivenessFn, type StartTokenFn, startTokenOf } from "../../host/spawn.ts";
+import { isPidAlive, type LivenessFn, type StartTokenFn, startTokenOf } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 
 /** How long a record's heartbeat stays believable: the rule the bus prunes by. */
 export const SESSION_TTL_MS = 10 * 60_000;
