@@ -54,9 +54,10 @@ The `team` section of `bytefly.json`, the project's `.pi/` over the global one:
 - `wip.plan`, `wip.execute`, `wip.perOwner` — the limits, 3, 5 and 1 by default.
 - `pen.authority` — `person` (default), a human signs, or `lead`, the lead signs and lands.
 - `contract.deps`, `contract.tests`, `contract.paths` — each `open`, `lead` or `closed` (default).
-- `land.gate` — the project's check command, inherited by a card's `verify` when its contract
-  omits it and named when a red review is diagnosed; the `project` tool's `verify` action records
-  it after one confirmation. `land.mode` is `auto` (default), `remote` or `local`.
+- `land.mode` — `auto` (default), `remote` or `local`. The check command itself is base's neutral
+  `project.check`, recorded by the `project` tool's `verify` action after one confirmation and
+  inherited by a card's `verify` when its contract omits it; an older `team.land.gate` is read and
+  migrated into `project.check` on read or write.
 - `mail.ttlMinutes`, `mail.unheldGraceMinutes`, `mail.clearOnRead` — a day, an hour, and off.
 - `worktree.required` — `true` requires a worktree for a card; false by default.
 
