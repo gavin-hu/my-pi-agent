@@ -7,18 +7,21 @@
  * built by the composition root, so the key and click rules are driven by a unit suite.
  */
 
-import { pageSource, pathRef } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { typing } from "@gavin-hu/pi-bytefly/lib/surface/page/client/keys.ts";
-import { keyRoute, peelEscape } from "@gavin-hu/pi-bytefly/lib/surface/page/note/keys.ts";
+import { pageSource, pathRef as pathRefImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { typing as typingImpl } from "@gavin-hu/pi-bytefly/lib/surface/page/client/keys.ts";
+import {
+	keyRoute as keyRouteImpl,
+	peelEscape as peelEscapeImpl,
+} from "@gavin-hu/pi-bytefly/lib/surface/page/note/keys.ts";
 import { keysFor } from "../../shell/keys.ts";
 import { BROWSE, switchHref } from "../../shell/views.ts";
-import { pressView } from "./client-filter.ts";
+import { pressView as pressViewImpl } from "./client-filter.ts";
 import {
-	byId,
-	nodeList,
-	numberedRows,
-	reviewedSet,
-	sections,
+	byId as byIdImpl,
+	nodeList as nodeListImpl,
+	numberedRows as numberedRowsImpl,
+	reviewedSet as reviewedSetImpl,
+	sections as sectionsImpl,
 	type Cursor,
 	type RangeAnchor,
 	type ReviewData,
@@ -27,6 +30,19 @@ import {
 	type ReviewNode,
 	type ReviewWindow,
 } from "./client-state.ts";
+
+// Page-scope bindings for spliced bodies: the host's transpiler rewrites imported call sites to
+// namespaces the page never defines, while a local binding stays bare.
+const byId = byIdImpl;
+const keyRoute = keyRouteImpl;
+const nodeList = nodeListImpl;
+const numberedRows = numberedRowsImpl;
+const pathRef = pathRefImpl;
+const peelEscape = peelEscapeImpl;
+const pressView = pressViewImpl;
+const reviewedSet = reviewedSetImpl;
+const sections = sectionsImpl;
+const typing = typingImpl;
 
 export interface ReviewKeyRow {
 	key: string;

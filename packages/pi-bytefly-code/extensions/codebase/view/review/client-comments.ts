@@ -9,21 +9,21 @@
  * builds, so this module is driven by a unit suite with plain node stands and an in-memory write.
  */
 
-import { pageSource, pathRef, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { composerSpan } from "./client-drafts.ts";
+import { pageSource, pathRef as pathRefImpl, plural as pluralImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { composerSpan as composerSpanImpl } from "./client-drafts.ts";
 import {
-	byId,
-	commentsFor,
-	draftsOf,
-	excerpt,
-	nodeList,
-	pageStateOf,
-	railFor,
-	railNote,
-	reviewedSet,
-	rowFor,
-	sectionFor,
-	stateWord,
+	byId as byIdImpl,
+	commentsFor as commentsForImpl,
+	draftsOf as draftsOfImpl,
+	excerpt as excerptImpl,
+	nodeList as nodeListImpl,
+	pageStateOf as pageStateOfImpl,
+	railFor as railForImpl,
+	railNote as railNoteImpl,
+	reviewedSet as reviewedSetImpl,
+	rowFor as rowForImpl,
+	sectionFor as sectionForImpl,
+	stateWord as stateWordImpl,
 	type ComposerOptions,
 	type PostAnswer,
 	type ReviewComment,
@@ -34,6 +34,24 @@ import {
 	type ReviewWindow,
 	type UnplaceableDraft,
 } from "./client-state.ts";
+
+// Page-scope bindings for spliced bodies: the host's transpiler rewrites imported call sites to
+// namespaces the page never defines, while a local binding stays bare.
+const byId = byIdImpl;
+const commentsFor = commentsForImpl;
+const composerSpan = composerSpanImpl;
+const draftsOf = draftsOfImpl;
+const excerpt = excerptImpl;
+const nodeList = nodeListImpl;
+const pageStateOf = pageStateOfImpl;
+const pathRef = pathRefImpl;
+const plural = pluralImpl;
+const railFor = railForImpl;
+const railNote = railNoteImpl;
+const reviewedSet = reviewedSetImpl;
+const rowFor = rowForImpl;
+const sectionFor = sectionForImpl;
+const stateWord = stateWordImpl;
 
 export interface CommentsDeps {
 	doc: ReviewDocument;

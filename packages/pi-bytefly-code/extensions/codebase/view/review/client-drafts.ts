@@ -11,20 +11,20 @@
  * with in-memory storage and a plain node tree.
  */
 
-import { pageSource, pathRef, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource, pathRef as pathRefImpl, plural as pluralImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import {
-	clearStoredDraft,
-	mintDraftId,
-	readStoredDraft,
-	writeStoredDraft,
+	clearStoredDraft as clearStoredDraftImpl,
+	mintDraftId as mintDraftIdImpl,
+	readStoredDraft as readStoredDraftImpl,
+	writeStoredDraft as writeStoredDraftImpl,
 } from "@gavin-hu/pi-bytefly/lib/surface/page/note/draft.ts";
 import {
-	commentBody,
-	nodeList,
-	numberedRows,
-	rowAnchor,
-	rowFor,
-	sectionFor,
+	commentBody as commentBodyImpl,
+	nodeList as nodeListImpl,
+	numberedRows as numberedRowsImpl,
+	rowAnchor as rowAnchorImpl,
+	rowFor as rowForImpl,
+	sectionFor as sectionForImpl,
 	type ComposerOptions,
 	type ComposerSpan,
 	type DraftRecord,
@@ -35,6 +35,21 @@ import {
 	type ReviewWindow,
 	type UnplaceableDraft,
 } from "./client-state.ts";
+
+// Page-scope bindings for spliced bodies: the host's transpiler rewrites imported call sites to
+// namespaces the page never defines, while a local binding stays bare.
+const clearStoredDraft = clearStoredDraftImpl;
+const commentBody = commentBodyImpl;
+const mintDraftId = mintDraftIdImpl;
+const nodeList = nodeListImpl;
+const numberedRows = numberedRowsImpl;
+const pathRef = pathRefImpl;
+const plural = pluralImpl;
+const readStoredDraft = readStoredDraftImpl;
+const rowAnchor = rowAnchorImpl;
+const rowFor = rowForImpl;
+const sectionFor = sectionForImpl;
+const writeStoredDraft = writeStoredDraftImpl;
 
 export interface DraftsDeps {
 	doc: ReviewDocument;
