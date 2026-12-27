@@ -34,6 +34,12 @@ export const SUBAGENT_TOOL = "subagent";
 export const QUESTION_TOOL = "question";
 
 /**
+ * The `project` tool: confirmed project-readiness activations (git initialization or baseline
+ * commit, and the project check command recorded in `team.land.gate`).
+ */
+export const PROJECT_TOOL = "project";
+
+/**
  * The `team` tool. The round's own surface: who is here, the mail between sessions, the claims a card
  * takes and the seat that signs. It was `session` (the bus's) and the `/team` entry's sentences until
  * #1607 made the three one extension.

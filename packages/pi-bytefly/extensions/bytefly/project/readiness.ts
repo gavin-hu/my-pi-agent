@@ -8,6 +8,7 @@ import type { ProjectReadiness, ReadinessAction, ReadinessItem } from "@gavin-hu
 import { noticeMessage, retainNewest, type NoticeMessage } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
 import { readProjectReadiness } from "@gavin-hu/pi-bytefly/lib/record/workflow/readiness.ts";
 import { loadByteflyConfig } from "../footer/price/config.ts";
+import { registerProjectTool } from "./tool.ts";
 
 /** The custom type the hidden readiness context carries, so the context hook can prune stale copies. */
 export const PROJECT_CONTEXT_TYPE = "bytefly-project-readiness";
@@ -111,9 +112,10 @@ async function readinessOf(
 	});
 }
 
-/** Register the session notice and hidden readiness context. */
+/** Register the session notice, hidden readiness context and the project activation tool. */
 export function registerProjectReadiness(pi: ExtensionAPI, deps: ProjectReadinessDeps = {}): void {
 	let lastContext: string | undefined;
+	registerProjectTool(pi);
 
 	pi.on("session_start", async (_event, ctx) => {
 		lastContext = undefined;
