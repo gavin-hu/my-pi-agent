@@ -13,13 +13,25 @@
  */
 
 import type { CompactionResult, Theme } from "@earendil-works/pi-coding-agent";
-import { truncateToWidth, visibleWidth, type Component } from "@earendil-works/pi-tui";
+import {
+	truncateToWidth,
+	visibleWidth,
+	type Component,
+	type TuiMouseEvent,
+	type TuiMouseEventResult,
+} from "@earendil-works/pi-tui";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { formatTokens } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { screenHint, type ViewportRowsSource } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
 import { placeScreen } from "@gavin-hu/pi-bytefly/lib/surface/tui/screen.ts";
 import { ConfirmState } from "@gavin-hu/pi-bytefly/lib/surface/tui/confirm.ts";
-import { clampScroll, formatRange, isDismissKey, navigateScroll } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
+import {
+	clampScroll,
+	formatRange,
+	isDismissKey,
+	navigateScroll,
+	wheelDelta,
+} from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
 import { gaugeBar, gaugeRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/gauge.ts";
 import { BODY_INDENT } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import { paint, type TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
@@ -294,7 +306,23 @@ export class ContextComponent implements Component {
 		return placed.lines.map((line) => truncateToWidth(line, w));
 	}
 
+	/** Wheel scrolling moves the report's window; a pending question keeps the keyboard. */
+	handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
+		const delta = wheelDelta(event);
+		if (delta === undefined) return undefined;
+		if (this.confirm.pending) return { handled: true };
+		if (this.feedback !== undefined) this.feedback = undefined;
+		this.scroll = clampScroll(this.scroll + delta, this.body.length, this.visible);
+		this.requestRender();
+		return { handled: true };
+	}
+
 	handleInput(data: string): void {
+		// Any key that reaches the report dismisses a prior notice, so it does not linger.
+		if (this.feedback !== undefined) {
+			this.feedback = undefined;
+			this.requestRender();
+		}
 		const outcome = this.confirm.resolve(data);
 		if (outcome) {
 			this.requestRender();
