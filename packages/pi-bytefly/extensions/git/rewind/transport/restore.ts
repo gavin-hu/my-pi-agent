@@ -1,5 +1,5 @@
 /**
- * Rewind: restore the working tree and index to a snapshot without moving HEAD.
+ * Rewind: restore the working tree to a snapshot without moving HEAD.
  *
  * The whole-tree restore runs `read-tree --reset -u` against the snapshot, which
  * brings tracked files back (restoring modifications and deletions and removing
@@ -20,6 +20,7 @@ import { resolve, sep } from "node:path";
 import {
 	busyGitState,
 	diffStat,
+	GitError,
 	nameStatus,
 	readTreeReset,
 	restorePaths,
@@ -53,8 +54,6 @@ export interface RestorePlan {
 	removed: number;
 	/** Every changed path, with how the restore treats it. */
 	paths: ChangedPath[];
-	/** Tree id of the staged working tree the comparison used. */
-	currentTree: string;
 }
 
 export type PlanResult = { ok: true; plan: RestorePlan } | { ok: false; reason: string };
@@ -65,10 +64,14 @@ export async function planRestore(deps: RestoreDeps, input: RestoreInput): Promi
 	if (busy) {
 		return { ok: false, reason: `a git ${busy} is in progress; finish or abort it before restoring.` };
 	}
-	const cur = await stagedTree(deps, input);
-	const paths = await changedPaths(deps, input, cur);
-	const diff = await diffStat(deps.runGit, input.root, input.target.commit, cur, selectionOf(paths));
-	return { ok: true, plan: { diff, ...summarize(paths), paths, currentTree: cur } };
+	try {
+		const cur = await stagedTree(deps, input);
+		const paths = await changedPaths(deps, input, cur);
+		const diff = await diffStat(deps.runGit, input.root, input.target.commit, cur, selectionOf(paths));
+		return { ok: true, plan: { diff, ...summarize(paths), paths } };
+	} catch (error) {
+		return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+	}
 }
 
 /** The selection narrowed to paths the plan actually found, or undefined for all. */
@@ -146,6 +149,10 @@ function deleteFile(root: string, relative: string): void {
  * file edited while the confirmation was open is still handled correctly.
  */
 export async function applyRestore(deps: RestoreDeps, input: RestoreInput): Promise<RestoreSummary> {
+	const busy = await busyGitState(deps.runGit, input.root);
+	if (busy) {
+		throw new GitError(`a git ${busy} is in progress; finish or abort it before restoring.`, 1);
+	}
 	const cur = await stagedTree(deps, input);
 	const paths = await changedPaths(deps, input, cur);
 	const { changed, removed } = summarize(paths);

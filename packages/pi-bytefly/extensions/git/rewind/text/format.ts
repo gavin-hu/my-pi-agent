@@ -140,6 +140,8 @@ export function formatRestoreText(summary: RestoreSummary): string {
 	const parts = [`Restored snapshot #${summary.id}: ${files} changed`];
 	if (summary.removed > 0) parts.push(`${summary.removed} removed`);
 	const line = `${parts.join(", ")}.`;
-	const safety = summary.safety ? ` A safety snapshot #${summary.safety} captures the pre-restore state.` : "";
+	const safety = summary.safety
+		? ` A safety snapshot #${summary.safety} captures the pre-restore state; run /rewind --undo to use it.`
+		: "";
 	return `${line}${safety}`;
 }

@@ -55,11 +55,14 @@ export function encodeMessage(snapshot: SnapshotMeta): string {
 type ParsedMessage =
 	| { verdict: "current"; meta: SnapshotMeta }
 	| { verdict: "older" | "newer" }
-	| { verdict: "malformed" };
+	| { verdict: "malformed" }
+	| { verdict: "unmarked" };
 
 function readMessage(message: string): ParsedMessage {
 	const line = message.split("\n").find((candidate) => candidate.startsWith(META_MARKER));
-	if (!line) return { verdict: "malformed" };
+	// A commit without the marker is not a rewind snapshot: keep it even under a
+	// namespace that overlaps someone else's refs. Only a marked body can be stale.
+	if (!line) return { verdict: "unmarked" };
 	let raw: unknown;
 	try {
 		raw = JSON.parse(line.slice(META_MARKER.length));
@@ -98,12 +101,12 @@ function isMeta(value: unknown): value is SnapshotMeta {
 }
 
 /** What this build makes of one ref under the namespace. */
-export type RefVerdict = "current" | "older" | "newer" | "malformed" | "unread";
+export type RefVerdict = "current" | "older" | "newer" | "malformed" | "unmarked" | "unread";
 
 /** One ref under the namespace, with what this build can make of it. */
 export type StoredRef = { ref: string; commit: string } & (
 	| { verdict: "current"; snapshot: Snapshot }
-	| { verdict: "older" | "newer" | "malformed" | "unread" }
+	| { verdict: Exclude<RefVerdict, "current"> }
 );
 
 export interface ListOptions {
@@ -118,7 +121,7 @@ export interface ListOptions {
  * a ref the listing forgives is a ref the sweep knows about. A commit whose
  * message could not be read at all is `unread` rather than `malformed`, because
  * one unreadable object fails the whole batch and is not evidence of a bad
- * message.
+ * message. A body with no marker line is `unmarked` and never swept.
  */
 export async function readStoredRefs(runGit: RunGit, cwd: string, namespace: string): Promise<StoredRef[]> {
 	const refs = await listRefs(runGit, cwd, namespace);
@@ -184,12 +187,13 @@ export function deleteSnapshots(runGit: RunGit, cwd: string, snapshots: Snapshot
 
 /**
  * The verdicts a sweep deletes. A ref a newer rewind wrote is kept, so a
- * downgrade cannot destroy it, and `unread` is kept, because a failed read is
- * not a failed message.
+ * downgrade cannot destroy it; `unread` is kept, because a failed read is not a
+ * failed message; `unmarked` is kept, because a commit without the marker is
+ * not one of ours at all.
  */
 const STALE_VERDICTS: ReadonlySet<RefVerdict> = new Set(["older", "malformed"]);
 
-/** Delete the refs this build cannot list and no version can use; returns the count. */
+/** Delete only marked stale rewind refs; returns the count. */
 export async function sweepStaleRefs(runGit: RunGit, cwd: string, namespace: string): Promise<number> {
 	const stale = (await readStoredRefs(runGit, cwd, namespace)).filter((record) => STALE_VERDICTS.has(record.verdict));
 	return deleteRefs(

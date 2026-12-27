@@ -150,10 +150,9 @@ export async function nameStatus(
 	to: string,
 	paths?: readonly string[],
 ): Promise<ChangedPath[]> {
-	const args = ["--literal-pathspecs", "diff", "--no-color", "-M", "--name-status", from, to, "--"];
+	const args = ["--literal-pathspecs", "diff", "--no-color", "-M", "--name-status", "-z", from, to, "--"];
 	if (paths) args.push(...paths);
-	const result = await runGit(args, { cwd });
-	return result.code === 0 ? parseNameStatus(result.stdout) : [];
+	return parseNameStatus(await run(runGit, args, { cwd }));
 }
 
 /**
@@ -169,10 +168,20 @@ export async function diffStat(
 	to: string,
 	paths?: readonly string[],
 ): Promise<string> {
-	const args = ["--literal-pathspecs", "diff", "--no-color", "-M", "--stat", from, to, "--"];
+	const args = [
+		"--literal-pathspecs",
+		"-c",
+		"core.quotePath=false",
+		"diff",
+		"--no-color",
+		"-M",
+		"--stat",
+		from,
+		to,
+		"--",
+	];
 	if (paths) args.push(...paths);
-	const result = await runGit(args, { cwd });
-	return result.code === 0 ? result.stdout.trim() : "";
+	return (await run(runGit, args, { cwd })).trim();
 }
 
 /**

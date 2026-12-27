@@ -62,24 +62,30 @@ function changeOf(letter: string): SimpleChange | undefined {
 }
 
 /**
- * Parse `git diff --name-status` output. A rename keeps both of its paths on
- * one entry and a copy becomes its destination only — the source is untouched,
- * so it is not a changed path. An unknown status letter is skipped rather than
- * guessed at.
+ * Parse `git diff --name-status -z` output. Every record is NUL-terminated:
+ * a status token then one path, or two paths for a rename or copy. NUL records
+ * keep spaces, quotes, tabs, newlines, and high-bit names verbatim. A rename
+ * keeps both of its paths on one entry and a copy becomes its destination only
+ * — the source is untouched, so it is not a changed path. An unknown status
+ * letter is skipped rather than guessed at.
  */
 export function parseNameStatus(stdout: string): ChangedPath[] {
 	const changed: ChangedPath[] = [];
-	for (const line of stdout.split("\n")) {
-		if (line.trim() === "") continue;
-		const [status, first, second] = line.split("\t");
-		if (!status || !first) continue;
+	const tokens = stdout.split("\0");
+	for (let index = 0; index < tokens.length; ) {
+		const status = tokens[index++];
+		if (!status) continue;
 		const letter = status[0] ?? "";
 		if (letter === "R" || letter === "C") {
-			if (!second) continue;
+			const first = tokens[index++];
+			const second = tokens[index++];
+			if (!first || !second) continue;
 			if (letter === "R") changed.push({ path: second, change: "renamed", from: first });
 			else changed.push({ path: second, change: "added" });
 			continue;
 		}
+		const first = tokens[index++];
+		if (!first) continue;
 		const kind = changeOf(letter);
 		if (kind) changed.push({ path: first, change: kind });
 	}

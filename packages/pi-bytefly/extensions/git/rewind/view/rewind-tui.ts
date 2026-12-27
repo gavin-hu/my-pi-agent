@@ -11,7 +11,10 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
+import { wrapTextWithAnsi } from "@earendil-works/pi-tui";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { type DetailContents, DockListScreen } from "@gavin-hu/pi-bytefly/lib/surface/tui/dock-screen.ts";
+import { clip } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import type { ScreenHint, ViewportRowsSource } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { listRow } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
@@ -21,6 +24,22 @@ import type { RewindPoint } from "../state/timeline.ts";
 
 /** Body rows on a terminal nobody has measured: the timeline fits twelve. */
 const SCREEN_ROWS = 12;
+
+/** Focus-block prompt lines before the rest is clipped; every line costs the list a row. */
+const FOCUS_PROMPT_LINES = 2;
+
+/** The focused prompt, sanitized and wrapped to width, with a bounded tail. */
+function focusPrompt(prompt: string, width: number): string[] {
+	const text = sanitizeLine(prompt).trim();
+	if (!text) return [];
+	const room = Math.max(1, width);
+	const wrapped = wrapTextWithAnsi(text, room);
+	if (wrapped.length <= FOCUS_PROMPT_LINES) return wrapped;
+	const shown = wrapped.slice(0, FOCUS_PROMPT_LINES);
+	const last = shown[FOCUS_PROMPT_LINES - 1] ?? "";
+	shown[FOCUS_PROMPT_LINES - 1] = `${clip(last, Math.max(1, room - 1))}…`;
+	return shown;
+}
 
 export interface RewindListOptions {
 	points: RewindPoint[];
@@ -70,10 +89,11 @@ export class RewindListComponent extends DockListScreen<RewindPoint> {
 		});
 	}
 
-	/** The one line under the list: whether this prompt brings its code snapshot with it. */
-	protected detailBlock(row: RewindPoint): string[] {
+	/** The focus block under the list: snapshot state and the prompt the row cannot fit. */
+	protected detailBlock(row: RewindPoint, width: number): string[] {
 		const detail = formatRewindDetail(Boolean(row.snapshot), row.snapshot?.id);
-		return detail === "" ? [] : [detail];
+		const lines = detail === "" ? [] : [detail];
+		return [...lines, ...focusPrompt(row.prompt, width)];
 	}
 
 	/**
