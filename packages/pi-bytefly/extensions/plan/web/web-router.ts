@@ -37,7 +37,8 @@ import { coerceNotes, type PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plan
 import { readNote } from "../doc/notes.ts";
 import type { ReviewCaller, ReviewRole } from "../types.ts";
 import { REVIEW_CLIENT_JS, REVIEW_MODULE_FILES } from "./web-client.ts";
-import { REVIEW_CSS, renderReviewPage, type ReviewPageData } from "./web-page.ts";
+import { renderReviewPage, type ReviewPageData } from "./web-page.ts";
+import { REVIEW_CSS } from "./styles.ts";
 import type { RevisionChain, RevisionText } from "./history/revisions.ts";
 import { OWNER_ROUTES } from "./web-routes-owner.ts";
 
