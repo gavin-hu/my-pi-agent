@@ -97,11 +97,7 @@ export function registerTools(pi: ExtensionAPI, runtime: GoalRuntime): void {
 					recordGoal(pi, runtime, null, ctx);
 					return goalResult({ goal: null, action: "clear" });
 				}
-				if (
-					goal.status === "done" &&
-					previous?.status === "active" &&
-					goal.objective !== previous.objective
-				) {
+				if (goal.status === "done" && previous?.status === "active" && goal.objective !== previous.objective) {
 					throw new Error(
 						"to mark the current goal done, resend its objective unchanged; to change the objective, set the new one first.",
 					);
