@@ -92,7 +92,8 @@ settings`) opens the settings center, which shows the Global and Project layers 
 and takes `s` to choose the layer a change writes to; `pi config` switches extensions and
 skills, and `PI_DISABLED_EXTENSIONS` names an extension to skip for a run. The table above links
 each pack's README, which owns the keys it reads. See [`CHANGELOG.md`](./CHANGELOG.md) for
-release history.
+release history, and [CONTRIBUTING.md](./CONTRIBUTING.md#compatibility-and-stability) for the
+public contract and the 1.x compatibility policy.
 
 ## Contributing
 
