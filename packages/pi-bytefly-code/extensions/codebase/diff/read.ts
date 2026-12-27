@@ -167,6 +167,23 @@ export function notOnSide(side: DiffSide): string {
  */
 const SIDE_READ_CEILING = 8;
 
+/** Ceiling on one file's diff output read from git; default rendered limit is 4 000 lines. */
+export const MAX_DIFF_BYTES = 8 * 1024 * 1024;
+const DIFF_READ_FLOOR_BYTES = 64 * 1024;
+const DIFF_READ_BYTES_PER_LINE = 1024;
+
+/** Bytes allowed for one file's diff stdout, enough for its line cap with headroom. */
+function diffReadBudget(maxLines: number): number {
+	return Math.min(MAX_DIFF_BYTES, Math.max(DIFF_READ_FLOOR_BYTES, maxLines * DIFF_READ_BYTES_PER_LINE));
+}
+
+/** A cut diff may end mid-line; drop that fragment so parsing sees only complete lines. */
+function completeLines(text: string, truncated: boolean): string {
+	if (!truncated || text.endsWith("\n")) return text;
+	const end = text.lastIndexOf("\n");
+	return end === -1 ? "" : text.slice(0, end + 1);
+}
+
 /** The sentence a configured ref that does not resolve owes, so the key is not blamed for nothing. */
 export function baseUnresolved(ref: string): string {
 	return `the code-review base "${ref}" does not resolve — check that key in bytefly.json`;
@@ -497,15 +514,18 @@ export function createReviewReaderFrom(run: RunGit, root: string, options: Revie
 			["--literal-pathspecs", "diff", "--no-color", `-U${context}`, "-M", ...args, "--", entry.rel],
 			{
 				cwd: repo,
+				maxBuffer: diffReadBudget(maxLines),
 			},
 		);
-		if (diff.code !== 0) {
+		const cut = diff.truncated === true;
+		if (diff.code !== 0 && !cut) {
 			return { rel: entry.rel, status: entry.status, add: 0, del: 0, lines: [], binary: false, truncated: false };
 		}
+		const stdout = completeLines(diff.stdout, cut);
 		// An unmerged path has no two sides to compare: `worktree` gets a combined `diff --cc` with
 		// three columns, `staged` gets the `* Unmerged path` line alone. Neither is a diff this page
 		// can draw, and parsing either would only produce rows with no line numbers.
-		if (COMBINED_DIFF.test(diff.stdout) || diff.stdout.startsWith(UNMERGED_PATH))
+		if (COMBINED_DIFF.test(stdout) || stdout.startsWith(UNMERGED_PATH))
 			return {
 				rel: entry.rel,
 				status: entry.status,
@@ -514,16 +534,16 @@ export function createReviewReaderFrom(run: RunGit, root: string, options: Revie
 				lines: [],
 				binary: false,
 				unmerged: true,
-				truncated: false,
+				truncated: cut,
 			};
-		const parsed = parseUnifiedDiff(diff.stdout, maxLines);
+		const parsed = parseUnifiedDiff(stdout, maxLines);
 		return {
 			rel: entry.rel,
 			status: entry.status,
 			...tally(parsed.lines),
 			lines: parsed.lines,
 			binary: parsed.binary,
-			truncated: parsed.truncated,
+			truncated: cut || parsed.truncated,
 		};
 	}
 
