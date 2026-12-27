@@ -223,7 +223,7 @@ describe("the row that says what a note is", () => {
 			await openRow(review);
 			// A question says what it wants back.
 			await review.clickIntent("ask");
-			await expect(review.composerGloss()).toHaveText("a question, answered in words on its card.");
+			await expect(review.composerGloss()).toHaveText("a question, answered in words, not a rewrite.");
 			await expect(review.composerPrimary()).toHaveText("Add question");
 			expect(await review.checkedIntentValues()).toEqual(["ask"]);
 			// And back to an argument, which is where the composer opened.
