@@ -218,7 +218,7 @@ code{font-family:var(--font-mono)}
   box-shadow:inset 0 -1px 0 var(--border);
 }
 @supports not (background:color-mix(in srgb, red 90%, blue)){ .nav{background:var(--canvas)} }
-.nav__in{display:flex;align-items:center;gap:18px;min-height:58px;flex-wrap:wrap;padding:8px 0}
+.nav__in{display:flex;align-items:center;gap:18px;min-height:58px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
 .brand{display:inline-flex;align-items:center;gap:10px;color:var(--text);font:800 17px/1 var(--font-ui);letter-spacing:-.01em}
 .brand:hover{text-decoration:none}
 .brand__mark{display:inline-block;width:22px;height:14px;background:linear-gradient(135deg,var(--accent),var(--signature) 60%,var(--sand));border-radius:3px}
@@ -404,7 +404,7 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
 }
 @media (max-width:660px){
   :root{--gutter:20px}
-  .nav__in{gap:10px;padding:10px 0}
+  .nav__in{gap:10px;padding-top:10px;padding-bottom:10px}
   .nav__links{gap:12px}
   .nav__links a.opt{display:none}
   .ctrl__label{display:none}
