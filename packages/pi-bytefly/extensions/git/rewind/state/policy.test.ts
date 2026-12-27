@@ -9,17 +9,11 @@ const table = buildPolicyTable([
 		effects: {
 			card: {
 				class: "record",
-				byAction: (raw) => {
-					const action = (raw as { action?: unknown } | undefined)?.action;
-					return action === "list" || action === "show" ? "none" : "record";
-				},
+				byAction: (raw) => (raw === "list" || raw === "show" ? "none" : "record"),
 			},
 			team: {
 				class: "record",
-				byAction: (raw) => {
-					const action = (raw as { action?: unknown } | undefined)?.action;
-					return action === "read" || action === "status" ? "none" : "record";
-				},
+				byAction: (raw) => (raw === "read" || raw === "status" ? "none" : "record"),
 			},
 			send_wechat: { class: "remote" },
 		},
@@ -73,8 +67,11 @@ describe("rewind snapshot policy", () => {
 		for (const action of ["status", "diff", "log", "show"]) {
 			expect(policy.shouldSnapshot("git", { action }), action).toBe(false);
 		}
-		for (const action of ["restore", "switch", "commit", "branch", "fetch", "push"]) {
+		for (const action of ["restore", "switch", "commit", "branch"]) {
 			expect(policy.shouldSnapshot("git", { action }), action).toBe(true);
+		}
+		for (const action of ["fetch", "push"]) {
+			expect(policy.shouldSnapshot("git", { action }), action).toBe(false);
 		}
 	});
 
@@ -103,8 +100,6 @@ describe("rewind snapshot policy", () => {
 	test("watch forces a read and ignore wins over both", () => {
 		expect(policyWith({ watch: ["read"] }).shouldSnapshot("read", {})).toBe(true);
 		expect(policyWith({ ignore: ["git"] }).shouldSnapshot("git", { action: "restore" })).toBe(false);
-		expect(policyWith({ watch: ["git"], ignore: ["git"] }).shouldSnapshot("git", { action: "status" })).toBe(
-			false,
-		);
+		expect(policyWith({ watch: ["git"], ignore: ["git"] }).shouldSnapshot("git", { action: "status" })).toBe(false);
 	});
 });

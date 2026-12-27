@@ -11,12 +11,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import {
-	buildPolicyTable,
-	effectOf,
-	takesPath,
-	type PolicyTable,
-} from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import { buildPolicyTable, effectOf, takesPath, type PolicyTable } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { QUESTION_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import type { RewindConfig } from "../config/config.ts";
 

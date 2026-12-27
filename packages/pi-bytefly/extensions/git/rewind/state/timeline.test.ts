@@ -87,9 +87,11 @@ describe("rewind timeline", () => {
 	});
 
 	test("offers code choices only when a snapshot exists", () => {
-		expect(rewindScopes({ entryId: "e", prompt: "p", summary: "p", timestamp: 1, snapshot: snapshot("c-1") })).toEqual(
-			["both", "conversation", "code"],
-		);
+		expect(rewindScopes({ entryId: "e", prompt: "p", summary: "p", timestamp: 1, snapshot: snapshot("c-1") })).toEqual([
+			"both",
+			"conversation",
+			"code",
+		]);
 		expect(rewindScopes({ entryId: "e", prompt: "p", summary: "p", timestamp: 1 })).toEqual(["conversation"]);
 	});
 });

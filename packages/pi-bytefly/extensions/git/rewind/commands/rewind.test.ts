@@ -59,7 +59,10 @@ function fakeRuntime(snapshots: Snapshot[], capture: Capture): RewindRuntime {
 	};
 }
 
-function fakeCtx(capture: Capture, options: { confirm?: boolean; select?: string; cancelTree?: boolean } = {}): ExtensionCommandContext {
+function fakeCtx(
+	capture: Capture,
+	options: { confirm?: boolean; select?: string; cancelTree?: boolean } = {},
+): ExtensionCommandContext {
 	return {
 		mode: "tui",
 		hasUI: true,

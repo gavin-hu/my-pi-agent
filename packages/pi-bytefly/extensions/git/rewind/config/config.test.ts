@@ -14,9 +14,7 @@ describe("rewind config", () => {
 	});
 
 	test("accepts namespaces under refs/pi and strips trailing slashes", () => {
-		expect(normalizeConfig({ refNamespace: "refs/pi/rewind/" }, DEFAULT_CONFIG).refNamespace).toBe(
-			"refs/pi/rewind",
-		);
+		expect(normalizeConfig({ refNamespace: "refs/pi/rewind/" }, DEFAULT_CONFIG).refNamespace).toBe("refs/pi/rewind");
 		expect(normalizeConfig({ refNamespace: "refs/pi/custom_area" }, DEFAULT_CONFIG).refNamespace).toBe(
 			"refs/pi/custom_area",
 		);

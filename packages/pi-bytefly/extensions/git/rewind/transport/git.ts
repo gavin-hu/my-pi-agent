@@ -168,7 +168,18 @@ export async function diffStat(
 	to: string,
 	paths?: readonly string[],
 ): Promise<string> {
-	const args = ["--literal-pathspecs", "-c", "core.quotePath=false", "diff", "--no-color", "-M", "--stat", from, to, "--"];
+	const args = [
+		"--literal-pathspecs",
+		"-c",
+		"core.quotePath=false",
+		"diff",
+		"--no-color",
+		"-M",
+		"--stat",
+		from,
+		to,
+		"--",
+	];
 	if (paths) args.push(...paths);
 	return (await run(runGit, args, { cwd })).trim();
 }

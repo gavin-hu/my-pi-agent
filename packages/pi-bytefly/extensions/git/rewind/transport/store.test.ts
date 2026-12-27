@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { type GitResult, type RunGit } from "./git.ts";
+import type { RunGit } from "./git.ts";
 import {
 	META_MARKER,
 	META_VERSION,
@@ -42,7 +42,7 @@ function messageOf(value: SnapshotMeta): string {
 
 function fakeGit(refs: Record<string, Stored>): { runGit: RunGit; deleted: string[] } {
 	const deleted: string[] = [];
-	const ok = (stdout = ""): GitResult => ({ stdout, stderr: "", code: 0 });
+	const ok = (stdout = ""): { stdout: string; stderr: string; code: number } => ({ stdout, stderr: "", code: 0 });
 	const runGit: RunGit = async (args) => {
 		if (args[0] === "for-each-ref") {
 			const lines = Object.entries(refs).map(([ref, stored]) => `${stored.commit} ${ref}`);
@@ -53,7 +53,7 @@ function fakeGit(refs: Record<string, Stored>): { runGit: RunGit; deleted: strin
 			const records: string[] = [];
 			for (const commit of commits) {
 				const stored = Object.values(refs).find((entry) => entry.commit === commit);
-				if (stored) records.push(`${commit}\x00${stored.message}\x1e`);
+				if (stored && stored.message !== "") records.push(`${commit}\x00${stored.message}\x1e`);
 			}
 			return ok(records.join(""));
 		}

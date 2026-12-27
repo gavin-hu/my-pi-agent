@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Snapshot } from "../types.ts";
-import type { GitResult, RunGit } from "./git.ts";
+import type { RunGit } from "./git.ts";
 import { applyRestore, planRestore } from "./restore.ts";
 
 const cleanup: string[] = [];
@@ -41,7 +41,7 @@ interface FakeOptions {
 	record?: string[][];
 }
 
-function ok(stdout = ""): GitResult {
+function ok(stdout = ""): { stdout: string; stderr: string; code: number } {
 	return { stdout, stderr: "", code: 0 };
 }
 
@@ -50,11 +50,11 @@ function fakeGit(options: FakeOptions): RunGit {
 		options.record?.push([...args]);
 		if (args[0] === "rev-parse") {
 			if (!options.busyMarker) return ok("");
-			const names = args.filter((arg, index) => index >= 2 && index % 2 === 0);
+			const names = args.filter((_arg, index) => index >= 2 && index % 2 === 0);
 			return ok(names.map((name, index) => (index === 0 ? ".git/MERGE_HEAD" : `.git/${name}`)).join("\n"));
 		}
 		if (args[0] === "write-tree") return ok("current-tree\n");
-		if (args[0] === "add" || args[0] === "read-tree" || args[0] === "checkout") return ok();
+		if (args[0] === "add" || args[0] === "read-tree" || args.includes("checkout")) return ok();
 		if (args.includes("--name-status")) {
 			if (options.failDiff) return { stdout: "", stderr: "fatal: bad revision", code: 1 };
 			return ok(options.nameStatus ?? "");
@@ -99,13 +99,7 @@ describe("rewind restore plan and apply", () => {
 		const record: string[][] = [];
 		const runGit = fakeGit({
 			record,
-			nameStatus: [
-				"M\0keep.txt\0",
-				"A\0new.txt\0",
-				"R100\0from.txt\0to.txt\0",
-				"A\0added 中文.txt\0",
-				"",
-			].join(""),
+			nameStatus: ["M\0keep.txt\0", "A\0new.txt\0", "R100\0from.txt\0to.txt\0", "A\0added 中文.txt\0", ""].join(""),
 		});
 		const summary = await applyRestore(
 			{ runGit },

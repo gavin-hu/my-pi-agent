@@ -91,10 +91,7 @@ describe("automatic snapshot run", () => {
 		run.start(ctx);
 		await run.beginRun("parallel", ctx);
 
-		await Promise.all([
-			run.onToolCall("write", { path: "a" }, ctx),
-			run.onToolCall("write", { path: "b" }, ctx),
-		]);
+		await Promise.all([run.onToolCall("write", { path: "a" }, ctx), run.onToolCall("write", { path: "b" }, ctx)]);
 		expect(calls).toHaveLength(1);
 	});
 
