@@ -53,15 +53,15 @@ function pi(calls: string[][] = []): ExtensionAPI {
 describe("enterWorktree", () => {
 	test("names the install door when git is not on PATH and spawns nothing", async () => {
 		const calls: string[][] = [];
-		await expect(
-			enterWorktree(pi(calls), ctx(), { name: "feat" }, { gitAvailable: () => false }),
-		).rejects.toThrow("git is not installed or not on PATH — install git, then restart Pi before `worktree enter`.");
+		await expect(enterWorktree(pi(calls), ctx(), { name: "feat" }, { gitAvailable: () => false })).rejects.toThrow(
+			"git is not installed or not on PATH — install git, then restart Pi before `worktree enter`.",
+		);
 		expect(calls).toEqual([]);
 	});
 
 	test("still reports a directory outside git when git is available", async () => {
-		await expect(
-			enterWorktree(pi(), ctx(), { name: "feat" }, { gitAvailable: () => true }),
-		).rejects.toThrow(`Not a git repository: ${dir}`);
+		await expect(enterWorktree(pi(), ctx(), { name: "feat" }, { gitAvailable: () => true })).rejects.toThrow(
+			`Not a git repository: ${dir}`,
+		);
 	});
 });

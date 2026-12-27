@@ -48,11 +48,7 @@ interface ExecAnswer {
 }
 
 function harness(
-	options: {
-		gitAvailable?: () => boolean;
-		confirm?: boolean;
-		exec?: (args: string[]) => ExecAnswer;
-	} = {},
+	options: { gitAvailable?: () => boolean; confirm?: boolean; exec?: (args: string[]) => ExecAnswer } = {},
 ): Harness {
 	const handlers = new Map<string, Handler[]>();
 	const state = { confirm: 0, exec: 0 };
