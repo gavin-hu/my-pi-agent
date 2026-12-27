@@ -144,6 +144,12 @@ export interface SettleSeams {
 	arm: ArmTimer;
 	/** Settled jobs the store keeps before the oldest go. */
 	maxJobs: number;
+	/** Wall clock, for a deadline an adopted row still owes; defaults to `options().now`. */
+	now?(): number;
+	/** Signal an adopted, still-owned job's tree, so its start timeout survives a daemon restart. */
+	kill?(pid: number, signal: NodeJS.Signals): void;
+	/** Grace between the deadline's SIGTERM and SIGKILL. */
+	graceMs?: number;
 }
 
 /** The repeating adoption a daemon runs while a row it does not hold still reads `running`. */
@@ -168,10 +174,14 @@ export function createSettler(seams: SettleSeams): Settler {
 	let cancel: (() => void) | undefined;
 	let ticking = false;
 	let stopped = false;
+	/** Per-job deadline signalling: when SIGTERM went out, and whether SIGKILL followed. */
+	const signalled = new Map<string, { at: number; killed: boolean }>();
 
 	/** One pass; answers whether a row here still has no exit. */
 	const pass = async (): Promise<boolean> => {
-		const rule = adoptRule(seams.options());
+		const options = seams.options();
+		const rule = adoptRule(options);
+		const now = seams.now ?? (() => options.now);
 		let running = false;
 		let wrote = false;
 		for (const stored of await seams.records.list()) {
@@ -180,9 +190,36 @@ export function createSettler(seams: SettleSeams): Settler {
 				running = true;
 				continue;
 			}
+			if (!adoptable(stored, rule)) {
+				// The child outlived a daemon that held its timeout; keep the deadline by signalling
+				// the tree this settlement has already proven is the job's.
+				running = true;
+				const { id, pid, deadlineAt } = stored.facts;
+				if (pid !== null && deadlineAt !== null && seams.kill !== undefined && now() >= deadlineAt) {
+					const marks = signalled.get(id);
+					const at = now();
+					if (marks === undefined) {
+						try {
+							seams.kill(pid, "SIGTERM");
+						} catch {
+							// A pid already gone is the settle tick's next read.
+						}
+						signalled.set(id, { at, killed: false });
+					} else if (!marks.killed && at - marks.at >= (seams.graceMs ?? 5_000)) {
+						try {
+							seams.kill(pid, "SIGKILL");
+						} catch {
+							// Same: the next read settles what is gone.
+						}
+						marks.killed = true;
+					}
+				}
+				continue;
+			}
 			const row = await adoptRow(seams.records, stored, rule);
 			if (row.exit === null) running = true;
 			else {
+				signalled.delete(stored.facts.id);
 				wrote = true;
 				seams.settled(row);
 			}
@@ -219,6 +256,7 @@ export function createSettler(seams: SettleSeams): Settler {
 			stopped = true;
 			cancel?.();
 			cancel = undefined;
+			signalled.clear();
 		},
 	};
 }

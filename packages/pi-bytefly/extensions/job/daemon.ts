@@ -156,7 +156,10 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 			}),
 		));
 
-	const connection = async (): Promise<Link> => (await dialer()).connect();
+	const connection = async (): Promise<Link> => {
+		if (!config.enabled) throw new Error("jobs are disabled.");
+		return (await dialer()).connect();
+	};
 	const request = async <T>(link: Link, frame: ClientRequest): Promise<T> => (await dialer()).request(link, frame);
 	const lease = async (link: Link, id: string): Promise<void> => (await dialer()).lease(link, id);
 
@@ -184,6 +187,14 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		heldWakes = [];
 		config = options.config ?? (await loadConfig(ctx.cwd));
 		sessionId = options.sessionId ?? ctx.sessionManager.getSessionId();
+		if (!config.enabled) {
+			rows.clear();
+			unreported.clear();
+			heldCompletions = [];
+			heldWakes = [];
+			ui.detach();
+			return;
+		}
 		storeDir = await storeDirFor(ctx.cwd);
 		const link = await connection();
 		// A reload or `/new` re-registers the lease, so the owed set is dropped before its replay.
@@ -217,8 +228,8 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		});
 
 	const start = async (startOptions: StartOptions, ctx: ExtensionContext): Promise<Job> => {
-		if (!config.enabled) throw new Error("jobs are disabled.");
 		await ensureLoaded();
+		if (!config.enabled) throw new Error("jobs are disabled.");
 		// A start before any load takes the store its own working directory names, as the runtime did.
 		if (storeDir === "") storeDir = await storeDirFor(ctx.cwd);
 		ui.attach(ctx);
@@ -355,6 +366,7 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 
 	const ready = async (): Promise<void> => {
 		await ensureLoaded();
+		if (!config.enabled) return;
 		await (await dialer()).pending();
 	};
 
@@ -376,7 +388,7 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		load: (ctx) => (loading = load(ctx)),
 		ready,
 		start,
-		list: () => [...rows.values()].sort(compareJobs),
+		list: () => [...rows.values()].sort((a, b) => compareJobs(a, b, sessionId)),
 		get: (id) => {
 			const row = rows.get(id);
 			return row === undefined ? undefined : asJob(row);
