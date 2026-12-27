@@ -10,7 +10,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { asRecord } from "../base/value.ts";
 import type { ProjectCheck, ProjectRepo } from "../base/project.ts";
 import { projectDocumentRoot } from "./config.ts";
-import { defaultBranch, repoStateFor } from "./git/read.ts";
+import { defaultBranch, repoStateFor, type RepoStateProbeOptions } from "./git/read.ts";
 import { createExecRunner } from "./git/runner.ts";
 
 /** The instruction files Pi loads, in the order it chooses the first that exists. */
@@ -27,12 +27,16 @@ export function instructionFileAt(cwd: string): string | undefined {
 }
 
 /**
- * The repository facts of `cwd`: outside, unborn, or a commit-bearing repository, plus the branch
- * HEAD names and the repository's default branch when one resolves.
+ * The repository facts of `cwd`: outside, unborn, a commit-bearing repository, or no runnable git,
+ * plus the branch HEAD names and the repository's default branch when one resolves.
  */
-export async function probeRepo(pi: Pick<ExtensionAPI, "exec">, cwd: string): Promise<ProjectRepo> {
-	const state = await repoStateFor(pi, cwd);
-	if (state.kind === "none") return { kind: "none" };
+export async function probeRepo(
+	pi: Pick<ExtensionAPI, "exec">,
+	cwd: string,
+	options: RepoStateProbeOptions = {},
+): Promise<ProjectRepo> {
+	const state = await repoStateFor(pi, cwd, options);
+	if (state.kind === "none" || state.kind === "no-git") return { kind: state.kind };
 	const root = state.root ?? cwd;
 	const run = createExecRunner(pi);
 	const [def, symbolic] = await Promise.all([

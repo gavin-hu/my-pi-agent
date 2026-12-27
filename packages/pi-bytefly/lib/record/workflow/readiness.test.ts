@@ -52,6 +52,23 @@ describe("readProjectReadiness", () => {
 		expect(readiness.items.find((item) => item.id === "team")?.state).toBe("unknown");
 	});
 
+	test("reports no-git with the install door when git is missing", async () => {
+		const readiness = await readProjectReadiness(pi, {
+			cwd: dir,
+			agentDir,
+			activeTools: [],
+			registeredTools: ["read"],
+			settings: {},
+			gitAvailable: () => false,
+		});
+		expect(readiness.facts.repo).toEqual({ kind: "no-git" });
+		expect(readiness.items.find((item) => item.id === "git")).toMatchObject({
+			state: "missing",
+			action: "git-install",
+			detail: "git is not installed or not on PATH",
+		});
+	});
+
 	test("prefers team.land.gate and detects a package.json command; active tools are ok", async () => {
 		writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { test: "bun test" } }));
 		mkdirSync(join(dir, ".pi"), { recursive: true });

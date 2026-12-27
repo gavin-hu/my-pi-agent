@@ -39,6 +39,21 @@ describe("evaluateReadiness", () => {
 		expect(readiness.items.find((item) => item.id === "team")?.state).toBe("unknown");
 	});
 
+	test("a host without git on PATH asks for the install without a second team blocker", () => {
+		const readiness = evaluateReadiness({
+			...CLEAN,
+			repo: { kind: "no-git" },
+			team: { installed: true, active: false },
+		});
+		expect(readiness.blockers.map((item) => [item.id, item.action])).toEqual([["git", "git-install"]]);
+		expect(readiness.items.find((item) => item.id === "git")?.detail).toBe("git is not installed or not on PATH");
+		expect(readiness.items.find((item) => item.id === "team")).toMatchObject({
+			state: "unknown",
+			detail: "needs git on PATH",
+			action: "git-install",
+		});
+	});
+
 	test("an unborn repository asks for a commit, and a master default is named", () => {
 		const readiness = evaluateReadiness({
 			...CLEAN,

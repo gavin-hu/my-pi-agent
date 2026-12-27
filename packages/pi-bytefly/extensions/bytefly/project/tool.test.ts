@@ -45,6 +45,7 @@ interface CapturedTool {
 
 function tool(
 	fakeExec: ExtensionAPI["exec"] = async () => ({ stdout: "", stderr: "", code: 1, killed: false, truncated: false }),
+	deps: { gitAvailable?: () => boolean } = {},
 ): CapturedTool {
 	let captured: CapturedTool | undefined;
 	const pi = {
@@ -53,7 +54,7 @@ function tool(
 		},
 		exec: fakeExec,
 	} as unknown as ExtensionAPI;
-	registerProjectTool(pi);
+	registerProjectTool(pi, deps);
 	if (captured === undefined) throw new Error("project tool was not registered");
 	expect(captured.name).toBe(PROJECT_TOOL);
 	return captured;
@@ -151,6 +152,26 @@ describe("project tool: verify", () => {
 });
 
 describe("project tool: git", () => {
+	test("refuses a missing git with the install door and no confirm or spawn", async () => {
+		const calls: string[][] = [];
+		const result = await tool(gitRunner(calls), { gitAvailable: () => false }).execute(
+			"call",
+			{ action: "git" },
+			undefined,
+			undefined,
+			ctx({ confirm: true }),
+		);
+		expect(result.isError).toBe(true);
+		expect(result.details).toMatchObject({
+			action: "git",
+			ok: false,
+			message: "Git is not installed or not on PATH.",
+			error: "Install git and make sure `git` is on PATH, then restart Pi.",
+		});
+		expect(calls).toEqual([]);
+		expect(existsSync(join(dir, ".git"))).toBe(false);
+	});
+
 	test("confirms and initializes a non-repo on main with the private .pi/ exclude", async () => {
 		const calls: string[][] = [];
 		const result = await tool(gitRunner(calls)).execute(

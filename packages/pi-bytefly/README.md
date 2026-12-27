@@ -27,8 +27,10 @@ wins. Run `/bytefly` to change the look, the currency and the other preferences.
 In a new project there is no setup command to type: the session starts with the derived project
 readiness, a TUI notice names up to three blockers, and the agent sees the unmet rows in its
 context. The first write in a plain directory asks to initialize git on `main` with a baseline
-commit; the `project` tool lets the agent confirm the same git activation (or an unborn
-repository's baseline) and record the project check in `team.land.gate` after one confirmation.
+commit; if `git` is missing from `PATH`, readiness reports that blocker and asks for the install
+instead of offering an initialization that cannot run. The `project` tool lets the agent confirm
+the same git activation (or an unborn repository's baseline) and record the project check in
+`team.land.gate` after one confirmation.
 The `init` skill can be invoked by the agent to draft `AGENTS.md` (or with `/skill:init`).
 `/skill:doctor` prints the full read-only checklist, and a second session on the same repository
 gets one offer to join the round.

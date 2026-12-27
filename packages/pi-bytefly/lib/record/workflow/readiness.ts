@@ -20,6 +20,7 @@ export interface ReadinessEnv {
 	settings?: { theme?: unknown };
 	currency?: "CNY" | "USD";
 	model?: string;
+	gitAvailable?: () => boolean;
 }
 
 /**
@@ -30,8 +31,9 @@ export async function readProjectReadiness(
 	pi: Pick<ExtensionAPI, "exec">,
 	env: ReadinessEnv,
 ): Promise<ProjectReadiness> {
+	const repoOptions = env.gitAvailable === undefined ? {} : { gitAvailable: env.gitAvailable };
 	const [repo, instructions, detected] = await Promise.all([
-		probeRepo(pi, env.cwd),
+		probeRepo(pi, env.cwd, repoOptions),
 		Promise.resolve(instructionFileAt(env.cwd)),
 		Promise.resolve(detectCheckCommand(env.cwd)),
 	]);

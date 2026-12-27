@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { initializeRepository } from "@gavin-hu/pi-bytefly/lib/host/git/activate.ts";
-import { insideRepository } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
+import { gitOnPath, insideRepository } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import { createExecRunner } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
 import { EDIT_TOOL, WRITE_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
@@ -22,11 +22,17 @@ import { registerRewind } from "./rewind/index.ts";
 import { registerGitTool } from "./tool.ts";
 import { registerWorktree } from "./worktree/index.ts";
 
+/** Host seams for tests: whether git can run, instead of reading process PATH. */
+export interface ProjectActivationDeps {
+	readonly gitAvailable?: () => boolean;
+}
+
 /**
  * Offer repository activation at the first write in a non-repo directory. The hook asks once per
- * directory per session and allows the write to continue after the confirmed initialization.
+ * directory per session and allows the write to continue after the confirmed initialization. A
+ * missing git on PATH is named once instead of offering a confirm that cannot run.
  */
-function registerProjectActivation(pi: ExtensionAPI): void {
+export function registerProjectActivation(pi: ExtensionAPI, deps: ProjectActivationDeps = {}): void {
 	let offeredFor: string | undefined;
 	pi.on("session_start", () => {
 		offeredFor = undefined;
@@ -38,6 +44,13 @@ function registerProjectActivation(pi: ExtensionAPI): void {
 		if (insideRepository(root)) return undefined;
 		if (offeredFor === root) return undefined;
 		offeredFor = root;
+		if (!(deps.gitAvailable ?? gitOnPath)()) {
+			ctx.ui.notify(
+				"Git is not installed or not on PATH — install git, then restart Pi to enable repository setup.",
+				"warning",
+			);
+			return undefined;
+		}
 		const ok = await ctx.ui.confirm(
 			"Initialize a git repository?",
 			"This folder isn't under version control yet. Initialize git on main so rewind and worktrees can protect your work?",

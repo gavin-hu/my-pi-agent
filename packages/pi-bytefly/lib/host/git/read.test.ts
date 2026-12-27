@@ -7,10 +7,11 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { hasGitPointerFile, insideRepository, repoRoot, repoState } from "./read.ts";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { gitOnPath, hasGitPointerFile, insideRepository, repoRoot, repoState, repoStateFor } from "./read.ts";
 import type { RunGit } from "./runner.ts";
 
 describe("insideRepository", () => {
@@ -218,5 +219,76 @@ describe("repoState", () => {
 		const state = await repoState(run({ committed: true }), dir);
 		expect(state.kind).toBe("repo");
 		expect(state.branch).toBeUndefined();
+	});
+});
+
+describe("gitOnPath", () => {
+	let dir = "";
+
+	beforeEach(() => {
+		dir = mkdtempSync(join(tmpdir(), "pi-git-path-"));
+	});
+
+	afterEach(() => {
+		rmSync(dir, { recursive: true, force: true });
+	});
+
+	test("finds an executable git on PATH and ignores an empty or non-executable one", () => {
+		const bin = join(dir, "bin");
+		mkdirSync(bin);
+		const file = join(bin, process.platform === "win32" ? "git.exe" : "git");
+		writeFileSync(file, "");
+		if (process.platform !== "win32") chmodSync(file, 0o755);
+		expect(gitOnPath({ PATH: bin })).toBe(true);
+		expect(gitOnPath({ PATH: join(dir, "empty") })).toBe(false);
+		if (process.platform !== "win32") {
+			chmodSync(file, 0o644);
+			expect(gitOnPath({ PATH: bin })).toBe(false);
+		}
+	});
+});
+
+describe("repoStateFor", () => {
+	let dir = "";
+
+	beforeEach(() => {
+		dir = mkdtempSync(join(tmpdir(), "pi-git-state-for-"));
+	});
+
+	afterEach(() => {
+		rmSync(dir, { recursive: true, force: true });
+	});
+
+	function piSpy(options: { throwOnExec?: boolean } = {}): { pi: Pick<ExtensionAPI, "exec">; calls: () => number } {
+		const state = { calls: 0 };
+		const pi = {
+			exec: async () => {
+				state.calls += 1;
+				if (options.throwOnExec === true) throw new Error("spawn git ENOENT");
+				return { stdout: "", stderr: "", code: 1, killed: false, truncated: false };
+			},
+		} as unknown as Pick<ExtensionAPI, "exec">;
+		return { pi, calls: () => state.calls };
+	}
+
+	test("reports no-git without spawning when git is missing outside or inside a repository", async () => {
+		const fake = piSpy();
+		expect(await repoStateFor(fake.pi, dir, { gitAvailable: () => false })).toEqual({ kind: "no-git" });
+		expect(fake.calls()).toBe(0);
+		mkdirSync(join(dir, ".git"));
+		expect(await repoStateFor(fake.pi, dir, { gitAvailable: () => false })).toEqual({ kind: "no-git" });
+		expect(fake.calls()).toBe(0);
+	});
+
+	test("keeps none spawn-free outside a repository when git is present", async () => {
+		const fake = piSpy();
+		expect(await repoStateFor(fake.pi, dir, { gitAvailable: () => true })).toEqual({ kind: "none" });
+		expect(fake.calls()).toBe(0);
+	});
+
+	test("reports no-git when the runner fails instead of claiming unborn", async () => {
+		mkdirSync(join(dir, ".git"));
+		const fake = piSpy({ throwOnExec: true });
+		expect(await repoStateFor(fake.pi, dir, { gitAvailable: () => true })).toEqual({ kind: "no-git" });
 	});
 });

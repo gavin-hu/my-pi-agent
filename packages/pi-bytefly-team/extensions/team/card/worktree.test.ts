@@ -13,6 +13,12 @@ describe("claimTreeNote", () => {
 		expect(note).toContain("project");
 	});
 
+	test("names a missing git on PATH and the install door", () => {
+		const note = claimTreeNote({ kind: "no-git" });
+		expect(note).toContain("git is not on PATH");
+		expect(note).toContain("install git");
+	});
+
 	test("names the main checkout and the worktree door", () => {
 		const note = claimTreeNote({ kind: "repo" });
 		expect(note).toContain("main checkout");
@@ -31,6 +37,12 @@ describe("worktreePremise", () => {
 		expect(premise).toContain("no commit yet");
 		expect(premise).toContain("project");
 		expect(premise).toContain("worktree enter");
+	});
+
+	test("names missing git as the premise when git is not on PATH", () => {
+		const premise = worktreePremise({ kind: "no-git" });
+		expect(premise).toContain("git is not on PATH");
+		expect(premise).toContain("install git");
 	});
 
 	test("names the main checkout when the repository has commits", () => {

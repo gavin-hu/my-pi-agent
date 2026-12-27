@@ -54,6 +54,10 @@ export const ProjectResult = Type.Object({
 
 type ProjectArgs = Static<typeof ProjectParams>;
 
+export interface ProjectToolDeps {
+	readonly gitAvailable?: () => boolean;
+}
+
 export interface ProjectDetails {
 	action: ProjectAction;
 	ok: boolean;
@@ -91,9 +95,18 @@ function textRows(text: string): WidthLine[] {
 async function gitActivation(
 	pi: Pick<ExtensionAPI, "exec">,
 	ctx: Pick<ExtensionContext, "cwd" | "hasUI" | "ui">,
+	deps: ProjectToolDeps,
 ): Promise<ProjectDetails> {
-	const repo = await probeRepo(pi, ctx.cwd);
+	const repo = await probeRepo(pi, ctx.cwd, deps.gitAvailable === undefined ? {} : { gitAvailable: deps.gitAvailable });
 	if (repo.kind === "repo") return { action: "git", ok: true, message: "Already a git repository." };
+	if (repo.kind === "no-git") {
+		return {
+			action: "git",
+			ok: false,
+			message: "Git is not installed or not on PATH.",
+			error: "Install git and make sure `git` is on PATH, then restart Pi.",
+		};
+	}
 	const none = repo.kind === "none";
 	if (!ctx.hasUI) {
 		return {
@@ -188,18 +201,20 @@ async function verifyActivation(
 }
 
 /** Register the model-facing project activation tool. */
-export function registerProjectTool(pi: ExtensionAPI): void {
+export function registerProjectTool(pi: ExtensionAPI, deps: ProjectToolDeps = {}): void {
 	pi.registerTool({
 		name: PROJECT_TOOL,
 		label: "Project",
 		description:
 			"Project readiness activation: `git` initializes a non-git directory on main (ignoring .pi/ privately) " +
 			"or creates an unborn repository's baseline commit; `verify` detects a check command or takes `command` " +
-			"and records it as team.land.gate in the project's .pi/bytefly.json. Both confirm once in the TUI and " +
-			"write nothing when declined, headless, or the command is absent.",
+			"and records it as team.land.gate in the project's .pi/bytefly.json. A missing git on PATH is refused " +
+			"with the install door; both actions confirm once in the TUI and write nothing when declined, headless, " +
+			"or the command is absent.",
 		promptSnippet: "Confirm a missing project readiness fact (git repository or check command).",
 		promptGuidelines: [
 			"When [project readiness] lists a missing git repository or baseline commit, call project with action git after the user confirms instead of asking the user to type a shell command.",
+			"When [project readiness] says git is not installed or not on PATH, tell the user to install git and restart Pi; do not call project with action git, since it cannot initialize a repository.",
 			"When a card needs a check command and project readiness shows none recorded, call project with action verify; pass command only when the project states a non-detected one.",
 		],
 		parameters: ProjectParams,
@@ -218,7 +233,7 @@ export function registerProjectTool(pi: ExtensionAPI): void {
 					error: "action must be `git` or `verify`.",
 				});
 			}
-			const details = action === "git" ? await gitActivation(pi, ctx) : await verifyActivation(ctx, args);
+			const details = action === "git" ? await gitActivation(pi, ctx, deps) : await verifyActivation(ctx, args);
 			return projectResult(details);
 		},
 

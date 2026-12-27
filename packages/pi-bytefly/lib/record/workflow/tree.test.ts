@@ -18,6 +18,12 @@ describe("repoStateNote", () => {
 		expect(note).toContain("worktree enter");
 	});
 
+	test("names a missing git on PATH and the install door", () => {
+		const note = repoStateNote({ kind: "no-git" });
+		expect(note).toContain("git is not on PATH");
+		expect(note).toContain("install git");
+	});
+
 	test("names the detached HEAD and the branch it needs", () => {
 		const note = repoStateNote({ kind: "repo", branch: undefined });
 		expect(note).toContain("detached HEAD");

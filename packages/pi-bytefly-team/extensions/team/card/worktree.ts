@@ -17,6 +17,8 @@ import type { RepoState } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
  * `undefined` is the ordinary answer for a linked worktree in a commit-bearing repository.
  */
 export function claimTreeNote(state: Pick<RepoState, "kind" | "inWorktree">): string | undefined {
+	if (state.kind === "no-git")
+		return "  tree: git is not on PATH — install git and restart Pi before `worktree enter` or a landing";
 	if (state.kind === "unborn")
 		return '  tree: no commit yet — create a baseline commit (`project({ action: "git" })`) before `worktree enter` or a landing';
 	if (state.kind === "repo" && state.inWorktree !== true)
@@ -30,6 +32,7 @@ export function claimTreeNote(state: Pick<RepoState, "kind" | "inWorktree">): st
  * no repository answer is silence, the gate's standing direction that what cannot be read gates nothing.
  */
 export function worktreePremise(state: Pick<RepoState, "kind" | "inWorktree">): string | undefined {
+	if (state.kind === "no-git") return "git is not on PATH (install git and restart Pi before `worktree enter <name>`)";
 	if (state.kind === "unborn")
 		return 'this repository has no commit yet (create a baseline commit with `project({ action: "git" })` first so `worktree enter <name>` can branch from it)';
 	if (state.kind === "repo" && state.inWorktree !== true)

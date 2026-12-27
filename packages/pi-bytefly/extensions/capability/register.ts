@@ -262,13 +262,15 @@ export function contractText(): string {
  */
 export function environmentLine(state: Pick<RepoState, "kind" | "inWorktree">): string {
 	const what =
-		state.kind === "none"
-			? "none — plan and todo still work; team, worktree and git history are closed"
-			: state.kind === "unborn"
-				? "unborn — make a commit before worktree or landing"
-				: state.inWorktree === true
-					? "repository · worktree"
-					: "repository · main checkout";
+		state.kind === "no-git"
+			? "no-git — git is not on PATH; install git and restart Pi (plan and todo still work)"
+			: state.kind === "none"
+				? "none — plan and todo still work; team, worktree and git history are closed"
+				: state.kind === "unborn"
+					? "unborn — make a commit before worktree or landing"
+					: state.inWorktree === true
+						? "repository · worktree"
+						: "repository · main checkout";
 	return `env      ${what}`;
 }
 
