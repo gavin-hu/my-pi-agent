@@ -479,7 +479,7 @@ export function registerCommands(
 	const door: Door = { pi, session, page, notify: deps.notify, verify: deps.verify, defer: deps.defer };
 	/** The round is a git repository's: one sentence at every command, before any store opens. */
 	const outsideGit = async (ctx: ExtensionCommandContext): Promise<string | undefined> => {
-		const { teamGitRefusal } = await import("@gavin-hu/pi-bytefly/lib/record/team/open.ts");
+		const { teamGitRefusal } = await import("./board/open.ts");
 		return teamGitRefusal(pi, ctx.cwd);
 	};
 	pi.registerCommand(BOARD_COMMAND, {

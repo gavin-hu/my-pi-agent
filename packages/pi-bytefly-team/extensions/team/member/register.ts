@@ -67,7 +67,7 @@ export function registerMember(pi: ExtensionAPI, deps: TeamDeps = {}): MemberReg
 	const hasGit =
 		deps.hasGit ??
 		(async (ctx: ExtensionContext): Promise<boolean> => {
-			const { teamGitRefusal } = await import("@gavin-hu/pi-bytefly/lib/record/team/open.ts");
+			const { teamGitRefusal } = await import("../board/open.ts");
 			return (await teamGitRefusal(pi, ctx.cwd)) === undefined;
 		});
 	const tools = joinModule.createMemberTools(pi, { hasGit });

@@ -140,7 +140,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 	const ensureStarted = async (context: ExtensionContext): Promise<void> => {
 		if (starting) return starting;
 		starting = (async () => {
-			const { teamGitRefusal } = await import("@gavin-hu/pi-bytefly/lib/record/team/open.ts");
+			const { teamGitRefusal } = await import("../board/open.ts");
 			const refused = await teamGitRefusal(pi, context.cwd);
 			if (refused !== undefined) throw new Error(refused);
 			const opened = await (await import("./open.ts")).openBus({ pi, context, options, seams, pid, now });

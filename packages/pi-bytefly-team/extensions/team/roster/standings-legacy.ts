@@ -21,7 +21,7 @@
 import { readdir, readFile, rename } from "node:fs/promises";
 import { join } from "node:path";
 import { hasErrorCode } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import { LEGACY_DIR, LEGACY_DONE_DIR } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
+import { LEGACY_DIR, LEGACY_DONE_DIR } from "../board/root.ts";
 import { retireName, type TeamFile } from "./team-retired.ts";
 
 export { LEGACY_DIR, LEGACY_DONE_DIR };

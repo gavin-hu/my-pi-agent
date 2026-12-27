@@ -36,7 +36,7 @@ import { basename, dirname, join } from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { repoKeyFor } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
-import type { TeamLocation } from "@gavin-hu/pi-bytefly/lib/record/team/open.ts";
+import type { TeamLocation } from "../board/open.ts";
 import type { BoardDeferred } from "../round.ts";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
@@ -175,7 +175,7 @@ export async function openRound(
 	agentDir: string,
 	options: { repo?: StoreRepo } = {},
 ): Promise<TeamLocation> {
-	const { openTeamStore } = await import("@gavin-hu/pi-bytefly/lib/record/team/open.ts");
+	const { openTeamStore } = await import("../board/open.ts");
 	return openTeamStore(pi, cwd, agentDir, options);
 }
 

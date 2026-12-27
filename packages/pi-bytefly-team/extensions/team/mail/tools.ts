@@ -358,7 +358,7 @@ export function registerTools(
 				const action = normalizeAction(args.action);
 				if (!action) return errorResult("status", `unknown action "${String(args.action)}".`);
 				// The round is a git repository's: every verb, before the join or any record read, says so.
-				const { teamGitRefusal } = await import("@gavin-hu/pi-bytefly/lib/record/team/open.ts");
+				const { teamGitRefusal } = await import("../board/open.ts");
 				const refused = await teamGitRefusal(pi, ctx.cwd);
 				if (refused !== undefined) return errorResult(action, refused);
 				// Before the join and before any mailbox read: a refused call has touched nothing, and a

@@ -18,7 +18,7 @@ import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/rost
 import { readSeat } from "../member/seat.ts";
 import { discardHuman, writeHumanMessage } from "../human/human-queue.ts";
 import type { RoleAddress } from "../role/role-address.ts";
-import { DISPATCH_FILE } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
+import { DISPATCH_FILE } from "../board/root.ts";
 import { refileParkedAsk, type RefileAskInput } from "./role-ask.ts";
 import {
 	type CandidateFacts,

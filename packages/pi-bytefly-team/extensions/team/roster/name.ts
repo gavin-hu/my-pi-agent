@@ -19,7 +19,7 @@
 import { labelKey, sameWord, shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import type { SessionDetails } from "@gavin-hu/pi-bytefly/lib/record/session/details.ts";
 import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import { TEAM_KEY, teammateOf } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
+import { TEAM_KEY, teammateOf } from "./teammate.ts";
 import type { Retirement } from "./retirement.ts";
 
 export { teammateOf };

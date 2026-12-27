@@ -296,7 +296,7 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 	registerCommands(pi, session, page, { defer: deferred });
 	/** Whether this directory is outside a git repository, and the round's one refusal sentence. */
 	const outsideGit = async (ctx: ExtensionContext): Promise<string | undefined> => {
-		const { teamGitRefusal } = await import("@gavin-hu/pi-bytefly/lib/record/team/open.ts");
+		const { teamGitRefusal } = await import("./board/open.ts");
 		return teamGitRefusal(pi, ctx.cwd);
 	};
 	// `/lead` is the mode's one door, registered here because this is where the seat's door lives. Its body

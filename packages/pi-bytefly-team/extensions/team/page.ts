@@ -31,7 +31,7 @@ import {
 	settlePointer,
 	urlOf,
 } from "./card/page-pointer.ts";
-import { PAGE_FILE } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
+import { PAGE_FILE } from "./board/root.ts";
 import { type BoardStore } from "./card/door.ts";
 import type { BoardSession } from "./card/session.ts";
 import { CARDS_DIR_NAME } from "./board/path";

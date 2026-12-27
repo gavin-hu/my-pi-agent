@@ -33,7 +33,7 @@ import type { ArtifactHeld, ArtifactLandedEvent } from "@gavin-hu/pi-bytefly/lib
 import { BOARD_DIR_NAME, boardPaths } from "../board/path";
 import { scanPile } from "../board/pile";
 import { isContainedPlan, resolvePlanArg } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
-import { roundDirBesidePlans } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
+import { roundDirBesidePlans } from "../board/root.ts";
 import { PLAN_ARTIFACT_KIND } from "./kind.ts";
 
 /**

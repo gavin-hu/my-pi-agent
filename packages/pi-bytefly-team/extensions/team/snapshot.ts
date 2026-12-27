@@ -15,7 +15,7 @@ import type { TeamRead } from "@gavin-hu/pi-bytefly/lib/record/session/roster-re
 import type { Card } from "./board/card";
 import type { Skip } from "./board/mark";
 import { CARDS_DIR_NAME } from "./board/path";
-import { HUMAN_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
+import { HUMAN_DIR_NAME } from "./board/root.ts";
 import { type BoardStore, plansGone } from "./card/door.ts";
 import type { SeatHolder, SeatPlace, SeatRead } from "./card/seat-text.ts";
 import { type BoardWire, boardWire, buildView, type TeammateRow } from "./card/view.ts";

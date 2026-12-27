@@ -18,7 +18,7 @@
  */
 
 import { join } from "node:path";
-import { TEAM_FILE } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
+import { TEAM_FILE } from "../board/root.ts";
 
 export { TEAM_FILE };
 

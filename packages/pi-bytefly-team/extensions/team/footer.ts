@@ -110,7 +110,7 @@ export async function teammateNameOf(
 	names: readonly string[],
 ): Promise<string | null> {
 	const [{ teammateOf }, { sameWord }] = await Promise.all([
-		import("@gavin-hu/pi-bytefly/lib/record/team/teammate.ts"),
+		import("./roster/teammate.ts"),
 		import("@gavin-hu/pi-bytefly/lib/record/session/who.ts"),
 	]);
 	const named = teammateOf(row.details)?.name;
@@ -141,7 +141,7 @@ async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: ExtensionCont
 		{ readTeamConfig },
 		{ resolveEffectiveCwd },
 	] = await Promise.all([
-		import("@gavin-hu/pi-bytefly/lib/record/team/open.ts"),
+		import("./board/open.ts"),
 		import("@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts"),
 		import("@gavin-hu/pi-bytefly/lib/record/session/membership.ts"),
 		import("@gavin-hu/pi-bytefly/lib/record/session/self.ts"),
@@ -204,7 +204,7 @@ function rosterName(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<string
 function inboxCounter(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<number> {
 	const modules = lazy(() =>
 		Promise.all([
-			import("@gavin-hu/pi-bytefly/lib/record/team/open.ts"),
+			import("./board/open.ts"),
 			import("@gavin-hu/pi-bytefly/lib/record/session/self.ts"),
 			import("@gavin-hu/pi-bytefly/lib/record/session/layout.ts"),
 			import("@gavin-hu/pi-bytefly/lib/record/session/mail.ts"),

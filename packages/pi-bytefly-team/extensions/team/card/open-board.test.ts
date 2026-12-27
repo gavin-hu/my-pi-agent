@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { teamNeedsGit } from "@gavin-hu/pi-bytefly/lib/record/team/open.ts";
+import { teamNeedsGit } from "../board/open.ts";
 import { openBoardSession } from "./session.ts";
 import { openBoard } from "./door.ts";
 import { createDeferred } from "../round.ts";

@@ -21,7 +21,7 @@ import { hasErrorCode, messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts
 import { ensurePrivateDir, FILE_MODE } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import type { SeatStanding } from "../board/contract";
 import { sameWho } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
-import { SEAT_FILE } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
+import { SEAT_FILE } from "../board/root.ts";
 import { type BoardLock, lockBoard } from "../board/lock.ts";
 import { removeIfProven, renameInto } from "../board/write.ts";
 
