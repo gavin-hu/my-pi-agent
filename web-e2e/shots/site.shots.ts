@@ -11,7 +11,7 @@
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Page } from "@playwright/test";
 import { placeNotes } from "@gavin-hu/pi-bytefly/extensions/plan/doc/notes.ts";
 import { reviewPageData } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-payload.ts";
@@ -694,7 +694,32 @@ async function captureTeamMails(): Promise<void> {
 	}
 }
 
+/** The 1200x630 Open Graph card: the landing page's desktop first screen in warm-light. */
+async function captureOgCard(): Promise<void> {
+	const page = await harness().newPage({
+		viewport: { width: 1440, height: 756 },
+		deviceScaleFactor: 5 / 6,
+		reducedMotion: "reduce",
+	});
+	try {
+		await page.route(/^https?:\/\//, (route) => route.abort());
+		await page.goto(pathToFileURL(join(REPO, "site", "index.html")).href, { waitUntil: "load" });
+		const warmLight = PALETTES.find((palette) => palette.key === "warm-light");
+		if (warmLight === undefined) throw new Error("warm-light palette missing");
+		await applyPalette(page, warmLight);
+		await page.locator(".hero__shot img").evaluate(async (node) => {
+			const img = node as unknown as { complete: boolean; decode(): Promise<void> };
+			if (!img.complete) await img.decode();
+		});
+		const png = await page.screenshot({ animations: "disabled", caret: "hide" });
+		writeFileSync(join(REPO, "site", "assets", "og-card.png"), png);
+	} finally {
+		await page.close().catch(() => undefined);
+	}
+}
+
 describe("the landing page's screenshots", () => {
+	test("og card", captureOgCard);
 	test("base-plan in four palettes", captureBasePlan);
 	test("code-browse in four palettes", captureCodeBrowse);
 	test("code-review in four palettes", captureCodeReview);
