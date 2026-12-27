@@ -1,0 +1,273 @@
+/**
+ * The routing half of the capability hooks: deferred and codemode rules reach the system prompt's
+ * rules while their own guideline cannot render, the rules leave once the tool is active, and a bash
+ * result whose command a tool owns carries one reminder per tool per session — never a block.
+ */
+
+import { afterAll, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { routeNudge, routeOf, routeRule } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
+import {
+	CODE_REVIEW_TOOL,
+	GIT_TOOL,
+	JOB_TOOL,
+	OPEN_PATH_TOOL,
+	READ_DOC_TOOL,
+	SEND_WECHAT_TOOL,
+	TOOL_SEARCH_TOOL,
+	WEB_FETCH_TOOL,
+	WEB_SEARCH_TOOL,
+	WORKTREE_TOOL,
+} from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import capability from "./index.ts";
+
+type Exposure = "direct" | "model-only" | "codemode" | "deferred" | "hidden";
+interface FakeTool {
+	name: string;
+	exposure: Exposure;
+}
+
+interface PromptOptions {
+	promptGuidelines: string[];
+	hiddenTools: string[];
+}
+interface BeforeStartEvent {
+	type: "before_agent_start";
+	systemPromptOptions: PromptOptions;
+}
+interface Ctx {
+	cwd: string;
+	ui?: { notify: (text: string, level: string) => void };
+}
+interface ToolResultEvent {
+	toolName: string;
+	input?: Record<string, unknown>;
+	content: { type: "text"; text: string }[];
+	isError: boolean;
+	structuredContent?: unknown;
+}
+interface ToolResultPatch {
+	content?: { type?: string; text?: string }[];
+	structuredContent?: unknown;
+}
+interface RegisteredOptions {
+	handler: (args: unknown, ctx: unknown) => unknown;
+}
+type RawHandler = (event: unknown, ctx: unknown) => unknown;
+
+const ALL_TOOLS: readonly FakeTool[] = [
+	{ name: GIT_TOOL, exposure: "direct" },
+	{ name: WORKTREE_TOOL, exposure: "direct" },
+	{ name: JOB_TOOL, exposure: "direct" },
+	{ name: READ_DOC_TOOL, exposure: "deferred" },
+	{ name: WEB_FETCH_TOOL, exposure: "deferred" },
+	{ name: WEB_SEARCH_TOOL, exposure: "deferred" },
+	{ name: OPEN_PATH_TOOL, exposure: "codemode" },
+	{ name: SEND_WECHAT_TOOL, exposure: "deferred" },
+	{ name: CODE_REVIEW_TOOL, exposure: "codemode" },
+	{ name: TOOL_SEARCH_TOOL, exposure: "model-only" },
+];
+const ACTIVE_TOOLS: readonly string[] = [GIT_TOOL, WORKTREE_TOOL, JOB_TOOL, TOOL_SEARCH_TOOL];
+
+const tempDir = mkdtempSync(join(tmpdir(), "bytefly-capability-routing-"));
+afterAll(() => rmSync(tempDir, { recursive: true, force: true }));
+
+function harness(tools: readonly FakeTool[] = ALL_TOOLS, active: readonly string[] = ACTIVE_TOOLS) {
+	const handlers = new Map<string, RawHandler>();
+	const commands = new Map<string, RawHandler>();
+	const pi = {
+		on: (name: string, fn: RawHandler) => {
+			handlers.set(name, fn);
+			return () => {};
+		},
+		registerCommand: (name: string, options: RegisteredOptions) => {
+			commands.set(name, options.handler);
+		},
+		getAllTools: () => tools,
+		getActiveTools: () => active,
+		exec: async () => {
+			throw new Error("unexpected exec");
+		},
+	} as unknown as ExtensionAPI;
+	capability(pi);
+	const handler = (name: string): RawHandler => {
+		const found = handlers.get(name);
+		if (found === undefined) throw new Error(`capability registered no ${name} handler`);
+		return found;
+	};
+	const command = (name: string): RawHandler => {
+		const found = commands.get(name);
+		if (found === undefined) throw new Error(`capability registered no ${name} command`);
+		return found;
+	};
+	return {
+		before: async (event: BeforeStartEvent, ctx: Ctx = { cwd: tempDir }) =>
+			(await handler("before_agent_start")(event, ctx)) as
+				| { message?: { customType?: unknown; content?: unknown; display?: unknown } }
+				| undefined,
+		result: (event: ToolResultEvent) =>
+			handler("tool_result")(event, undefined) as ToolResultPatch | undefined,
+		command: async (args: string, ctx: Ctx = { cwd: tempDir }) =>
+			await Promise.resolve(command("capability")(args, ctx)),
+		handler,
+	};
+}
+
+function beforeEvent(promptGuidelines: string[] = [], hiddenTools: string[] = []): BeforeStartEvent {
+	return { type: "before_agent_start", systemPromptOptions: { promptGuidelines, hiddenTools } };
+}
+
+function bashEvent(command: string, overrides: Partial<ToolResultEvent> = {}): ToolResultEvent {
+	return {
+		toolName: "bash",
+		input: { command },
+		content: [{ type: "text", text: "ok" }],
+		isError: false,
+		...overrides,
+	};
+}
+
+function defaultCtx(): Ctx {
+	return { cwd: tempDir, ui: { notify: () => {} } };
+}
+
+const loadable = (tool: string): string => `${routeRule(tool)} Load it with \`tool_search\` first.`;
+const matchOf = (command: string): string => {
+	const words = command.split(" ");
+	const match = routeOf("git", words.slice(1));
+	if (match === undefined) throw new Error(`${command} did not route`);
+	return routeNudge(match);
+};
+
+describe("before_agent_start routing rules", () => {
+	test("writes the deferred and codemode rules into promptGuidelines while they are inactive", async () => {
+		const { before } = harness();
+		const existing = ["existing rule"];
+		const event = beforeEvent(existing);
+		const result = await before(event, defaultCtx());
+		expect(result?.message?.customType).toBe("capability-context");
+		expect(event.systemPromptOptions.promptGuidelines).toEqual([
+			"existing rule",
+			loadable(READ_DOC_TOOL),
+			loadable(WEB_FETCH_TOOL),
+			loadable(WEB_SEARCH_TOOL),
+			loadable(OPEN_PATH_TOOL),
+		]);
+		expect(existing).toEqual(["existing rule"]);
+	});
+
+	test("drops a rule once its tool is active, without repeating the others", async () => {
+		const { before } = harness(ALL_TOOLS, [...ACTIVE_TOOLS, READ_DOC_TOOL]);
+		const event = beforeEvent();
+		await before(event, defaultCtx());
+		expect(event.systemPromptOptions.promptGuidelines).toEqual([
+			loadable(WEB_FETCH_TOOL),
+			loadable(WEB_SEARCH_TOOL),
+			loadable(OPEN_PATH_TOOL),
+		]);
+	});
+
+	test("does not inject a direct tool's rule even when a mode deactivated it", async () => {
+		const { before } = harness(ALL_TOOLS, [TOOL_SEARCH_TOOL]);
+		const event = beforeEvent();
+		await before(event, defaultCtx());
+		for (const tool of [GIT_TOOL, WORKTREE_TOOL, JOB_TOOL]) {
+			expect(event.systemPromptOptions.promptGuidelines.some((rule) => rule.startsWith(routeRule(tool)))).toBe(false);
+		}
+		expect(event.systemPromptOptions.promptGuidelines).toHaveLength(4);
+	});
+
+	test("injects nothing when the gate is off", async () => {
+		const control = harness();
+		await control.command("off", defaultCtx());
+		const event = beforeEvent();
+		const result = await control.before(event, defaultCtx());
+		expect(result).toBeUndefined();
+		expect(event.systemPromptOptions.promptGuidelines).toEqual([]);
+	});
+});
+
+describe("tool_result route nudge", () => {
+	test("reminds once per route tool per session, on success and on failure", () => {
+		const { result } = harness();
+		const first = result(bashEvent("git status"));
+		expect(first?.content?.[0]?.text).toBe(`ok\n\n${matchOf("git status")}`);
+		expect(result(bashEvent("git diff"))).toBeUndefined();
+		const worktree = result(bashEvent("git worktree list"));
+		expect(worktree?.content?.[0]?.text).toBe(`ok\n\n${matchOf("git worktree list")}`);
+		const failedGit = harness().result(
+			bashEvent("git log", { isError: true, content: [{ type: "text", text: "fatal: bad revision" }] }),
+		);
+		expect(failedGit?.content?.[0]?.text).toBe(`fatal: bad revision\n\n${matchOf("git log")}`);
+	});
+
+	test("leaves unowned subcommands and quoted text alone", async () => {
+		for (const command of ["git add a.ts", "git branch", "git branch -d old", "git merge main", 'echo "git status"']) {
+			const { result } = harness();
+			expect(result(bashEvent(command)), command).toBeUndefined();
+		}
+	});
+
+	test("finds the git command after global options and in a chained command", () => {
+		const cases: readonly (readonly [string, string])[] = [
+			["git -C repo diff --stat", "git diff"],
+			["cd repo && git status", "git status"],
+		];
+		for (const [command, expected] of cases) {
+			const { result } = harness();
+			const patch = result(bashEvent(command));
+			expect(patch?.content?.[0]?.text, command).toBe(`ok\n\n${matchOf(expected)}`);
+		}
+	});
+
+	test("keeps structuredContent untouched and appends after a missing-program repair", async () => {
+		const { result } = harness();
+		const structured = { output: "x", truncated: false, exit_code: 127 };
+		const patch = result(
+			bashEvent("git status && ffmpeg -i a.mp4 b.mp4", {
+				isError: true,
+				content: [{ type: "text", text: "/bin/sh: 1: ffmpeg: not found" }],
+				structuredContent: structured,
+			}),
+		);
+		expect(patch?.structuredContent).toBe(structured);
+		const text = patch?.content?.[0]?.text ?? "";
+		expect(text.indexOf("`ffmpeg` is not installed.")).toBeGreaterThan(0);
+		expect(text.indexOf(matchOf("git status"))).toBeGreaterThan(text.indexOf("`ffmpeg` is not installed."));
+	});
+
+	test("does not nudge a job result", async () => {
+		const { result } = harness();
+		expect(
+			result({
+				toolName: "job",
+				input: { action: "start", command: "git status" },
+				content: [{ type: "text", text: "started" }],
+				isError: false,
+				structuredContent: { action: "start", job: { id: "j1", exitCode: 0 } },
+			}),
+		).toBeUndefined();
+	});
+
+	test("keeps nudging when snippets are allowed, and stops when the gate is off", async () => {
+		const snippets = harness();
+		await snippets.command("snippets", defaultCtx());
+		expect(snippets.result(bashEvent("git status"))?.content?.[0]?.text).toContain("Use the `git` tool");
+
+		const off = harness();
+		await off.command("off", defaultCtx());
+		expect(off.result(bashEvent("git status"))).toBeUndefined();
+	});
+
+	test("resets the once-per-tool reminder on session_start and clears on session_shutdown", () => {
+		const { result, handler } = harness();
+		expect(result(bashEvent("git status"))?.content?.[0]?.text).toContain("Use the `git` tool");
+		handler("session_start")(undefined, undefined);
+		expect(result(bashEvent("git status"))?.content?.[0]?.text).toContain("Use the `git` tool");
+		handler("session_shutdown")(undefined, undefined);
+		expect(result(bashEvent("git status"))?.content?.[0]?.text).toContain("Use the `git` tool");
+	});
+});
