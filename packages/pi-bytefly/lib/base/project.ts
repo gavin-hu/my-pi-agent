@@ -56,7 +56,13 @@ export interface ProjectFacts {
 }
 
 /** The one action an unmet row offers. */
-export type ReadinessAction = "git-init" | "git-commit" | "git-install" | "init-instructions" | "set-check";
+export type ReadinessAction =
+	| "git-init"
+	| "git-commit"
+	| "git-install"
+	| "init-instructions"
+	| "set-check"
+	| "provide-check";
 
 export type ReadinessState = "ok" | "missing" | "unknown";
 
@@ -127,9 +133,9 @@ export function evaluateReadiness(facts: ProjectFacts): ProjectReadiness {
 		facts.check === undefined
 			? {
 					id: "verify",
-					state: "missing",
+					state: "unknown",
 					detail: "no check command found",
-					action: "set-check",
+					action: "provide-check",
 				}
 			: facts.check.recorded
 				? { id: "verify", state: "ok", detail: `${facts.check.command} · ${facts.check.source}` }

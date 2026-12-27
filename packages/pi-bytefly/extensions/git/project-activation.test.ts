@@ -4,7 +4,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -41,7 +41,15 @@ interface Harness {
 	execCalls: () => number;
 }
 
-function harness(options: { gitAvailable?: () => boolean; confirm?: boolean } = {}): Harness {
+interface ExecAnswer {
+	stdout?: string;
+	stderr?: string;
+	code?: number;
+}
+
+function harness(
+	options: { gitAvailable?: () => boolean; confirm?: boolean; exec?: (args: string[]) => ExecAnswer } = {},
+): Harness {
 	const handlers = new Map<string, Handler[]>();
 	const state = { confirm: 0, exec: 0 };
 	const notifications: Array<{ message: string; level: string }> = [];
@@ -51,9 +59,16 @@ function harness(options: { gitAvailable?: () => boolean; confirm?: boolean } = 
 			list.push(handler);
 			handlers.set(name, list);
 		},
-		exec: async () => {
+		exec: async (_command: string, args: string[]) => {
 			state.exec += 1;
-			return { stdout: "", stderr: "", code: 1, killed: false, truncated: false };
+			const answer = options.exec?.(args) ?? {};
+			return {
+				stdout: answer.stdout ?? "",
+				stderr: answer.stderr ?? "",
+				code: answer.code ?? 1,
+				killed: false,
+				truncated: false,
+			};
 		},
 	} as unknown as ExtensionAPI;
 	registerProjectActivation(pi, options.gitAvailable === undefined ? {} : { gitAvailable: options.gitAvailable });
@@ -102,6 +117,59 @@ describe("registerProjectActivation", () => {
 		await fake.emit("tool_call", { toolName: WRITE_TOOL });
 		expect(fake.confirmCalls()).toBe(1);
 		expect(fake.execCalls()).toBe(0);
+		expect(fake.notifications).toEqual([]);
+	});
+});
+
+function repoExec(calls: string[][], committed: boolean) {
+	return (args: string[]): ExecAnswer => {
+		calls.push(args);
+		const joined = args.join(" ");
+		const ok = (stdout = "") => ({ stdout, code: 0 });
+		if (joined === "rev-parse --show-toplevel") return ok(`${dir}\n`);
+		if (joined === "rev-parse --abbrev-ref HEAD") return ok("main\n");
+		if (joined === "rev-parse --absolute-git-dir") return ok(`${join(dir, ".git")}\n`);
+		if (joined === "rev-parse --path-format=absolute --git-common-dir") return ok(`${join(dir, ".git")}\n`);
+		if (joined === "rev-parse --git-path info/exclude") return ok(`${join(dir, ".git", "info", "exclude")}\n`);
+		if (joined === "rev-parse --verify --quiet HEAD") return committed ? ok("abc\n") : { stderr: "no head", code: 1 };
+		if (joined === "commit --allow-empty -m chore: initialize repository") return ok();
+		return { stderr: "fatal", code: 1 };
+	};
+}
+
+describe("registerProjectActivation in an existing repository", () => {
+	test("offers a baseline commit once on the first write in an unborn repository", async () => {
+		mkdirSync(join(dir, ".git"), { recursive: true });
+		const calls: string[][] = [];
+		const fake = harness({
+			gitAvailable: () => true,
+			confirm: true,
+			exec: repoExec(calls, false),
+		});
+		await fake.emit("session_start");
+		await fake.emit("tool_call", { toolName: WRITE_TOOL });
+		expect(fake.confirmCalls()).toBe(1);
+		expect(calls.map((args) => args[0])).toContain("commit");
+		expect(calls.some((args) => args[0] === "init")).toBe(false);
+		expect(readFileSync(join(dir, ".git", "info", "exclude"), "utf8")).toContain(".pi/");
+		expect(fake.notifications).toMatchObject([{ level: "info", message: "Created the baseline commit" }]);
+
+		await fake.emit("tool_call", { toolName: WRITE_TOOL });
+		expect(fake.confirmCalls()).toBe(1);
+	});
+
+	test("does not ask or commit in a repository that already has a commit", async () => {
+		mkdirSync(join(dir, ".git"), { recursive: true });
+		const calls: string[][] = [];
+		const fake = harness({
+			gitAvailable: () => true,
+			confirm: true,
+			exec: repoExec(calls, true),
+		});
+		await fake.emit("session_start");
+		await fake.emit("tool_call", { toolName: WRITE_TOOL });
+		expect(fake.confirmCalls()).toBe(0);
+		expect(calls.map((args) => args[0])).not.toContain("commit");
 		expect(fake.notifications).toEqual([]);
 	});
 });

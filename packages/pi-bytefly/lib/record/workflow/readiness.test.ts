@@ -47,7 +47,11 @@ describe("readProjectReadiness", () => {
 			settings: {},
 		});
 		expect(readiness.facts.repo).toEqual({ kind: "none" });
-		expect(readiness.blockers.map((item) => item.id)).toEqual(["git", "agents", "verify"]);
+		expect(readiness.blockers.map((item) => item.id)).toEqual(["git", "agents"]);
+		expect(readiness.items.find((item) => item.id === "verify")).toMatchObject({
+			state: "unknown",
+			action: "provide-check",
+		});
 		expect(readiness.items.find((item) => item.id === "team")?.detail).toBe("needs a git repository");
 		expect(readiness.items.find((item) => item.id === "team")?.state).toBe("unknown");
 	});

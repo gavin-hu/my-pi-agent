@@ -124,6 +124,25 @@ describe("project tool: verify", () => {
 		expect(existsSync(target)).toBe(false);
 	});
 
+	test("records the check and privately excludes .pi/ in an existing repository", async () => {
+		mkdirSync(join(dir, ".git"), { recursive: true });
+		writeFileSync(join(dir, "bun.lock"), "");
+		writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { check: "bun run check" } }));
+		const calls: string[][] = [];
+		const result = await tool(gitRunner(calls, { committed: true })).execute(
+			"call",
+			{ action: "verify" },
+			undefined,
+			undefined,
+			ctx({ confirm: true }),
+		);
+		expect(result.isError).toBeUndefined();
+		expect(JSON.parse(readFileSync(join(dir, ".pi", "bytefly.json"), "utf8"))).toEqual({
+			team: { land: { gate: "bun run check" } },
+		});
+		expect(readFileSync(join(dir, ".git", "info", "exclude"), "utf8")).toContain(".pi/");
+	});
+
 	test("an explicit command wins and a missing command is refused", async () => {
 		const explicit = await tool().execute(
 			"call",

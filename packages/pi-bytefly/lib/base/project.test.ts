@@ -22,7 +22,7 @@ describe("evaluateReadiness", () => {
 		expect(readiness.items.map((item) => item.id)).toEqual(["git", "agents", "verify", "team", "look", "price"]);
 	});
 
-	test("a bare directory asks for git, an instruction file and a check, not a second team blocker", () => {
+	test("a bare directory asks for git and an instruction file, while a missing check stays unknown", () => {
 		const readiness = evaluateReadiness({
 			...CLEAN,
 			repo: { kind: "none" },
@@ -34,8 +34,12 @@ describe("evaluateReadiness", () => {
 		expect(readiness.blockers.map((item) => [item.id, item.action])).toEqual([
 			["git", "git-init"],
 			["agents", "init-instructions"],
-			["verify", "set-check"],
 		]);
+		expect(readiness.items.find((item) => item.id === "verify")).toMatchObject({
+			state: "unknown",
+			action: "provide-check",
+			detail: "no check command found",
+		});
 		expect(readiness.items.find((item) => item.id === "team")?.state).toBe("unknown");
 	});
 

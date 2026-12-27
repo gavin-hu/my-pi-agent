@@ -13,7 +13,11 @@ import type { JsonValue } from "@earendil-works/pi-ai";
 import { Type, type Static } from "typebox";
 import { projectDocumentRoot, writeConfigValueAt } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
 import { detectCheckCommand, probeRepo } from "@gavin-hu/pi-bytefly/lib/host/project.ts";
-import { ensureBaselineCommit, initializeRepository } from "@gavin-hu/pi-bytefly/lib/host/git/activate.ts";
+import {
+	ensureBaselineCommit,
+	excludePiDir,
+	initializeRepository,
+} from "@gavin-hu/pi-bytefly/lib/host/git/activate.ts";
 import { createExecRunner } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
 import { PROJECT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
@@ -144,8 +148,10 @@ async function gitActivation(
 }
 
 async function verifyActivation(
+	pi: Pick<ExtensionAPI, "exec">,
 	ctx: Pick<ExtensionContext, "cwd" | "hasUI" | "ui">,
 	args: Partial<ProjectArgs>,
+	deps: ProjectToolDeps,
 ): Promise<ProjectDetails> {
 	const typed = typeof args.command === "string" ? args.command.trim() : "";
 	const target = join(projectDocumentRoot(ctx.cwd), CONFIG_DIR_NAME, "bytefly.json");
@@ -181,13 +187,6 @@ async function verifyActivation(
 	if (!confirmed) return { action: "verify", ok: false, message: "Cancelled; nothing was written." };
 	try {
 		writeConfigValueAt(target, "team", ["land", "gate"], command);
-		return {
-			action: "verify",
-			ok: true,
-			message: `Recorded team.land.gate = ${command} in ${target}`,
-			command,
-			path: target,
-		};
 	} catch (error) {
 		return {
 			action: "verify",
@@ -198,6 +197,17 @@ async function verifyActivation(
 			error: error instanceof Error ? error.message : String(error),
 		};
 	}
+	const repo = await probeRepo(pi, ctx.cwd, deps.gitAvailable === undefined ? {} : { gitAvailable: deps.gitAvailable });
+	if (repo.kind === "repo" || repo.kind === "unborn") {
+		await excludePiDir(createExecRunner(pi), repo.root ?? ctx.cwd).catch(() => false);
+	}
+	return {
+		action: "verify",
+		ok: true,
+		message: `Recorded team.land.gate = ${command} in ${target}`,
+		command,
+		path: target,
+	};
 }
 
 /** Register the model-facing project activation tool. */
@@ -216,6 +226,7 @@ export function registerProjectTool(pi: ExtensionAPI, deps: ProjectToolDeps = {}
 			"When [project readiness] lists a missing git repository or baseline commit, call project with action git after the user confirms instead of asking the user to type a shell command.",
 			"When [project readiness] says git is not installed or not on PATH, tell the user to install git and restart Pi; do not call project with action git, since it cannot initialize a repository.",
 			"When a card needs a check command and project readiness shows none recorded, call project with action verify; pass command only when the project states a non-detected one.",
+			"When [project readiness] says no check command was found, ask the user for the check command and pass `command` to project verify; never invent one.",
 		],
 		parameters: ProjectParams,
 		outputSchema: ProjectResult,
@@ -233,7 +244,8 @@ export function registerProjectTool(pi: ExtensionAPI, deps: ProjectToolDeps = {}
 					error: "action must be `git` or `verify`.",
 				});
 			}
-			const details = action === "git" ? await gitActivation(pi, ctx, deps) : await verifyActivation(ctx, args);
+			const details =
+				action === "git" ? await gitActivation(pi, ctx, deps) : await verifyActivation(pi, ctx, args, deps);
 			return projectResult(details);
 		},
 

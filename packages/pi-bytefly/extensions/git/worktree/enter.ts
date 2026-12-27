@@ -6,7 +6,7 @@
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { createExecRunner, revParse } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
+import { createExecRunner, gitOnPath, revParse } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { isInside } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import { linkedWorktreeCheckout } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
@@ -98,6 +98,11 @@ export interface EnterOptions {
 	path?: string;
 }
 
+/** Host seams for tests: whether git can run, instead of reading process PATH. */
+export interface EnterDeps {
+	readonly gitAvailable?: () => boolean;
+}
+
 async function resolveCommit(pi: ExtensionAPI, dir: string, ref: string): Promise<string | undefined> {
 	return revParse(createExecRunner(pi), dir, ref);
 }
@@ -107,6 +112,7 @@ export async function enterWorktree(
 	pi: ExtensionAPI,
 	ctx: ExtensionContext,
 	options: EnterOptions,
+	deps: EnterDeps = {},
 ): Promise<{ state: WorktreeState; summary: string }> {
 	const current = getActive();
 	if (current?.borrowed) {
@@ -116,6 +122,9 @@ export async function enterWorktree(
 		throw new Error(
 			`Already working in a worktree (${worktreeLabel(current)}). Run /worktree exit, or call \`worktree\` action \`exit\`, before entering another.`,
 		);
+	}
+	if (!(deps.gitAvailable ?? gitOnPath)()) {
+		throw new Error("git is not installed or not on PATH — install git, then restart Pi before `worktree enter`.");
 	}
 
 	const top = await repoRoot(pi, ctx.cwd);

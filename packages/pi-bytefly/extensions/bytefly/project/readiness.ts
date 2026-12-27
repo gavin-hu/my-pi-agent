@@ -32,6 +32,8 @@ export function doorOf(action: ReadinessAction | undefined): string {
 			return "`/skill:init` (writes it after plan approval)";
 		case "set-check":
 			return "ask me to confirm the project check";
+		case "provide-check":
+			return "tell me the check command";
 		default:
 			return "";
 	}
@@ -49,6 +51,8 @@ export function contextDoorOf(action: ReadinessAction | undefined): string {
 			return "invoke the `init` skill";
 		case "set-check":
 			return '`project({ action: "verify" })`';
+		case "provide-check":
+			return 'ask the user for the check command, then `project({ action: "verify", command })`';
 		default:
 			return "";
 	}
