@@ -32,6 +32,12 @@ describe("the environment line", () => {
 		expect(environmentLine({ kind: "unborn" })).toContain("commit");
 	});
 
+	test("names a missing git and the install door", () => {
+		const line = environmentLine({ kind: "no-git" });
+		expect(line).toContain("git is not on PATH");
+		expect(line).toContain("install git");
+	});
+
 	test("tells a linked worktree from the main checkout", () => {
 		expect(environmentLine({ kind: "repo" })).toContain("main checkout");
 		expect(environmentLine({ kind: "repo", inWorktree: true })).toContain("worktree");
