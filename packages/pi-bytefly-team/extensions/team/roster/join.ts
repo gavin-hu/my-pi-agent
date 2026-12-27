@@ -9,11 +9,12 @@
  * reads this team and names the door (#1053). Mail, the seat and peer handoff ask `onTeam`
  * first; a solo card board does not require a team.
  *
- * The tool list follows the repository, not membership (#1869): `card` and `team` are active in
- * every git repository for a solo board or a joined session, and neither is offered outside one.
- * What is offered is derived from the live active set on every boundary — never cached — so plan
- * mode, `/tools`, a resume and a crash cannot leave a stale list behind. The call gates stay: a
- * stale in-flight call is refused by the same sentence the description carries.
+ * The tool list follows the repository and membership: `card` is active in every git repository for
+ * a solo board or a joined session, `team` joins it once the session is on the team, and neither is
+ * offered outside a git repository. What is offered is derived from the live active set on every
+ * boundary — never cached — so plan mode, `/tools`, a resume and a crash cannot leave a stale list
+ * behind. The call gates stay: a stale in-flight call is refused by the same sentence the
+ * description carries.
  *
  * Being on the team is read from the bus's record, never from the standing alone: a standing
  * says a join once answered `ok`, and stays true after the bus stops, after the TTL prunes the
@@ -278,13 +279,15 @@ export async function onTeam(session: JoinSession, ctx: ExtensionContext): Promi
 	return (await membershipAt(session, ctx)).kind === "member";
 }
 
-/** One tool whose availability the repository decides. */
+/** One tool whose availability the repository — and, for some, membership — decides. */
 export interface MemberToolSpec {
 	readonly name: string;
+	/** Offered only while the session is on the team; absent means the repository decides alone. */
+	readonly needsJoin?: boolean;
 }
 
-/** The round's two tools: both live in every git repository, solo or joined. */
-export const MEMBER_TOOL_SPECS: readonly MemberToolSpec[] = [{ name: CARD_TOOL }, { name: TEAM_TOOL }];
+/** The round's two tools: `card` for every git repository, `team` once the session joins. */
+export const MEMBER_TOOL_SPECS: readonly MemberToolSpec[] = [{ name: CARD_TOOL }, { name: TEAM_TOOL, needsJoin: true }];
 
 /** What the model's tool list is offered: a boundary reconcile, and an additions-only join hook. */
 export interface MemberTools {
@@ -302,10 +305,12 @@ export interface MemberTools {
 	activate(ctx: ExtensionContext): Promise<void>;
 }
 
-/** What the tool list needs beyond the host and the session: whether this directory is a git repo. */
+/** What the tool list needs beyond the host and the session: the repository and membership facts. */
 export interface MemberToolsOptions {
 	/** Whether the working directory is inside a git repository: the round is offered there and nowhere else. */
 	hasGit: (ctx: ExtensionContext) => Promise<boolean>;
+	/** Whether this session is on the team, for the tools whose spec asks for it; absent is not joined. */
+	joined?: (ctx: ExtensionContext) => Promise<boolean>;
 	/** The tools the repository decides; the round's own two unless a suite names another set. */
 	specs?: readonly MemberToolSpec[];
 }
@@ -331,12 +336,16 @@ export function createMemberTools(
 		if (next.length === active.length && next.every((name, index) => name === active[index])) return;
 		pi.setActiveTools([...next]);
 	};
+	const joinWanted = async (ctx: ExtensionContext): Promise<boolean> =>
+		options.joined === undefined ? false : await options.joined(ctx).catch(() => false);
 	return {
 		async sync(ctx) {
 			const git = await options.hasGit(ctx).catch(() => false);
+			const joined = git ? await joinWanted(ctx) : false;
 			const names = registered();
 			const planning = isPlanModeEnabled(ctx.sessionManager.getBranch());
-			const wanted = (spec: MemberToolSpec): boolean => git && names.has(spec.name);
+			const wanted = (spec: MemberToolSpec): boolean =>
+				git && names.has(spec.name) && (spec.needsJoin !== true || joined);
 			const active = pi.getActiveTools();
 			const drop = new Set(specs.filter((spec) => names.has(spec.name) && !wanted(spec)).map((spec) => spec.name));
 			const next = active.filter((name) => !drop.has(name));
@@ -351,11 +360,13 @@ export function createMemberTools(
 		async activate(ctx) {
 			if (isPlanModeEnabled(ctx.sessionManager.getBranch())) return;
 			if (!(await options.hasGit(ctx).catch(() => false))) return;
+			const joined = await joinWanted(ctx);
 			const names = registered();
 			const active = pi.getActiveTools();
 			const next = [...active];
 			for (const spec of specs) {
 				if (!names.has(spec.name) || next.includes(spec.name)) continue;
+				if (spec.needsJoin === true && !joined) continue;
 				next.push(spec.name);
 			}
 			write(next);

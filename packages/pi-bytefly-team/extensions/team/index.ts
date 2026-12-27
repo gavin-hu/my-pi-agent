@@ -3,8 +3,8 @@
  *
  * Three surfaces that were three extensions, because they are one subject: a session works a
  * card (`card`, `/board`), joins the round (`/team`) and hears its peers (`team send`, `/mails`).
- * The board and round tools are active in every git repository for solo work; joining adds mail,
- * the seat and peer handoff. It is one entry's switch, and the three halves are registered from
+ * The `card` tool is active in every git repository for solo work; `team`, the mail, the seat and
+ * peer handoff follow a join. It is one entry's switch, and the three halves are registered from
  * here rather than from three `index.ts` files.
  *
  * This file only registers, and it is the one place that may wire the halves: an area imports `lib/`

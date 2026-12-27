@@ -73,11 +73,11 @@ loaded, showing their Global and Project cells side by side. `pi config` lists e
   or the agent's `project` tool (`action: git`, one confirmation) initializes a plain directory on
   `main` with a baseline commit. `plan`, `todo` and `goal` work without a repository too.
 - **The base**, for the library, `serve` and `git`; a port is needed only for `/board open`.
-- **A join for peers, not for solo work.** `card` and `team` are active in every git repository;
-  a solo session works the board without joining, and model plan entry does not require a card.
-  `/team join <label>` or `/lead take` joins the round for mail, the seat and peer handoff; a
-  second session on the same repository gets one offer to join. Landing follows the repository's
-  default branch (`main` or `master`).
+- **A join for peers, not for solo work.** `card` is active in every git repository; `team` is
+  offered once the session joins the round. A solo session works the board without joining, and
+  model plan entry does not require a card. `/team join <label>` or `/lead take` joins the round
+  for mail, the seat and peer handoff and offers `team`; a second session on the same repository
+  gets one offer to join. Landing follows the repository's default branch (`main` or `master`).
 
 ## Learn more
 
