@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { repoKeyOf } from "../store/repo-key.ts";
-import { openTeamStore, teamNeedsGit } from "./open.ts";
+import { openTeamStore, teamGitRefusal, teamNeedsGit, teamNeedsGitOnPath } from "./open.ts";
 
 type Pi = Pick<ExtensionAPI, "exec">;
 
@@ -59,14 +59,27 @@ describe("openTeamStore", () => {
 
 	test("refuses outside a repository with the git sentence and zero git execs", async () => {
 		const counting = countingPi();
-		await expect(openTeamStore(counting.pi, cwd, agentDir)).rejects.toThrow(teamNeedsGit(cwd));
+		await expect(openTeamStore(counting.pi, cwd, agentDir, { gitAvailable: () => true })).rejects.toThrow(
+			teamNeedsGit(cwd),
+		);
 		expect(counting.calls).toBe(0);
 	});
 
 	test("a fromGit: false seam refuses with the same sentence and zero git execs", async () => {
 		const counting = countingPi();
 		const repo = { root: cwd, key: "e2e", fromGit: false };
-		await expect(openTeamStore(counting.pi, cwd, agentDir, { repo })).rejects.toThrow(teamNeedsGit(cwd));
+		await expect(openTeamStore(counting.pi, cwd, agentDir, { repo, gitAvailable: () => true })).rejects.toThrow(
+			teamNeedsGit(cwd),
+		);
+		expect(counting.calls).toBe(0);
+	});
+
+	test("refuses with the install sentence when git is not on PATH and spawns no git", async () => {
+		const counting = countingPi();
+		expect(await teamGitRefusal(counting.pi, cwd, { gitAvailable: () => false })).toBe(teamNeedsGitOnPath());
+		await expect(openTeamStore(counting.pi, cwd, agentDir, { gitAvailable: () => false })).rejects.toThrow(
+			teamNeedsGitOnPath(),
+		);
 		expect(counting.calls).toBe(0);
 	});
 

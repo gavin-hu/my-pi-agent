@@ -27,6 +27,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { shortenPath } from "../../base/text.ts";
 import { presenceDirFor } from "../board/path.ts";
 import { resolveEffectiveCwd } from "../../host/env.ts";
+import { gitOnPath } from "../../host/git/read.ts";
 import { adoptStoreDir } from "../store/adopt.ts";
 import { repoIdFor, repoKeyFor, storeIdOf } from "../store/repo-key.ts";
 import { adoptPreGitStore, type StoreRepo } from "../store/store-paths.ts";
@@ -40,9 +41,24 @@ export function teamNeedsGit(cwd: string): string {
 	return `team requires a git repository: ${shortenPath(cwd)} is not inside one — run \`git init\` there, or open Pi in a git project.`;
 }
 
+/** Why the round refuses a host without a runnable git: install it, then restart Pi. */
+export function teamNeedsGitOnPath(): string {
+	return "team requires git on PATH: install git, then restart Pi before opening the round.";
+}
+
+/** Host seams for team git checks: whether git can run, instead of reading process PATH. */
+export interface TeamGitOptions {
+	readonly gitAvailable?: () => boolean;
+}
+
 /** Whether `cwd` is outside a git repository, and the one sentence refusing the round when it is. */
-export async function teamGitRefusal(pi: Pick<ExtensionAPI, "exec">, cwd: string): Promise<string | undefined> {
+export async function teamGitRefusal(
+	pi: Pick<ExtensionAPI, "exec">,
+	cwd: string,
+	options: TeamGitOptions = {},
+): Promise<string | undefined> {
 	const base = resolveEffectiveCwd(cwd);
+	if (!(options.gitAvailable ?? gitOnPath)()) return teamNeedsGitOnPath();
 	const repo = await repoKeyFor(pi, base);
 	return repo.fromGit ? undefined : teamNeedsGit(base);
 }
@@ -62,7 +78,7 @@ export interface TeamLocation {
 }
 
 /** Options a caller may supply instead of a working directory. */
-export interface OpenTeamOptions {
+export interface OpenTeamOptions extends TeamGitOptions {
 	/**
 	 * A repository the caller has already resolved, for the seam `session-bus` takes
 	 * (`options.repo`), which a suite supplies instead of a git double.
@@ -84,6 +100,7 @@ export async function openTeamStore(
 	options: OpenTeamOptions = {},
 ): Promise<TeamLocation> {
 	const base = resolveEffectiveCwd(cwd);
+	if (!(options.gitAvailable ?? gitOnPath)()) throw new Error(teamNeedsGitOnPath());
 	const repo = options.repo ?? (await repoKeyFor(pi, base));
 	// A seam that says `fromGit: false` is outside git by construction: the round refuses there too.
 	if (repo.fromGit === false) throw new Error(teamNeedsGit(base));
