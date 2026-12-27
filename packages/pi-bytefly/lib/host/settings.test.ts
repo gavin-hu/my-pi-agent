@@ -5,11 +5,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import {
-	collectSettingsContributions,
-	registerSettingsContribution,
-	type SettingsContribution,
-} from "./settings.ts";
+import { collectSettingsContributions, registerSettingsContribution, type SettingsContribution } from "./settings.ts";
 
 const SETTINGS: SettingsContribution = {
 	rows: [
