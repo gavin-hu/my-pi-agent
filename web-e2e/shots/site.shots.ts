@@ -3,7 +3,8 @@
  * captured in every shipped palette into `site/assets/screens/`.
  *
  * Each surface is one case that loops the four palettes (`cool`, `cool-light`, `warm`, `warm-light`)
- * over the same fixture data, so a cool/warm or dark/light pair differs only by its palette. The
+ * over the same fixture data, so a cool/warm or dark/light pair differs only by its palette. Each shot
+ * leaves the browser as WebP through a canvas encode, so the committed assets stay light. The
  * demo data is the repository itself: the plan of the page being built, files read from the tree,
  * a diff on the plan web page, a board seeded with bytefly cards, and session mail about them.
  */
@@ -114,14 +115,44 @@ async function applyPalette(page: Page, palette: Palette): Promise<void> {
 	await page.waitForLoadState("load");
 }
 
-/** Write one surface's PNG for the active palette. */
+/** Encode one PNG screenshot as WebP inside the browser page, so the encoder ships with Chromium. */
+async function encodeWebp(page: Page, png: Buffer): Promise<Buffer> {
+	const encoded = await page.evaluate(
+		async ({ b64 }) => {
+			const view = globalThis as unknown as {
+				Image: new () => { src: string; decode(): Promise<void>; naturalWidth: number; naturalHeight: number };
+				document: {
+					createElement(name: string): {
+						width: number;
+						height: number;
+						getContext(name: string): { drawImage(img: unknown, x: number, y: number): void } | null;
+						toDataURL(type: string, quality?: number): string;
+					};
+				};
+			};
+			const img = new view.Image();
+			img.src = `data:image/png;base64,${b64}`;
+			await img.decode();
+			const canvas = view.document.createElement("canvas");
+			canvas.width = img.naturalWidth;
+			canvas.height = img.naturalHeight;
+			const ctx = canvas.getContext("2d");
+			if (ctx === null) return "";
+			ctx.drawImage(img, 0, 0);
+			return canvas.toDataURL("image/webp", 0.85).split(",")[1] ?? "";
+		},
+		{ b64: png.toString("base64") },
+	);
+	if (encoded === "") throw new Error("canvas WebP encode returned nothing");
+	return Buffer.from(encoded, "base64");
+}
+
+/** Write one surface's WebP shot for the active palette. */
 async function shoot(page: Page, name: string, palette: Palette): Promise<void> {
 	mkdirSync(OUT, { recursive: true });
-	await page.screenshot({
-		path: join(OUT, `${name}-${palette.key}.png`),
-		animations: "disabled",
-		caret: "hide",
-	});
+	const png = await page.screenshot({ animations: "disabled", caret: "hide" });
+	const webp = await encodeWebp(page, png);
+	writeFileSync(join(OUT, `${name}-${palette.key}.webp`), webp);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -155,7 +186,7 @@ theme as a data-theme key.
 - A theme switch swaps the page tokens and every screenshot together.
 
 ## Contracts
-- \`site/index.html\` references each shot as \`<name>-<palette>.png\`.
+- \`site/index.html\` references each shot as \`<name>-<palette>.webp\`.
 - \`html[data-theme]\` is one of cool, cool-light, warm, warm-light.
 - Every pack band carries one install command and one copy button.
 

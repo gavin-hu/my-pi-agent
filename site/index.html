@@ -4,11 +4,48 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>bytefly — a Claude Code alternative, published as Pi packages</title>
-<meta name="description" content="bytefly is a Claude Code alternative published as four Pi packages: the core loop, code browse and review, a shared team board and session mail, and a WeChat bridge into the live session.">
+<meta name="description" content="bytefly is a Claude Code alternative in four Pi packages: plan and review code, a shared team board and session mail, and a WeChat bridge.">
+<link rel="canonical" href="https://gavin-hu.github.io/my-pi-agent/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#fbf6ef">
 <meta property="og:title" content="bytefly — a Claude Code alternative, published as Pi packages">
 <meta property="og:description" content="Plan before you write, delegate to subagents, keep every checkout in a worktree, and remember across sessions. Four Pi packages, one repository.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://gavin-hu.github.io/my-pi-agent/">
+<meta property="og:site_name" content="bytefly">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://gavin-hu.github.io/my-pi-agent/assets/og-card.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="bytefly — a Claude Code alternative, published as Pi packages">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="bytefly — a Claude Code alternative, published as Pi packages">
+<meta name="twitter:description" content="Plan before you write, delegate to subagents, keep every checkout in a worktree, and remember across sessions. Four Pi packages, one repository.">
+<meta name="twitter:image" content="https://gavin-hu.github.io/my-pi-agent/assets/og-card.png">
+<meta name="twitter:image:alt" content="bytefly — a Claude Code alternative, published as Pi packages">
+<link rel="preload" as="image" href="assets/screens/bytefly-warm.webp" type="image/webp">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "bytefly",
+  "alternateName": "@gavin-hu/pi-bytefly",
+  "description": "A Claude Code alternative published as four Pi packages: the core loop, code browse and review, a shared team board and session mail, and a WeChat bridge into the live session.",
+  "url": "https://gavin-hu.github.io/my-pi-agent/",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "macOS, Linux, Windows",
+  "license": "https://opensource.org/licenses/MIT",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "sameAs": [
+    "https://github.com/gavin-hu/my-pi-agent",
+    "https://www.npmjs.com/package/@gavin-hu/pi-bytefly",
+    "https://pi.dev"
+  ]
+}
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 20'%3E%3Crect width='32' height='20' rx='4' fill='%236b4eff'/%3E%3Crect x='4' y='4' width='10' height='12' fill='%2358a6ff'/%3E%3Crect x='18' y='4' width='10' height='5' fill='%23c9a888'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <script>
 (function(){
   try{
@@ -319,7 +356,7 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
 .pack--wechat .pack__info{min-width:0}
 .phone{margin:0;justify-self:center}
 .shot--phone{
-  width:min(300px,78vw);aspect-ratio:390/844;
+  box-sizing:content-box;width:min(284px,calc(78vw - 16px));aspect-ratio:390/844;
   border-radius:36px;padding:8px;background:var(--raised);
   box-shadow:inset 0 0 0 1px var(--inset-chip);
 }
@@ -435,14 +472,14 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
             <span class="win__dots"><i></i><i></i><i></i></span>
             <span class="win__title"><svg class="win__folder" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1.5 4.2c0-.7.6-1.2 1.2-1.2h3l1.3 1.5h6.3c.7 0 1.2.6 1.2 1.2v6.1c0 .7-.6 1.2-1.2 1.2H2.7c-.7 0-1.2-.6-1.2-1.2V4.2z"/></svg>π - my-pi-agent</span>
           </div>
-          <a class="shot shot--hero" href="assets/screens/bytefly-warm.png" target="_blank" rel="noopener">
+          <a class="shot shot--hero" href="assets/screens/bytefly-warm.webp" target="_blank" rel="noopener">
             <img class="shot__img" width="1726" height="932" decoding="async" fetchpriority="high"
                  alt="A Pi terminal session with bytefly: the header mark, a new session started, and the prompt how are you today with its reply."
-                 src="assets/screens/bytefly-warm.png"
-                 data-cool="assets/screens/bytefly-cool.png"
-                 data-warm="assets/screens/bytefly-warm.png"
+                 src="assets/screens/bytefly-warm.webp"
+                 data-cool="assets/screens/bytefly-cool.webp"
+                 data-warm="assets/screens/bytefly-warm.webp"
                  onerror="this.closest('.shot').classList.add('shot--missing')">
-            <span class="shot__placeholder" aria-hidden="true">assets/screens/bytefly-warm.png</span>
+            <span class="shot__placeholder" aria-hidden="true">assets/screens/bytefly-warm.webp</span>
           </a>
         </div>
       </figure>
@@ -451,7 +488,7 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
     <div class="rule"></div>
 
     <section class="section" aria-labelledby="why-title">
-      <span class="sec-cap" id="why-title">Why bytefly</span>
+      <h2 class="sec-cap" id="why-title">Why bytefly</h2>
       <div class="hl-grid">
         <div class="hl">
           <span class="hl__n">01</span>
@@ -479,7 +516,7 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
     <div class="rule"></div>
 
     <section class="packs" aria-labelledby="packs-title">
-      <span class="sec-cap" id="packs-title">The four packs</span>
+      <h2 class="sec-cap" id="packs-title">The four packs</h2>
 
       <article class="pack" id="pack-bytefly">
         <div class="pack__head">
@@ -489,15 +526,21 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
             <p class="desc">Plan a task into a reviewed plan file, hand the work to specialist subagents and background jobs, and keep the checkout on its own git worktree. A bad turn is one /rewind away, durable notes carry context across sessions, and the shared kit draws every browser page the other packs serve.</p>
             <ul class="chips" aria-label="Extensions">
               <li class="chip chip--accent">bytefly</li>
+              <li class="chip">serve</li>
+              <li class="chip">question</li>
               <li class="chip">plan</li>
               <li class="chip">todo</li>
               <li class="chip">goal</li>
               <li class="chip">subagent</li>
               <li class="chip">job</li>
+              <li class="chip">pending</li>
               <li class="chip">web-access</li>
               <li class="chip">git</li>
               <li class="chip">file-read</li>
+              <li class="chip">file-open</li>
               <li class="chip">memory</li>
+              <li class="chip">context</li>
+              <li class="chip">capability</li>
             </ul>
           </div>
           <div class="pack__aside">
@@ -512,16 +555,16 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
         <div class="shots">
           <figure class="shot-row">
             <figcaption class="cap"><b>plan review</b>approve, refine or leave notes on the plan file before it runs</figcaption>
-            <a class="shot shot--16x9" href="assets/screens/base-plan-cool.png" target="_blank" rel="noopener">
+            <a class="shot shot--16x9" href="assets/screens/base-plan-cool.webp" target="_blank" rel="noopener">
               <img class="shot__img" loading="lazy" decoding="async" width="1920" height="1080"
                    alt="The plan review page for this site's plan: sections, proof counts and three reviewer notes beside the document."
-                   src="assets/screens/base-plan-cool.png"
-                   data-cool="assets/screens/base-plan-cool.png"
-                   data-cool-light="assets/screens/base-plan-cool-light.png"
-                   data-warm="assets/screens/base-plan-warm.png"
-                   data-warm-light="assets/screens/base-plan-warm-light.png"
+                   src="assets/screens/base-plan-cool.webp"
+                   data-cool="assets/screens/base-plan-cool.webp"
+                   data-cool-light="assets/screens/base-plan-cool-light.webp"
+                   data-warm="assets/screens/base-plan-warm.webp"
+                   data-warm-light="assets/screens/base-plan-warm-light.webp"
                    onerror="this.closest('.shot').classList.add('shot--missing')">
-              <span class="shot__placeholder" aria-hidden="true">assets/screens/base-plan-cool.png</span>
+              <span class="shot__placeholder" aria-hidden="true">assets/screens/base-plan-cool.webp</span>
             </a>
           </figure>
         </div>
@@ -552,30 +595,30 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
         <div class="shots">
           <figure class="shot-row">
             <figcaption class="cap"><b>browse the tree</b>file tree, rendered markdown and highlighted source</figcaption>
-            <a class="shot shot--16x9" href="assets/screens/code-browse-cool.png" target="_blank" rel="noopener">
+            <a class="shot shot--16x9" href="assets/screens/code-browse-cool.webp" target="_blank" rel="noopener">
               <img class="shot__img" loading="lazy" decoding="async" width="1920" height="1080"
                    alt="The code browse page: a repository tree beside the rendered goal extension source file."
-                   src="assets/screens/code-browse-cool.png"
-                   data-cool="assets/screens/code-browse-cool.png"
-                   data-cool-light="assets/screens/code-browse-cool-light.png"
-                   data-warm="assets/screens/code-browse-warm.png"
-                   data-warm-light="assets/screens/code-browse-warm-light.png"
+                   src="assets/screens/code-browse-cool.webp"
+                   data-cool="assets/screens/code-browse-cool.webp"
+                   data-cool-light="assets/screens/code-browse-cool-light.webp"
+                   data-warm="assets/screens/code-browse-warm.webp"
+                   data-warm-light="assets/screens/code-browse-warm-light.webp"
                    onerror="this.closest('.shot').classList.add('shot--missing')">
-              <span class="shot__placeholder" aria-hidden="true">assets/screens/code-browse-cool.png</span>
+              <span class="shot__placeholder" aria-hidden="true">assets/screens/code-browse-cool.webp</span>
             </a>
           </figure>
           <figure class="shot-row">
             <figcaption class="cap"><b>review the diff</b>a two-file change with comments anchored to the line</figcaption>
-            <a class="shot shot--16x9" href="assets/screens/code-review-cool.png" target="_blank" rel="noopener">
+            <a class="shot shot--16x9" href="assets/screens/code-review-cool.webp" target="_blank" rel="noopener">
               <img class="shot__img" loading="lazy" decoding="async" width="1920" height="1080"
                    alt="The code review page: a diff on the plan review page with three inline comments and a changed-files rail."
-                   src="assets/screens/code-review-cool.png"
-                   data-cool="assets/screens/code-review-cool.png"
-                   data-cool-light="assets/screens/code-review-cool-light.png"
-                   data-warm="assets/screens/code-review-warm.png"
-                   data-warm-light="assets/screens/code-review-warm-light.png"
+                   src="assets/screens/code-review-cool.webp"
+                   data-cool="assets/screens/code-review-cool.webp"
+                   data-cool-light="assets/screens/code-review-cool-light.webp"
+                   data-warm="assets/screens/code-review-warm.webp"
+                   data-warm-light="assets/screens/code-review-warm-light.webp"
                    onerror="this.closest('.shot').classList.add('shot--missing')">
-              <span class="shot__placeholder" aria-hidden="true">assets/screens/code-review-cool.png</span>
+              <span class="shot__placeholder" aria-hidden="true">assets/screens/code-review-cool.webp</span>
             </a>
           </figure>
         </div>
@@ -606,30 +649,30 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
         <div class="shots">
           <figure class="shot-row">
             <figcaption class="cap"><b>the board</b>five lanes, one card waiting to be signed</figcaption>
-            <a class="shot shot--16x9" href="assets/screens/team-works-cool.png" target="_blank" rel="noopener">
+            <a class="shot shot--16x9" href="assets/screens/team-works-cool.webp" target="_blank" rel="noopener">
               <img class="shot__img" loading="lazy" decoding="async" width="1920" height="1080"
                    alt="The team board page: Backlog, Plan, Execute, Blocked and Done lanes populated with bytefly cards and a waiting strip above."
-                   src="assets/screens/team-works-cool.png"
-                   data-cool="assets/screens/team-works-cool.png"
-                   data-cool-light="assets/screens/team-works-cool-light.png"
-                   data-warm="assets/screens/team-works-warm.png"
-                   data-warm-light="assets/screens/team-works-warm-light.png"
+                   src="assets/screens/team-works-cool.webp"
+                   data-cool="assets/screens/team-works-cool.webp"
+                   data-cool-light="assets/screens/team-works-cool-light.webp"
+                   data-warm="assets/screens/team-works-warm.webp"
+                   data-warm-light="assets/screens/team-works-warm-light.webp"
                    onerror="this.closest('.shot').classList.add('shot--missing')">
-              <span class="shot__placeholder" aria-hidden="true">assets/screens/team-works-cool.png</span>
+              <span class="shot__placeholder" aria-hidden="true">assets/screens/team-works-cool.webp</span>
             </a>
           </figure>
           <figure class="shot-row">
             <figcaption class="cap"><b>session mail</b>threads tied to cards, the open thread on the right</figcaption>
-            <a class="shot shot--16x9" href="assets/screens/team-mails-cool.png" target="_blank" rel="noopener">
+            <a class="shot shot--16x9" href="assets/screens/team-mails-cool.webp" target="_blank" rel="noopener">
               <img class="shot__img" loading="lazy" decoding="async" width="1920" height="1080"
                    alt="The mails desk: three threads on the left and the landing-page thread open on the right with three messages."
-                   src="assets/screens/team-mails-cool.png"
-                   data-cool="assets/screens/team-mails-cool.png"
-                   data-cool-light="assets/screens/team-mails-cool-light.png"
-                   data-warm="assets/screens/team-mails-warm.png"
-                   data-warm-light="assets/screens/team-mails-warm-light.png"
+                   src="assets/screens/team-mails-cool.webp"
+                   data-cool="assets/screens/team-mails-cool.webp"
+                   data-cool-light="assets/screens/team-mails-cool-light.webp"
+                   data-warm="assets/screens/team-mails-warm.webp"
+                   data-warm-light="assets/screens/team-mails-warm-light.webp"
                    onerror="this.closest('.shot').classList.add('shot--missing')">
-              <span class="shot__placeholder" aria-hidden="true">assets/screens/team-mails-cool.png</span>
+              <span class="shot__placeholder" aria-hidden="true">assets/screens/team-mails-cool.webp</span>
             </a>
           </figure>
         </div>
@@ -671,7 +714,7 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
     <div class="rule" style="margin-top:48px"></div>
 
     <section class="start" aria-labelledby="start-title">
-      <span class="sec-cap" id="start-title">Quick start</span>
+      <h2 class="sec-cap" id="start-title">Quick start</h2>
       <div class="steps">
         <div class="step">
           <span class="step__n">01</span>
@@ -681,7 +724,7 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
         <div class="step">
           <span class="step__n">02</span>
           <h3>Add bytefly</h3>
-          <p>One command adds the core loop and every browser surface.</p>
+          <p>One command adds the core loop and the shared library; the code and team packs add their browser pages.</p>
           <div class="cmd">
             <span class="cmd__prompt" aria-hidden="true">$</span>
             <code class="cmd__code">pi install npm:@gavin-hu/pi-bytefly</code>

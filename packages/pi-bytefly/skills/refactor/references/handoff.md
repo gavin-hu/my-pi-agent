@@ -33,7 +33,7 @@ These are the rules that keep that promise — the rest is ordinary work.
 ## Finishing
 
 - Run the full check, not only the narrow command, and compare against the baseline.
-- **Read the surface back.** `git diff -U0` over the refactor, grepped for the declaration lines —
+- **Read the surface back.** `git diff -U0` in `bash` (the `git` tool has no context-width field) over the refactor, grepped for the declaration lines —
   `export`, `pub`, a Python `def` at module scope, a Go capitalised `func`. What it proves is
   narrow and worth saying exactly: **no exported declaration line changed** unless the contract
   freed it. A behaviour change behind an unchanged declaration is not caught here, and neither is

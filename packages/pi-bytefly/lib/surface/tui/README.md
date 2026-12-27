@@ -520,7 +520,11 @@ mistype line showed a terminal reader its door wrapped in backticks for six vers
 ## Keys
 
 `matchesKey` / `Key` match a binding, and the bindings the page lists are the ones
-every surface answers.
+every surface answers. A screen that scrolls a window rather than moving a cursor maps
+`navIntent` (or `navigateScroll`) to its own offset arithmetic and keeps only its
+screen-specific letters local; the fullscreen plan review is that case — the shared
+six keys come from `navIntent`, while its page letters (`b`, space) and half-page
+(`ctrl+u/u`, `ctrl+d/d`) stay its own.
 
 ## Components
 

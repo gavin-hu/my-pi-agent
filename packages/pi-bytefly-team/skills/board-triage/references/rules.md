@@ -42,9 +42,9 @@ that report the same error from the same function are.
 The card no longer describes the tree. The bug is fixed, the file is gone, the refactor
 landed, or the feature the card names was removed.
 
-- **Evidence**: the commit that did it (`git log -S`, `git log --oneline -- <path>`), the
-  card's own last note, or a read of the code that shows the condition cannot happen. Name
-  the commit or the file; "old" is not a reason.
+- **Evidence**: the commit that did it (`git` tool `log` with `path`, or `git log -S` in `bash`
+  when searching the change itself), the card's own last note, or a read of the code that
+  shows the condition cannot happen. Name the commit or the file; "old" is not a reason.
 - A bug that may no longer reproduce is **read first**, not stale: reproduction is the
   evidence, and the card may still be real.
 - **Write**: `card note` the evidence on the card, then `card drop`. A stale card whose work another

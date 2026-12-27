@@ -25,6 +25,7 @@ import {
 	type RunGit,
 } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
 import { GIT_ACTIONS, GIT_VERBS, verbHelp } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { routeRule } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { GIT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import { startToolProgress } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
@@ -182,7 +183,7 @@ const GIT_DESCRIPTION =
 const GIT_SNIPPET = "Inspect and change the repository without a shell.";
 
 const GIT_GUIDELINES = [
-	"Read the repository before reaching for a shell command.",
+	routeRule(GIT_TOOL),
 	"A `commit` takes explicit `paths`; nothing stages the whole tree.",
 	"Write verbs change the tree; readers never do.",
 ];
