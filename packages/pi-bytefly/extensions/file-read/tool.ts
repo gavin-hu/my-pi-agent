@@ -14,6 +14,7 @@ import { stat } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { routeRule } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { failedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
@@ -85,7 +86,7 @@ export function registerReadTool(pi: ExtensionAPI, deps: ReadToolDeps = {}): voi
 			"layer (there is no OCR). Extraction runs in process, so no external tools are needed; a read that " +
 			"outlasts file-read.extractTimeoutMs fails with the limit named.",
 		promptSnippet: "Read a PDF, DOCX, or XLSX as text, paged with startIndex/maxChars.",
-		promptGuidelines: ["Use read_doc for supported document formats; the built-in read tool is for text and images."],
+		promptGuidelines: [routeRule(TOOL_NAME)],
 		parameters: ReadParams,
 		outputSchema: ReadToolOutput,
 		exposure: "deferred",

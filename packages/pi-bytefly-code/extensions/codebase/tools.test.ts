@@ -6,6 +6,7 @@
 import { describe, expect, test } from "bun:test";
 import { Text, visibleWidth } from "@earendil-works/pi-tui";
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
+import { ROUTE_EXEMPT } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import type { ReviewComment } from "./comment/store.ts";
 import type { ReviewSession, ReviewStatus } from "./comment/session.ts";
 import { registerReviewTool } from "./tools.ts";
@@ -20,6 +21,7 @@ interface Registered {
 	parameters?: Record<string, unknown>;
 	outputSchema?: Record<string, unknown>;
 	annotations?: Record<string, unknown>;
+	exposure?: unknown;
 	executionMode?: unknown;
 	defaultActive?: unknown;
 	renderCall?: unknown;
@@ -126,6 +128,13 @@ describe("the code_review tool surface", () => {
 		expect(typeof tool.renderResult).toBe("function");
 		const output = (tool.outputSchema as { properties?: Record<string, unknown> }).properties ?? {};
 		expect("error" in output).toBe(true);
+	});
+
+	test("is a stated routing exemption, because plan mode refuses it", () => {
+		const { tool } = setup({});
+		expect(tool.exposure).toBe("codemode");
+		expect(Object.prototype.hasOwnProperty.call(ROUTE_EXEMPT, tool.name)).toBe(true);
+		expect((ROUTE_EXEMPT[tool.name] ?? "").trim()).not.toBe("");
 	});
 
 	test("publishes exactly the fields its action table claims, both ways", () => {
