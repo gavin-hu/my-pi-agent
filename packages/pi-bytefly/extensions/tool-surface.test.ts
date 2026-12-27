@@ -40,6 +40,7 @@ import type { TodoRuntime } from "./todo/runtime.ts";
 import { registerFetchTool } from "./web-access/fetch/tool.ts";
 import { registerSearchTool } from "./web-access/search/tool.ts";
 import { isClassified } from "../lib/host/policy.ts";
+import { ROUTES } from "../lib/host/routing.ts";
 
 interface Annotations {
 	readOnlyHint?: boolean;
@@ -829,6 +830,8 @@ describe("first-party tool surface", () => {
 				const guidelines = tool.promptGuidelines as unknown[];
 				expect(guidelines.length).toBeGreaterThan(0);
 				for (const guideline of guidelines) expect(nonEmptyString(guideline)).toBe(true);
+				const route = ROUTES.find((row) => row.tool === tool.name);
+				if (route !== undefined && tool.exposure === undefined) expect(guidelines).toContain(route.rule);
 			});
 
 			test("declares the annotations the permission surface reads", () => {
