@@ -17,7 +17,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type, type Static } from "typebox";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { ENV_GIT_READ_ONLY, ENV_ROOT, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
-import { defaultBranch, insideRepository } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
+import { defaultBranch, gitOnPath, insideRepository } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import {
 	createExecRunner,
 	type GitResult,
@@ -54,6 +54,15 @@ export function gitReadOnlyRefusal(action: GitArgs["action"]): string | undefine
 /** The sentence every git verb receives outside a repository: no process runs where no history can be. */
 export const GIT_NOT_A_REPOSITORY =
 	"not inside a git repository — there is no history here; read files with `read`, `grep`, `find` or `ls`.";
+
+/** The sentence every git verb receives when no runnable git is on PATH. */
+export const GIT_NOT_INSTALLED =
+	"git is not installed or not on PATH — install git, then restart Pi before using the git tool.";
+
+/** Host seams for tests: whether git can run, instead of reading process PATH. */
+export interface GitToolDeps {
+	readonly gitAvailable?: () => boolean;
+}
 
 /** Most commits `log` returns when `limit` is omitted, and the hard cap. */
 const DEFAULT_LOG_LIMIT = 20;
@@ -196,7 +205,7 @@ const GIT_GUIDELINES = [
  * run is not this tool's question — the mode's judge and the round's gate answer it per call — and
  * a solo session needs git most of all, so there is no rule here to state.
  */
-export function registerGitTool(pi: ExtensionAPI): void {
+export function registerGitTool(pi: ExtensionAPI, deps: GitToolDeps = {}): void {
 	const run = createExecRunner(pi);
 	pi.registerTool({
 		name: GIT_TOOL,
@@ -215,6 +224,7 @@ export function registerGitTool(pi: ExtensionAPI): void {
 			if (stray !== undefined) return refused(args, stray);
 			const readOnly = gitReadOnlyRefusal(args.action);
 			if (readOnly !== undefined) return refused(args, readOnly);
+			if (!(deps.gitAvailable ?? gitOnPath)()) return refused(args, GIT_NOT_INSTALLED);
 			const cwd = resolveEffectiveCwd(ctx.cwd);
 			// A directory with no repository answers before any process exists: a raw `fatal` on every read
 			// taught a model in a non-git project to retry instead of reading the files it already has.

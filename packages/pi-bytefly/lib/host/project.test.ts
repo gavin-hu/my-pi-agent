@@ -92,6 +92,26 @@ describe("detectCheckCommand", () => {
 		writeFileSync(join(dir, "Makefile"), "check:\n\ttrue\n");
 		expect(detectCheckCommand(dir)).toEqual({ command: "make check", source: "Makefile", recorded: false });
 	});
+
+	test("suggests Cargo, Go, Deno and pyproject checks as unrecorded", () => {
+		writeFileSync(join(dir, "Cargo.toml"), '[package]\nname = "demo"\n');
+		expect(detectCheckCommand(dir)).toEqual({ command: "cargo test", source: "Cargo.toml", recorded: false });
+		rmSync(join(dir, "Cargo.toml"));
+		writeFileSync(join(dir, "go.mod"), "module example.com/demo\n");
+		expect(detectCheckCommand(dir)).toEqual({ command: "go test ./...", source: "go.mod", recorded: false });
+		rmSync(join(dir, "go.mod"));
+		writeFileSync(join(dir, "deno.json"), JSON.stringify({ tasks: { test: "deno test", check: "deno check ." } }));
+		expect(detectCheckCommand(dir)).toEqual({ command: "deno task check", source: "deno.json", recorded: false });
+		writeFileSync(join(dir, "deno.json"), JSON.stringify({ tasks: {} }));
+		expect(detectCheckCommand(dir)).toEqual({ command: "deno test", source: "deno.json", recorded: false });
+		writeFileSync(join(dir, "deno.json"), "not json");
+		expect(detectCheckCommand(dir)).toBeUndefined();
+		rmSync(join(dir, "deno.json"));
+		writeFileSync(join(dir, "pyproject.toml"), "[tool.pytest.ini_options]\n");
+		expect(detectCheckCommand(dir)).toEqual({ command: "pytest", source: "pyproject.toml", recorded: false });
+		writeFileSync(join(dir, "pyproject.toml"), '[project]\nname = "demo"\n');
+		expect(detectCheckCommand(dir)).toBeUndefined();
+	});
 });
 
 describe("probeRepo", () => {

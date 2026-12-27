@@ -70,7 +70,7 @@ export function packageManagerAt(root: string, pkg?: Record<string, unknown>): s
 /** The script order a fresh project's check falls on, most complete first. */
 export const CHECK_SCRIPTS = ["check", "test", "typecheck", "build"] as const;
 
-/** Detect a check command from package.json scripts or a Makefile target; never invent one. */
+/** Detect a check command from a manifest or Makefile target; every answer is an unrecorded suggestion. */
 export function detectCheckCommand(cwd: string): ProjectCheck | undefined {
 	const root = projectDocumentRoot(cwd);
 	const pkgPath = join(root, "package.json");
@@ -102,6 +102,40 @@ export function detectCheckCommand(cwd: string): ProjectCheck | undefined {
 			}
 		} catch {
 			// Same as a malformed manifest: no command from this file.
+		}
+	}
+	if (existsSync(join(root, "Cargo.toml"))) {
+		return { command: "cargo test", source: "Cargo.toml", recorded: false };
+	}
+	if (existsSync(join(root, "go.mod"))) {
+		return { command: "go test ./...", source: "go.mod", recorded: false };
+	}
+	const denoPath = join(root, "deno.json");
+	if (existsSync(denoPath)) {
+		try {
+			const config = asRecord(JSON.parse(readFileSync(denoPath, "utf8")));
+			const tasks = asRecord(config?.tasks);
+			if (tasks) {
+				for (const name of CHECK_SCRIPTS) {
+					const value = tasks[name];
+					if (typeof value === "string" && value.trim() !== "") {
+						return { command: `deno task ${name}`, source: "deno.json", recorded: false };
+					}
+				}
+			}
+			return { command: "deno test", source: "deno.json", recorded: false };
+		} catch {
+			// A malformed deno.json states no command; the next source is still read.
+		}
+	}
+	const pyprojectPath = join(root, "pyproject.toml");
+	if (existsSync(pyprojectPath)) {
+		try {
+			if (/\bpytest\b/.test(readFileSync(pyprojectPath, "utf8"))) {
+				return { command: "pytest", source: "pyproject.toml", recorded: false };
+			}
+		} catch {
+			// An unreadable pyproject.toml states no command.
 		}
 	}
 	return undefined;
