@@ -14,6 +14,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
+import { emitFooterRefresh } from "@gavin-hu/pi-bytefly/lib/surface/tui/footer-slot.ts";
 import { busLoaded, createRegister, createUnregister } from "../session/client.ts";
 import { registerCommands } from "./commands.ts";
 import { type TeamDeferred, type TeamWindow, teamWindowFor } from "./window.ts";
@@ -76,11 +77,9 @@ export function registerMember(pi: ExtensionAPI, deps: TeamDeps = {}): MemberReg
 	// The other way out of the same team, on the same transport: `/team leave` is a command, so it
 	// cannot call the bus's own unregister either.
 	const leave = createUnregister(pi);
-	const events = lazy(() => import("@gavin-hu/pi-bytefly/lib/host/events.ts"));
 	/** The bar's redraw: a join or a leave changes who the round draws, and the page is told. */
 	const announce = async (): Promise<void> => {
-		const { TEAMMATE_CHANNEL } = await events.get();
-		pi.events.emit(TEAMMATE_CHANNEL, undefined);
+		emitFooterRefresh(pi);
 	};
 	const peerOffer = createPeerOffer({
 		session,
