@@ -226,7 +226,6 @@ test("a many-card board still reads, mutates and enforces WIP across the whole b
 	const { store } = scratch();
 	await store.ensure();
 	const total = 120;
-	const actors = [CORE, OTHER, LEAD];
 	for (let i = 1; i <= total; i++) {
 		const card = createCard(String(i), { title: `Card ${i}`, paths: [] }, LEAD, NOW + i);
 		await writeCardFile(join(store.dir, "cards"), String(i), card);

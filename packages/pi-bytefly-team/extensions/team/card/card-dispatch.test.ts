@@ -43,7 +43,7 @@ function ctxStub(cwd: string): ExtensionContext {
 	return { cwd, ui: { notify: () => {} } } as unknown as ExtensionContext;
 }
 
-function runtimeFor(store: ReturnType<typeof createStore>, dir: string, teamName = "api-core", id = "s-core") {
+function runtimeFor(store: ReturnType<typeof createStore>, _dir?: string, teamName = "api-core", id = "s-core") {
 	const defer = createDeferred();
 	return {
 		defer,
@@ -60,6 +60,10 @@ function runtimeFor(store: ReturnType<typeof createStore>, dir: string, teamName
 
 function textOf(result: { content?: Array<{ text?: string }> }): string {
 	return (result.content ?? []).map((entry) => entry.text ?? "").join("\n");
+}
+
+function failed(result: object): boolean {
+	return (result as { isError?: boolean }).isError === true;
 }
 
 function seams() {
@@ -109,15 +113,15 @@ describe("runCard", () => {
 		const pi = piStub();
 
 		const unknown = await runCard({ pi, runtime, ctx, deps: seams(), args: { action: "bogus" } as never });
-		expect(unknown.isError).toBe(true);
+		expect(failed(unknown)).toBe(true);
 		expect(textOf(unknown)).toContain('unknown action "bogus"');
 
 		const missing = await runCard({ pi, runtime, ctx, deps: seams(), args: { action: "show" } as never });
-		expect(missing.isError).toBe(true);
+		expect(failed(missing)).toBe(true);
 		expect(textOf(missing)).toContain("card needs an id");
 
 		const malformed = await runCard({ pi, runtime, ctx, deps: seams(), args: { action: "show", id: "x" } as never });
-		expect(malformed.isError).toBe(true);
+		expect(failed(malformed)).toBe(true);
 		expect(textOf(malformed)).toContain('"x" is not a card id');
 
 		const stray = await runCard({
@@ -127,7 +131,7 @@ describe("runCard", () => {
 			deps: seams(),
 			args: { action: "show", id: "1", goal: "stray" } as never,
 		});
-		expect(stray.isError).toBe(true);
+		expect(failed(stray)).toBe(true);
 		expect(textOf(stray)).toContain("does not act on goal");
 		expect(textOf(stray)).toContain("`contract` takes it");
 	});
@@ -151,7 +155,7 @@ describe("runCard", () => {
 				verify: "bun run check",
 			} as never,
 		});
-		expect(result.isError).toBe(true);
+		expect(failed(result)).toBe(true);
 		expect(textOf(result)).toContain("contract needs the approved plan file");
 	});
 
@@ -165,7 +169,7 @@ describe("runCard", () => {
 			deps: seams(),
 			args: { action: "note", id: "1", note: "x".repeat(4001) } as never,
 		});
-		expect(result.isError).toBe(true);
+		expect(failed(result)).toBe(true);
 		expect((result.details as { card?: { id: string } }).card?.id).toBe("1");
 	});
 
