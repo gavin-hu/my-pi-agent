@@ -427,9 +427,9 @@ hint and the press are one decision.
 
 A destructive action asks through [`confirm.ts`](./confirm.ts):
 `ConfirmState.ask(prompt, accept)` holds the question, `resolve(data)` accepts on
-`y`/`Y`/Enter, dismisses on `n`/`N`/Esc/`q`, and returns `undefined` for any
-other key so a stray arrow cannot cancel the question. The prompt ends in
-`? y/N`.
+`y`/`Y`, dismisses on `n`/`N`/Esc/`q`, and returns `undefined` for any
+other key — `Enter` included — so neither a stray arrow nor a reflex Enter can
+answer the question. The prompt ends in `? y/N`.
 
 An act whose answer is text asks through [`compose.ts`](./compose.ts) instead:
 the screen calls `compose(prompt, submit)` and the field replaces the footer's hint
