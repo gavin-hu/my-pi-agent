@@ -47,13 +47,13 @@ describe("the verb tables", () => {
 		expect(isPresentedRun(undefined)).toBe(false);
 	});
 
-	test("splits the git table into ten reads and six writes, and calls only the writes work", () => {
+	test("splits the git table into ten reads and seven writes, and calls only the writes work", () => {
 		// The one tool whose reads change nothing at all, and whose writes change the tree or a ref: a log
 		// that counted as work would make the todo nudge lie, and a commit that did not would hide the work.
 		const reads = GIT_ACTIONS.filter((verb) => GIT_VERBS.kind[verb] === "read");
 		const writes = GIT_ACTIONS.filter((verb) => GIT_VERBS.kind[verb] === "write");
 		expect(reads).toHaveLength(10);
-		expect(writes).toEqual(["commit", "restore", "switch", "branch", "fetch", "push"]);
+		expect(writes).toEqual(["add", "commit", "restore", "switch", "branch", "fetch", "push"]);
 		for (const verb of reads) {
 			expect(isReadAction(GIT_VERBS, verb), verb).toBe(true);
 			expect(isWorkAction(GIT_VERBS, verb), verb).toBe(false);

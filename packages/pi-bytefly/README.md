@@ -52,7 +52,7 @@ The sixteen extensions:
 - `pending` — one notice for what the session owes the model, and how to expand it.
 - `web-access` — web search, and a page fetched as readable text.
 - `file-read` — text out of a PDF, DOCX, or XLSX.
-- `git` — the repository as one surface: sixteen verbs, a worktree (`/worktree`), and the undo
+- `git` — the repository as one surface: seventeen verbs, a worktree (`/worktree`), and the undo
   (`/rewind`).
 - `file-open` — a file or directory opened in the OS application that owns it (`/open`).
 - `memory` — durable notes for later sessions (`/memory`), as markdown you can edit.

@@ -14,7 +14,7 @@ export { isPresentedRun, isReadAction, isWorkAction, normalize, verbHelp } from 
 export type { VerbEffect, VerbKind, Verbs } from "../../host/policy/verbs.ts";
 
 /**
- * The `git` tool's verbs: the ten that read the repository, then the six that change it.
+ * The `git` tool's verbs: the ten that read the repository, then the seven that change it.
  *
  * One list, read by the schema, the effect table, plan mode's judge and the session gate — the read
  * half first, in the order the description states them, so `kind` is a contiguous split and no caller
@@ -31,6 +31,7 @@ export const GIT_ACTIONS = [
 	"rev-parse",
 	"merge-base",
 	"describe",
+	"add",
 	"commit",
 	"restore",
 	"switch",
@@ -43,7 +44,7 @@ export const GIT_ACTIONS = [
 export type GitAction = (typeof GIT_ACTIONS)[number];
 
 /**
- * The `git` tool: sixteen verbs, ten of them reads.
+ * The `git` tool: seventeen verbs, ten of them reads.
  *
  * The read half is ten argv that touch nothing, and `effect: "none"` where the write half says
  * `work`: each changes the tree or a ref. No verb here destroys what its argv cannot name.
@@ -63,6 +64,7 @@ export const GIT_VERBS: Verbs<GitAction> = {
 		"rev-parse": "read",
 		"merge-base": "read",
 		describe: "read",
+		add: "write",
 		commit: "write",
 		restore: "write",
 		switch: "write",
@@ -81,6 +83,7 @@ export const GIT_VERBS: Verbs<GitAction> = {
 		"rev-parse": "none",
 		"merge-base": "none",
 		describe: "none",
+		add: "work",
 		commit: "work",
 		restore: "work",
 		switch: "work",
@@ -99,6 +102,7 @@ export const GIT_VERBS: Verbs<GitAction> = {
 		"rev-parse": "resolve a revision",
 		"merge-base": "where two lines parted",
 		describe: "the nearest tag",
+		add: "stages the named paths for the next commit",
 		commit: "records the named paths as a commit",
 		restore: "puts paths back from a ref",
 		switch: "changes branch",
@@ -117,6 +121,7 @@ export const GIT_VERBS: Verbs<GitAction> = {
 		"rev-parse": ["ref", "short"],
 		"merge-base": ["ref", "other"],
 		describe: ["ref", "tags", "always"],
+		add: ["paths"],
 		commit: ["message", "paths", "amend", "expected"],
 		restore: ["ref", "paths", "staged"],
 		switch: ["ref"],

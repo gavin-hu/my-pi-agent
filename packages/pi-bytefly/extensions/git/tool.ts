@@ -1,5 +1,5 @@
 /**
- * The `git` tool: sixteen views and writes, built as argv and never handed to a shell.
+ * The `git` tool: seventeen views and writes, built as argv and never handed to a shell.
  *
  * The whole of the surface lives here — the schema, the description and the guidelines the prompt
  * budget measures, the argv builder, and the formatter — because one extension uses them all and
@@ -123,7 +123,7 @@ export const GitParams = Type.Object({
 	paths: Type.Optional(
 		Type.Array(Type.String({ pattern: GIT_PATH_PATTERN, maxLength: MAX_PATH }), {
 			maxItems: MAX_PATHS,
-			description: "`commit`, `restore`: the paths it writes, after `--`; never `.`.",
+			description: "`add`, `commit`, `restore`: the paths it writes, after `--`; never `.`.",
 		}),
 	),
 	message: Type.Optional(Type.String({ maxLength: MAX_MESSAGE, description: "`commit`: the message." })),
@@ -131,7 +131,8 @@ export const GitParams = Type.Object({
 		Type.String({
 			pattern: GIT_REF_PATTERN,
 			maxLength: MAX_REF,
-			description: "`commit`, `push`: the sha you read — `amend` refuses if the tip moved, a push replaces only that.",
+			description:
+				"`commit`, `push`: the sha you read — a full or abbreviated commit id; `amend` refuses if the tip moved, a push replaces only that.",
 		}),
 	),
 	amend: Type.Optional(Type.Boolean({ description: "`commit`: rewrite the tip instead of adding to it." })),
@@ -303,13 +304,22 @@ async function amendDrift(run: RunGit, args: GitArgs, cwd: string): Promise<stri
 	if (expected === "") {
 		return "`git commit` with `amend` needs the `expected` sha it read: an amend rewrites a commit, so it names the one it replaces.";
 	}
+	// A commit output or UI badge spells the sha abbreviated, so `expected` may be any hex prefix git
+	// resolves; a ref like `HEAD` would resolve to whatever the tip is now and defeat the check.
+	if (!/^[0-9a-fA-F]{4,64}$/.test(expected)) {
+		return `\`git commit\` with \`amend\` needs \`expected\` to be the commit sha it read (hex, at least 4 characters), not \`${expected}\`.`;
+	}
 	// The read queries defer: a registration graph pays for what it evaluates, and this one is reached
 	// only on the write path, so the module a reader loads once is not a module every entry loads.
 	const { revParse, short } = await import("@gavin-hu/pi-bytefly/lib/host/git/read.ts");
 	const at = await revParse(run, cwd, "HEAD");
 	if (at === undefined) return "`git commit` with `amend` found no commit to rewrite.";
-	if (at !== expected) {
-		return `HEAD is at ${short(at)}, not ${short(expected)}: the commit moved since you read it, so the amend would rewrite one you never saw.`;
+	const read = await revParse(run, cwd, expected);
+	if (read === undefined) {
+		return `\`git commit\` with \`amend\` cannot resolve \`expected\` ${short(expected)}: read \`rev-parse\` for the tip and pass the sha you read.`;
+	}
+	if (at !== read) {
+		return `HEAD is at ${short(at)}, not ${short(read)}: the commit moved since you read it, so the amend would rewrite one you never saw.`;
 	}
 	return undefined;
 }
@@ -342,7 +352,10 @@ function commitLimit(limit: number | undefined): number {
  */
 function revisionOf(value: string | undefined, fallback: string, verb: string): string {
 	const token = value ?? fallback;
-	if (token === "" || token.startsWith("-")) {
+	if (token === "") {
+		throw new Error(`\`git ${verb}\` needs a revision (a commit, tag, branch or remote ref).`);
+	}
+	if (token.startsWith("-")) {
 		throw new Error(`\`git ${verb}\` needs a revision that does not start with "-".`);
 	}
 	return token;
@@ -354,18 +367,40 @@ function pathOf(path: string | undefined): string[] {
 }
 
 /**
+ * One explicit path a write is handed, as git will take it: trimmed, folded to a
+ * repository-relative spelling, and refused when it names the whole tree, leaves it, or is a
+ * pathspec pattern.
+ *
+ * A leading `./` is folded away, while `.` and `./` name the whole tree, `..` leaves the
+ * repository, and the pathspec magic and wildcards (`:`, `*`, `?`, `[`) are refused so a path
+ * cannot widen into a pattern. This keeps the tool's stated rule — every write names explicit
+ * files — true of the argv rather than only of the sentence.
+ */
+function explicitPath(raw: string, verb: string): string {
+	const trimmed = raw.trim();
+	const segments = trimmed.split("/").filter((segment) => segment !== "" && segment !== ".");
+	const normalized = segments.join("/");
+	if (normalized === "" || segments.includes("..")) {
+		throw new Error(
+			`\`git ${verb}\` needs explicit paths inside the repository: \`${trimmed === "" ? "." : trimmed}\` would write the whole tree or leave it.`,
+		);
+	}
+	if (normalized.startsWith(":") || /[*?[]/.test(normalized)) {
+		throw new Error(`\`git ${verb}\` needs literal paths, not a pathspec pattern: \`${trimmed}\`.`);
+	}
+	return normalized;
+}
+
+/**
  * The paths a write is handed, as git will take them: explicit, after `--`, and never the tree.
  *
- * `.` and the empty string are refused rather than trimmed into something git would read as "all of
- * it", which is the `add -A` this tool does not have a spelling for.
+ * `.`, `./`, `..` and the empty string are refused rather than trimmed into something git would
+ * read as "all of it", which is the `add -A` this tool does not have a spelling for.
  */
 function pathList(args: GitArgs, verb: string): string[] {
-	const paths = (args.paths ?? []).map((path) => path.trim());
-	if (paths.length === 0) throw new Error(`\`git ${verb}\` needs the \`paths\` it writes.`);
-	if (paths.some((path) => path === "" || path === ".")) {
-		throw new Error(`\`git ${verb}\` needs explicit paths: \`.\` would write the whole tree.`);
-	}
-	return paths;
+	const raw = args.paths ?? [];
+	if (raw.length === 0) throw new Error(`\`git ${verb}\` needs the \`paths\` it writes.`);
+	return raw.map((path) => explicitPath(path, verb));
 }
 
 /** `cat-file`'s flag for the requested part of the object. */
@@ -441,6 +476,8 @@ export function gitArgv(args: GitArgs): string[] {
 				...(args.always ? ["--always"] : []),
 				revisionOf(args.ref, "HEAD", "describe"),
 			];
+		case "add":
+			return ["add", "--", ...pathList(args, "add")];
 		case "commit": {
 			const message = (args.message ?? "").trim();
 			if (message === "") throw new Error("`git commit` needs a `message`.");
@@ -448,9 +485,9 @@ export function gitArgv(args: GitArgs): string[] {
 		}
 		case "restore": {
 			const paths = pathList(args, "restore");
-			// `--staged` alone unstages; with a revision it moves the index to that tree.
-			const source =
-				args.staged === true && args.ref === undefined ? [] : ["--source", revisionOf(args.ref, "", "restore")];
+			// Without a revision git restores the working tree from the index; `--staged` alone unstages,
+			// and a revision names the tree the index or working tree is restored from.
+			const source = args.ref === undefined ? [] : ["--source", revisionOf(args.ref, "", "restore")];
 			return ["restore", ...(args.staged === true ? ["--staged"] : []), ...source, "--", ...paths];
 		}
 		case "switch":
