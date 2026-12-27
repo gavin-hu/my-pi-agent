@@ -102,6 +102,18 @@ describe("readOnlyTools", () => {
 	});
 });
 
+describe("the reviewer prompt", () => {
+	const reviewer = BUILTIN_AGENTS.find((agent) => agent.name === "reviewer");
+	if (reviewer === undefined) throw new Error("reviewer agent is missing");
+
+	test("points repository inspection at the git tool, not bash", () => {
+		expect(reviewer.systemPrompt).toContain("`git` tool");
+		expect(reviewer.systemPrompt).toContain("`diff`, `log`, and `show`");
+		expect(reviewer.systemPrompt).not.toContain("Bash is for read-only commands only");
+		expect(reviewer.systemPrompt).not.toContain("Run `git diff`");
+	});
+});
+
 describe("composeSystemPrompt", () => {
 	test("ends with the contract rule so a template's Markdown format cannot outrank it", () => {
 		const prompt = composeSystemPrompt("You are an explorer.\n\nOutput format:\n## Files");

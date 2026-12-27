@@ -9,6 +9,7 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { routeRule } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { failedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { WEB_SEARCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { loadSearchConfig } from "../config.ts";
@@ -64,7 +65,7 @@ export function registerSearchTool(pi: ExtensionAPI, deps: SearchDeps = {}): voi
 			"returns an answer and related topics rather than a general result list.",
 		promptSnippet: "Search the web for current information and pages.",
 		promptGuidelines: [
-			"Use web_search to discover pages and find current information.",
+			routeRule(WEB_SEARCH_TOOL),
 			"Follow up with web_fetch to read a promising result; a snippet is rarely enough on its own.",
 		],
 		parameters: WebSearchParams,

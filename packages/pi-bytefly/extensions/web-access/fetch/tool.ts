@@ -18,6 +18,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import type { Budget } from "@gavin-hu/pi-bytefly/lib/host/budget.ts";
 import { formatTokens } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { routeRule } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { WEB_FETCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { cells } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import {
@@ -250,7 +251,7 @@ export function registerFetchTool(pi: ExtensionAPI, deps: FetchToolDeps = {}): v
 			"private/internal addresses, which are refused.",
 		promptSnippet: "Fetch URLs and read their page text; optionally find passages.",
 		promptGuidelines: [
-			"Use web_fetch for a URL's full content, not just a snippet.",
+			routeRule(WEB_FETCH_TOOL),
 			"Pass `find` to locate specific passages cheaply, then use startIndex to read around a hit.",
 			"When truncated, call again with the suggested startIndex.",
 		],
