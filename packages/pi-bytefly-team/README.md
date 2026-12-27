@@ -58,6 +58,8 @@ The `team` section of `bytefly.json`, the project's `.pi/` over the global one:
 - `land.mode` — `auto` (default), `remote` or `local`. The check command itself is base's neutral
   `project.check`, recorded by the `project` tool's `verify` action after one confirmation and
   inherited by a card's `verify` when its contract omits it.
+- `lock.waitMs` — how long a board write waits for the write lock before refusing; 750 ms by
+  default, clamped to 50..10000. Retries back off from 2 to 25 ms.
 - `mail.ttlMinutes`, `mail.unheldGraceMinutes`, `mail.clearOnRead` — a day, an hour, and off.
 - `worktree.required` — `true` requires a worktree for a card; false by default.
 

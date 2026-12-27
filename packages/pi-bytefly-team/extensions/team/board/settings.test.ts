@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import {
 	DEFAULT_LANDING_MODE,
+	DEFAULT_LOCK_WAIT_MS,
 	DEFAULT_TEAM_CONFIG,
 	DEFAULT_WORKTREE_REQUIRED,
+	MAX_LOCK_WAIT_MS,
+	MIN_LOCK_WAIT_MS,
 	normalizeLandingMode,
 	normalizeTeamConfig,
 	normalizeWorktreeConfig,
@@ -39,6 +42,23 @@ describe("team.land.mode", () => {
 
 		const broken = normalizeTeamConfig({ land: { mode: "elsewhere" } }, base);
 		expect(broken.land).toEqual({ mode: "auto" });
+	});
+});
+
+describe("team.lock.waitMs", () => {
+	test("defaults to 750 and clamps to 50..10000", () => {
+		expect(DEFAULT_LOCK_WAIT_MS).toBe(750);
+		expect(DEFAULT_TEAM_CONFIG.lock.waitMs).toBe(750);
+		expect(normalizeTeamConfig({ lock: { waitMs: 10 } }).lock.waitMs).toBe(MIN_LOCK_WAIT_MS);
+		expect(normalizeTeamConfig({ lock: { waitMs: 999_999 } }).lock.waitMs).toBe(MAX_LOCK_WAIT_MS);
+		expect(normalizeTeamConfig({ lock: { waitMs: "soon" } }).lock.waitMs).toBe(750);
+	});
+
+	test("reads lock.waitMs over the base leaf by leaf", () => {
+		const base = normalizeTeamConfig({ lock: { waitMs: 2000 } });
+		expect(base.lock.waitMs).toBe(2000);
+		expect(normalizeTeamConfig({}, base).lock.waitMs).toBe(2000);
+		expect(normalizeTeamConfig({ lock: { waitMs: 500 } }, base).lock.waitMs).toBe(500);
 	});
 });
 

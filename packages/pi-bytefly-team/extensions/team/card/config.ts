@@ -19,6 +19,7 @@
 import {
 	DEFAULT_AUTHORITY,
 	DEFAULT_LANDING_MODE,
+	DEFAULT_LOCK_WAIT_MS,
 	DEFAULT_TEAM_CONFIG,
 	DEFAULT_WIP,
 	readTeamConfig,
@@ -47,6 +48,8 @@ export interface BoardConfig {
 	contract: TeamContractConfig;
 	/** Whether a card's work must happen in a linked worktree (team.worktree.required). */
 	worktreeRequired: boolean;
+	/** How long a board write waits for the write lock, in milliseconds (team.lock.waitMs). */
+	lockWaitMs: number;
 }
 
 /** A board's settings when nobody said otherwise: the default team, the limits, and a person's pen. */
@@ -57,6 +60,7 @@ export const DEFAULT_BOARD_CONFIG: BoardConfig = {
 	landMode: DEFAULT_LANDING_MODE,
 	contract: DEFAULT_TEAM_CONFIG.contract,
 	worktreeRequired: DEFAULT_TEAM_CONFIG.worktree.required,
+	lockWaitMs: DEFAULT_LOCK_WAIT_MS,
 };
 
 /**
@@ -80,6 +84,7 @@ export function boardConfigNow(cwd: string, options: { agentDir?: string } = {})
 		landMode: team.land.mode,
 		contract: team.contract,
 		worktreeRequired: team.worktree.required,
+		lockWaitMs: team.lock.waitMs,
 	};
 }
 

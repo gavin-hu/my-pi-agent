@@ -392,7 +392,7 @@ export function createStore(
 			// live writer held throughout the wait is one more pass.
 			await options.beforeWrite?.(id, op.kind);
 			const { lockBoard } = await import("../board/lock.ts");
-			const lock = await lockBoard(lockDir);
+			const lock = await lockBoard(lockDir, { waitMs: config().lockWaitMs });
 			if (lock === undefined) {
 				changedUnderneath = true;
 				continue;

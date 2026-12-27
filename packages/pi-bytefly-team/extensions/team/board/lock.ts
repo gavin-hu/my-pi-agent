@@ -48,13 +48,16 @@ let writer: Promise<typeof import("./write.ts")> | undefined;
 export const writerOf = () => (writer ??= import("./write.ts"));
 
 /** How long one acquisition waits for a live holder before answering nothing. */
-const LOCK_WAIT_MS = 100;
+const LOCK_WAIT_MS = 750;
 
 /** An age past which a lock is abandoned: a board read and a rename never take this long. */
 const LOCK_STALE_MS = 2_000;
 
-/** How long one acquisition sleeps between attempts. */
-const POLL_MS = 2;
+/** The first wait between attempts, doubling to the cap below. */
+const BACKOFF_START_MS = 2;
+
+/** The most one retry sleeps, so contention still answers within the wait. */
+const BACKOFF_MAX_MS = 25;
 
 /** How many abandoned locks one acquisition clears before it stops trying. */
 const TAKEOVERS = 2;
@@ -103,6 +106,11 @@ export interface LockOptions {
 	/** The clock, in epoch milliseconds. */
 	now?: () => number;
 	/**
+	 * A suite's seam: the wait between attempts. Product code sleeps with a timer; a case hands a
+	 * fake that advances its clock and answers a release without arming a real timer.
+	 */
+	sleep?: (ms: number) => Promise<void>;
+	/**
 	 * A suite's seam: the exclusive create, so a case can hand the loop the errno a platform
 	 * answers. `EPERM` cannot be provoked on macOS or Linux, and it is the one refusal this
 	 * module reads that a suite could not otherwise reach. The product supplies nothing.
@@ -136,6 +144,7 @@ export async function lockBoard(dir: string, options: LockOptions = {}): Promise
 	const staleMs = options.staleMs ?? LOCK_STALE_MS;
 	const now = options.now ?? Date.now;
 	const create = options.create ?? createLock;
+	const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
 	const held: Held = { pid: process.pid, token: randomUUID() };
 	const text = JSON.stringify(held);
 	// The directory may be one the store does not otherwise use — `presence/` is created on the
@@ -145,6 +154,7 @@ export async function lockBoard(dir: string, options: LockOptions = {}): Promise
 	ensurePrivateDir(dir);
 	const deadline = now() + waitMs;
 	let takeovers = 0;
+	let delay = BACKOFF_START_MS;
 	for (;;) {
 		try {
 			await create(path, text);
@@ -168,7 +178,8 @@ export async function lockBoard(dir: string, options: LockOptions = {}): Promise
 			continue;
 		}
 		if (now() >= deadline) return undefined;
-		await new Promise<void>((resolve) => setTimeout(resolve, POLL_MS));
+		await sleep(delay);
+		delay = Math.min(delay * 2, BACKOFF_MAX_MS);
 	}
 }
 

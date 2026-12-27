@@ -7,6 +7,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { writeFile } from "node:fs/promises";
 import { lockBoard, lockPathFor, RECORD_LOCK_NAME } from "./lock.ts";
 
 const roots: string[] = [];
@@ -59,6 +60,52 @@ describe("the board write lock", () => {
 		expect(tokenAt(path)).toBe(heldToken);
 		await second?.release();
 		expect(existsSync(path)).toBe(false);
+	});
+
+	test("waits with backoff until a holder releases, then acquires", async () => {
+		const dir = scratch();
+		let held = true;
+		const delays: number[] = [];
+		let clock = 1_000;
+		const lock = await lockBoard(dir, {
+			waitMs: 100,
+			now: () => clock,
+			create: async (path, text) => {
+				if (held) throw Object.assign(new Error("busy"), { code: "EEXIST" });
+				await writeFile(path, text, { encoding: "utf-8", flag: "wx", mode: 0o600 });
+			},
+			sleep: async (ms) => {
+				delays.push(ms);
+				clock += ms;
+				held = false;
+			},
+		});
+		expect(lock).toBeDefined();
+		expect(delays).toEqual([2]);
+		await lock?.release();
+	});
+
+	test("backs off 2, 4, 8 ms while a rival holds the name, and treats EPERM as contention", async () => {
+		const dir = scratch();
+		const delays: number[] = [];
+		let clock = 1_000;
+		let attempts = 0;
+		const lock = await lockBoard(dir, {
+			waitMs: 100,
+			now: () => clock,
+			create: async (path, text) => {
+				attempts += 1;
+				if (attempts <= 3) throw Object.assign(new Error("busy"), { code: "EPERM" });
+				await writeFile(path, text, { encoding: "utf-8", flag: "wx", mode: 0o600 });
+			},
+			sleep: async (ms) => {
+				delays.push(ms);
+				clock += ms;
+			},
+		});
+		expect(lock).toBeDefined();
+		expect(delays).toEqual([2, 4, 8]);
+		await lock?.release();
 	});
 
 	test("takes over an abandoned lock and leaves it alone when the moved copy proves fresh", async () => {

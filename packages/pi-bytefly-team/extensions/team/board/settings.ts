@@ -102,6 +102,18 @@ export interface TeamLandConfig {
 	mode: LandingMode;
 }
 
+/** How long a board write waits for the write lock before refusing. */
+export interface TeamLockConfig {
+	waitMs: number;
+}
+
+/** The default wait: long enough for a peer's board read and rename, short enough to answer. */
+export const DEFAULT_LOCK_WAIT_MS = 750;
+
+/** The bounds a file's wait is clamped into: a short floor, and ten seconds at most. */
+export const MIN_LOCK_WAIT_MS = 50;
+export const MAX_LOCK_WAIT_MS = 10_000;
+
 /** How long mail is kept, and whether a read ends the notes it told. */
 export interface TeamMailConfig {
 	ttlMinutes: number;
@@ -143,6 +155,7 @@ export interface TeamConfig {
 	pen: TeamPenConfig;
 	contract: TeamContractConfig;
 	land: TeamLandConfig;
+	lock: TeamLockConfig;
 	mail: TeamMailConfig;
 	worktree: TeamWorktreeConfig;
 }
@@ -160,6 +173,7 @@ export const DEFAULT_TEAM_CONFIG: TeamConfig = {
 	pen: { authority: DEFAULT_AUTHORITY },
 	contract: { deps: "closed", tests: "closed", paths: "closed" },
 	land: { mode: DEFAULT_LANDING_MODE },
+	lock: { waitMs: DEFAULT_LOCK_WAIT_MS },
 	mail: { ttlMinutes: 1_440, unheldGraceMinutes: 60, clearOnRead: false },
 	worktree: { required: DEFAULT_WORKTREE_REQUIRED },
 };
@@ -184,6 +198,7 @@ export function normalizeTeamConfig(
 		pen: normalizePenConfig(record.pen, base.pen),
 		contract: normalizeContractConfig(record.contract, base.contract),
 		land: normalizeLandConfig(record.land, base.land),
+		lock: normalizeLockConfig(record.lock, base.lock),
 		mail: normalizeMailConfig(record.mail, base.mail),
 		worktree: normalizeWorktreeConfig(record.worktree, base.worktree),
 	};
@@ -220,6 +235,15 @@ function normalizeLandConfig(raw: unknown, base: TeamLandConfig): TeamLandConfig
 	const record = asRecord(raw);
 	if (!record) return base;
 	return { mode: normalizeLandingMode(record.mode, base.mode) };
+}
+
+/** One team's lock wait: clamped so a typo cannot wait for ever or give up at once. */
+function normalizeLockConfig(raw: unknown, base: TeamLockConfig): TeamLockConfig {
+	const record = asRecord(raw);
+	if (!record) return base;
+	return {
+		waitMs: clampInteger(record.waitMs, base.waitMs, MIN_LOCK_WAIT_MS, MAX_LOCK_WAIT_MS),
+	};
 }
 
 /** One team's mail: two clamped ages and a switch that turns on only at the literal true. */
