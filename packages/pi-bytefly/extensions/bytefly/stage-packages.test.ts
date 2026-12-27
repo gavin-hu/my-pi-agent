@@ -152,10 +152,7 @@ describe("stagePack", () => {
 		expect(readme).not.toContain("../../site/");
 		expect(readme).toContain("](site/assets/screens/bytefly-warm.webp)");
 		const manifest = stagedManifest(BASE);
-		for (const picture of [
-			"site/assets/screens/bytefly-warm.webp",
-			"site/assets/screens/base-plan-warm.webp",
-		]) {
+		for (const picture of ["site/assets/screens/bytefly-warm.webp", "site/assets/screens/base-plan-warm.webp"]) {
 			expect(manifest.files, picture).toContain(picture);
 			expect(existsSync(join(dir, picture)), picture).toBe(true);
 		}
@@ -170,8 +167,14 @@ describe("stagePack", () => {
 		for (const dir of staged) {
 			const files = walk(dir);
 			const name = readManifest(dir).name;
-			expect(files.filter((file) => file.endsWith(".test.ts")), name).toEqual([]);
-			expect(files.filter((file) => file.split("/").includes("node_modules")), name).toEqual([]);
+			expect(
+				files.filter((file) => file.endsWith(".test.ts")),
+				name,
+			).toEqual([]);
+			expect(
+				files.filter((file) => file.split("/").includes("node_modules")),
+				name,
+			).toEqual([]);
 		}
 		expect(existsSync(join(dirOf(BASE), "extensions/plan/todos.test.ts"))).toBe(false);
 		expect(existsSync(join(dirOf(ALL_IN_ONE), "extensions/plan/todos.test.ts"))).toBe(false);
