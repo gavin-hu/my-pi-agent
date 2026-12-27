@@ -9,6 +9,9 @@ import { ENV_GIT_READ_ONLY, ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.t
 import { formatGitResult, MAX_GIT_OUTPUT, registerGitTool } from "./tool.ts";
 
 interface RegisteredTool {
+	description?: string;
+	promptGuidelines?: string[];
+	annotations?: Record<string, boolean>;
 	execute: (
 		toolCallId: string,
 		params: Record<string, unknown>,
@@ -135,6 +138,37 @@ describe("git execution guards", () => {
 		expect(calls[0]?.options.timeout).toBe(120_000);
 		expect(calls[0]?.terminalPrompt).toBe("0");
 		expect(process.env.GIT_TERMINAL_PROMPT).toBeUndefined();
+	});
+
+	test("uses a caller's remote for fetch and refuses remote on another verb", async () => {
+		const { tool, calls } = gitPi([{ stdout: "" }]);
+		const result = await tool.execute(
+			"call",
+			{ action: "fetch", remote: "upstream", ref: "main" },
+			undefined,
+			undefined,
+			ctx,
+		);
+		expect(result.isError).toBeUndefined();
+		expect(calls.map((call) => call.args)).toEqual([["fetch", "--no-tags", "upstream", "main"]]);
+		const stray = await tool.execute("call", { action: "status", remote: "upstream" }, undefined, undefined, ctx);
+		expect(stray.isError).toBe(true);
+		expect(stray.structuredContent?.error).toContain("status does not act on remote");
+		expect(stray.structuredContent?.error).toContain("`fetch` and `push` take it");
+		expect(calls).toHaveLength(1);
+	});
+
+	test("documents repository hooks and keeps the conservative annotations", () => {
+		const { tool } = gitPi([]);
+		expect(tool.promptGuidelines).toContain(
+			"`commit` and `push` may run the repository's own hooks; the tool itself never starts a shell.",
+		);
+		expect(tool.annotations).toEqual({
+			readOnlyHint: false,
+			destructiveHint: true,
+			idempotentHint: false,
+			openWorldHint: true,
+		});
 	});
 });
 

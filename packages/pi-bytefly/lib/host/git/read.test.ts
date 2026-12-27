@@ -49,6 +49,22 @@ describe("insideRepository", () => {
 		expect(insideRepository(dir)).toBe(true);
 	});
 
+	test("a bare repository layout counts without a .git marker", () => {
+		const bare = join(dir, "bare");
+		mkdirSync(join(bare, "objects"), { recursive: true });
+		mkdirSync(join(bare, "refs"));
+		writeFileSync(join(bare, "HEAD"), "ref: refs/heads/main\n");
+		expect(insideRepository(bare)).toBe(true);
+		expect(hasGitPointerFile(bare)).toBe(false);
+		const nested = join(bare, "objects", "ab");
+		mkdirSync(nested, { recursive: true });
+		expect(insideRepository(nested)).toBe(true);
+		const partial = join(dir, "partial");
+		mkdirSync(join(partial, "objects"), { recursive: true });
+		writeFileSync(join(partial, "HEAD"), "ref: refs/heads/main\n");
+		expect(insideRepository(partial)).toBe(false);
+	});
+
 	test("defers to git when GIT_DIR or GIT_WORK_TREE is set", () => {
 		process.env.GIT_DIR = join(dir, "elsewhere");
 		expect(insideRepository(dir)).toBe(true);

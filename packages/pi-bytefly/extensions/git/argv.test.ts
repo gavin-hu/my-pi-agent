@@ -227,18 +227,41 @@ describe("git branch, switch, fetch and push", () => {
 		expect(gitArgv({ action: "branch", ref: "feature", other: "main" })).toEqual(["branch", "feature", "main"]);
 	});
 
-	test("fetch and push spell the origin remote", () => {
+	test("fetch and push default to origin and honour a named remote", () => {
 		expect(gitArgv({ action: "fetch" })).toEqual(["fetch", "--no-tags", "origin"]);
 		expect(gitArgv({ action: "fetch", ref: "main" })).toEqual(["fetch", "--no-tags", "origin", "main"]);
+		expect(gitArgv({ action: "fetch", ref: "main", remote: "upstream" })).toEqual([
+			"fetch",
+			"--no-tags",
+			"upstream",
+			"main",
+		]);
 		expect(gitArgv({ action: "push", ref: "feature/x" })).toEqual(["push", "origin", "feature/x:feature/x"]);
+		expect(gitArgv({ action: "push", ref: "feature/x", remote: "fork" })).toEqual([
+			"push",
+			"fork",
+			"feature/x:feature/x",
+		]);
 		expect(gitArgv({ action: "push", ref: "feature/x", expected: "abc1234" })).toEqual([
 			"push",
 			"--force-with-lease=feature/x:abc1234",
 			"origin",
 			"feature/x:feature/x",
 		]);
+		expect(gitArgv({ action: "push", ref: "feature/x", remote: "fork", expected: "abc1234" })).toEqual([
+			"push",
+			"--force-with-lease=feature/x:abc1234",
+			"fork",
+			"feature/x:feature/x",
+		]);
 		expect(() => gitArgv({ action: "push", ref: "feature:main" })).toThrow("not a refspec");
 		expect(() => gitArgv({ action: "push" })).toThrow("needs a revision");
+	});
+
+	test("refuses a remote name that could be an option or a refspec", () => {
+		for (const remote of ["", "-x", "--all", "origin:main", "my remote", ".hidden", "bad/", "a//b"]) {
+			expect(() => gitArgv({ action: "fetch", remote }), remote).toThrow("needs a remote name");
+		}
 	});
 });
 
