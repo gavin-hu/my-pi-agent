@@ -39,3 +39,50 @@ describe("git write path guards", () => {
 		expect(() => gitArgv({ action: "commit", message: "msg" })).toThrow("needs the `paths` it writes");
 	});
 });
+
+describe("git restore", () => {
+	test("restores the working tree from the index when no ref is named", () => {
+		expect(gitArgv({ action: "restore", paths: ["a.ts"] })).toEqual(["restore", "--", "a.ts"]);
+	});
+
+	test("unstages with staged and no ref", () => {
+		expect(gitArgv({ action: "restore", paths: ["a.ts"], staged: true })).toEqual([
+			"restore",
+			"--staged",
+			"--",
+			"a.ts",
+		]);
+	});
+
+	test("names the source tree when a ref is given", () => {
+		expect(gitArgv({ action: "restore", paths: ["a.ts"], ref: "HEAD" })).toEqual([
+			"restore",
+			"--source",
+			"HEAD",
+			"--",
+			"a.ts",
+		]);
+		expect(gitArgv({ action: "restore", paths: ["a.ts"], ref: "HEAD", staged: true })).toEqual([
+			"restore",
+			"--staged",
+			"--source",
+			"HEAD",
+			"--",
+			"a.ts",
+		]);
+	});
+
+	test("guards restore paths too", () => {
+		expect(() => gitArgv({ action: "restore", paths: ["./"] })).toThrow("needs explicit paths");
+		expect(() => gitArgv({ action: "restore", paths: ["**"] })).toThrow("needs literal paths");
+	});
+});
+
+describe("required revisions", () => {
+	test("names the missing revision differently from a leading dash", () => {
+		expect(() => gitArgv({ action: "switch" })).toThrow(
+			"needs a revision (a commit, tag, branch or remote ref)",
+		);
+		expect(() => gitArgv({ action: "switch", ref: "-x" })).toThrow('needs a revision that does not start with "-"');
+	});
+});

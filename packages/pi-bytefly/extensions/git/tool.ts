@@ -352,7 +352,10 @@ function commitLimit(limit: number | undefined): number {
  */
 function revisionOf(value: string | undefined, fallback: string, verb: string): string {
 	const token = value ?? fallback;
-	if (token === "" || token.startsWith("-")) {
+	if (token === "") {
+		throw new Error(`\`git ${verb}\` needs a revision (a commit, tag, branch or remote ref).`);
+	}
+	if (token.startsWith("-")) {
 		throw new Error(`\`git ${verb}\` needs a revision that does not start with "-".`);
 	}
 	return token;
@@ -480,9 +483,9 @@ export function gitArgv(args: GitArgs): string[] {
 		}
 		case "restore": {
 			const paths = pathList(args, "restore");
-			// `--staged` alone unstages; with a revision it moves the index to that tree.
-			const source =
-				args.staged === true && args.ref === undefined ? [] : ["--source", revisionOf(args.ref, "", "restore")];
+			// Without a revision git restores the working tree from the index; `--staged` alone unstages,
+			// and a revision names the tree the index or working tree is restored from.
+			const source = args.ref === undefined ? [] : ["--source", revisionOf(args.ref, "", "restore")];
 			return ["restore", ...(args.staged === true ? ["--staged"] : []), ...source, "--", ...paths];
 		}
 		case "switch":
