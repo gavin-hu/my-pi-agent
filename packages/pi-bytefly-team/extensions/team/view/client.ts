@@ -12,10 +12,10 @@
  */
 
 import { AGE_WORDS_JS, FORMAT_AGE_JS, PLURAL_JS, pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { MATCH_RANK_JS } from "../board/card";
-import { HAND_WORDS_JS } from "../board/contract";
-import { LANES } from "../board/lane";
-import { PEN_HAND_JS, SPEAKS_JS } from "../board/sign";
+import { MATCH_RANK_JS } from "../board/card.ts";
+import { HAND_WORDS_JS } from "../board/contract.ts";
+import { LANES } from "../board/lane.ts";
+import { PEN_HAND_JS, SPEAKS_JS } from "../board/sign.ts";
 import { LABEL_KEY_JS, SAME_WHO_JS } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import { TAB_TITLE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { dialogScript, keysDialogScript } from "@gavin-hu/pi-bytefly/lib/surface/page/dialog.ts";

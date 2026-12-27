@@ -15,7 +15,7 @@ import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { peerNamed, peerRowOf } from "../roster/who.ts";
 import type { Deliver } from "../session/client.ts";
 import { namedRows, type TeammateRow, wordFor } from "../roster/name.ts";
-import { type Actor } from "../board/contract";
+import { type Actor } from "../board/contract.ts";
 import type { BoardStore } from "./door.ts";
 import { handedSeatLine } from "./door.ts";
 import type { BoardSession } from "./session.ts";

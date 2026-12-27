@@ -11,18 +11,18 @@
  * The rollup's text is `lib/record/workflow/round-text.ts`, because `team` prints it too.
  */
 
-import { type Card, CLOSE_BY_INSTRUCTION, dependsOf } from "../board/card";
-import { cardRef } from "../board/card";
-import { DEFAULT_PRIORITY, priorityOf } from "../board/mark";
-import { LANES, type Lane, type Waiting } from "../board/lane";
-import { type SignRecord, speaks } from "../board/sign";
-import { CONTRACT_LINE_OWED } from "../board/contract";
+import { type Card, CLOSE_BY_INSTRUCTION, dependsOf } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
+import { DEFAULT_PRIORITY, priorityOf } from "../board/mark.ts";
+import { LANES, type Lane, type Waiting } from "../board/lane.ts";
+import { type SignRecord, speaks } from "../board/sign.ts";
+import { CONTRACT_LINE_OWED } from "../board/contract.ts";
 import { gateOf } from "../board/round.ts";
-import { terminal } from "../board/lane";
+import { terminal } from "../board/lane.ts";
 import { GATE_WORD, LANE_WORDS } from "./tone.ts";
 import { type BoardIndex, cardRefs, lanesText, openDependentsOf } from "../board/links.ts";
 import { skippedText } from "./skipped.ts";
-import type { Skip } from "../board/mark";
+import type { Skip } from "../board/mark.ts";
 import { ageWords, formatAge, plural, sanitizeLine, shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { clip } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 

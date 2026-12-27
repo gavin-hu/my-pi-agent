@@ -6,8 +6,8 @@
  * tested without a bus or a filesystem.
  */
 
-import { cardRef, type Card, holds } from "../board/card";
-import { liveRequest } from "../board/sign";
+import { cardRef, type Card, holds } from "../board/card.ts";
+import { liveRequest } from "../board/sign.ts";
 import { type MailLedger, type WaitingMail, answered } from "../session/ledger.ts";
 import { type RosterSession, rosterStateOf } from "../session/roster.ts";
 import type { SessionPresence } from "../roster/who.ts";

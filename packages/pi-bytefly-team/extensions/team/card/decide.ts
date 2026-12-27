@@ -9,12 +9,12 @@
  * and one whose promise changed goes back to `plan`.
  */
 
-import type { Card } from "../board/card";
-import { cardRef } from "../board/card";
-import { MAX_WAITING } from "../board/lane";
+import type { Card } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
+import { MAX_WAITING } from "../board/lane.ts";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import type { Actor } from "../board/contract";
-import { speaks } from "../board/sign";
+import type { Actor } from "../board/contract.ts";
+import { speaks } from "../board/sign.ts";
 import type { CardOp, Prepared } from "./answer.ts";
 import type { BoardIndex } from "../board/links.ts";
 import type { BoardConfig } from "./config.ts";

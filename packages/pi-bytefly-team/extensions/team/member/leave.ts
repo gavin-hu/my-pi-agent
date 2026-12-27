@@ -17,7 +17,7 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { Unregister } from "../session/client.ts";
-import { cardRef, type Card, holds } from "../board/card";
+import { cardRef, type Card, holds } from "../board/card.ts";
 import { actorOf, type SessionName, wordOf } from "../roster/who.ts";
 import type { TeamWindow } from "./window.ts";
 

@@ -23,7 +23,7 @@ import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 import { openRound } from "../round.ts";
-import { readTeamConfig } from "../board/settings";
+import { readTeamConfig } from "../board/settings.ts";
 import { startTokenOf } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import type { HostIdentity } from "../session/hosts.ts";
 import type { RosterSeams } from "../session/roster.ts";

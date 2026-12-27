@@ -7,24 +7,12 @@ import { presenceOf, type SessionPresence } from "../roster/who.ts";
 import type { WaitingPage, WaitingRecipient } from "../session/ledger.ts";
 import { type MailDebt, owedOf } from "../dispatch/dispatch-rules.ts";
 import { type ActivityFeed, activityOf } from "./activity.ts";
-import { type Card, laneSince, signatureOf } from "../board/card";
-import { priorityOf, type Priority, type Skip } from "../board/mark";
-import {
-	LANES,
-	type Lane,
-	laneIndex,
-	OWNERLESS_LANES,
-	pulled,
-	terminal,
-} from "../board/lane";
+import { type Card, laneSince, signatureOf } from "../board/card.ts";
+import { priorityOf, type Priority, type Skip } from "../board/mark.ts";
+import { LANES, type Lane, laneIndex, OWNERLESS_LANES, pulled, terminal } from "../board/lane.ts";
 import { LANE_WORDS, type LaneRole } from "./tone.ts";
 import { limitOf } from "./limits.ts";
-import {
-	DEFAULT_AUTHORITY,
-	DEFAULT_WIP,
-	type BoardAuthority,
-	type WipLimits,
-} from "../board/settings";
+import { DEFAULT_AUTHORITY, DEFAULT_WIP, type BoardAuthority, type WipLimits } from "../board/settings.ts";
 import { blockersOf, dependentIndexOf, indexOf, lanesText, openDependentsIn, readiedBy } from "../board/links.ts";
 import type { DependentIndex } from "../board/links.ts";
 import { noRecordOf, withLiveOwner } from "../round/round-text.ts";
@@ -102,7 +90,7 @@ export interface ViewHumanDebt {
 	/** The role word it was addressed by: always `person` for this queue. */
 	toRole: string;
 	/** The escalation code the ledger recorded for this ask, when it carries one. */
-	reason?: import("../board/escalation").EscalationReason;
+	reason?: import("../board/escalation.ts").EscalationReason;
 	key?: string;
 	about?: string;
 }

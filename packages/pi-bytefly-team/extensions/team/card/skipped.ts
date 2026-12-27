@@ -12,7 +12,7 @@
  */
 
 import { plural as pluralOf } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import type { Skip } from "../board/mark";
+import type { Skip } from "../board/mark.ts";
 
 /**
  * The page's own `plural`, under the name its scope provides.

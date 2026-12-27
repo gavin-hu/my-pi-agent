@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { MAX_TITLE } from "./board/card";
+import { MAX_TITLE } from "./board/card.ts";
 import { createInput } from "./card/input.ts";
 
 describe("createInput", () => {

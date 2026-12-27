@@ -5,7 +5,7 @@
  * `store.ts` and the lifecycle in `runtime.ts`.
  */
 
-import type { Actor } from "../board/contract";
+import type { Actor } from "../board/contract.ts";
 import type { SessionRecord } from "../session/record.ts";
 import type { ClaimRecord } from "../session/pane.ts";
 /**

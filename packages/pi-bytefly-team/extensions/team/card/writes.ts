@@ -7,8 +7,8 @@
  * nothing on one side.
  */
 
-import { type Card } from "../board/card";
-import { cardArg, normalizeCardId } from "../board/card";
+import { type Card } from "../board/card.ts";
+import { cardArg, normalizeCardId } from "../board/card.ts";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import type { AnyVerb } from "../verbs.ts";
 import { type BoardDetails, refusal } from "./answer.ts";

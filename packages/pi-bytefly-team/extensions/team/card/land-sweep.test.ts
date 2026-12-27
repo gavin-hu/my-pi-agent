@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, utimesSync, w
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { CARD_VERSION, type Card } from "../board/card";
+import { CARD_VERSION, type Card } from "../board/card.ts";
 import type { RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
 import { landCard } from "./land.ts";
 import type { LandingVerb } from "./verb.ts";

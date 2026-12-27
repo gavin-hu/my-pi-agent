@@ -11,7 +11,7 @@ import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import type { Theme, ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { CARD_TOOL } from "./names.ts";
-import { type Card, cardRef, cardRefOf } from "./board/card";
+import { type Card, cardRef, cardRefOf } from "./board/card.ts";
 import { type CardAction, normalizeCardAction } from "./verbs.ts";
 import { cells, clip, padTo } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import { SEPARATORS, expandHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";

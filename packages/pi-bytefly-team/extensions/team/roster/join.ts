@@ -43,11 +43,7 @@ import { JOIN_DOORS } from "../round/round.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { isPlanModeEnabled } from "@gavin-hu/pi-bytefly/lib/host/mode-state.ts";
 import { CARD_TOOL, TEAM_TOOL } from "../names.ts";
-import {
-	type Membership,
-	type MembershipSeams,
-	membershipOf,
-} from "../session/membership.ts";
+import { type Membership, type MembershipSeams, membershipOf } from "../session/membership.ts";
 import { type RosterSession, rosterStateOf } from "../session/roster.ts";
 import { teammateOf } from "./name.ts";
 import { NO_BUS_ERROR, type Register, type Registered, type RegisterInput } from "../session/client.ts";

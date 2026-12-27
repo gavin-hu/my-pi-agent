@@ -41,18 +41,18 @@ import type { BoardDeferred } from "../round.ts";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { ensurePrivateDir } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import { type Card } from "../board/card";
-import { cardRef } from "../board/card";
+import { type Card } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
 import { recordParkEscalation } from "../escalation/ledger.ts";
-import { type CardType, type Priority } from "../board/mark";
-import type { Skip } from "../board/mark";
+import { type CardType, type Priority } from "../board/mark.ts";
+import type { Skip } from "../board/mark.ts";
 import { indexOf } from "../board/links.ts";
 import { writerOf } from "../board/lock.ts";
 import { gonePlans, planDigestAt } from "./artifact.ts";
 import { type BoardConfig, boardConfigReader, DEFAULT_BOARD_CONFIG } from "./config.ts";
 import { applyOp, createCard, mayOp } from "./rules.ts";
 import type { CardOp } from "./answer.ts";
-import type { Actor } from "../board/contract";
+import type { Actor } from "../board/contract.ts";
 import { notToldLine } from "./lead.ts";
 import type { NoticeKind } from "./notice.ts";
 
@@ -282,12 +282,12 @@ export function createStore(
 	const given = options.config;
 	const config: () => BoardConfig = typeof given === "function" ? given : () => given ?? DEFAULT_BOARD_CONFIG;
 	/** The floor's names, loaded by the first call that needs one and never at registration. */
-	let layout: Promise<typeof import("../board/path")> | undefined;
+	let layout: Promise<typeof import("../board/path.ts")> | undefined;
 	/** The board's writer, loaded by the first write and never by a read. */
 	const write = writerOf;
 	/** The three piles, joined once: {@link layout} is what names them. */
 	let piles: Piles | undefined;
-	const names = () => (layout ??= import("../board/path"));
+	const names = () => (layout ??= import("../board/path.ts"));
 	const paths = async (): Promise<Piles> => (piles ??= (await names()).boardPaths(dir));
 
 	/** The digest of the plan a card names, as `speaks()` reads it; undefined when it cannot be read. */
@@ -311,23 +311,21 @@ export function createStore(
 	};
 
 	const scan = async (): Promise<{ cards: Card[]; skipped: Skip[]; bytes: number }> => {
-		const read = await (await import("../board/pile")).scanPile((await paths()).cards);
+		const read = await (await import("../board/pile.ts")).scanPile((await paths()).cards);
 		return { ...read, cards: await Promise.all(read.cards.map(stamped)) };
 	};
 
 	const list = async (): Promise<Card[]> => (await scan()).cards;
 
 	const archived = async (): Promise<{ cards: Card[]; skipped: Skip[] }> => {
-		const read = await (await import("../board/pile")).scanPile(
-			(await paths()).archive,
-		);
+		const read = await (await import("../board/pile.ts")).scanPile((await paths()).archive);
 		return { ...read, cards: await Promise.all(read.cards.map(stamped)) };
 	};
 
 	// A directory listing and a name pattern, with no file opened: a plain `list` prints this
 	// count so the archive it left out cannot read as history that was deleted.
 	const archivedCount = async (): Promise<number> => {
-		const { CARD_FILE, readdirSafe } = await import("../board/pile");
+		const { CARD_FILE, readdirSafe } = await import("../board/pile.ts");
 		return (await readdirSafe((await paths()).archive)).filter((entry) => CARD_FILE.test(entry)).length;
 	};
 
@@ -348,10 +346,7 @@ export function createStore(
 			[cards, "board"],
 			[archive, "archive"],
 		] as const) {
-			const result = await (await import("../board/pile")).readCardFile(
-				pile,
-				fileNameFor(id),
-			);
+			const result = await (await import("../board/pile.ts")).readCardFile(pile, fileNameFor(id));
 			if ("card" in result) return { card: await stamped(result.card), pile, place };
 		}
 		return undefined;
@@ -503,8 +498,8 @@ export function createStore(
 
 /** The revision on disk, when the file the guard read is still a card this build understands. */
 async function revisionOnDisk(dir: string, id: string): Promise<number | undefined> {
-	const { fileNameFor } = await import("../board/path");
-	const read = await (await import("../board/pile")).readCardFile(dir, fileNameFor(id));
+	const { fileNameFor } = await import("../board/path.ts");
+	const read = await (await import("../board/pile.ts")).readCardFile(dir, fileNameFor(id));
 	return "card" in read ? read.card.rev : undefined;
 }
 

@@ -16,12 +16,12 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { type Card } from "../board/card";
-import type { NoticeField } from "../board/contract";
+import { type Card } from "../board/card.ts";
+import type { NoticeField } from "../board/contract.ts";
 import { notToldLine } from "./lead.ts";
 import { owesAnnouncement } from "./signs.ts";
 import { composeNotice, type NoticeKind, NOTICES } from "./notice.ts";
-import type { Actor } from "../board/contract";
+import type { Actor } from "../board/contract.ts";
 import type { SeatHolder } from "./seat-text.ts";
 import type { BoardStore } from "./door.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";

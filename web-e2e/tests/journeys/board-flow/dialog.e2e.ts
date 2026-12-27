@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, test } from "../../../fixtures/test.ts";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { personActor } from "@gavin-hu/pi-bytefly-team/extensions/team/board/sign";
+import { personActor } from "@gavin-hu/pi-bytefly-team/extensions/team/board/sign.ts";
 import { openTeamBoard, type PageDisplay, type TeamBoardSession } from "../../../fixtures/board.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../../fixtures/board-fixture.ts";
 

@@ -11,7 +11,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { Card } from "./board/card";
+import type { Card } from "./board/card.ts";
 import { EFFECTS, buildPolicyTable } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import {
 	BASH_TOOL,

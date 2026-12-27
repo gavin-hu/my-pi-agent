@@ -9,7 +9,7 @@
 import type { MessageKind } from "../session/mail.ts";
 import { messageId } from "../inbox/mail.ts";
 import type { RosterState } from "../session/roster.ts";
-import type { EscalationReason } from "../board/escalation";
+import type { EscalationReason } from "../board/escalation.ts";
 import { askReason, recordEscalation } from "../escalation/ledger.ts";
 import { writeHumanMessage } from "../human/human-queue.ts";
 import { resolveRoleAddress, type RoleAddress } from "../role/role-address.ts";

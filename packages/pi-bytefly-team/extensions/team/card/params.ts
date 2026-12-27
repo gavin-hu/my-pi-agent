@@ -16,18 +16,11 @@
 
 import type { Static } from "typebox";
 import { Type } from "typebox";
-import { ESCALATION_REASONS } from "../board/escalation";
-import { LANES, MAX_WAITING } from "../board/lane";
-import {
-	MAX_DEPENDS,
-	MAX_NOTE,
-	MAX_PATH,
-	MAX_PATHS,
-	MAX_PLAN,
-	MAX_TITLE,
-} from "../board/card";
-import { CARD_TYPES, PRIORITIES } from "../board/mark";
-import { MAX_CONTRACT } from "../board/contract";
+import { ESCALATION_REASONS } from "../board/escalation.ts";
+import { LANES, MAX_WAITING } from "../board/lane.ts";
+import { MAX_DEPENDS, MAX_NOTE, MAX_PATH, MAX_PATHS, MAX_PLAN, MAX_TITLE } from "../board/card.ts";
+import { CARD_TYPES, PRIORITIES } from "../board/mark.ts";
+import { MAX_CONTRACT } from "../board/contract.ts";
 import { MAX_LABEL } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import { CARD_ACTIONS } from "../verbs.ts";

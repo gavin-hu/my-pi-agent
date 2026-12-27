@@ -9,13 +9,13 @@
  * Value-only: no I/O, no clock, no git. The chain is handed in, and `resolveLanding` answers from it.
  */
 
-import { type Card, holds } from "../board/card";
-import { cardRef } from "../board/card";
-import type { Landing } from "../board/card";
-import { normalizeInstruction, type Actor } from "../board/contract";
-import { effectiveAuthority, type BoardAuthority } from "../board/settings";
+import { type Card, holds } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
+import type { Landing } from "../board/card.ts";
+import { normalizeInstruction, type Actor } from "../board/contract.ts";
+import { effectiveAuthority, type BoardAuthority } from "../board/settings.ts";
 import { penRefusal } from "./lead.ts";
-import type { Lane } from "../board/lane";
+import type { Lane } from "../board/lane.ts";
 import type { LandingShape, LandingVerdict } from "./answer.ts";
 
 /** One commit on the chain, with the parents a merge is recognised by. */

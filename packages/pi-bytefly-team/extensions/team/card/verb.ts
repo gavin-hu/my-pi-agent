@@ -20,7 +20,7 @@
  */
 
 import { fileURLToPath } from "node:url";
-import type { Card } from "../board/card";
+import type { Card } from "../board/card.ts";
 import { digestOfFiles, keyedSpecifier } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import type { LandAnswer, LandOptions } from "./land.ts";
 

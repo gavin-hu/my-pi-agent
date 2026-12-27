@@ -18,8 +18,8 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { holds } from "./board/card";
-import { cardRef } from "./board/card";
+import { holds } from "./board/card.ts";
+import { cardRef } from "./board/card.ts";
 import { laneFacts } from "./card/view.ts";
 import { actorOf, type BoardSession } from "./card/session.ts";
 import { listOf } from "@gavin-hu/pi-bytefly/lib/base/text.ts";

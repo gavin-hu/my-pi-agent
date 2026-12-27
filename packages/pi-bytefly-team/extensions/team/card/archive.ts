@@ -13,11 +13,11 @@
  */
 
 import { textResult, toolError } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
-import { type Card, laneSince } from "../board/card";
-import { cardArg, cardRef } from "../board/card";
+import { type Card, laneSince } from "../board/card.ts";
+import { cardArg, cardRef } from "../board/card.ts";
 import { archivableOf } from "../board/round.ts";
 import { parseAge, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import type { Actor } from "../board/contract";
+import type { Actor } from "../board/contract.ts";
 import type { BoardStore } from "./door.ts";
 import type { SweepBound } from "./bound.ts";
 import { formatArchived } from "./row.ts";

@@ -6,7 +6,7 @@
  * vocabulary live beside it in `ledger.ts` and `extensions/team/board/escalation.ts` (#1825).
  */
 
-import { ESCALATION_REASONS, type EscalationReason } from "../board/escalation";
+import { ESCALATION_REASONS, type EscalationReason } from "../board/escalation.ts";
 import type { EscalationRecord } from "./ledger.ts";
 
 /** The two structural gate counts and the agent escalations, kept apart on purpose. */

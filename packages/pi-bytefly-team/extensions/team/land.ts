@@ -13,8 +13,8 @@
  */
 
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { cardRef, normalizeCardId } from "./board/card";
-import { personActor } from "./board/sign";
+import { cardRef, normalizeCardId } from "./board/card.ts";
+import { personActor } from "./board/sign.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { landCardDoor, landSeatFrom } from "./card/land-door.ts";
 import { type LandNoticeDeps, landNotice } from "./card/land-notice.ts";

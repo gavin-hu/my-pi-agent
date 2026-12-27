@@ -16,7 +16,7 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { Actor, SeatStanding } from "../board/contract";
+import type { Actor, SeatStanding } from "../board/contract.ts";
 import type { SessionRecord } from "../session/record.ts";
 import {
 	type RosterFacts,

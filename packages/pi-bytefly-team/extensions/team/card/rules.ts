@@ -29,10 +29,10 @@
  * state the other operations never produce.
  */
 
-import { CARD_VERSION, type Card, cardRef, MAX_LOG } from "../board/card";
-import type { Actor } from "../board/contract";
-import { laneOf, type Lane, type Waiting } from "../board/lane";
-import { type CardType, DEFAULT_PRIORITY, type Priority } from "../board/mark";
+import { CARD_VERSION, type Card, cardRef, MAX_LOG } from "../board/card.ts";
+import type { Actor } from "../board/contract.ts";
+import { laneOf, type Lane, type Waiting } from "../board/lane.ts";
+import { type CardType, DEFAULT_PRIORITY, type Priority } from "../board/mark.ts";
 import type { CardOp, Prepared } from "./answer.ts";
 import { type BoardConfig, DEFAULT_BOARD_CONFIG } from "./config.ts";
 import { decide } from "./decide.ts";

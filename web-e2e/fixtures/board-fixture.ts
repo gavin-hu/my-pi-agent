@@ -11,10 +11,10 @@
 import { type BoardStore, createStore } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";
 import { boardConfig } from "@gavin-hu/pi-bytefly-team/extensions/team/card/config.ts";
 import { takeSeat } from "@gavin-hu/pi-bytefly-team/extensions/team/card/seat-text.ts";
-import type { Actor, Verification } from "@gavin-hu/pi-bytefly-team/extensions/team/board/contract";
-import type { Lane } from "@gavin-hu/pi-bytefly-team/extensions/team/board/lane";
-import { isPerson, personActor } from "@gavin-hu/pi-bytefly-team/extensions/team/board/sign";
-import { DEFAULT_WIP, effectiveAuthority, MAX_WIP } from "@gavin-hu/pi-bytefly-team/extensions/team/board/settings";
+import type { Actor, Verification } from "@gavin-hu/pi-bytefly-team/extensions/team/board/contract.ts";
+import type { Lane } from "@gavin-hu/pi-bytefly-team/extensions/team/board/lane.ts";
+import { isPerson, personActor } from "@gavin-hu/pi-bytefly-team/extensions/team/board/sign.ts";
+import { DEFAULT_WIP, effectiveAuthority, MAX_WIP } from "@gavin-hu/pi-bytefly-team/extensions/team/board/settings.ts";
 
 /** The two sessions the fixture's cards belong to. */
 export const LEAD: Actor = { id: "s-lead", label: "billing-lead" };

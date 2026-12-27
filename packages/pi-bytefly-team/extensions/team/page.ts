@@ -34,7 +34,7 @@ import {
 import { PAGE_FILE } from "./board/root.ts";
 import { type BoardStore } from "./card/door.ts";
 import type { BoardSession } from "./card/session.ts";
-import { CARDS_DIR_NAME } from "./board/path";
+import { CARDS_DIR_NAME } from "./board/path.ts";
 import { createSnapshot, stampBus } from "./snapshot.ts";
 import type { BoardDeferred } from "./round.ts";
 import { type BoardServer, createBoardServer } from "./transport/server.ts";

@@ -5,8 +5,8 @@
  */
 
 import { beforeEach, describe, expect, test } from "../../../fixtures/test.ts";
-import type { Actor } from "@gavin-hu/pi-bytefly-team/extensions/team/board/contract";
-import { laneSince } from "@gavin-hu/pi-bytefly-team/extensions/team/board/card";
+import type { Actor } from "@gavin-hu/pi-bytefly-team/extensions/team/board/contract.ts";
+import { laneSince } from "@gavin-hu/pi-bytefly-team/extensions/team/board/card.ts";
 import { AGE_TICK_MS } from "@gavin-hu/pi-bytefly-team/extensions/team/view/client.ts";
 import type { RosterSession } from "@gavin-hu/pi-bytefly-team/extensions/team/session/roster.ts";
 import { NOW, type PageDisplay, type TeamBoardSession, openTeamBoard } from "../../../fixtures/board.ts";

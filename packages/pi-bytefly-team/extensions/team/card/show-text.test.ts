@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { CARD_VERSION, type Card } from "../board/card";
+import { CARD_VERSION, type Card } from "../board/card.ts";
 import { formatCard } from "./row.ts";
 
 const CARD: Card = {

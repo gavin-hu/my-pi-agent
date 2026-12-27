@@ -14,8 +14,8 @@
 
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { type Card, type CardOwner } from "../board/card";
-import { cardRef } from "../board/card";
+import { type Card, type CardOwner } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
 import { createDeliver, type Deliver, type DeliveryFailure } from "../session/client.ts";
 import { sameWord } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import { refusal } from "./answer.ts";
@@ -25,7 +25,7 @@ import { refusalFor } from "./door.ts";
 import { formatOffer, formatOfferFailure, formatOfferUnsent, noTeamLine } from "./hand-text.ts";
 import { actorFor, composeNotice, type NoticeKind } from "./notice.ts";
 import type { CardOp, ArtifactProof } from "./answer.ts";
-import type { Actor } from "../board/contract";
+import type { Actor } from "../board/contract.ts";
 import { ambiguousLabel, lookupPeer, type PeerRow, peersWithAlarm } from "../roster/who.ts";
 import type { BoardSession } from "./session.ts";
 

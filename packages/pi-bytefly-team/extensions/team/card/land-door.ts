@@ -13,14 +13,14 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { Card } from "../board/card";
-import { cardRef, holds, normalizeCardId } from "../board/card";
+import type { Card } from "../board/card.ts";
+import { cardRef, holds, normalizeCardId } from "../board/card.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { ARTIFACT_LANDED_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/artifacts.ts";
 import { planArtifactLanded } from "../artifact/event.ts";
-import type { Actor } from "../board/contract";
-import { isPerson, landOwed, speaks } from "../board/sign";
-import { type BoardAuthority, effectiveAuthority } from "../board/settings";
+import type { Actor } from "../board/contract.ts";
+import { isPerson, landOwed, speaks } from "../board/sign.ts";
+import { type BoardAuthority, effectiveAuthority } from "../board/settings.ts";
 import { createExecRunner } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { createDeliver, type Deliver } from "../session/client.ts";

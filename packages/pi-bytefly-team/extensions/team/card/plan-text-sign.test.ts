@@ -7,8 +7,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { type Contract, mergedContract } from "../board/contract";
-import { promiseEvidence, speaks } from "../board/sign";
+import { type Contract, mergedContract } from "../board/contract.ts";
+import { promiseEvidence, speaks } from "../board/sign.ts";
 import { planTextDigest } from "@gavin-hu/pi-bytefly/lib/record/plans/text.ts";
 
 /** The four lines a case records, unchanged across every case. */

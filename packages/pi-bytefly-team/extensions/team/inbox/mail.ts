@@ -11,12 +11,7 @@ import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { clipText } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { readJsonAs } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import {
-	type BusMessage,
-	isBusMessage,
-	listArrivals,
-	type MessageKind,
-} from "../session/mail.ts";
+import { type BusMessage, isBusMessage, listArrivals, type MessageKind } from "../session/mail.ts";
 
 /** The kinds this build reads, in one list, so a guard and a label table cannot disagree. */
 export const MESSAGE_KINDS: readonly MessageKind[] = ["message", "event", "ask", "handoff"];
