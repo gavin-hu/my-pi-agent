@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://gavin-hu.github.io/my-pi-agent/sitemap.xml
