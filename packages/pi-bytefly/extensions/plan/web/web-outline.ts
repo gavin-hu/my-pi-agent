@@ -9,20 +9,15 @@
  * assigning the client's `outlineItems`, `sectionFor` takes the outline it searches, and
  * `watchSections` takes the pane it listens to.
  *
- * `el` and `framesOf` are imported from the client runtime for the type checker: the annotations
- * and imports are erased before the source is spliced into the bundle whose kit provides the same
- * names. The nodes are reached through a structural type because this project compiles without a
+ * `el` is declared locally and the document and animation frames are reached through
+ * `globalThis`, because a spliced body may reference no runtime import binding: the host
+ * transpiler rewrites imported helpers to a module namespace the served client does not hold.
+ * The nodes are reached through a structural type because this project compiles without a
  * DOM lib.
  */
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
-import {
-	type ClientDocument,
-	type ClientNode,
-	documentOf,
-	el,
-	framesOf,
-} from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
+import type { ClientDocument, ClientNode, FrameApi } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
 import type { NotesTally } from "./web-band.ts";
 import { type PageWords, type ProofCounts, type ReviewPageData } from "./web-payload.ts";
 import type { ReviewRole } from "../types.ts";
@@ -50,6 +45,10 @@ export interface SectionPosition {
 export interface SectionWatch {
 	disconnect(): void;
 }
+
+/** What `el` has to answer for an outline. Spliced beside it; declared for the checker. */
+type Build = (tag: string, className?: string, text?: string | null) => ClientNode;
+declare const el: Build;
 
 /**
  * The section a source line belongs to: the last heading at or before it.
@@ -197,7 +196,7 @@ export function watchSections(
 	const headings = planEl.querySelectorAll(".bf-block[id]");
 	if (headings.length === 0) return null;
 	const pane = planEl;
-	const frames = framesOf();
+	const frames = globalThis as unknown as FrameApi;
 	let pending = 0;
 	/** Mark one section, or none: the one attribute the rail reads, written in one place. */
 	const mark = (id: string): void => {
@@ -253,7 +252,7 @@ export function watchSections(
  */
 export function paintReadingSection(label: string): void {
 	// A page that has none — a node suite driving the pass — has nothing to paint, rather than a fault.
-	const doc = documentOf<ClientDocument | undefined>();
+	const doc = (globalThis as unknown as { document?: ClientDocument }).document;
 	const where = doc === undefined ? null : doc.getElementById("reading-section");
 	if (!where) return;
 	where.textContent = label === "" ? "" : `\u00a7 ${label}`;
@@ -283,7 +282,7 @@ export function renderFacts(
 	entries: readonly OutlineEntry[],
 	proof?: ProofCounts,
 ): void {
-	const doc = documentOf<ClientDocument>();
+	const doc = (globalThis as unknown as { document: ClientDocument }).document;
 	// The island's own count, painted as it stands: the server read the plan's promise once, so the
 	// first HTML paint and this one cannot disagree. An island from a build before the field leaves the
 	// server's text alone rather than recomputing it here.
