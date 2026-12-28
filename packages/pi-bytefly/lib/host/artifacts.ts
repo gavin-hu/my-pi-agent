@@ -28,19 +28,13 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../base/errors.ts";
+import { eventBusOf } from "./event-bus.ts";
 
 /** The bus slice these helpers use: an extension's `events`, or absent in a host that has none. */
 export type ArtifactHost = Pick<ExtensionAPI, "events"> | undefined;
 
-/** The minimal event-bus shape the helpers call, guarded so a host without it is simply solo. */
-interface ArtifactBus {
-	on?(channel: string, handler: (data: unknown) => void): () => void;
-	emit?(channel: string, data: unknown): void;
-}
-
-function busOf(host: ArtifactHost): ArtifactBus | undefined {
-	return host?.events as unknown as ArtifactBus | undefined;
-}
+/** The host's event bus, guarded so a host without one is simply solo. */
+const busOf = eventBusOf;
 
 /** EventBus channel: one artifact landed; listeners whose kind matches close its ledger. */
 export const ARTIFACT_LANDED_CHANNEL = "my-pi-agent/artifact-landed";

@@ -8,6 +8,7 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { ReadinessItem } from "../base/project.ts";
+import { eventBusOf } from "./event-bus.ts";
 import { READINESS_COLLECT_CHANNEL, type ReadinessCollectEvent, type ReadinessCollectFacts } from "./events.ts";
 
 /** One pack's answer: the row it owns for the facts base already read, or nothing. */
@@ -19,7 +20,7 @@ export function collectReadinessContributions(
 	facts: ReadinessCollectFacts,
 ): readonly ReadinessItem[] {
 	const rows: ReadinessItem[] = [];
-	const events = pi.events as unknown as { emit?: (channel: string, data: unknown) => void } | undefined;
+	const events = eventBusOf(pi);
 	if (typeof events?.emit !== "function") return rows;
 	const payload: ReadinessCollectEvent = {
 		facts,
@@ -36,11 +37,7 @@ export function registerReadinessContribution(
 	pi: Pick<ExtensionAPI, "events">,
 	contribute: ReadinessContributor,
 ): () => void {
-	const events = pi.events as unknown as
-		| {
-				on?: (channel: string, handler: (data: unknown) => void) => () => void;
-		  }
-		| undefined;
+	const events = eventBusOf(pi);
 	if (typeof events?.on !== "function") return () => {};
 	return events.on(READINESS_COLLECT_CHANNEL, (data: unknown) => {
 		if (typeof data !== "object" || data === null) return;

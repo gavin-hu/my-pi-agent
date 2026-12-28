@@ -22,6 +22,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
+import { eventBusOf } from "../../host/event-bus.ts";
 
 /** EventBus channel: a footer bar asks every loaded extension for its contribution at install. */
 export const FOOTER_CONTRIBUTION_CHANNEL = "my-pi-agent/footer-contribution";
@@ -195,21 +196,10 @@ export interface FooterContributionEvent {
 	add(contribution: FooterContribution): void;
 }
 
-/** The event bus narrowed to the two calls this contract uses. */
-type FooterEvents = {
-	emit?: (channel: string, data: unknown) => void;
-	on?: (channel: string, handler: (data: unknown) => void) => () => void;
-};
-
-/** The event bus of a host, when it has one. */
-function eventsOf(pi: Partial<Pick<ExtensionAPI, "events">>): FooterEvents | undefined {
-	return pi.events as unknown as FooterEvents | undefined;
-}
-
 /** Ask every loaded extension for its footer contribution, synchronously over `pi.events`. */
 export function collectFooterContributions(pi: Partial<Pick<ExtensionAPI, "events">>): readonly FooterContribution[] {
 	const contributions: FooterContribution[] = [];
-	const events = eventsOf(pi);
+	const events = eventBusOf(pi);
 	if (typeof events?.emit !== "function") return contributions;
 	const payload: FooterContributionEvent = {
 		add: (contribution: FooterContribution) => {
@@ -227,7 +217,7 @@ export function registerFooterContribution(
 	pi: Partial<Pick<ExtensionAPI, "events">>,
 	contribution: FooterContribution,
 ): () => void {
-	const events = eventsOf(pi);
+	const events = eventBusOf(pi);
 	if (typeof events?.on !== "function") return () => {};
 	return events.on(FOOTER_CONTRIBUTION_CHANNEL, (data: unknown) => {
 		if (typeof data !== "object" || data === null) return;
@@ -255,14 +245,14 @@ export function collectFooterCells(
 
 /** Tell every listening bar that contributed facts changed and should be read again. */
 export function emitFooterRefresh(pi: Partial<Pick<ExtensionAPI, "events">>): void {
-	const events = eventsOf(pi);
+	const events = eventBusOf(pi);
 	if (typeof events?.emit !== "function") return;
 	events.emit(FOOTER_REFRESH_CHANNEL, undefined);
 }
 
 /** Subscribe to the neutral refresh signal; returns the unsubscribe. */
 export function onFooterRefresh(pi: Partial<Pick<ExtensionAPI, "events">>, handler: () => void): () => void {
-	const events = eventsOf(pi);
+	const events = eventBusOf(pi);
 	if (typeof events?.on !== "function") return () => {};
 	return events.on(FOOTER_REFRESH_CHANNEL, () => {
 		handler();

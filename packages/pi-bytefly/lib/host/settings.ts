@@ -8,6 +8,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { eventBusOf } from "./event-bus.ts";
 
 /** EventBus channel: `/bytefly` asks every loaded extension for its settings rows. */
 export const SETTINGS_CONTRIBUTION_CHANNEL = "my-pi-agent/settings-contribution";
@@ -75,7 +76,7 @@ export function collectSettingsContributions(
 	pi: Partial<Pick<ExtensionAPI, "events">>,
 ): readonly SettingsContribution[] {
 	const collected: SettingsContribution[] = [];
-	const events = pi.events as unknown as { emit?: (channel: string, data: unknown) => void } | undefined;
+	const events = eventBusOf(pi);
 	if (typeof events?.emit !== "function") return collected;
 	events.emit(SETTINGS_CONTRIBUTION_CHANNEL, {
 		add: (contribution: SettingsContribution) => {
@@ -90,11 +91,7 @@ export function registerSettingsContribution(
 	pi: Partial<Pick<ExtensionAPI, "events">>,
 	contribution: SettingsContribution,
 ): () => void {
-	const events = pi.events as unknown as
-		| {
-				on?: (channel: string, handler: (data: unknown) => void) => () => void;
-		  }
-		| undefined;
+	const events = eventBusOf(pi);
 	if (typeof events?.on !== "function") return () => {};
 	return events.on(SETTINGS_CONTRIBUTION_CHANNEL, (data: unknown) => {
 		if (typeof data !== "object" || data === null) return;
