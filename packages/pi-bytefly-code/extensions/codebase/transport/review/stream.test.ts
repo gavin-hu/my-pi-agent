@@ -190,9 +190,9 @@ function fakeMount() {
 }
 
 /** A served page over a fake mount, its store and token, and the timer a case drives. */
-async function harness(options: { schedule?: ArmTimer; onAbandoned?: () => void } = {}) {
+async function harness(options: { schedule?: ArmTimer; onAbandoned?: () => void; mint?: () => string } = {}) {
 	const state = { rev: "rev-1" };
-	const store: ReviewStore = createReviewStore({ mint: () => "tok-1", now: () => 1 });
+	const store: ReviewStore = createReviewStore({ mint: options.mint ?? (() => "tok-1"), now: () => 1 });
 	const reader = readerOf(state);
 	const current: ReviewCurrent = {
 		place: () => ({ root: "/tmp/repo", repo: "repo" }),
@@ -353,6 +353,30 @@ describe("the page's stream", () => {
 		expect(stale.result.status).toBe(409);
 		expect(frameOf(first.tab.frames[1])).toEqual({ moved: true });
 		expect(frameOf(second.tab.frames[1])).toEqual({ moved: true });
+	});
+
+	test("retiring a token ends only that review's stream and leaves the page and tree alive", async () => {
+		let next = 0;
+		const page = await harness({ mint: () => `tok-${++next}` });
+		const tree = await page.attach("");
+		const old = await page.attach();
+		const oldToken = page.token();
+		page.store.open(comparisonOf("worktree"), "worktree");
+		page.page.review?.retire(oldToken);
+
+		expect(old.tab.closed).toEqual(["data: closed\n\n"]);
+		expect(tree.tab.closed).toEqual([]);
+		expect(tree.tab.frames).toEqual([]);
+		const fresh = await page.attach();
+		await page.handler()(
+			request("POST", "/api/comment", {
+				token: page.token(),
+				rev: "rev-1",
+				comment: { rel: "a.ts", line: 1, side: "new", body: "hi" },
+			}),
+		);
+		expect(fresh.tab.frames).toHaveLength(1);
+		expect(tree.tab.frames).toEqual([]);
 	});
 
 	test("the last tab leaving arms the grace, and firing it ends the review", async () => {
