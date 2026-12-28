@@ -17,7 +17,7 @@ import { loadServeConfig } from "@gavin-hu/pi-bytefly/lib/host/serve-config.ts";
 import { loadReviewConfig } from "../config/review.ts";
 import { type ReviewPreset, type ReviewScope, sameScope, scopeLabel } from "../diff/scope.ts";
 import { createPageHolder } from "../doors/holder.ts";
-import { heldReview, type Page, type PageHolder, type ReviewPart } from "../page/types.ts";
+import { heldReview, type PageHolder, type ReviewPart } from "../page/types.ts";
 import { createReviewCurrent } from "../transport/review/current.ts";
 import { resolveOpening } from "../transport/review/opening.ts";
 import { scopeRefusal, scopeWork } from "../diff/scope-work.ts";
@@ -85,16 +85,12 @@ export interface ReviewSessionDeps {
 	now?: () => number;
 }
 
-/** The diff's half of the session's page: what this session reads of it. */
-type ReviewDiff = NonNullable<Page["review"]> & { url: string };
-
 /** The page lifecycle for one session. */
 export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 	const { ctx } = deps;
 	const sessionId = ctx.sessionManager.getSessionId();
 	/** The session's page: the entry passes one, and a session built alone gets its own. */
 	const pages: PageHolder = deps.page ?? createPageHolder();
-	let running: ReviewDiff | undefined;
 	let sent: ReviewComment[] = [];
 	/** The review's state, which outlives a mount: closing the page drops it, the session ends it. */
 	const store = createReviewStore({
@@ -133,22 +129,20 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 	// half. The door's seam can create a session, so it is never replaced by one already created.
 	if (pages.review() === undefined) pages.attachReview(heldReview(part()));
 
-	/** Clear the diff's own handle on any end of the shared page; a review stop also drops the store. */
+	/** A page end that is not a release drops the review's store too. */
 	pages.onPageEnd((reason) => {
-		running = undefined;
 		if (reason !== "release") store.close();
 	});
 
 	/** The status of the page, or of a session with none. */
 	const describe = async (): Promise<ReviewStatus> => {
 		// The session's page, whether this door opened it or a browser asked for the diff first; the
-		// diff's half is read off the page when this door holds no handle of its own.
+		// diff's half is read off the page.
 		const mounted = pages.current();
-		const page = running ?? mounted;
-		const diff = running ?? mounted?.review;
+		const diff = mounted?.review;
 		const held = diff?.store.current();
 		const base: ReviewStatus = {
-			...(page === undefined ? {} : { url: page.url }),
+			...(mounted === undefined ? {} : { url: mounted.url }),
 			...(held === undefined ? {} : { scope: held.scope }),
 			...(held?.preset === undefined ? {} : { preset: held.preset }),
 			label: "",
@@ -183,7 +177,7 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 	const closePage = async (): Promise<void> => {
 		// One close for the session's page, shared with the tree's door: `/browse stop` and
 		// `/review stop` end the same thing, which is what one address means. The holder
-		// runs every door's cleanup, so `running` and the store do not outlive the close.
+		// runs every door's cleanup, so the page and the store do not outlive the close.
 		await pages.stop("stop");
 	};
 
@@ -196,10 +190,11 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 				return { kind: "refused", reason: scope.reason };
 			}
 
-			// The store's page, not this door's handle: a browser that asked `/code/review` itself has
-			// already minted one, and replacing it here would drop whatever it was given.
+			// The store's page: a browser that asked `/code/review` itself has already minted one, and
+			// replacing it here would drop whatever it was given.
 			const held = store.current();
-			const address = running?.url ?? pages.current()?.url;
+			const previousToken = held?.token;
+			const address = pages.current()?.url;
 			if (held !== undefined) {
 				if (sameScope(held.scope, scope.scope)) {
 					ctx.ui.notify(`review: ${address ?? "open"} (already open)`, "info");
@@ -220,8 +215,6 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 						return { kind: "refused", reason };
 					}
 				}
-				await running?.close();
-				running = undefined;
 			}
 
 			const { requestMount } = await import("@gavin-hu/pi-bytefly/lib/surface/http/mount.ts");
@@ -245,17 +238,13 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 				ctx.ui.notify("review: the page could not be given its diff", "error");
 				return { kind: "refused", reason: "the page could not be given its diff" };
 			}
-			// The address is read from the page, not captured: the comparison this opening names is
-			// minted below, and an address taken before it would name the bare page.
-			running = {
-				...diff,
-				get url() {
-					return page.url;
-				},
-			};
 			// The mount only routes; the page this opening names is minted by the seam's one rule.
+			// The old review's tabs end with the comparison they read; the shared page stays up so a
+			// tree tab beside them is not disconnected by a scope change.
+			if (previousToken !== undefined) diff.retire(previousToken);
 			await current.openPage(scope.scope, scope.preset);
 			const status = await describe();
+			const url = page.url;
 			// The page's own reason, so a base that cannot be used is named here rather than only
 			// behind the address: the sentence is the whole point of asking git for it.
 			const problem = status.problem;
@@ -265,8 +254,8 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 					: `review: ${repo} — ${problem}`,
 				problem === undefined ? "info" : "warning",
 			);
-			ctx.ui.notify(`review: ${running.url}`, "info");
-			await openTab(running.url);
+			ctx.ui.notify(`review: ${url}`, "info");
+			await openTab(url);
 			return { kind: "open", status, ...(problem === undefined ? {} : { problem }) };
 		},
 		status: describe,
