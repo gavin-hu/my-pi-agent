@@ -19,7 +19,7 @@
  * list is changing a file the comparison already reads.
  *
  * The digest is `verb.ts`'s, imported as {@link digestOf}: one body, two lists. And this file
- * is loaded by `door.ts` at a write and by `board`'s `session_start`, both with `import()` rather than
+ * is loaded by `door.ts` at a write and by the session's `primeRules`, both with `import()` rather than
  * at registration — the entry's static closure is capped by `scripts/entry-graph.test.ts`, and the
  * start is where the baseline has to be taken for {@link staleRule}'s sentence to mean what it says.
  */

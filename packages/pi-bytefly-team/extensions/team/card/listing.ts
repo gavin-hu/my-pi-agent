@@ -1,7 +1,7 @@
 /**
  * What a read answers: the board, one card, the lead's rollup, and the archive.
  *
- * Three answers and two tools. `board read` is the collection — the board itself, or the pile behind
+ * Three answers and one tool. `card list` is the collection — the board itself, or the pile behind
  * `archived: true` — narrowed by a lane, a query, or the cards this session holds. `card show` is the
  * one card the id names, read from the board or from the archive beside it, because a finished card is
  * still a record a reader may want to look at. The words are `row.ts`'s; what this module decides is
@@ -50,7 +50,7 @@ async function named(
 	return namedRows(roster);
 }
 
-/** `board read`: the board, the lead's rollup, or the archive. */
+/** `card list`: the board, the lead's rollup, or the archive. */
 export async function read(
 	store: BoardStore,
 	action: CardAction,

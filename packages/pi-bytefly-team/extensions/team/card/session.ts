@@ -11,10 +11,9 @@
  * read as *this process's* too: a `/new` keeps it, so the id its cards are owned by is
  * the one the row carries and not the one the new transcript was handed.
  *
- * One session per *host*, not one per extension: Pi loads `board` and `team` with
- * separate module caches, so two sessions would mean the name one door writes is
- * invisible to every write the other makes, and one session would name its own cards
- * two ways.
+ * One session per *host*, not one per caller: Pi loads each entry with an isolated module
+ * cache, so two sessions would mean the name one door writes is invisible to every write the
+ * other makes, and one session would name its own cards two ways.
  *
  * The store and its cache live in this closure, not in a module variable: Pi loads
  * each extension with an isolated module cache, so module state would be one copy
@@ -110,9 +109,9 @@ export interface BoardSessionOptions {
 /**
  * The key one host's session is kept under.
  *
- * `Symbol.for` is the global registry, so the copy of this module in `board`'s cache
- * and the copy in `team`'s agree on the key — a plain `Symbol()` would be two keys on
- * one host, which is the drift this reuse exists to stop.
+ * `Symbol.for` is the global registry, so copies of this module across the host's caches
+ * agree on the key — a plain `Symbol()` would be two keys on one host, which is the
+ * drift this reuse exists to stop.
  */
 const SESSION_KEY = Symbol.for("@gavin-hu/my-pi-agent/board-session");
 
@@ -146,9 +145,9 @@ function rememberLoad<T>(cache: Map<string, Promise<T>>, key: string, load: () =
 /**
  * The session around one host, built on the first call and shared after it.
  *
- * `board` and `team` both work on the same store and must name a write as the same
- * session, so the first caller's options are the ones built: a second extension joins
- * the session that exists rather than opening a second one beside it.
+ * The `card` tool and the team's doors both work on the same store and must name a write as the
+ * same session, so the first caller's options are the ones built: a second caller joins the
+ * session that exists rather than opening a second one beside it.
  */
 export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions): BoardSession {
 	const host = pi as BoardHost;

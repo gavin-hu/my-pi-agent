@@ -10,7 +10,7 @@
  * collection is `dispatch.ts`'s, and the preamble both share — the actor, the store, the writer, the
  * proofs — is `call.ts`'s, so this module is one switch and the bodies only a card verb has.
  *
- * The one rule the two surfaces share: `card` always names an id, `board` never does. So the id is
+ * The one rule the two halves share: every card verb names an id, the collection verbs never do. So the id is
  * required by the schema and read once here, and every verb below is a decision about that one card
  * rather than a question about whether one was meant.
  */

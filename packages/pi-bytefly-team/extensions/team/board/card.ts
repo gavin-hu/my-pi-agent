@@ -153,7 +153,7 @@ export function laneSince(card: Card): number | undefined {
 /**
  * How strongly `query` names `card`, or `undefined` when it does not.
  *
- * The page's filter, `board read`'s `query`, and the quick open's ranking are one question,
+ * The page's filter, `card list`'s `query`, and the quick open's ranking are one question,
  * so they are the same rule here — and the same *body*: this function's source is spliced
  * into the browser bundle as `MATCH_RANK_JS`. A second copy in the page is exactly what
  * drifted before, and a rank that disagreed with the match would list a card the board did

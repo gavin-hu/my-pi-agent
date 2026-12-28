@@ -1,8 +1,8 @@
 /**
  * The bus's answer surface: the seven channels another extension asks it on.
  *
- * `board` and `team` sit above the bus and may not import it, and Pi loads each extension with its
- * own module cache, so a call between them is a request on `pi.events`. `lib/bus-request.ts` owns the
+ * The round sits above the bus and may not import it, and Pi loads each extension with its own
+ * module cache, so a call to the bus is a request on `pi.events`. `lib/bus-request.ts` owns the
  * handshake; this module owns the answers, and they are one module because they are one subject and
  * one direction: a register and an unregister change this session's membership, a send carries the
  * message a signature or a notice is, a claim and a release are the paths a card holds, the

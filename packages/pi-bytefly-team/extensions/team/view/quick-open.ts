@@ -2,7 +2,7 @@
  * The quick open: the board's filter, opened as a palette over the cards a frame already carries.
  *
  * It is the filter, not a second one. Typing writes board.query, and the lanes behind the
- * palette narrow through the same spliced `matchRank` that `board read`'s `query` answers with, so
+ * palette narrow through the same spliced `matchRank` that `card list`'s `query` answers with, so
  * the list and the board cannot come to find two different sets. What the palette adds is what a
  * filter box could not: an order (the rank), a way to walk it (↑/↓), and a card to open (Enter).
  *

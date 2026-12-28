@@ -30,17 +30,18 @@ import { renderCardCall, renderCardResult } from "./tui/render.ts";
 /**
  * The card's description: what the noun is, and the verbs that act on it.
  *
- * It opens with the round's rule (`extensions/team/tool/round.ts`), because the tool is registered
- * inactive on a loaded bus until this session joins and a stale call still meets the closed surface.
- * The rule is stated in the description and answered at the call (`card/call.ts`) from the same
- * sentence, so a model that plans against the text and a call that arrives without it are told the
- * same thing twice rather than two different things once.
+ * It opens with the round's rule (`extensions/team/tool/round.ts`): `card` is active in every git
+ * repository, solo included, and only `team` waits for a join. The rule is stated in the description
+ * and the call (`card/call.ts`) refuses outside a repository from the same fact, so a model that
+ * plans against the text and a call that arrives without it are told the same thing twice rather
+ * than two different things once.
  *
  * Exported, with the guidelines and snippet, so the surface budget can
  * measure the text that is really registered instead of a second copy of it. The verbs are stated once,
- * in the table `actions.ts` owns.
+ * in the table `tool/verbs.ts` owns; the opening sentence states only the id split that `verbHelp`
+ * cannot.
  */
-export const CARD_DESCRIPTION = `${ROUND_SCOPE} The board and one card: \`list\` and \`add\` work on the board, \`sweep\` on the board or one card by \`id\`, and every card's own verb names one by \`id\`. ${verbHelp(CARD_VERBS)}`;
+export const CARD_DESCRIPTION = `${ROUND_SCOPE} The board and one card: \`list\`, \`add\` and \`sweep\` name no card, \`sweep\` also taking \`id\`, and every other verb names one by \`id\`. ${verbHelp(CARD_VERBS)}`;
 
 /**
  * The workflow itself: the order a card moves in, the lane count, and the offer.
@@ -48,7 +49,7 @@ export const CARD_DESCRIPTION = `${ROUND_SCOPE} The board and one card: \`list\`
  * No verb doc can say the order, because each one owns a single verb — the gates are what a session gets
  * wrong on its own, and a checklist that stops at `execute` leaves the review to a paragraph a model
  * reads only when it reaches `done`. Everything else a bullet used to say is stated once by the field or
- * the verb it is about — a `blocked` card's resume is the `blocker` parameter's sentence, both list fields
+ * the verb it is about — a blocked card's `resume` is `why`'s sentence in `params.ts`, both list fields
  * (`paths`, `dependsOn`) state in their own sentence how to clear them, and "in `execute` they are the
  * write boundary" closes `paths`.
  */

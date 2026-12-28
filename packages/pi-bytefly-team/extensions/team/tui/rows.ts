@@ -62,7 +62,7 @@ function factsOf(card: Card): Fact[] {
 	if (card.owner === undefined && card.waiting !== undefined)
 		facts.push({ text: "shelved", tone: REASON_TONE.shelved });
 	// What a parked card waits on, beside the lane word that says it is parked. The sentence is the
-	// listing's own (`format.ts`), so a `board read` line and this row cannot word one park twice.
+	// listing's own (`format.ts`), so a `card list` line and this row cannot word one park twice.
 	if (card.lane === "blocked" && card.waiting !== undefined)
 		facts.push({ text: blockText(card.waiting), tone: DECISION_TONE.blocked });
 	// What the card owes before it can move on, in the words the Team queue's pills use. A card

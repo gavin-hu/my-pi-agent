@@ -1,5 +1,5 @@
 /**
- * The transcript block for one `board` result: the collapsed line a reader sees
+ * The transcript block for one `card` result: the collapsed line a reader sees
  * without expanding, and the rows the expanded block draws.
  *
  * Both come from `details` alone, so a replayed session renders the same block it
@@ -76,7 +76,7 @@ const INDEX_IDS = 12;
  * An id is a few characters on a line that already exists, which is why a line may carry a dozen where
  * a section draws eight rows — but a thousand of them is a paragraph, and this board's `done` group is
  * the whole pile. So the twelfth is where naming stops and counting takes over: `+341` says there are
- * more, and the next `board read` is how a reader sees them.
+ * more, and the next `card list` is how a reader sees them.
  */
 function namedIds(cards: readonly Card[]): string {
 	const ids = cards.map((card) => cardRef(card.id));

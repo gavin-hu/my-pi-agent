@@ -5,7 +5,7 @@
  * A card's lane says what kind of state it is in; the reason line says the one fact that
  * decides what happens next — an order it waits on, a block somebody recorded, a contract
  * nobody approved yet, a spot-check nobody has done. That sentence used to be written
- * three times (the page's card face, its Team queue, and `board`'s card block), and the
+ * three times (the page's card face, its Team queue, and the transcript's card block), and the
  * flow this board now runs multiplies the states it has to name, so it is one body.
  *
  * It is spliced into the browser bundle as {@link REASON_FOR_JS}, which is why it is
