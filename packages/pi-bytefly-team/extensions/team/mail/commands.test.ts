@@ -11,7 +11,7 @@ import type { ExtensionAPI, ExtensionCommandContext, Theme } from "@earendil-wor
 import type { RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { withPolledScreen } from "@gavin-hu/pi-bytefly/lib/surface/tui/screen-session.ts";
 import { teamGitRefusal } from "../board/open.ts";
-import type { SessionChannel } from "./api.ts";
+import type { SessionChannel } from "./bus-types.ts";
 import { registerCommands } from "./commands.ts";
 import { formatSend } from "./format.ts";
 import { COMMAND_NAME } from "./protocol.ts";

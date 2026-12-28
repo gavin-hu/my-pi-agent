@@ -5,8 +5,8 @@
  * these interfaces here lets the three depend on the contract without guarding each other.
  */
 
-import type { HostIdentity, HostRecord } from "../session/hosts.ts";
-import type { BusMessage } from "../session/mail.ts";
+import type { HostIdentity, HostRecord } from "../../session/hosts.ts";
+import type { BusMessage } from "../../session/mail.ts";
 import type {
 	ClaimConflict,
 	ClaimRecord,
@@ -16,10 +16,10 @@ import type {
 	LapsedClaims,
 	PeekOptions,
 	SessionRecord,
-} from "./types.ts";
+} from "../types.ts";
 
 /** The record layer's one thunk, which `store.ts` owns: implementations defer no module of their own. */
-export type RecordTypes = () => Promise<typeof import("../session/records.ts")>;
+export type RecordTypes = () => Promise<typeof import("../../session/records.ts")>;
 
 export interface BusStore {
 	readonly dir: string;

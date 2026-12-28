@@ -2,11 +2,10 @@
  * The bus's claims, as files: one exclusive-create file per path, a batch that is all-or-nothing, and
  * the overlap settle a batch performs once it has published.
  *
- * Split out of `store.ts` when that module reached the line bar, and reached through a deferred import
- * rather than a static one — that entry has exactly the static module budget it is allowed, and one
- * more evaluation breaks it. Nothing here is a module the entry does not
- * already hold: the layout comes from `extensions/team/session/layout.ts`, and the record layer arrives as
- * the store's own thunk, so the entry keeps one `import()` per target (#1211).
+ * The claims store sits beside the bus store under `store/`: `bus.ts` delegates the claim family
+ * here and loads this module with `import()` so a bus that never claims a path does not parse it.
+ * The layout comes from `extensions/team/session/layout.ts`, and the record layer arrives as the
+ * store's own thunk, so the entry keeps one `import()` per target (#1211).
  *
  * Pure I/O over one directory, as the store is: the machine's own id is what a claim is stamped with
  * and judged by, and it is handed in rather than reached for.
@@ -14,11 +13,11 @@
 
 import { rm, stat } from "node:fs/promises";
 import { publishNew, readDocument, readDocuments, readJsonResult } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import { busPaths } from "../session/layout.ts";
-import type { ClaimsStore, ClaimSeams, RecordTypes } from "./store-types.ts";
-import type { ClaimConflict, ClaimRecord } from "./types.ts";
+import { busPaths } from "../../session/layout.ts";
+import type { ClaimsStore, ClaimSeams, RecordTypes } from "./types.ts";
+import type { ClaimConflict, ClaimRecord } from "../types.ts";
 
-export type { ClaimsStore, RecordTypes } from "./store-types.ts";
+export type { ClaimsStore, RecordTypes } from "./types.ts";
 
 /** Create the claim family over one repository's bus directory. */
 export function createClaimsStore(dir: string, host: string | undefined, recordTypes: RecordTypes): ClaimsStore {
@@ -105,7 +104,7 @@ export function createClaimsStore(dir: string, host: string | undefined, recordT
 		at: number,
 		seams: ClaimSeams = {},
 	): Promise<{ claimed: string[]; conflicts: ClaimConflict[] }> {
-		const { claimsConflict } = await import("./overlap.ts");
+		const { claimsConflict } = await import("../overlap.ts");
 		const existing = await readClaims();
 		const conflicts: ClaimConflict[] = [];
 		for (const path of paths) {
@@ -157,7 +156,7 @@ export function createClaimsStore(dir: string, host: string | undefined, recordT
 	 * repository; that is also why `ClaimRecord` does not grow an mtime field.
 	 */
 	async function settleOverlaps(mine: readonly string[], owner: string): Promise<ClaimConflict[]> {
-		const { claimsConflict, keepsOverlap } = await import("./overlap.ts");
+		const { claimsConflict, keepsOverlap } = await import("../overlap.ts");
 		const conflicts: ClaimConflict[] = [];
 		if (mine.length === 0) return conflicts;
 		const held = await readClaims();

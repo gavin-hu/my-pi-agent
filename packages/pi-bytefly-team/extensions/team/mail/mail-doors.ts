@@ -12,7 +12,7 @@ import { rememberAsks, type ShownAsk } from "../inbox/mail.ts";
 import type { RosterState } from "../session/roster.ts";
 import type { PaneFacts } from "./own-record.ts";
 import { MAX_LIMIT, normalizeLimit, type ReadCursor, settleReadCursor } from "./protocol.ts";
-import type { BusStore } from "./store.ts";
+import type { BusStore } from "./store/bus.ts";
 import type { DiscardResult, InboxPeek, SessionRecord } from "./types.ts";
 
 /** What the doors read from the runtime that owns them: every one a getter, never a value. */

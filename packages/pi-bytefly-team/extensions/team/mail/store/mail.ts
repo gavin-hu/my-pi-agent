@@ -4,11 +4,11 @@
  * `extensions/team/session/mail.ts`'s ledger is the one reader of "written and not told", so a number and the
  * queue it describes agree.
  *
- * Split out of `store.ts` when that module reached the line bar, and reached through a deferred
- * import rather than a static one — that entry has exactly the static module budget it is allowed,
- * and one more evaluation breaks it. Nothing here imports a module of this
- * extension: the layout and the writes come from `extensions/team/session/layout.ts` and `lib/host/files.ts`, which
- * the entry loads anyway, so this file is loaded only when the first read needs it.
+ * The mail store sits beside the bus store under `store/`: this module owns paging and sweeping
+ * one inbox, and `bus.ts` owns the session records and the public store facade. The facade loads
+ * this module with `import()` because only a read that needs mail pays for it, and nothing here
+ * imports a sibling mail module: the layout and the writes come from `extensions/team/session/layout.ts`
+ * and `lib/host/files.ts`, which the entry loads anyway.
  *
  * Pure I/O over one directory, as the store is: no state of its own, and no clock but the one a
  * caller passes in.
@@ -18,14 +18,14 @@ import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { asRecord } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
-import { busPaths, storedName } from "../session/layout.ts";
+import { busPaths, storedName } from "../../session/layout.ts";
 import { dropIfEmpty, JSON_SUFFIX, listJson, readJsonAs } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import { type BusMessage, isBusMessage, listMessages } from "../session/mail.ts";
-import { discardHuman, pruneHuman } from "../human/human-queue.ts";
-import type { MailStore } from "./store-types.ts";
-import type { CursorSource, Direction, DiscardResult, KeptMail, PeekOptions } from "./types.ts";
+import { type BusMessage, isBusMessage, listMessages } from "../../session/mail.ts";
+import { discardHuman, pruneHuman } from "../../human/human-queue.ts";
+import type { MailStore } from "./types.ts";
+import type { CursorSource, Direction, DiscardResult, KeptMail, PeekOptions } from "../types.ts";
 
-export type { MailStore } from "./store-types.ts";
+export type { MailStore } from "./types.ts";
 
 /**
  * The message id a file name holds.
@@ -40,7 +40,7 @@ export const idOfFile = (name: string): string => name.slice(0, -JSON_SUFFIX.len
 
 /** The sweep that clears the temp files a crashed writer leaves, which the store owns the one
  * `import()` of: this file defers no module of its own, so the entry has one literal per target (#1211). */
-export type TempSweep = () => Promise<typeof import("../session/temps.ts")>;
+export type TempSweep = () => Promise<typeof import("../../session/temps.ts")>;
 
 /** Create the mail family over one repository's bus directory. */
 export function createMailStore(dir: string, tempSweep: TempSweep): MailStore {

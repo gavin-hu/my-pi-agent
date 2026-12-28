@@ -2,8 +2,8 @@
  * A role-addressed send: resolve `lead`, `reviewer` or `person` against the seat and roster, then
  * write the session inbox, the synthetic vacant inbox, or the shared human queue.
  *
- * Kept out of `runtime.ts` so that module stays under its line bar; `runtime.send` loads this module
- * only when the address is a role word, so an ordinary name send pays nothing for it.
+ * A role send is its own operation: `runtime.send` loads this module only when the address is a role
+ * word, so an ordinary name send pays nothing for the seat and human queue it reaches.
  */
 
 import type { MessageKind } from "../session/mail.ts";
@@ -14,7 +14,7 @@ import { askReason, recordEscalation } from "../escalation/ledger.ts";
 import { writeHumanMessage } from "../human/human-queue.ts";
 import { resolveRoleAddress, type RoleAddress } from "../role/role-address.ts";
 import { readSeat } from "../member/seat.ts";
-import type { BusStore } from "./store.ts";
+import type { BusStore } from "./store/bus.ts";
 import type { DeliveryFailure, RoleSendResolution, SessionRecord } from "./types.ts";
 
 export { roleAddressOf } from "../role/role-address.ts";

@@ -20,24 +20,24 @@ import {
 	replaceJson,
 	writeJsonAtomic,
 } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import { busPaths, storedName } from "../session/layout.ts";
+import { busPaths, storedName } from "../../session/layout.ts";
 import { loadOrRepair } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
-import type { HostRecord } from "../session/hosts.ts";
-import type { BusMessage } from "../session/mail.ts";
-import { holdsMessage } from "../inbox/mail.ts";
-import type { BusStore, ClaimSeams, ClaimsStore, MailStore, MailTtl } from "./store-types.ts";
-import { MESSAGE_TTL_MS, NO_SWEEP, UNHELD_GRACE_MS } from "./protocol.ts";
-import type { ClaimRecord, DeliveryFailure, SessionRecord } from "./types.ts";
+import type { HostRecord } from "../../session/hosts.ts";
+import type { BusMessage } from "../../session/mail.ts";
+import { holdsMessage } from "../../inbox/mail.ts";
+import type { BusStore, ClaimSeams, ClaimsStore, MailStore, MailTtl } from "./types.ts";
+import { MESSAGE_TTL_MS, NO_SWEEP, UNHELD_GRACE_MS } from "../protocol.ts";
+import type { ClaimRecord, DeliveryFailure, SessionRecord } from "../types.ts";
 
-export type { BusStore, ClaimSeams, ClaimsStore, MailStore, MailTtl } from "./store-types.ts";
+export type { BusStore, ClaimSeams, ClaimsStore, MailStore, MailTtl } from "./types.ts";
 
 /** When this store last ran the standing walk: one a minute, which is what keeps it off every call. */
 const STANDING_SWEEP_MS = 60_000;
 
 /** The modules this entry defers: one `import()` literal each, so every site awaits one load (#1211). */
-export const recordTypes = () => loadOrRepair(import("../session/records.ts"));
-export const hostTypes = () => loadOrRepair(import("../session/hosts.ts"));
-export const tempSweep = () => loadOrRepair(import("../session/temps.ts"), NO_SWEEP);
+export const recordTypes = () => loadOrRepair(import("../../session/records.ts"));
+export const hostTypes = () => loadOrRepair(import("../../session/hosts.ts"));
+export const tempSweep = () => loadOrRepair(import("../../session/temps.ts"), NO_SWEEP);
 
 export interface BusStoreOptions {
 	/** The repository bus directory, e.g. `<agent-dir>/repos/<id>/session-bus`. */
@@ -55,7 +55,7 @@ export interface BusStoreOptions {
 	 * Test seam: the mail family's module, so a suite can fail the load once and watch the next call
 	 * ask again — `BoardSessionOptions.open`'s shape. The product supplies nothing.
 	 */
-	openMailStore?: () => Promise<typeof import("./mail-store.ts")>;
+	openMailStore?: () => Promise<typeof import("./mail.ts")>;
 	/**
 	 * The section a start read: the two ages the mail is swept at, and whether a read ends what it told.
 	 *
@@ -208,13 +208,13 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 	/**
 	 * The claim family, loaded on the first call that needs it — and a failure that is not kept.
 	 *
-	 * The same deferral the mail family below pays for, and for the same reason: this entry's static
-	 * module budget is exactly full. The record layer arrives as this module's own thunk, so a claim
-	 * batch parses session files without a second `import()` of them (#1211).
+	 * The same deferral the mail family below pays for: only a call that needs claims pays for this
+	 * module. The record layer arrives as this module's own thunk, so a claim batch parses session
+	 * files without a second `import()` of them (#1211).
 	 */
 	let claimLoad: Promise<ClaimsStore> | undefined;
 	const claimsStore = (): Promise<ClaimsStore> =>
-		(claimLoad ??= import("./claims-store.ts")
+		(claimLoad ??= import("./claims.ts")
 			.then((module) => module.createClaimsStore(dir, host, recordTypes))
 			.catch((error: unknown) => {
 				// This attempt's entry, written only when absent: the rule `mailStore` below keeps.
@@ -228,12 +228,13 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 	/**
 	 * The mail family, loaded on the first call that needs it — and a failure that is not kept.
 	 *
-	 * A deferral rather than a preference: this entry's budget is exactly full, and `lib/lazy.ts` is a
-	 * module it does not otherwise load, so the promise is kept here — and kept only when it settles,
+	 * A deferral rather than a preference: only a call that reads mail pays for this module, and
+	 * `lib/lazy.ts` is a module the entry does not otherwise load, so the promise is kept here — and
+	 * kept only when it settles,
 	 * which is the half `??=` alone gets wrong: a rejected load is this attempt's, so the next call
 	 * asks again instead of replaying one failure for the life of the process (#1217).
 	 */
-	const load = options.openMailStore ?? (() => import("./mail-store.ts"));
+	const load = options.openMailStore ?? (() => import("./mail.ts"));
 	let mail: Promise<MailStore> | undefined;
 	const mailStore = (): Promise<MailStore> =>
 		(mail ??= load()
@@ -330,8 +331,8 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 		 * one guard this door needs, because a mistaken id would otherwise destroy mail its session
 		 * can still read; nothing else on the bus is this destructive and irreversible.
 		 */
-		// The mail family, delegated to the module that owns it: loaded on the first call that needs
-		// it, because this entry's static module budget is exactly full (see `mailStore`).
+		// The mail family, delegated to the module that owns it and loaded on the first call that
+		// needs it, so the entry's static graph does not carry paging and sweeping (see `mailStore`).
 		async peek(id, options) {
 			return (await mailStore()).peek(id, options);
 		},

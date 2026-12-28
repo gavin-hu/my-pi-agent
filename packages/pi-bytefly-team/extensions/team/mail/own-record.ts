@@ -24,7 +24,7 @@ import type { SessionRecord, SessionMode } from "../session/record.ts";
 import { type Pane, paneOf, samePane } from "../session/pane.ts";
 import type { RosterState } from "../session/roster.ts";
 import { labelOf } from "../roster/name.ts";
-import type { BusStore } from "./store.ts";
+import type { BusStore } from "./store/bus.ts";
 
 /** What this pane is, and what a row minted for it must carry. */
 export interface PaneFacts {

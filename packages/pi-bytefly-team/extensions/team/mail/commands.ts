@@ -20,7 +20,7 @@ import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import type { RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { sanitizeLine, plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { notDeliveredLine } from "../session/client.ts";
-import type { SessionChannel } from "./api.ts";
+import type { SessionChannel } from "./bus-types.ts";
 import { formatSend, formatStatus, formatWatch } from "./format.ts";
 import { COMMAND_NAME } from "./protocol.ts";
 

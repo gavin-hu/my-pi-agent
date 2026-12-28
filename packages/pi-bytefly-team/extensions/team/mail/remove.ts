@@ -3,9 +3,8 @@
  *
  * A record is the evidence of who was here, so only its own `/team leave` or a person may end one,
  * and a person may end only what nobody owns — a session whose process is gone. That rule is one
- * body over a store and a clock, and it lives here rather than in `runtime.ts` because the runtime is
- * already at the line bar; the runtime reaches this with `import()`, so the registration graph does
- * not grow either.
+ * body over a store and a clock, and it lives here as its own removal operation; the runtime reaches
+ * it with `import()`, so a lifecycle that never removes a record does not parse it.
  *
  * The state is read again at the write rather than taken from the screen that asked: a row drawn a
  * moment ago may name a peer that has since come back, and `gone` is the only state nobody owns. The
@@ -15,7 +14,7 @@
 
 import type { RosterState } from "../session/roster.ts";
 import type { DiscardResult } from "./types.ts";
-import type { BusStore } from "./store.ts";
+import type { BusStore } from "./store/bus.ts";
 import type { SessionRecord } from "./types.ts";
 
 /** What the rule needs: the store, this session's own row, and the clock's reading of a record. */

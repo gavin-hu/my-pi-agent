@@ -1,11 +1,10 @@
 /**
  * The bus as its owner and its callers name it: the shapes, and nothing that runs.
  *
- * `runtime.ts` is the lifecycle and the operations, and it was carrying the two interfaces
- * that describe them as well — a hundred lines of declaration over a module already past the
- * line bar. They live here for the same reason the store's shapes live in `types.ts`: a
- * shape is read by `commands.ts`, by the request modules, and by a test, and none of them
- * needs the runtime to be loaded to say what the bus answers.
+ * `runtime.ts` is the lifecycle and the operations; the interfaces that describe them live here,
+ * beside the store's shapes in `store/types.ts`, because a shape is read by `commands.ts`, by the
+ * request modules, and by a test, and none of them needs the runtime to be loaded to say what the
+ * bus answers.
  *
  * Types only: no value, no import that is not a type, and so nothing on the registration
  * graph.
@@ -18,7 +17,7 @@ import type { SessionRecord } from "../session/record.ts";
 import type { LivenessFn, StartTokenFn } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import type { RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import type { WatchingState } from "./mail-watch.ts";
-import type { BusStore } from "./store.ts";
+import type { BusStore } from "./store/bus.ts";
 import type {
 	BusMessage,
 	ClaimConflict,

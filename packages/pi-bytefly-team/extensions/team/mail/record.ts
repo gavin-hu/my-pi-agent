@@ -22,7 +22,7 @@
 
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import type { RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
-import type { BusStore } from "./store.ts";
+import type { BusStore } from "./store/bus.ts";
 import type { SessionRecord } from "./types.ts";
 
 export interface RecordWriterOptions {

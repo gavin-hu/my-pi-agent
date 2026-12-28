@@ -7,9 +7,9 @@
 import { messageId, type ShownAsk } from "../inbox/mail.ts";
 import { peerRowOf } from "../roster/who.ts";
 import { type RosterSeams, type RosterState, recordFacts } from "../session/roster.ts";
-import type { SessionBus } from "./api.ts";
+import type { SessionBus } from "./bus-types.ts";
 import { MAX_LIMIT, resolveRecipients, settleSend, unaskedReply } from "./protocol.ts";
-import type { BusStore } from "./store.ts";
+import type { BusStore } from "./store/bus.ts";
 import type { SessionRecord } from "./types.ts";
 
 /** The runtime seams the send reads. */
@@ -52,7 +52,7 @@ export async function sendMessage(
 	if (address !== undefined) {
 		let paths: string[] | undefined;
 		if (input.paths !== undefined) paths = await seams.storedPaths(me, input.paths);
-		return (await import("./roles-send.ts")).sendRole({
+		return (await import("./role-send.ts")).sendRole({
 			address,
 			store,
 			sender: { id: me.id, label: me.label },

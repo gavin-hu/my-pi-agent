@@ -35,7 +35,7 @@ import {
 	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
-import type { SessionBus } from "./api.ts";
+import type { SessionBus } from "./bus-types.ts";
 import { cursorNote, formatAsk, formatRead, formatSend, formatStatus, keptMailText } from "./format.ts";
 import { watchModeOf } from "./mail-watch.ts";
 import {

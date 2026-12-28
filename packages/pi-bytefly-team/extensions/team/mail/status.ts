@@ -19,7 +19,7 @@ import { readHumanQueue } from "../human/human-queue.ts";
 import { ROLE_WORDS, resolveRoleAddress, roleResolutionText } from "../role/role-address.ts";
 import { readSeat } from "../member/seat.ts";
 import type { WatchingState } from "./mail-watch.ts";
-import type { BusStore } from "./store.ts";
+import type { BusStore } from "./store/bus.ts";
 import type { SessionRecord, SessionStatus, UnaccountedPage } from "./types.ts";
 
 interface StatusReaderOptions {

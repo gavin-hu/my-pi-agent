@@ -6,7 +6,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { utimes } from "node:fs/promises";
 import { join } from "node:path";
-import { createBusStore } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/store.ts";
+import { createBusStore } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/store/bus.ts";
 import type { BusMessage } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/types.ts";
 import {
 	MAIL_DIR_NAME,
