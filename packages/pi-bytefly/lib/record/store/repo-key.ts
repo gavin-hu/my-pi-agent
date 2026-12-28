@@ -114,7 +114,7 @@ function settingsRootOf(common: string | undefined, root: string): string {
 	return common !== undefined && basename(common) === ".git" ? dirname(common) : root;
 }
 
-/** The key the per-host repository memo lives under; `Symbol.for` shares it across module caches. */
+/** The key the repository memo lives under on the extension's host object. */
 const REPO_MEMO_KEY = Symbol.for("@gavin-hu/my-pi-agent/repo-memo");
 
 /** The memo maps kept on one host object, never at module scope. */
@@ -132,16 +132,47 @@ function memoOf(host: Pick<ExtensionAPI, "exec">): RepoMemo {
 	return writable[REPO_MEMO_KEY];
 }
 
-/** One load per key, remembered once it settles — a rejection is not. */
-function remember<T>(cache: Map<string, Promise<T>>, key: string, load: () => Promise<T>): Promise<T> {
+/** One load per key, remembered only while the answer stays worth keeping. */
+function remember<T>(
+	cache: Map<string, Promise<T>>,
+	key: string,
+	load: () => Promise<T>,
+	keep: (value: T) => boolean,
+): Promise<T> {
 	const cached = cache.get(key);
 	if (cached !== undefined) return cached;
-	const pending = load().catch((error: unknown) => {
-		cache.delete(key);
-		throw error;
-	});
+	const pending = load().then(
+		(value) => {
+			if (!keep(value) && cache.get(key) === pending) cache.delete(key);
+			return value;
+		},
+		(error: unknown) => {
+			if (cache.get(key) === pending) cache.delete(key);
+			throw error;
+		},
+	);
 	cache.set(key, pending);
 	return pending;
+}
+
+/**
+ * Forget the repository memo for one host, or one working directory's entries.
+ *
+ * A session can initialize a repository or create its baseline commit while running; consumers that
+ * resolved the old no-git or unborn answer must not keep filing stores under it.
+ */
+export function clearRepoMemo(pi: Pick<ExtensionAPI, "exec">, cwd?: string): void {
+	const memo = (pi as RepoHost)[REPO_MEMO_KEY];
+	if (memo === undefined) return;
+	if (cwd === undefined) {
+		memo.keys.clear();
+		memo.ids.clear();
+		return;
+	}
+	const prefix = `${canonical(cwd)}\u0000`;
+	for (const cache of [memo.keys, memo.ids]) {
+		for (const key of cache.keys()) if (key.startsWith(prefix)) cache.delete(key);
+	}
 }
 
 /** The memo key: canonical root, plus the hint that decides whether git may be asked at all. */
@@ -180,7 +211,7 @@ export function preGitPathKeys(
  */
 export async function repoKeyFor(pi: Pick<ExtensionAPI, "exec">, cwd: string, hint?: RepoHint): Promise<RepoKey> {
 	const memo = memoOf(pi);
-	return remember(memo.keys, memoKey(cwd, hint), () => resolveKey(pi, cwd, hint));
+	return remember(memo.keys, memoKey(cwd, hint), () => resolveKey(pi, cwd, hint), (result) => result.fromGit);
 }
 
 async function resolveKey(pi: Pick<ExtensionAPI, "exec">, cwd: string, hint: RepoHint | undefined): Promise<RepoKey> {
@@ -283,7 +314,7 @@ export interface RepoIdentity {
  */
 export async function repoIdFor(pi: Pick<ExtensionAPI, "exec">, cwd: string, hint?: RepoHint): Promise<RepoIdentity> {
 	const memo = memoOf(pi);
-	return remember(memo.ids, memoKey(cwd, hint), () => resolveId(pi, cwd, hint));
+	return remember(memo.ids, memoKey(cwd, hint), () => resolveId(pi, cwd, hint), (result) => result.id !== undefined);
 }
 
 async function resolveId(
