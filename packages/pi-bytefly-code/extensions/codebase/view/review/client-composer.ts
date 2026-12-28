@@ -9,18 +9,15 @@
  */
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
-import { pathRef as pathRefImpl, plural as pluralImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pathRef, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { checkComposerText, submitOnModEnter } from "@gavin-hu/pi-bytefly/lib/surface/page/note/composer.ts";
+import { composerAt, composerSpan, type DraftAll } from "./client-drafts.ts";
 import {
-	checkComposerText as checkComposerTextImpl,
-	submitOnModEnter as submitOnModEnterImpl,
-} from "@gavin-hu/pi-bytefly/lib/surface/page/note/composer.ts";
-import { composerAt as composerAtImpl, composerSpan as composerSpanImpl, type DraftAll } from "./client-drafts.ts";
-import {
-	byId as byIdImpl,
-	draftsOf as draftsOfImpl,
-	excerpt as excerptImpl,
-	rowFor as rowForImpl,
-	splitPath as splitPathImpl,
+	byId,
+	draftsOf,
+	excerpt,
+	rowFor,
+	splitPath,
 	type ComposerOptions,
 	type ComposerSpan,
 	type PostAnswer,
@@ -32,20 +29,6 @@ import {
 	type ReviewWindow,
 	type SelectionResult,
 } from "./client-state.ts";
-
-// Page-scope bindings for spliced bodies: the host's transpiler rewrites imported call sites to
-// namespaces the page never defines, while a local binding stays bare.
-const byId = byIdImpl;
-const checkComposerText = checkComposerTextImpl;
-const composerAt = composerAtImpl;
-const composerSpan = composerSpanImpl;
-const draftsOf = draftsOfImpl;
-const excerpt = excerptImpl;
-const pathRef = pathRefImpl;
-const plural = pluralImpl;
-const rowFor = rowForImpl;
-const splitPath = splitPathImpl;
-const submitOnModEnter = submitOnModEnterImpl;
 
 export interface ComposerDeps {
 	doc: ReviewDocument;
@@ -70,6 +53,17 @@ export interface ComposerDeps {
 	closeComposer(wrap: ReviewNode): void;
 	cancelComposer(wrap: ReviewNode): void;
 	keepTyping(event: ReviewEvent): void;
+	byId: typeof byId;
+	checkComposerText: typeof checkComposerText;
+	composerAt: typeof composerAt;
+	composerSpan: typeof composerSpan;
+	draftsOf: typeof draftsOf;
+	excerpt: typeof excerpt;
+	pathRef: typeof pathRef;
+	plural: typeof plural;
+	rowFor: typeof rowFor;
+	splitPath: typeof splitPath;
+	submitOnModEnter: typeof submitOnModEnter;
 }
 
 /**
@@ -123,12 +117,12 @@ export function pressComposer(
  */
 export function composer(deps: ComposerDeps, path: string, line: number, side: string, opts?: ComposerOptions): void {
 	const o = opts || {};
-	const row = rowFor(deps.doc, path, line, side);
+	const row = deps.rowFor(deps.doc, path, line, side);
 	if (!row) {
 		deps.toast("Select a line that is in the diff, then comment");
 		return;
 	}
-	const open = composerAt(deps.doc, path, line, side);
+	const open = deps.composerAt(deps.doc, path, line, side);
 	if (open) {
 		// One composer per line, and the line is what owns its text: pressing reply on a line whose
 		// composer is already open answers with that text rather than starting a second — the text is
@@ -139,9 +133,9 @@ export function composer(deps: ComposerDeps, path: string, line: number, side: s
 			open.setAttribute("data-parent", o.parent);
 			const openHead = open.querySelector(".bf-composer__head");
 			if (openHead) {
-				openHead.textContent = "reply on " + splitPath(path).name + ":" + line;
+				openHead.textContent = "reply on " + deps.splitPath(path).name + ":" + line;
 				if (o.parentText) {
-					openHead.appendChild(deps.el("span", "bf-composer__note", "“" + excerpt(o.parentText) + "”"));
+					openHead.appendChild(deps.el("span", "bf-composer__note", "“" + deps.excerpt(o.parentText) + "”"));
 				}
 			}
 			if (openArea) openArea.setAttribute("aria-label", "Reply on " + path + ":" + line);
@@ -154,7 +148,7 @@ export function composer(deps: ComposerDeps, path: string, line: number, side: s
 			const openHead = open.querySelector(".bf-composer__head");
 			if (openHead) {
 				openHead.textContent =
-					(open.getAttribute("data-parent") ? "reply on " : "comment on ") + splitPath(path).name + ":" + line;
+					(open.getAttribute("data-parent") ? "reply on " : "comment on ") + deps.splitPath(path).name + ":" + line;
 			}
 		}
 		if (o.endLine !== undefined && open.getAttribute("data-end-line") !== String(o.endLine)) {
@@ -164,14 +158,14 @@ export function composer(deps: ComposerDeps, path: string, line: number, side: s
 			if (openHead) {
 				openHead.textContent =
 					(open.getAttribute("data-parent") ? "reply on " : "comment on ") +
-					splitPath(path).name +
+					deps.splitPath(path).name +
 					":" +
 					line +
 					"-" +
 					o.endLine;
 			}
 		}
-		deps.keepDraft(composerSpan(open));
+		deps.keepDraft(deps.composerSpan(open));
 		if (openArea && o.focus !== false) openArea.focus();
 		return;
 	}
@@ -187,9 +181,9 @@ export function composer(deps: ComposerDeps, path: string, line: number, side: s
 	const head = deps.el(
 		"span",
 		"bf-composer__head",
-		(o.parent ? "reply on " : "comment on ") + splitPath(path).name + ":" + span,
+		(o.parent ? "reply on " : "comment on ") + deps.splitPath(path).name + ":" + span,
 	);
-	if (o.parentText) head.appendChild(deps.el("span", "bf-composer__note", "“" + excerpt(o.parentText) + "”"));
+	if (o.parentText) head.appendChild(deps.el("span", "bf-composer__note", "“" + deps.excerpt(o.parentText) + "”"));
 	if (o.clipped) {
 		head.appendChild(
 			deps.el("span", "bf-composer__note", "the quote stops at " + deps.data.limits.quote + " characters"),
@@ -219,7 +213,7 @@ export function composer(deps: ComposerDeps, path: string, line: number, side: s
 	if (row.parentNode) row.parentNode.insertBefore(wrap, row.nextSibling);
 	if (o.focus !== false) area.focus();
 	const submit = function () {
-		const checked = checkComposerText(area.value, deps.data.limits.body);
+		const checked = deps.checkComposerText(area.value, deps.data.limits.body);
 		if (!checked.ok) {
 			if (checked.reason === "empty") area.focus();
 			else deps.toast("A comment holds at most " + deps.data.limits.body + " characters");
@@ -234,7 +228,7 @@ export function composer(deps: ComposerDeps, path: string, line: number, side: s
 	area.addEventListener("input", function (event) {
 		deps.keepTyping(event);
 	});
-	submitOnModEnter(area, submit);
+	deps.submitOnModEnter(area, submit);
 	area.addEventListener("keydown", function (event) {
 		if (event.key === "Escape") {
 			event.stopPropagation();
@@ -280,13 +274,15 @@ export function flushComposers(deps: ComposerDeps): Promise<boolean> {
 
 /** The dialog's title and list, from the drafts the press would send: one writer for both. */
 export function paintSendList(deps: ComposerDeps): number {
-	const pending = draftsOf(deps.data);
-	const title = byId(deps.doc, "rv-send-title");
+	const pending = deps.draftsOf(deps.data);
+	const title = deps.byId(deps.doc, "rv-send-title");
 	if (title) {
 		title.textContent =
-			pending.length === 0 ? "Nothing left to send" : "Send " + plural(pending.length, "comment") + " to the session";
+			pending.length === 0
+				? "Nothing left to send"
+				: "Send " + deps.plural(pending.length, "comment") + " to the session";
 	}
-	const list = byId(deps.doc, "rv-send-list");
+	const list = deps.byId(deps.doc, "rv-send-list");
 	if (list) {
 		list.replaceChildren();
 		pending.forEach(function (comment) {
@@ -295,14 +291,14 @@ export function paintSendList(deps: ComposerDeps): number {
 				deps.el(
 					"p",
 					"bf-option__ref",
-					pathRef(comment.rel, comment.line, comment.endLine, comment.side === "old" ? "old" : undefined),
+					deps.pathRef(comment.rel, comment.line, comment.endLine, comment.side === "old" ? "old" : undefined),
 				),
 			);
 			item.appendChild(deps.el("p", "bf-option__text", comment.body));
 			list.appendChild(item);
 		});
 	}
-	const confirm = byId(deps.doc, "rv-send-confirm");
+	const confirm = deps.byId(deps.doc, "rv-send-confirm");
 	if (confirm) confirm.disabled = pending.length === 0;
 	return pending.length;
 }
@@ -316,7 +312,7 @@ export function openSend(deps: ComposerDeps): Promise<void> {
 		// The kit records the opener and restores it at close; setting hidden before open() made it
 		// a no-op, which is why every exit used to strand focus in the hidden panel.
 		if (deps.win.rvSend) deps.win.rvSend.open();
-		const confirm = byId(deps.doc, "rv-send-confirm");
+		const confirm = deps.byId(deps.doc, "rv-send-confirm");
 		if (confirm) confirm.focus();
 	});
 }
@@ -332,7 +328,7 @@ export function sendNow(deps: ComposerDeps): Promise<PostAnswer> {
 		deps.paintChrome();
 		// paintChrome disabled the Send button this dialog came from, and a disabled control cannot
 		// take focus; the diff is where the reader's next key acts.
-		const main = byId(deps.doc, "rv-main");
+		const main = deps.byId(deps.doc, "rv-main");
 		if (main) main.focus();
 		deps.toast("Comments sent — the session reads them at its next turn");
 	});

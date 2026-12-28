@@ -11,9 +11,12 @@ import { effectiveRealCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import type { RepoHint } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { lastSegment } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import type { ReviewConfig } from "../../config/review.ts";
-import { createReviewReader, type ReviewReader, type SnapshotOutcome } from "../../diff/read.ts";
-import type { ReviewPreset, ReviewScope } from "../../diff/scope.ts";
-import { NO_PAGE, type ReviewPageState, type ReviewStore } from "../../comment/store.ts";
+import { createReviewReader, type ReviewReader } from "../../diff/read.ts";
+import { NO_PAGE } from "../../comment/store.ts";
+import type { ReviewStore } from "../../comment/types.ts";
+import type { ReviewCurrent } from "../../page/types.ts";
+
+export type { ReviewCurrent } from "../../page/types.ts";
 
 /** What the seam needs of the session it serves. */
 export interface ReviewCurrentDeps {
@@ -26,30 +29,6 @@ export interface ReviewCurrentDeps {
 	config: ReviewConfig;
 	/** The session's working directory, as it is now. */
 	cwd: () => string;
-}
-
-/** The review at the moment one request reads it. */
-export interface ReviewCurrent {
-	/** The checkout this request reads, and the repository's name. */
-	place(): { root: string; repo: string };
-	/** The reader for the root this request reads — rebuilt when the root moved. */
-	reader(): ReviewReader;
-	/** The session's page, or undefined when no review is open. */
-	page(): ReviewPageState | undefined;
-	/** One page's snapshot, or the sentence a scope with no answer owes. */
-	snapshotOf(page: ReviewPageState): Promise<SnapshotOutcome>;
-	/**
-	 * Drop the marks naming a file this page's diff no longer holds.
-	 *
-	 * The reader is the authority on what a path names now, so the prune lives here rather than in
-	 * each refusal: a read that fails prunes nothing, which leaves the caller's answer exactly as it
-	 * was before the marks could be checked.
-	 */
-	pruneMarks(page: ReviewPageState): Promise<void>;
-	/** The open page's snapshot, or the sentence a session with no page owes. */
-	snapshot(): Promise<SnapshotOutcome>;
-	/** Mint the page for a scope — and the preset that names it, when one does. */
-	openPage(scope: ReviewScope, preset?: ReviewPreset): Promise<ReviewPageState>;
 }
 
 export function createReviewCurrent(deps: ReviewCurrentDeps): ReviewCurrent {

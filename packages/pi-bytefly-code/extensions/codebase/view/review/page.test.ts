@@ -4,7 +4,7 @@ import type { Review } from "../../comment/store.ts";
 import { comparisonOf } from "../../../../fixtures/review-scope.ts";
 import { REVIEW_PRESETS } from "../../diff/scope.ts";
 import { comparisonLine, renderReviewPage, renderReviewProblem, reviewData } from "./page.ts";
-import { REVIEW_CLIENT_JS } from "./client.ts";
+import { reviewClientJs } from "./client.ts";
 import { reducedMotion } from "@gavin-hu/pi-bytefly/lib/surface/web/media.ts";
 import { narrowShell } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
 import { REVIEW_CSS, REVIEW_NARROW_PX, REVIEW_SHEET } from "./styles.ts";
@@ -72,6 +72,8 @@ function review(overrides: Partial<Review> = {}): Review {
 		...overrides,
 	};
 }
+
+const REVIEW_CLIENT_JS = reviewClientJs();
 
 const input = (over: { review?: Review; snapshot?: ReviewSnapshot } = {}) => ({
 	base: "/code/review",

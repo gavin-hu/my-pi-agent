@@ -22,7 +22,7 @@ import type { Launch } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 import type { ServeConfig } from "../config/browse.ts";
 import { BROWSE, switchHref, viewHref } from "../shell/views.ts";
 import type { Page, PageHolder, PageOptions, PageOutcome, PageReaders as RootReaders } from "../page/types.ts";
-import { createPageHolder } from "./holder.ts";
+import { createPageHolder } from "../page/holder.ts";
 
 export interface FileBrowserDeps {
 	/** Test seam: skip git readers outside a repository or when a suite says so. */

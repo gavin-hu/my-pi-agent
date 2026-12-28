@@ -46,7 +46,7 @@ import {
 	type WriteOp,
 } from "../../comment/store.ts";
 import { type ReviewPreset, type ReviewScope, sameScope, scopeLabel, wireSide } from "../../diff/scope.ts";
-import { REVIEW_CLIENT_JS } from "../../view/review/client.ts";
+import { reviewClientJs } from "../../view/review/client.ts";
 import { renderReviewPage, renderReviewProblem, type ReviewNotice, type WholeBody } from "../../view/review/page.ts";
 import { REVIEW } from "../../shell/views.ts";
 import { resolveOpening } from "./opening.ts";
@@ -130,8 +130,11 @@ function opOf(pathname: string, body: WriteBody): WriteOp | { message: string } 
 	return { kind: "send" };
 }
 
-/** The four routes a write may take. */
-const WRITE_ROUTES: ReadonlySet<string> = new Set(["/api/comment", "/api/drop", "/api/reviewed", "/api/send"]);
+/** The four routes a write may take: the one list both this router and the page's ownership check read. */
+export const REVIEW_WRITE_PATHS: readonly string[] = ["/api/comment", "/api/drop", "/api/reviewed", "/api/send"];
+
+/** The four routes a write may take, as the write route's lookup set. */
+const WRITE_ROUTES: ReadonlySet<string> = new Set(REVIEW_WRITE_PATHS);
 
 /**
  * Whether the snapshot draws a line on the side a comment names.
@@ -368,7 +371,7 @@ export function createReviewRoutes(deps: ReviewHandlerDeps): LoopbackHandler {
 		if (parsed === undefined) return { result: jsonError(400, "Malformed request URL.") };
 		const { pathname, search } = parsed;
 
-		if (pathname === CLIENT_JS_PATH) return { result: scriptResponse(REVIEW_CLIENT_JS) };
+		if (pathname === CLIENT_JS_PATH) return { result: scriptResponse(reviewClientJs()) };
 		if (pathname === PAGE_CSS_PATH) return { result: cssResponse(REVIEW_SHEET) };
 		if (pathname === REV_PATH) {
 			if (method !== "GET") {

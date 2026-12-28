@@ -18,16 +18,15 @@ import type {
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import type { EventSink } from "@gavin-hu/pi-bytefly/lib/surface/stream/server.ts";
 import type { ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
-import { comparisonOf } from "../../../../fixtures/review-scope.ts";
-import { createReviewStore, type ReviewComment, type ReviewStore } from "../../comment/store.ts";
+import { comparisonOf } from "../../fixtures/review-scope.ts";
+import { createReviewStore, type ReviewComment, type ReviewStore } from "./comment/store.ts";
 
-import type { ReviewCurrent } from "./current.ts";
-import type { ReviewReader } from "../../diff/read.ts";
-import type { ReviewSnapshot } from "../../diff/read.ts";
-import { heldReview } from "../../doors/holder.ts";
-import { openPage, type Page } from "../../page.ts";
-import { DEFAULT_CONFIG } from "../../config/browse.ts";
-import { request } from "../../../../fixtures/review-route.ts";
+import type { ReviewCurrent } from "./transport/review/current.ts";
+import type { ReviewReader, ReviewSnapshot } from "./diff/read.ts";
+import { heldReview } from "./page/holder.ts";
+import { openPage, type Page } from "./page.ts";
+import { DEFAULT_CONFIG } from "./config/browse.ts";
+import { request } from "../../fixtures/review-route.ts";
 
 /** One frame's payload: the registry writes `data: …\n\n`, and the page parses what is between. */
 /** A frame's payload: the page names its events now, so the `event:` line comes first. */

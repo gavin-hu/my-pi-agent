@@ -5,13 +5,18 @@
 
 import { describe, expect, test } from "bun:test";
 import { CODEBASE_KIT_MODULES } from "../kit.ts";
-import { CLIENT_JS, landingScript } from "./client.ts";
+import { browseClientJs, landingScript } from "./client.ts";
 import { DEFAULT_CONFIG } from "../../config/browse.ts";
-import { LIVE_CLIENT_JS } from "./live-client.ts";
-import { PALETTE_CLIENT_JS } from "./palette.ts";
-import { TREE_CLIENT_JS } from "./tree.ts";
+import { liveClientJs } from "./live-client.ts";
+import { paletteClientJs } from "./palette.ts";
+import { treeClientJs } from "./tree.ts";
 import { handleRequest } from "../../transport/browse/router.ts";
 import { BROWSE } from "../../shell/views.ts";
+
+const CLIENT_JS = browseClientJs();
+const LIVE_CLIENT_JS = liveClientJs();
+const PALETTE_CLIENT_JS = paletteClientJs();
+const TREE_CLIENT_JS = treeClientJs();
 
 describe("browser script", () => {
 	test("ships two scripts that parse, as a module entry and its live fragment", () => {

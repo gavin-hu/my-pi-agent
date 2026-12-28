@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { createPageHolder } from "./holder.ts";
+import { createPageHolder } from "../page/holder.ts";
 import { reviewDoor } from "./review.ts";
 
 describe("the review door's seam", () => {

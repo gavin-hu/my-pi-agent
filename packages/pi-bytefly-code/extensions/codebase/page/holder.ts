@@ -6,7 +6,7 @@
  */
 
 import type { Teardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
-import type { Page, PageEnd, PageHolder, PageOutcome, PageStopOptions, ReviewPart, ReviewSeam } from "../page/types.ts";
+import type { Page, PageEnd, PageHolder, PageOutcome, PageStopOptions, ReviewPart, ReviewSeam } from "./types.ts";
 
 /**
  * A seam that answers one part to both questions.

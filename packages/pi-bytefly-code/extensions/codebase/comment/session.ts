@@ -16,12 +16,13 @@ import type { MountOutcome, MountSpec } from "@gavin-hu/pi-bytefly/lib/surface/h
 import { loadServeConfig } from "@gavin-hu/pi-bytefly/lib/host/serve-config.ts";
 import { loadReviewConfig } from "../config/review.ts";
 import { type ReviewPreset, type ReviewScope, sameScope, scopeLabel } from "../diff/scope.ts";
-import { createPageHolder, heldReview } from "../doors/holder.ts";
+import { createPageHolder, heldReview } from "../page/holder.ts";
 import type { PageHolder, ReviewPart } from "../page/types.ts";
 import { createReviewCurrent } from "../transport/review/current.ts";
 import { resolveOpening } from "../transport/review/opening.ts";
 import { scopeRefusal, scopeWork } from "../diff/scope-work.ts";
-import { createReviewStore, type ReviewComment } from "./store.ts";
+import { createReviewStore } from "./store.ts";
+import type { ReviewComment, ReviewSend } from "./types.ts";
 import { plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
 /** What a review page is showing, as a tool or a command reports it. */
@@ -55,6 +56,10 @@ export interface ReviewSession {
 	status(): Promise<ReviewStatus>;
 	/** Every comment a reviewer sent this session, oldest first. */
 	sent(): ReadonlyArray<ReviewComment>;
+	/** The sends still waiting for a turn to be read in, oldest first. */
+	pendingSends(): ReadonlyArray<ReviewSend>;
+	/** Drop the sends a drain just delivered, by id. */
+	settleSends(ids: readonly string[]): void;
 	/**
 	 * The page's half of this session: one store and one reader, so a page mounted before anyone ran
 	 * `/review` reads the same review as the `/review` that runs afterwards.
@@ -75,8 +80,6 @@ export interface ReviewSessionDeps {
 	open?: (url: string) => void;
 	/** A launcher that fails, so a case sees the notice. */
 	launch?: Launch;
-	/** Told after a send, so the session reads the comments at its next turn. */
-	onSent?: (sent: ReadonlyArray<ReviewComment>, id: string) => void;
 	/** The mount seam a case replaces instead of asking the session's server. */
 	mount?: (spec: MountSpec) => Promise<MountOutcome>;
 	/** The token and id generator, for a case. */
@@ -91,11 +94,13 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 	const sessionId = ctx.sessionManager.getSessionId();
 	/** The session's page: the entry passes one, and a session built alone gets its own. */
 	const pages: PageHolder = deps.page ?? createPageHolder();
+	const clock = deps.now ?? (() => Date.now());
 	let sent: ReviewComment[] = [];
+	let pending: ReviewSend[] = [];
 	/** The review's state, which outlives a mount: closing the page drops it, the session ends it. */
 	const store = createReviewStore({
 		...(deps.mint === undefined ? {} : { mint: deps.mint }),
-		...(deps.now === undefined ? {} : { now: deps.now }),
+		now: clock,
 	});
 	/** The root, reader and page as one request reads them — a worktree switch moves the root. */
 	const current = createReviewCurrent({
@@ -122,7 +127,19 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 			current,
 			onSent: (comments: ReadonlyArray<ReviewComment>, id: string) => {
 				sent = [...sent, ...comments];
-				deps.onSent?.(comments, id);
+				pending = [
+					...pending,
+					{
+						id,
+						comments: comments.map((comment) => ({
+							rel: comment.rel,
+							line: comment.line,
+							side: comment.side,
+							body: comment.body,
+						})),
+						at: clock(),
+					},
+				];
 			},
 		});
 	// A session built apart from its door — a suite, a command double — still gives its page its
@@ -140,17 +157,17 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 		// diff's half is read off the page.
 		const mounted = pages.current();
 		const diff = mounted?.review;
-		const held = diff?.store.current();
+		const openReview = diff?.store.current();
 		const base: ReviewStatus = {
 			...(mounted === undefined ? {} : { url: mounted.url }),
-			...(held === undefined ? {} : { scope: held.scope }),
-			...(held?.preset === undefined ? {} : { preset: held.preset }),
+			...(openReview === undefined ? {} : { scope: openReview.scope }),
+			...(openReview?.preset === undefined ? {} : { preset: openReview.preset }),
 			label: "",
 			files: 0,
-			comments: held?.review?.comments.length ?? 0,
-			drafts: held?.review?.comments.filter((comment) => comment.state === "draft").length ?? 0,
+			comments: openReview?.review?.comments.length ?? 0,
+			drafts: openReview?.review?.comments.filter((comment) => comment.state === "draft").length ?? 0,
 			sent: sent.length,
-			reviewed: held?.review?.reviewed.length ?? 0,
+			reviewed: openReview?.review?.reviewed.length ?? 0,
 		};
 		if (diff === undefined) return base;
 		const outcome = await diff.snapshot();
@@ -260,6 +277,11 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 		},
 		status: describe,
 		sent: () => sent,
+		pendingSends: () => pending,
+		settleSends(ids) {
+			const done = new Set(ids);
+			pending = pending.filter((send) => !done.has(send.id));
+		},
 		part,
 		close: closePage,
 	};

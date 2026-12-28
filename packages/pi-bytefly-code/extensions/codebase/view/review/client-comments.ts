@@ -10,21 +10,22 @@
  */
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
-import { pathRef as pathRefImpl, plural as pluralImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { composerSpan as composerSpanImpl } from "./client-drafts.ts";
+import { pathRef, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { composerSpan } from "./client-drafts.ts";
+import { fileState, railNoteText } from "./labels.ts";
 import {
-	byId as byIdImpl,
-	commentsFor as commentsForImpl,
-	draftsOf as draftsOfImpl,
-	excerpt as excerptImpl,
-	nodeList as nodeListImpl,
-	pageStateOf as pageStateOfImpl,
-	railFor as railForImpl,
-	railNote as railNoteImpl,
-	reviewedSet as reviewedSetImpl,
-	rowFor as rowForImpl,
-	sectionFor as sectionForImpl,
-	stateWord as stateWordImpl,
+	byId,
+	commentsFor,
+	draftsOf,
+	excerpt,
+	nodeList,
+	pageStateOf,
+	railFor,
+	railNote,
+	reviewedSet,
+	rowFor,
+	sectionFor,
+	stateWord,
 	type ComposerOptions,
 	type PostAnswer,
 	type ReviewComment,
@@ -35,24 +36,6 @@ import {
 	type ReviewWindow,
 	type UnplaceableDraft,
 } from "./client-state.ts";
-
-// Page-scope bindings for spliced bodies: the host's transpiler rewrites imported call sites to
-// namespaces the page never defines, while a local binding stays bare.
-const byId = byIdImpl;
-const commentsFor = commentsForImpl;
-const composerSpan = composerSpanImpl;
-const draftsOf = draftsOfImpl;
-const excerpt = excerptImpl;
-const nodeList = nodeListImpl;
-const pageStateOf = pageStateOfImpl;
-const pathRef = pathRefImpl;
-const plural = pluralImpl;
-const railFor = railForImpl;
-const railNote = railNoteImpl;
-const reviewedSet = reviewedSetImpl;
-const rowFor = rowForImpl;
-const sectionFor = sectionForImpl;
-const stateWord = stateWordImpl;
 
 export interface CommentsDeps {
 	doc: ReviewDocument;
@@ -75,6 +58,23 @@ export interface CommentsDeps {
 	closeComposer(wrap: ReviewNode): void;
 	revealReload(): void;
 	toast(message: string): void;
+	byId: typeof byId;
+	commentsFor: typeof commentsFor;
+	composerSpan: typeof composerSpan;
+	draftsOf: typeof draftsOf;
+	excerpt: typeof excerpt;
+	fileState: typeof fileState;
+	nodeList: typeof nodeList;
+	pageStateOf: typeof pageStateOf;
+	pathRef: typeof pathRef;
+	plural: typeof plural;
+	railFor: typeof railFor;
+	railNote: typeof railNote;
+	railNoteText: typeof railNoteText;
+	reviewedSet: typeof reviewedSet;
+	rowFor: typeof rowFor;
+	sectionFor: typeof sectionFor;
+	stateWord: typeof stateWord;
 }
 
 export function threadNode(deps: CommentsDeps, comment: ReviewComment, isReply: boolean): ReviewNode {
@@ -88,13 +88,13 @@ export function threadNode(deps: CommentsDeps, comment: ReviewComment, isReply: 
 	if (comment.quote) card.appendChild(deps.el("span", "bf-comment__quote", comment.quote));
 	card.appendChild(deps.el("span", "bf-comment__body", comment.body));
 	const acts = deps.el("span", "bf-comment__row");
-	const where = pathRef(comment.rel, comment.line, comment.endLine, comment.side === "old" ? "old" : undefined);
+	const where = deps.pathRef(comment.rel, comment.line, comment.endLine, comment.side === "old" ? "old" : undefined);
 	// No reply on a reply: the store holds one level, so offering the verb would promise a 400 the
 	// reviewer would only meet after typing. A reply's one action is to remove itself.
 	if (!isReply) {
 		const reply = deps.el("button", "bf-btn bf-btn--ghost", "reply");
 		reply.type = "button";
-		reply.setAttribute("aria-label", "Reply to the comment on " + where + ' — "' + excerpt(comment.body) + '"');
+		reply.setAttribute("aria-label", "Reply to the comment on " + where + ' — "' + deps.excerpt(comment.body) + '"');
 		reply.addEventListener("click", function () {
 			deps.pressComposer(comment.rel, comment.line, comment.side, { parent: comment.id, parentText: comment.body });
 		});
@@ -102,7 +102,7 @@ export function threadNode(deps: CommentsDeps, comment: ReviewComment, isReply: 
 	}
 	const drop = deps.el("button", "bf-btn bf-btn--ghost", "delete");
 	drop.type = "button";
-	drop.setAttribute("aria-label", "Delete the comment on " + where + ' — "' + excerpt(comment.body) + '"');
+	drop.setAttribute("aria-label", "Delete the comment on " + where + ' — "' + deps.excerpt(comment.body) + '"');
 	drop.addEventListener("click", function () {
 		dropComment(deps, comment.id);
 	});
@@ -142,17 +142,17 @@ export function rowThreads(comments: ReviewComment[]): { comment: ReviewComment;
 }
 
 export function paintThreads(deps: CommentsDeps): void {
-	nodeList(deps.doc, ".rv-thread").forEach(function (node) {
+	deps.nodeList(deps.doc, ".rv-thread").forEach(function (node) {
 		node.remove();
 	});
 	deps.unplaceableComments = [];
 	const rows: { row: ReviewNode; comments: ReviewComment[] }[] = [];
 	(deps.data.comments || []).forEach(function (comment) {
-		const row = rowFor(deps.doc, comment.rel, comment.line, comment.side);
+		const row = deps.rowFor(deps.doc, comment.rel, comment.line, comment.side);
 		if (!row) {
 			// Only a comment on a file this page draws is unplaced: one on a file a focused page hides is
 			// out of view by the reader's own request, and the page says so.
-			if (sectionFor(deps.doc, comment.rel)) deps.unplaceableComments.push(comment);
+			if (deps.sectionFor(deps.doc, comment.rel)) deps.unplaceableComments.push(comment);
 			return;
 		}
 		let held = rows.filter(function (entry) {
@@ -206,14 +206,14 @@ function orphanItem(
  * nobody can remove is what keeps the page from closing.
  */
 export function paintOrphans(deps: CommentsDeps): void {
-	const box = byId(deps.doc, "rv-orphans");
-	const list = byId(deps.doc, "rv-orphans-list");
+	const box = deps.byId(deps.doc, "rv-orphans");
+	const list = deps.byId(deps.doc, "rv-orphans-list");
 	if (!box || !list) return;
 	list.replaceChildren();
 	const total = deps.unplaceableComments.length + deps.unplaceableDrafts.length;
 	box.hidden = total === 0;
 	if (total === 0) return;
-	const head = byId(deps.doc, "rv-orphans-head");
+	const head = deps.byId(deps.doc, "rv-orphans-head");
 	if (head) {
 		head.textContent =
 			"Not on a line this page draws — the diff moved since " + (total === 1 ? "it was" : "they were") + " written";
@@ -221,7 +221,7 @@ export function paintOrphans(deps: CommentsDeps): void {
 	deps.unplaceableComments.forEach(function (comment) {
 		// The one ref body, as a thread and the dialog already build it: a comment on a deleted line keeps
 		// its "(old)", which hand-joining rel and line loses exactly where the reader copies it.
-		const ref = pathRef(comment.rel, comment.line, comment.endLine, comment.side === "old" ? "old" : undefined);
+		const ref = deps.pathRef(comment.rel, comment.line, comment.endLine, comment.side === "old" ? "old" : undefined);
 		list.appendChild(
 			orphanItem(deps, ref, comment.body, "delete", "Delete the comment on " + ref, function () {
 				dropComment(deps, comment.id);
@@ -229,7 +229,7 @@ export function paintOrphans(deps: CommentsDeps): void {
 		);
 	});
 	deps.unplaceableDrafts.forEach(function (draft) {
-		const ref = pathRef(draft.path, draft.line, undefined, draft.side === "old" ? "old" : undefined);
+		const ref = deps.pathRef(draft.path, draft.line, undefined, draft.side === "old" ? "old" : undefined);
 		list.appendChild(
 			orphanItem(deps, ref + " · unsent", draft.text, "discard", "Discard the unsent comment on " + ref, function () {
 				deps.discardDraft(draft.id);
@@ -241,44 +241,47 @@ export function paintOrphans(deps: CommentsDeps): void {
 export function paintStates(deps: CommentsDeps): void {
 	sectionsOf(deps).forEach(function (section) {
 		const path = section.getAttribute("data-path") ?? "";
-		const state = pageStateOf(deps.data, path);
+		const state = deps.pageStateOf(deps.data, path, deps);
 		section.setAttribute("data-state", state);
-		const rail = railFor(deps.doc, path);
+		const rail = deps.railFor(deps.doc, path);
 		if (rail) {
 			rail.setAttribute("data-state", state);
 			// The count keeps the name's line; the state word is the title's now, because a row that
 			// spends a line on its state is a row fewer in a rail that is capped and scrolls (#817).
 			const notes = rail.querySelector(".cb-rail-row__notes");
-			const count = commentsFor(deps.data, path).length;
+			const count = deps.commentsFor(deps.data, path).length;
 			if (notes) {
-				notes.textContent = count === 0 ? "" : plural(count, "comment");
+				notes.textContent = count === 0 ? "" : deps.plural(count, "comment");
 				notes.hidden = count === 0;
 			}
-			rail.setAttribute("title", path + " — " + railNote(deps.data, path));
+			rail.setAttribute("title", path + " — " + deps.railNote(deps.data, path, deps));
 			const mark = rail.querySelector(".cb-rail-row__mark");
 			if (mark) mark.setAttribute("data-state", state);
 		}
 		const tag = section.querySelector("[data-count]");
 		if (tag) {
-			const comments = commentsFor(deps.data, path).length;
+			const comments = deps.commentsFor(deps.data, path).length;
 			// A count, never a verdict: a file with nothing said about it says nothing, and the paper's colour
 			// is what carries its state (#1640).
-			tag.textContent = comments === 0 ? "" : plural(comments, "comment");
+			tag.textContent = comments === 0 ? "" : deps.plural(comments, "comment");
 		}
 		const box = section.querySelector("[data-reviewed]");
-		if (box) box.checked = reviewedSet(deps.data).has(path);
+		if (box) box.checked = deps.reviewedSet(deps.data).has(path);
 	});
 }
 
-function sectionsOf(deps: Pick<CommentsDeps, "doc">): ReviewNode[] {
-	return nodeList(deps.doc, ".rv-file");
+function sectionsOf(deps: Pick<CommentsDeps, "doc" | "nodeList">): ReviewNode[] {
+	return deps.nodeList(deps.doc, ".rv-file");
 }
 
 /** The composers holding text, as what a write would need to save each of them. */
-export function typedComposers(deps: Pick<CommentsDeps, "doc">): ReturnType<typeof composerSpan>[] {
-	return nodeList(deps.doc, ".rv-compose")
+export function typedComposers(
+	deps: Pick<CommentsDeps, "doc" | "nodeList" | "composerSpan">,
+): ReturnType<typeof composerSpan>[] {
+	return deps
+		.nodeList(deps.doc, ".rv-compose")
 		.map(function (wrap) {
-			const span = composerSpan(wrap);
+			const span = deps.composerSpan(wrap);
 			span.wrap = wrap;
 			span.text = span.text.trim();
 			return span;
@@ -295,12 +298,16 @@ export function typedComposers(deps: Pick<CommentsDeps, "doc">): ReturnType<type
  * sends 4 is the defect, not the count. Loose drafts the page cannot draw are excluded on
  * purpose: they are not a composer's, and Send cannot reach them.
  */
-export function pendingCount(deps: Pick<CommentsDeps, "doc" | "data">): number {
-	return draftsOf(deps.data).length + typedComposers(deps).length;
+export function pendingCount(
+	deps: Pick<CommentsDeps, "doc" | "data" | "draftsOf" | "nodeList" | "composerSpan">,
+): number {
+	return deps.draftsOf(deps.data).length + typedComposers(deps).length;
 }
 
-export function paintSend(deps: Pick<CommentsDeps, "doc" | "data">): void {
-	const send = byId(deps.doc, "rv-send");
+export function paintSend(
+	deps: Pick<CommentsDeps, "doc" | "data" | "draftsOf" | "nodeList" | "composerSpan" | "byId">,
+): void {
+	const send = deps.byId(deps.doc, "rv-send");
 	if (!send) return;
 	const pending = pendingCount(deps);
 	send.disabled = pending === 0;
@@ -368,7 +375,7 @@ export function post(
 }
 
 export function addComment(deps: CommentsDeps, wrap: ReviewNode, text: string): Promise<PostAnswer> {
-	const span = composerSpan(wrap);
+	const span = deps.composerSpan(wrap);
 	const comment: Record<string, unknown> = { rel: span.path, line: span.line, side: span.side, body: text };
 	if (span.endLine !== undefined) comment.endLine = span.endLine;
 	if (span.quote !== undefined) comment.quote = span.quote;
@@ -397,11 +404,11 @@ export function markReviewed(deps: CommentsDeps, path: string, reviewed: boolean
 		// The toast names the state the action left, read from the page rather than faked: post adopts the
 		// write's response before this callback runs, so pageStateOf is the state the file is in now — and
 		// stateWord reads it the way the chip does ("no comment" for anything not marked reviewed).
-		const count = commentsFor(deps.data, path).length;
+		const count = deps.commentsFor(deps.data, path).length;
 		const left = reviewed
 			? "Marked reviewed"
 			: count === 0
-				? stateWord(pageStateOf(deps.data, path))
+				? deps.stateWord(deps.pageStateOf(deps.data, path, deps))
 				: "Back to commented";
 		deps.toast(left + " — " + path);
 	});

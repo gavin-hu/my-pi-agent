@@ -12,20 +12,19 @@
  */
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
-import { pathRef as pathRefImpl, plural as pluralImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pathRef, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import {
-	clearStoredDraft as clearStoredDraftImpl,
-	mintDraftId as mintDraftIdImpl,
-	readStoredDraft as readStoredDraftImpl,
-	writeStoredDraft as writeStoredDraftImpl,
+	clearStoredDraft,
+	mintDraftId,
+	readStoredDraft,
+	writeStoredDraft,
 } from "@gavin-hu/pi-bytefly/lib/surface/page/note/draft.ts";
 import {
-	commentBody as commentBodyImpl,
-	nodeList as nodeListImpl,
-	numberedRows as numberedRowsImpl,
-	rowAnchor as rowAnchorImpl,
-	rowFor as rowForImpl,
-	sectionFor as sectionForImpl,
+	commentBody,
+	numberedRows,
+	rowAnchor,
+	rowFor,
+	sectionFor,
 	type ComposerOptions,
 	type ComposerSpan,
 	type DraftRecord,
@@ -36,21 +35,6 @@ import {
 	type ReviewWindow,
 	type UnplaceableDraft,
 } from "./client-state.ts";
-
-// Page-scope bindings for spliced bodies: the host's transpiler rewrites imported call sites to
-// namespaces the page never defines, while a local binding stays bare.
-const clearStoredDraft = clearStoredDraftImpl;
-const commentBody = commentBodyImpl;
-const mintDraftId = mintDraftIdImpl;
-const nodeList = nodeListImpl;
-const numberedRows = numberedRowsImpl;
-const pathRef = pathRefImpl;
-const plural = pluralImpl;
-const readStoredDraft = readStoredDraftImpl;
-const rowAnchor = rowAnchorImpl;
-const rowFor = rowForImpl;
-const sectionFor = sectionForImpl;
-const writeStoredDraft = writeStoredDraftImpl;
 
 export interface DraftsDeps {
 	doc: ReviewDocument;
@@ -66,18 +50,38 @@ export interface DraftsDeps {
 	toast(message: string): void;
 	now(): number;
 	random(): number;
+	pathRef: typeof pathRef;
+	plural: typeof plural;
+	clearStoredDraft: typeof clearStoredDraft;
+	mintDraftId: typeof mintDraftId;
+	readStoredDraft: typeof readStoredDraft;
+	writeStoredDraft: typeof writeStoredDraft;
+	commentBody: typeof commentBody;
+	numberedRows: typeof numberedRows;
+	rowAnchor: typeof rowAnchor;
+	rowFor: typeof rowFor;
+	sectionFor: typeof sectionFor;
 }
+
+/** What reaching the draft store needs beyond the key. */
+type StoredDraftDeps = Pick<
+	DraftsDeps,
+	"win" | "DRAFT_KEY" | "readStoredDraft" | "clearStoredDraft" | "writeStoredDraft"
+>;
+
+/** What minting an id needs. */
+type IdDraftDeps = Pick<DraftsDeps, "now" | "random" | "mintDraftId">;
 
 export type DraftAll = Record<string, DraftRecord>;
 
-export function storedDrafts(deps: Pick<DraftsDeps, "win" | "DRAFT_KEY">): DraftAll {
-	const kept = readStoredDraft(deps.win.sessionStorage, deps.DRAFT_KEY);
+export function storedDrafts(deps: StoredDraftDeps): DraftAll {
+	const kept = deps.readStoredDraft(deps.win.sessionStorage, deps.DRAFT_KEY);
 	return kept && typeof kept === "object" ? (kept as DraftAll) : {};
 }
 
-export function writeDrafts(deps: Pick<DraftsDeps, "win" | "DRAFT_KEY">, all: DraftAll): void {
-	if (Object.keys(all).length === 0) clearStoredDraft(deps.win.sessionStorage, deps.DRAFT_KEY);
-	else writeStoredDraft(deps.win.sessionStorage, deps.DRAFT_KEY, all);
+export function writeDrafts(deps: StoredDraftDeps, all: DraftAll): void {
+	if (Object.keys(all).length === 0) deps.clearStoredDraft(deps.win.sessionStorage, deps.DRAFT_KEY);
+	else deps.writeStoredDraft(deps.win.sessionStorage, deps.DRAFT_KEY, all);
 }
 
 /**
@@ -87,14 +91,11 @@ export function writeDrafts(deps: Pick<DraftsDeps, "win" | "DRAFT_KEY">, all: Dr
  * impossible for the drafts this page is holding, which is the whole set a reload can confuse — a
  * collision brings one reviewer's text back under another draft's name.
  */
-export function newDraftId(deps: Pick<DraftsDeps, "now" | "random">, all: DraftAll): string {
-	return mintDraftId(deps.now(), deps.random(), (id) => !!(all && all[id]));
+export function newDraftId(deps: IdDraftDeps, all: DraftAll): string {
+	return deps.mintDraftId(deps.now(), deps.random(), (id) => !!(all && all[id]));
 }
 
-export function keepDraft(
-	deps: Pick<DraftsDeps, "win" | "DRAFT_KEY" | "rev" | "now" | "random">,
-	span: ComposerSpan,
-): void {
+export function keepDraft(deps: StoredDraftDeps & IdDraftDeps & Pick<DraftsDeps, "rev">, span: ComposerSpan): void {
 	const all = storedDrafts(deps);
 	const id = span.id || newDraftId(deps, all);
 	if (span.text === "") delete all[id];
@@ -134,7 +135,7 @@ export function composerSpan(wrap: ReviewNode): ComposerSpan {
 	};
 }
 
-export function forgetDraft(deps: Pick<DraftsDeps, "win" | "DRAFT_KEY">, id: string): void {
+export function forgetDraft(deps: StoredDraftDeps, id: string): void {
 	const all = storedDrafts(deps);
 	delete all[id];
 	writeDrafts(deps, all);
@@ -142,7 +143,7 @@ export function forgetDraft(deps: Pick<DraftsDeps, "win" | "DRAFT_KEY">, id: str
 
 /** Save the text of the composer the keystroke landed in — not of whichever composer is first. */
 export function keepTyping(
-	deps: Pick<DraftsDeps, "win" | "DRAFT_KEY" | "rev" | "now" | "random" | "paintSend">,
+	deps: StoredDraftDeps & IdDraftDeps & Pick<DraftsDeps, "rev" | "paintSend">,
 	event: ReviewEvent,
 ): void {
 	const wrap = event && event.target && event.target.closest ? event.target.closest(".rv-compose") : null;
@@ -153,8 +154,9 @@ export function keepTyping(
 
 /** The composer standing on one anchor, or null: one per line, which is what the page is. */
 export function composerAt(doc: ReviewDocument, path: string, line: number, side: string): ReviewNode | null {
+	const wraps = Array.prototype.slice.call(doc.querySelectorAll(".rv-compose")) as ReviewNode[];
 	return (
-		nodeList(doc, ".rv-compose").filter(function (wrap) {
+		wraps.filter(function (wrap) {
 			return (
 				wrap.getAttribute("data-path") === path &&
 				wrap.getAttribute("data-line") === String(line) &&
@@ -166,7 +168,7 @@ export function composerAt(doc: ReviewDocument, path: string, line: number, side
 
 /** Let one unplaceable draft go: it is the reviewer's text, so only they can decide that. */
 export function discardDraft(
-	deps: Pick<DraftsDeps, "win" | "DRAFT_KEY" | "unplaceableDrafts" | "paintOrphans" | "toast">,
+	deps: StoredDraftDeps & Pick<DraftsDeps, "unplaceableDrafts" | "paintOrphans" | "toast">,
 	id: string,
 ): void {
 	deps.unplaceableDrafts = deps.unplaceableDrafts.filter(function (draft) {
@@ -188,7 +190,7 @@ export function closeComposer(deps: Pick<DraftsDeps, "liveFlush">, wrap: ReviewN
 
 /** Throw away one composer and its record; the others are not this one's business. */
 export function cancelComposer(
-	deps: Pick<DraftsDeps, "win" | "DRAFT_KEY" | "liveFlush" | "paintSend">,
+	deps: StoredDraftDeps & Pick<DraftsDeps, "liveFlush" | "paintSend">,
 	wrap: ReviewNode | null,
 ): void {
 	if (!wrap) return;
@@ -204,7 +206,7 @@ export function cancelComposer(
  * this change safe for a reviewer who is mid-review: their text comes back where it was standing,
  * and from then on it is deletable by the composer it became.
  */
-export function migrateDrafts(deps: Pick<DraftsDeps, "now" | "random">, all: DraftAll): void {
+export function migrateDrafts(deps: IdDraftDeps, all: DraftAll): void {
 	Object.keys(all).forEach(function (key) {
 		const kept = all[key];
 		if (!kept || typeof kept !== "object") {
@@ -232,11 +234,11 @@ export function restoreDrafts(deps: DraftsDeps): void {
 			delete all[id];
 			return;
 		}
-		const drawn = rowFor(deps.doc, kept.path, kept.line, kept.side);
-		const rows = drawn ? [] : numberedRows(sectionFor(deps.doc, kept.path));
+		const drawn = deps.rowFor(deps.doc, kept.path, kept.line, kept.side);
+		const rows = drawn ? [] : deps.numberedRows(deps.sectionFor(deps.doc, kept.path));
 		// Where this record would land: its own line, or — when that line is gone from this render — its
 		// file's first drawn row, which is where a relocated draft opens so nothing moves silently.
-		const at = drawn ? { line: kept.line, side: kept.side } : rows.length > 0 ? rowAnchor(rows[0] ?? null) : null;
+		const at = drawn ? { line: kept.line, side: kept.side } : rows.length > 0 ? deps.rowAnchor(rows[0] ?? null) : null;
 		// Two records can want one line, and the box already there is the identity: it holds the text its
 		// reader is typing in, so this record goes rather than surviving beside it as a second record for
 		// one composer — which is a save that forgets the wrong one and a draft that comes back.
@@ -258,15 +260,15 @@ export function restoreDrafts(deps: DraftsDeps): void {
 				moved: kept.rev !== deps.rev,
 				focus: false,
 				parent: parent,
-				parentText: parent === undefined ? undefined : commentBody(deps.data, parent),
+				parentText: parent === undefined ? undefined : deps.commentBody(deps.data, parent),
 				endLine: kept.endLine,
 				quote: kept.quote,
 			});
-			back.push(pathRef(kept.path, kept.line));
+			back.push(deps.pathRef(kept.path, kept.line));
 			return;
 		}
 		if (at !== null) {
-			const was = pathRef(kept.path, kept.line);
+			const was = deps.pathRef(kept.path, kept.line);
 			// The record moves with the composer: the anchor is a field now, so the next load starts where
 			// the draft lives instead of trying a line this diff no longer draws.
 			kept.line = at.line;
@@ -280,8 +282,8 @@ export function restoreDrafts(deps: DraftsDeps): void {
 	});
 	writeDrafts(deps, all);
 	const said: string[] = [];
-	if (back.length > 0) said.push("Unsent " + plural(back.length, "comment") + " restored — " + back.join(", "));
-	if (moved.length > 0) said.push(plural(moved.length, "comment") + " moved to a line this diff draws");
+	if (back.length > 0) said.push("Unsent " + deps.plural(back.length, "comment") + " restored — " + back.join(", "));
+	if (moved.length > 0) said.push(deps.plural(moved.length, "comment") + " moved to a line this diff draws");
 	if (said.length > 0) deps.toast(said.join("; "));
 	deps.paintOrphans();
 	deps.paintSend();

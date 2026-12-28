@@ -10,12 +10,12 @@
  */
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
-import { byId as byIdImpl, type ReviewDocument, type ReviewNode, sections as sectionsImpl } from "./client-state.ts";
+import type { ReviewDocument, ReviewNode } from "./client-state.ts";
 
-// Page-scope bindings for spliced bodies: the host's transpiler rewrites imported call sites to
-// namespaces the page never defines, while a local binding stays bare.
-const byId = byIdImpl;
-const sections = sectionsImpl;
+/** Every file section the page drew, in document order. */
+function docSections(doc: ReviewDocument): ReviewNode[] {
+	return Array.prototype.slice.call(doc.querySelectorAll(".rv-file")) as ReviewNode[];
+}
 
 export interface RevealDeps {
 	doc: ReviewDocument;
@@ -36,7 +36,7 @@ export function headHeight(section: ReviewNode | null): number {
 /** The tallest head at this width: a head may wrap, so the band is measured from the tallest. */
 export function headBand(doc: ReviewDocument): number {
 	let height = 0;
-	sections(doc).forEach(function (section) {
+	docSections(doc).forEach(function (section) {
 		const measured = headHeight(section);
 		if (measured > height) height = measured;
 	});
@@ -58,7 +58,7 @@ export function readingLine(main: ReviewNode, section: ReviewNode | null): numbe
  * the reader looks.
  */
 export function reveal(deps: RevealDeps, row: ReviewNode | null, keep?: boolean): void {
-	const main = byId(deps.doc, "rv-main");
+	const main = deps.doc.getElementById("rv-main");
 	if (!main || !row) return;
 	const section = row.closest(".rv-file");
 	const line = readingLine(main, section);
@@ -84,8 +84,8 @@ export function reveal(deps: RevealDeps, row: ReviewNode | null, keep?: boolean)
  */
 export function fitTail(deps: { doc: ReviewDocument }): void {
 	const READING_LINE = 1 / 3;
-	const main = byId(deps.doc, "rv-main");
-	const tail = byId(deps.doc, "rv-tail");
+	const main = deps.doc.getElementById("rv-main");
+	const tail = deps.doc.getElementById("rv-tail");
 	if (!main || !tail) return;
 	const content = main.scrollHeight - tail.offsetHeight;
 	const band = main.clientHeight - headBand(deps.doc);
@@ -120,7 +120,7 @@ export function fileInView(main: ReviewNode, list: ReviewNode[]): ReviewNode | n
 
 export function spy(deps: RevealDeps): void {
 	if (deps.restoring) return;
-	const main = byId(deps.doc, "rv-main");
+	const main = deps.doc.getElementById("rv-main");
 	if (!main) return;
 	if (deps.expectedScroll !== null) {
 		// The first scroll event after the page's own scroll is the page's, not the reader's. It is
@@ -130,7 +130,7 @@ export function spy(deps: RevealDeps): void {
 		deps.expectedScroll = null;
 		if (ours) return;
 	}
-	const inView = fileInView(main, sections(deps.doc));
+	const inView = fileInView(main, docSections(deps.doc));
 	if (!inView) return;
 	const path = inView.getAttribute("data-path");
 	if (path !== deps.currentFile) {
@@ -147,6 +147,16 @@ export function onScroll(deps: RevealDeps): void {
 	});
 }
 
-export const REVIEW_REVEAL_JS = [headHeight, headBand, readingLine, reveal, fitTail, fileInView, spy, onScroll]
+export const REVIEW_REVEAL_JS = [
+	headHeight,
+	headBand,
+	readingLine,
+	reveal,
+	fitTail,
+	fileInView,
+	spy,
+	onScroll,
+	docSections,
+]
 	.map(pageSource)
 	.join("\n\n");

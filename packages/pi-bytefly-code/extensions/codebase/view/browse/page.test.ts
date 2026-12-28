@@ -26,12 +26,16 @@ import {
 } from "../../../../fixtures/file-browse-view.ts";
 import { renderChanges } from "../../shell/chrome.ts";
 import { BROWSE, CODEBASE_NARROW_PX } from "../../shell/views.ts";
-import { CLIENT_JS } from "./client.ts";
+import { browseClientJs } from "./client.ts";
 import { hrefFor, renderErrorPage } from "./html.ts";
 import { renderMarkdown } from "./markdown.ts";
-import { PALETTE_CLIENT_JS } from "./palette.ts";
+import { paletteClientJs } from "./palette.ts";
 import { BROWSE_CSS, BROWSE_RULES } from "./styles.ts";
-import { TREE_CLIENT_JS } from "./tree.ts";
+import { treeClientJs } from "./tree.ts";
+
+const CLIENT_JS = browseClientJs();
+const PALETTE_CLIENT_JS = paletteClientJs();
+const TREE_CLIENT_JS = treeClientJs();
 
 describe("page chrome", () => {
 	test("renders the skip link, tree, theme toggle, and keyboard sheet", () => {

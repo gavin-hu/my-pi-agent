@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createReviewFake, fakeNode } from "../../../../fixtures/review-web.ts";
+import { createReviewFake, fakeNode, reviewHelpers } from "../../../../fixtures/review-web.ts";
 import {
 	clearFilter,
 	filtered,
@@ -42,6 +42,7 @@ function filterDeps(fake: ReturnType<typeof createReviewFake>, data: ReviewData,
 		toasts: [] as string[],
 	};
 	const deps: FilterDeps = {
+		...reviewHelpers,
 		doc: fake.doc,
 		data,
 		get cursor() {
@@ -129,7 +130,7 @@ describe("the rail filter and hunks", () => {
 		const found = hunks(deps);
 		expect(found).toHaveLength(2);
 		const head = found[0] as ReviewNode;
-		expect(hunkRow(head)).toBe(a.children[1]);
+		expect(hunkRow(head, reviewHelpers.rowAnchor)).toBe(a.children[1]);
 		// A hunk with only numbered context rows lands on its first numbered row.
 		const contextHead = fakeNode(fake.doc, "div", { className: "bf-diff-line bf-diff-line--hunk" });
 		contextHead.parentNode?.removeChild(contextHead);
@@ -138,7 +139,7 @@ describe("the rail filter and hunks", () => {
 		wrap.appendChild(contextHead);
 		wrap.appendChild(contextRow);
 		fake.doc.body.appendChild(wrap);
-		expect(hunkRow(contextHead)).toBe(contextRow);
+		expect(hunkRow(contextHead, reviewHelpers.rowAnchor)).toBe(contextRow);
 	});
 
 	test("pick the hunk under the cursor, or the last one above the reading line, and move with the place", () => {
