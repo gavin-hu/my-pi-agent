@@ -13,6 +13,17 @@ export interface ClientBounds {
 	bottom: number;
 }
 
+export interface ClientClassList {
+	add(name: string): void;
+	remove(name: string): void;
+	toggle(name: string, on?: boolean): void;
+}
+
+export interface ClientStyle {
+	width: string;
+	height: string;
+}
+
 export interface ClientNode {
 	className: string;
 	textContent: string | null;
@@ -20,7 +31,7 @@ export interface ClientNode {
 	hidden: boolean;
 	href: string;
 	id: string;
-	style: { width: string; height: string };
+	style: ClientStyle;
 	type: string;
 	scrollTop: number;
 	clientHeight: number;
@@ -29,7 +40,7 @@ export interface ClientNode {
 	getBoundingClientRect(): ClientBounds;
 	contains(other: ClientNode | null): boolean;
 	focus(options?: { preventScroll?: boolean }): void;
-	classList: { add(name: string): void; remove(name: string): void; toggle(name: string, on?: boolean): void };
+	classList: ClientClassList;
 	setAttribute(name: string, value: string): void;
 	getAttribute(name: string): string | null;
 	removeAttribute(name: string): void;
