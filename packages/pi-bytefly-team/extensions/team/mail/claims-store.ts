@@ -15,30 +15,10 @@
 import { rm, stat } from "node:fs/promises";
 import { publishNew, readDocument, readDocuments, readJsonResult } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { busPaths } from "../session/layout.ts";
-import type { ClaimSeams } from "./store.ts";
+import type { ClaimsStore, ClaimSeams, RecordTypes } from "./store-types.ts";
 import type { ClaimConflict, ClaimRecord } from "./types.ts";
 
-/** The record layer's one thunk, which `store.ts` owns: this file defers no module of its own. */
-export type RecordTypes = () => Promise<typeof import("../session/records.ts")>;
-
-/** The half of the store that owns the claims. */
-export interface ClaimsStore {
-	/** Every claim on this bus, in path order. */
-	claims(): Promise<ClaimRecord[]>;
-	/** Claim every path for one owner, or nothing, and name the conflicts that stopped it. */
-	claimAll(
-		paths: readonly string[],
-		owner: string,
-		ownerLabel: string,
-		at: number,
-		/** Test seams: see {@link ClaimSeams}. */
-		seams?: ClaimSeams,
-	): Promise<{ claimed: string[]; conflicts: ClaimConflict[] }>;
-	/** Release one path this owner holds, and answer whether it was its to release. */
-	release(path: string, owner: string): Promise<boolean>;
-	/** Release every path one owner holds, and answer which those were. */
-	releaseAll(owner: string): Promise<string[]>;
-}
+export type { ClaimsStore, RecordTypes } from "./store-types.ts";
 
 /** Create the claim family over one repository's bus directory. */
 export function createClaimsStore(dir: string, host: string | undefined, recordTypes: RecordTypes): ClaimsStore {
