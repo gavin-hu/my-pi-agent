@@ -24,7 +24,8 @@ import { createReviewStore, type ReviewComment, type ReviewStore } from "../../c
 import type { ReviewCurrent } from "./current.ts";
 import type { ReviewReader } from "../../diff/read.ts";
 import type { ReviewSnapshot } from "../../diff/read.ts";
-import { heldReview, openPage, type Page } from "../../page.ts";
+import { heldReview } from "../../doors/holder.ts";
+import { openPage, type Page } from "../../page.ts";
 import { DEFAULT_CONFIG } from "../../config/browse.ts";
 import { request } from "../../../../fixtures/review-route.ts";
 

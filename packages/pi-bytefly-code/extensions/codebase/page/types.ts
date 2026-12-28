@@ -1,8 +1,8 @@
 /**
  * The page contract both doors, the comments, and the page lifecycle share.
  *
- * The page itself and the page holder live above this leaf; keeping the shapes here lets each
- * depend on the contract without either importing the other.
+ * Types only: the page and holder live above, and each concrete piece imports its own module.
+ * Keeping the shapes here lets every caller depend on the contract without importing another.
  */
 
 import type { ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
@@ -40,16 +40,6 @@ export interface ReviewSeam {
 	read(): ReviewPart | undefined;
 	/** Create the part if this session can, for a page that was mounted without one. */
 	ready(): Promise<ReviewPart | undefined>;
-}
-
-/**
- * A seam that answers one part to both questions.
- *
- * What a caller mounts when the diff's state is already in hand — a suite's stub, a shot's fixture —
- * rather than the session's, which makes the part on the first request for one.
- */
-export function heldReview(part: ReviewPart): ReviewSeam {
-	return { read: () => part, ready: async () => part };
 }
 
 /** The diff's half as the page exposes it to a door: the session's store and reader plus its hooks. */

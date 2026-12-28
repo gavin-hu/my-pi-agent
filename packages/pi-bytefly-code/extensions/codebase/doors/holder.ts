@@ -6,7 +6,17 @@
  */
 
 import type { Teardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
-import type { Page, PageEnd, PageHolder, PageOutcome, PageStopOptions, ReviewSeam } from "../page/types.ts";
+import type { Page, PageEnd, PageHolder, PageOutcome, PageStopOptions, ReviewPart, ReviewSeam } from "../page/types.ts";
+
+/**
+ * A seam that answers one part to both questions.
+ *
+ * What a caller mounts when the diff's state is already in hand — a suite's stub, a shot's fixture —
+ * rather than the session's, which makes the part on the first request for one.
+ */
+export function heldReview(part: ReviewPart): ReviewSeam {
+	return { read: () => part, ready: async () => part };
+}
 
 /** One holder, made by the entry and handed to both doors. */
 export function createPageHolder(): PageHolder {
