@@ -190,9 +190,7 @@ function fakeMount() {
 }
 
 /** A served page over a fake mount, its store and token, and the timer a case drives. */
-async function harness(
-	options: { schedule?: ArmTimer; onAbandoned?: () => void; mint?: () => string } = {},
-) {
+async function harness(options: { schedule?: ArmTimer; onAbandoned?: () => void; mint?: () => string } = {}) {
 	const state = { rev: "rev-1" };
 	const store: ReviewStore = createReviewStore({ mint: options.mint ?? (() => "tok-1"), now: () => 1 });
 	const reader = readerOf(state);

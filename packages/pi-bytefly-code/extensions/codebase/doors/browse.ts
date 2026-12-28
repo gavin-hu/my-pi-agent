@@ -13,8 +13,9 @@
  */
 
 import { stat } from "node:fs/promises";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { isInside, posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import { effectiveRealCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import type { RepoHint } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import type { Launch } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
@@ -192,14 +193,16 @@ export function browseDoor(
 	/** The asynchronous half of a follow: resolve the root the page should serve now. */
 	const reRoot = async (current: RunningServer, nextBase: string): Promise<void> => {
 		const generation = ++followGeneration;
-		const { isInside } = await import("@gavin-hu/pi-bytefly/lib/base/path.ts");
-		const { relativePath } = await import("../tree/paths.ts");
 		const inside = isInside(current.base, current.server.root);
-		const rel = inside ? relativePath(current.base, current.server.root) : "";
-		const candidate = rel ? join(nextBase, ...rel.split("/")) : nextBase;
-		const info = await stat(candidate).catch(() => undefined);
-		const nextRoot = info?.isDirectory() ? candidate : nextBase;
+		const rel = inside ? posixPath(relative(current.base, current.server.root)) : "";
+		let nextRoot = nextBase;
+		if (rel !== "") {
+			const candidate = join(nextBase, ...rel.split("/"));
+			const info = await stat(candidate).catch(() => undefined);
+			if (info?.isDirectory()) nextRoot = candidate;
+		}
 		const latest = (): boolean => generation === followGeneration && running === current;
+		if (!latest()) return;
 		try {
 			const readers = await readersFor(nextRoot);
 			if (!latest()) return;

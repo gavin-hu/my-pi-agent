@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import type { Page, PageOutcome, PageReaders } from "../page/types.ts";
 import { browseDoor } from "./browse.ts";
 
@@ -30,12 +31,17 @@ const flush = (): Promise<void> => new Promise((resolve) => setImmediate(resolve
 
 describe("the browse door following a worktree", () => {
 	let dirs: string[] = [];
+	let savedRoot: string | undefined;
 
 	beforeEach(() => {
+		savedRoot = process.env[ENV_ROOT];
+		delete process.env[ENV_ROOT];
 		dirs = [0, 1, 2].map(() => realpathSync.native(mkdtempSync(join(tmpdir(), "pi-browse-follow-"))));
 	});
 
 	afterEach(() => {
+		if (savedRoot === undefined) delete process.env[ENV_ROOT];
+		else process.env[ENV_ROOT] = savedRoot;
 		for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
 	});
 
@@ -44,10 +50,7 @@ describe("the browse door following a worktree", () => {
 		let sessionStart: SessionStart | undefined;
 		const worktree: Array<() => void> = [];
 		const pi = {
-			registerCommand: (
-				_name: string,
-				spec: { handler: (args: string, ctx: ExtensionContext) => unknown },
-			) => {
+			registerCommand: (_name: string, spec: { handler: (args: string, ctx: ExtensionContext) => unknown }) => {
 				command = spec.handler;
 			},
 			on: (event: string, handler: unknown) => {
@@ -64,6 +67,7 @@ describe("the browse door following a worktree", () => {
 		const { readers, hold, entries } = deferredReaders();
 		hold(dirs[1] ?? "");
 		hold(dirs[2] ?? "");
+		const readRoots: string[] = [];
 		const reroots: string[] = [];
 		const opened: string[] = [];
 		const notify: string[] = [];
@@ -73,7 +77,10 @@ describe("the browse door following a worktree", () => {
 			ui: { notify: (line: string) => notify.push(line) },
 		};
 		browseDoor(pi, {
-			readers: (root) => readers(root),
+			readers: (root) => {
+				readRoots.push(root);
+				return readers(root);
+			},
 			open: (url) => opened.push(url),
 			createServer: async (options): Promise<PageOutcome> => {
 				let root = options.root;
@@ -99,6 +106,7 @@ describe("the browse door following a worktree", () => {
 		if (command === undefined) throw new Error("browse registered no command");
 		await command("", ctx as unknown as ExtensionContext);
 		expect(opened).toHaveLength(1);
+		expect(worktree).toHaveLength(1);
 
 		ctx.cwd = dirs[1] ?? "";
 		for (const listener of worktree) listener();
@@ -108,6 +116,7 @@ describe("the browse door following a worktree", () => {
 			if (entries(dirs[1] ?? "").length > 0 && entries(dirs[2] ?? "").length > 0) break;
 			await flush();
 		}
+		expect(readRoots).toEqual(dirs);
 		expect(entries(dirs[1] ?? "")).toHaveLength(1);
 		expect(entries(dirs[2] ?? "")).toHaveLength(1);
 

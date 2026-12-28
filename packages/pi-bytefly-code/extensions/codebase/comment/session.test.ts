@@ -3,14 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type {
-	Page,
-	PageEnd,
-	PageHolder,
-	PageOutcome,
-	ReviewPart,
-	ReviewSeam,
-} from "../page/types.ts";
+import type { Page, PageEnd, PageHolder, PageOutcome, ReviewPart, ReviewSeam } from "../page/types.ts";
 import { createReviewSession, type ReviewSession } from "./session.ts";
 
 async function harness() {
@@ -109,7 +102,7 @@ describe("a review session's scope change", () => {
 		const session = sessionFor(h, dir);
 		expect((await session.open({ from: "main", to: "HEAD" }, h.ctx)).kind).toBe("open");
 		const oldToken = h.holder.review()?.read()?.store.current()?.token;
-		expect(typeof oldToken).toBe("string");
+		if (typeof oldToken !== "string") throw new Error("the session minted no review token");
 
 		expect((await session.open({ from: "main", to: "index" }, h.ctx)).kind).toBe("open");
 		expect(h.releases()).toBe(0);
@@ -121,15 +114,19 @@ describe("a review session's scope change", () => {
 		const h = await harness();
 		const session = sessionFor(h, dir);
 		await session.open({ from: "main", to: "HEAD" }, h.ctx);
-		const held = h.holder.review()?.read()?.store.current();
-		if (held === undefined) throw new Error("the session opened no page");
-		const marked = held.store.write(held.token, "", "unused", { kind: "reviewed", rel: "a.ts", reviewed: true });
+		const part = h.holder.review()?.read();
+		const held = part?.store.current();
+		if (part === undefined || held === undefined) throw new Error("the session opened no page");
+		const marked = part.store.write(held.token, "", "unused", { kind: "reviewed", rel: "a.ts", reviewed: true });
 		if (!marked.ok) throw new Error(marked.message);
 
 		const outcome = await session.open({ from: "main", to: "index" }, h.ctx);
 		expect(outcome.kind).toBe("refused");
 		expect(h.retired).toEqual([]);
 		expect(h.releases()).toBe(0);
-		expect(held.store.current()?.scope).toEqual({ from: { kind: "rev", ref: "main" }, to: { kind: "rev", ref: "HEAD" } });
+		expect(part.store.current()?.scope).toEqual({
+			from: { kind: "rev", ref: "main" },
+			to: { kind: "rev", ref: "HEAD" },
+		});
 	});
 });
