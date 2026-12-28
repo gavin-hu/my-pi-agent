@@ -54,8 +54,9 @@ pi install git:github.com/gavin-hu/my-pi-agent@v0.39.0
 ```
 
 All five carry one version and publish from the same tag. `git` on `PATH` is needed by
-`worktree` and `rewind`; the round (`team`/`card`), the `git` tool and `codebase` reviews need
-a git repository. Windows, macOS, and Linux all work, and CI runs the check suite on each.
+`worktree` and `rewind`; `codegraph` on `PATH` is needed by the `code` tool; the round
+(`team`/`card`), the `git` tool and `codebase` reviews need a git repository. Windows, macOS,
+and Linux all work, and CI runs the check suite on each.
 On a fresh install the bytefly palette and header are the package default, without writing
 your settings; `/bytefly` changes the look, the currency and the other preferences. A new
 project needs no setup command: the session starts with the derived project readiness, and

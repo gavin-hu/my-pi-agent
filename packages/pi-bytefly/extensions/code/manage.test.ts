@@ -251,19 +251,30 @@ describe("auto sync", () => {
 		expect(calls).toEqual([]);
 	});
 
-	test("a sync failure is a warning and the query still proceeds", async () => {
+	test("a sync failure is a warning, keeps the root stale and retries on the next query", async () => {
 		const root = dir();
 		addIndex(root);
-		const { run } = fakeRun((argv) => (argv[0] === "sync" ? { code: 1, stderr: "writer lock held" } : {}));
-		const outcome = await createCodeManager({ run }).prepare(
-			request(root, { config: { autoIndex: "ask", autoSync: true } }),
-		);
+		let attempts = 0;
+		const { calls, run } = fakeRun((argv) => {
+			if (argv[0] !== "sync") return {};
+			attempts += 1;
+			return attempts === 1 ? { code: 1, stderr: "writer lock held" } : { code: 0 };
+		});
+		const manager = createCodeManager({ run });
+		const config: CodeConfig = { autoIndex: "ask", autoSync: true };
+		const outcome = await manager.prepare(request(root, { config }));
 		expect(outcome.ok).toBe(true);
 		if (outcome.ok) {
 			expect(outcome.maintenance?.synced).toBeUndefined();
 			expect(outcome.maintenance?.warning).toContain("CodeGraph sync warning");
 			expect(outcome.maintenance?.warning).toContain("writer lock held");
 		}
+
+		const retried = await manager.prepare(request(root, { config }));
+		expect(retried).toEqual({ ok: true, root, maintenance: { synced: true } });
+		const recovered = await manager.prepare(request(root, { config }));
+		expect(recovered).toEqual({ ok: true, root });
+		expect(calls.map((call) => call.argv[0])).toEqual(["sync", "sync"]);
 	});
 
 	test("serializes parallel queries per root so only one sync runs", async () => {
@@ -300,15 +311,40 @@ describe("auto sync", () => {
 });
 
 describe("plan mode and read-only delegation", () => {
-	test("skips init and sync when the mode forbids writes", async () => {
+	test("skips init and sync when the mode forbids writes, warning on a marked-dirty root", async () => {
 		const root = dir();
 		addIndex(root);
 		const { calls, run } = fakeRun();
 		const manager = createCodeManager({ run });
 		const config: CodeConfig = { autoIndex: "on", autoSync: true };
 		manager.markDirty(root);
-		expect(await manager.prepare(request(root, { config, planMode: true }))).toEqual({ ok: true, root });
-		expect(await manager.prepare(request(root, { config, readOnly: true }))).toEqual({ ok: true, root });
+		const plan = await manager.prepare(request(root, { config, planMode: true }));
+		expect(plan.ok).toBe(true);
+		if (plan.ok) {
+			expect(plan.maintenance?.warning).toContain("may be stale");
+			expect(plan.maintenance?.warning).toContain("plan mode");
+		}
+		const readOnly = await manager.prepare(request(root, { config, readOnly: true }));
+		expect(readOnly.ok).toBe(true);
+		if (readOnly.ok) {
+			expect(readOnly.maintenance?.warning).toContain("may be stale");
+			expect(readOnly.maintenance?.warning).toContain("read-only delegation");
+		}
+		expect(calls).toEqual([]);
+	});
+
+	test("stays silent on a clean skip or when autoSync is off", async () => {
+		const root = dir();
+		addIndex(root);
+		const { calls, run } = fakeRun();
+		const manager = createCodeManager({ run });
+		expect(
+			await manager.prepare(request(root, { config: { autoIndex: "on", autoSync: true }, planMode: true })),
+		).toEqual({ ok: true, root });
+		manager.markDirty(root);
+		expect(
+			await manager.prepare(request(root, { config: { autoIndex: "on", autoSync: false }, planMode: true })),
+		).toEqual({ ok: true, root });
 		expect(calls).toEqual([]);
 	});
 

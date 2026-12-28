@@ -101,7 +101,12 @@ function fakeRun(
 }
 
 function ctxFor(root: string, patch: Record<string, unknown> = {}): ExtensionContext {
-	return { cwd: root, hasUI: false, ...patch } as unknown as ExtensionContext;
+	return {
+		cwd: root,
+		hasUI: false,
+		sessionManager: { getBranch: () => [] },
+		...patch,
+	} as unknown as ExtensionContext;
 }
 
 const noInitConfig = () => ({ autoIndex: "off" as const, autoSync: false });
@@ -478,6 +483,33 @@ describe("code tool results", () => {
 		);
 		expect(readOnly.isError).toBe(true);
 		expect((readOnly.structuredContent as { error?: string }).error).toContain("read-only delegation");
+		expect(calls).toEqual([]);
+	});
+
+	test("unknown plan-mode state fails closed and refuses index writes", async () => {
+		const root = dir();
+		const { calls, run } = fakeRun();
+		const { tool } = captureTool({
+			run,
+			codegraphAvailable: () => true,
+			config: () => ({ autoIndex: "on", autoSync: true }),
+		});
+		const states = [
+			ctxFor(root, {
+				sessionManager: {
+					getBranch: () => {
+						throw new Error("branch read failed");
+					},
+				},
+			}),
+			ctxFor(root, { sessionManager: { getBranch: () => "not-an-array" } }),
+			{ cwd: root, hasUI: false } as unknown as ExtensionContext,
+		];
+		for (const ctx of states) {
+			const result = await tool.execute("call", { action: "search", query: "login" }, undefined, undefined, ctx);
+			expect(result.isError).toBe(true);
+			expect((result.structuredContent as { error?: string }).error).toContain("plan mode is read-only");
+		}
 		expect(calls).toEqual([]);
 	});
 });
