@@ -9,6 +9,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { ENV_GIT_READ_ONLY, ENV_ROOT, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { effectOf } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import { CODE_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { CODEGRAPH_NOT_INSTALLED, codeArgv, registerCodeTool, type CodeToolDeps } from "./tool.ts";
 import { createCodeRunner, codegraphOnPath, CODE_RUNNER_ENV, type CodeResult, type RunCode } from "./runner.ts";
 import type { CodeDetails } from "./schema.ts";
@@ -305,6 +307,54 @@ describe("code tool results", () => {
 		expect(result.details).toMatchObject({ action: "status", data: { initialized: false } });
 	});
 
+	test("status reports worktree mismatch and pending changes without maintaining the index", async () => {
+		const root = dir();
+		const status = {
+			initialized: true,
+			fileCount: 10,
+			pendingChanges: { added: 1, modified: 2, removed: 0 },
+			worktreeMismatch: { worktreeRoot: "/wt", indexRoot: "/main" },
+		};
+		const { calls, run } = fakeRun(() => ({ stdout: JSON.stringify(status) }));
+		const { tool } = captureTool({
+			run,
+			codegraphAvailable: () => true,
+			config: () => ({ autoIndex: "on", autoSync: true }),
+		});
+		const result = await tool.execute("call", { action: "status" }, undefined, undefined, ctxFor(root));
+		expect(result.isError).toBeUndefined();
+		expect(result.details).toMatchObject({
+			action: "status",
+			data: status,
+		});
+		expect(calls.map((call) => call.argv[0])).toEqual(["status"]);
+		expect(result.details).not.toHaveProperty("maintenance");
+	});
+
+	test("a linked worktree refuses a main-only index and queries its own root once indexed", async () => {
+		const main = dir();
+		mkdirSync(join(main, ".git", "worktrees", "wt"), { recursive: true });
+		addIndex(main);
+		const wt = join(main, ".pi", "worktrees", "wt");
+		mkdirSync(wt, { recursive: true });
+		writeFileSync(join(wt, ".git"), `gitdir: ${join(main, ".git", "worktrees", "wt")}\n`);
+		const { calls, run } = fakeRun(() => ({ stdout: JSON.stringify([]) }));
+		const { tool } = captureTool({
+			run,
+			codegraphAvailable: () => true,
+			config: noInitConfig,
+		});
+		const refused = await tool.execute("call", { action: "search", query: "login" }, undefined, undefined, ctxFor(wt));
+		expect(refused.isError).toBe(true);
+		expect((refused.structuredContent as { error?: string }).error).toContain("no CodeGraph index");
+		expect(calls).toEqual([]);
+
+		addIndex(wt);
+		const queried = await tool.execute("call", { action: "search", query: "login" }, undefined, undefined, ctxFor(wt));
+		expect(queried.isError).toBeUndefined();
+		expect(calls).toEqual([{ argv: ["query", "login", "--path", wt, "--json"], cwd: wt }]);
+	});
+
 	test("auto init asks once, runs init and then queries; later queries skip confirm", async () => {
 		const root = dir();
 		let confirms = 0;
@@ -437,6 +487,11 @@ describe("the local-only runner", () => {
 		expect(codegraphOnPath({ PATH: binDir })).toBe(true);
 		expect(codegraphOnPath({ PATH: empty })).toBe(false);
 	});
+});
+
+test("the code tool is classified none so read-only modes admit it", () => {
+	expect(effectOf(CODE_TOOL)).toBe("none");
+	expect(effectOf(CODE_TOOL, { action: "status" })).toBe("none");
 });
 
 test("effective root follows the worktree environment", () => {

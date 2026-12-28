@@ -2,7 +2,7 @@
  * What npm would publish, written out as a directory per name.
  *
  * npm never packs above the package root, so three of the five tarballs cannot be produced where their
- * sources live: the all-in-one's nineteen entries are spread over four package directories, and every
+ * sources live: the all-in-one's twenty entries are spread over four package directories, and every
  * facet's manifest says `"@gavin-hu/pi-bytefly": "workspace:*"` — a range npm refuses outside the
  * repository. Staging is the one place both are answered: it copies the sources each name declares
  * into a tree of its own, writes the manifest npm will read, and rewrites the workspace range to the
@@ -58,14 +58,14 @@ interface Publishable {
 	readonly allInOne?: AllInOne;
 }
 
-/** The all-in-one name, the view over the four packs: nineteen entries, one install. */
+/** The all-in-one name, the view over the four packs: twenty entries, one install. */
 const ALL_IN_ONE: Publishable = {
 	root: BASE,
 	name: ALL_IN_ONE_NAME,
 	allInOne: {
 		carries: FACET_PACKS.map((pack) => pack.dir),
 		description:
-			"The all-in-one: the base pack and its three facets — nineteen extensions, seven skills and two themes in one install.",
+			"The all-in-one: the base pack and its three facets — twenty extensions, seven skills and two themes in one install.",
 	},
 };
 
