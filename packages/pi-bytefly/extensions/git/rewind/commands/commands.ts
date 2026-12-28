@@ -9,6 +9,7 @@
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { formatRewindListText, formatRewindRow } from "../text/format.ts";
+import { loadDockSlot } from "./dock.ts";
 import type { RewindRuntime } from "../state/runtime.ts";
 import { buildRewindPoints, type RewindPoint } from "../state/timeline.ts";
 
@@ -104,12 +105,6 @@ async function openRewind(
 	const { rewindTo } = await import("./rewind.ts");
 	await rewindTo(pi, runtime, ctx, root, point);
 }
-
-/**
- * The dock leaf, deferred once for this entry: both of its screens mount from a command, and the
- * second (`commands/rewind.ts`) asks this rather than importing the leaf a second time.
- */
-export const loadDockSlot = () => import("@gavin-hu/pi-bytefly/lib/surface/tui/dock.ts");
 
 export function registerCommands(pi: ExtensionAPI, runtime: RewindRuntime): void {
 	pi.registerCommand("rewind", {

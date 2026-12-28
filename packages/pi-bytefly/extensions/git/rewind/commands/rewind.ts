@@ -17,7 +17,7 @@ import type { ChangedPath } from "../text/paths.ts";
 import type { RewindRuntime } from "../state/runtime.ts";
 import type { Snapshot } from "../types.ts";
 import { rewindScopes, type RewindPoint, type RewindScope } from "../state/timeline.ts";
-import { loadDockSlot } from "./commands.ts";
+import { loadDockSlot } from "./dock.ts";
 
 /** Human labels for the scope picker, in menu order. */
 const SCOPE_LABELS: Record<RewindScope, string> = {
