@@ -16,12 +16,7 @@ import { CardParams } from "./card/params.ts";
 import type { BoardStore } from "./card/door.ts";
 import type { BoardSession } from "./card/session.ts";
 import { TeamOutput } from "./mail/output.ts";
-import {
-	TEAM_DESCRIPTION,
-	TEAM_GUIDELINES,
-	TEAM_SNIPPET,
-	TeamParams,
-} from "./mail/params.ts";
+import { TEAM_DESCRIPTION, TEAM_GUIDELINES, TEAM_SNIPPET, TeamParams } from "./mail/params.ts";
 import { registerTools as registerMailTools } from "./mail/tools.ts";
 import type { BoardDeferred } from "./round/register.ts";
 import { createDeferred } from "./round/register.ts";

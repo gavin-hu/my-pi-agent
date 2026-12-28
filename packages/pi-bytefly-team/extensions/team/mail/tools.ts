@@ -42,13 +42,7 @@ import {
 	settleReadCursor,
 	TOOL_NAME,
 } from "./protocol.ts";
-import {
-	type SessionArgs,
-	TEAM_DESCRIPTION,
-	TEAM_GUIDELINES,
-	TEAM_SNIPPET,
-	TeamParams,
-} from "./params.ts";
+import { type SessionArgs, TEAM_DESCRIPTION, TEAM_GUIDELINES, TEAM_SNIPPET, TeamParams } from "./params.ts";
 import { TeamOutput } from "./output.ts";
 import { collapsedMailLine, resultSections } from "./result.ts";
 import type { BusRow } from "./rows.ts";
