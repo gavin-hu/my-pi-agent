@@ -20,8 +20,8 @@
  *
  * The digest is `verb.ts`'s, imported as {@link digestOf}: one body, two lists. And this file
  * is loaded by `door.ts` at a write and by `board`'s `session_start`, both with `import()` rather than
- * at registration — `board`'s static graph is at its budget, and the start is where the baseline has
- * to be taken for {@link staleRule}'s sentence to mean what it says.
+ * at registration — the entry's static closure is capped by `scripts/entry-graph.test.ts`, and the
+ * start is where the baseline has to be taken for {@link staleRule}'s sentence to mean what it says.
  */
 
 import { fileURLToPath } from "node:url";

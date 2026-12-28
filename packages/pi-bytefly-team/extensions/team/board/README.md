@@ -54,7 +54,7 @@ It must not drift from [`pile.ts`](./pile.ts): this module decides the shape eve
 `pile.ts` maps an older file onto it, and `SUPPORTED_VERSIONS` is the one list both read. It sits under
 the 600-line bar, so it stays one module: the split into `note.ts` — the notes, their cap and their two
 normalizers — is declined, because one more floor module is one more node the `board` entry evaluates at
-registration, and a start pays every static import of an entry. The block left instead, when a trim was
+registration, and `scripts/entry-graph.test.ts` caps each entry's static closure. The block left instead, when a trim was
 owed, because
 [`lane.ts`](./lane.ts)'s table is one every entry holding a card already pays.
 

@@ -43,7 +43,7 @@ export function registerRoundEvents(input: RoundEventsDeps): void {
 		// The rules' baseline is taken here rather than at the first write, which is where the guard used to
 		// load: a tree that moves after that write is refused, and one that moved before it is accepted
 		// whole, so the sentence the guard prints would be a promise the process never kept (#1172).
-		// Deferred, so the entry's static graph and its budget do not move.
+		// Deferred, so the entry's static closure count does not grow (scripts/entry-graph.test.ts).
 		await deferred.staleNote.get().then((note) => note.prime(session));
 		// A session starts on whatever the record says, which for most sessions is no seat at all: the
 		// runtime reads it and stands down, and a session that does hold one gets its chip and tool set

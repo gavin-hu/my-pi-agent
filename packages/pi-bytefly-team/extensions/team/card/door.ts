@@ -18,7 +18,7 @@
  * pass wrote. The names are `board/path.ts`'s and the publishing is `board/write.ts`'s; this module
  * decides when either happens, which is a rule about a write rather than a shape of one. Both are
  * reached with `import()` from the call that needs them: a board that is opened and only read pays
- * nothing for a writer, and the entry's static module budget may only fall.
+ * nothing for a writer, and the entry's static closure may only fall (scripts/entry-graph.test.ts).
  *
  * A write reads the whole board once, because `rules.ts` needs another card to answer three of its
  * questions: is this dependency finished, would this link close a loop, and does anything wait on
