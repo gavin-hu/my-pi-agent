@@ -19,6 +19,9 @@ export type DebtKind = "ready" | "review" | "ask";
 /** How a debt reached its target: a sent wake, an existing inbox, a re-filed ask, or the person queue. */
 export type DispatchChannel = "wake" | "inbox" | "ask" | "person";
 
+/** How long a live, idle target may leave a wake unresolved before dispatch tries another. */
+export const DISPATCH_RETRY_MS = 10 * 60_000;
+
 /** One active debt, named by a stable key until it is resolved. */
 export interface Debt {
 	/** `ready:<cardId>`, `review:<cardId>:<requestAt>`, or `ask:<messageId>`. */
@@ -60,6 +63,8 @@ export interface DispatchEntry {
 	at: number;
 	channel: DispatchChannel;
 	target?: string;
+	/** Targets already tried for this debt, oldest first; absent on entries written before retry. */
+	tried?: readonly string[];
 	humanId?: string;
 	humanAt?: number;
 }
@@ -120,6 +125,13 @@ function asEntry(value: unknown, key: string): DispatchEntry | undefined {
 	if (record.humanId !== undefined && (typeof record.humanId !== "string" || record.humanId === "")) return undefined;
 	if (record.humanAt !== undefined && (typeof record.humanAt !== "number" || !Number.isFinite(record.humanAt)))
 		return undefined;
+	if (
+		record.tried !== undefined &&
+		(!Array.isArray(record.tried) ||
+			record.tried.length > 50 ||
+			record.tried.some((id) => typeof id !== "string" || id === ""))
+	)
+		return undefined;
 	return {
 		key,
 		kind: record.kind,
@@ -127,6 +139,7 @@ function asEntry(value: unknown, key: string): DispatchEntry | undefined {
 		at: record.at,
 		channel: record.channel,
 		...(record.target === undefined ? {} : { target: record.target }),
+		...(record.tried === undefined ? {} : { tried: [...(record.tried as string[])] }),
 		...(record.humanId === undefined ? {} : { humanId: record.humanId }),
 		...(record.humanAt === undefined ? {} : { humanAt: record.humanAt }),
 	};
@@ -261,6 +274,8 @@ export interface CandidateFacts {
 	actingId?: string;
 	/** True on a write/send trigger, false on `session_start`/`agent_settled`. */
 	actingBusy: boolean;
+	/** `team.wip.perOwner`: the open cards one session may hold before a ready card skips it. */
+	perOwner?: number;
 }
 
 /** One chosen target: the session and how the debt reaches it. */
@@ -288,21 +303,42 @@ export function candidatesOf(
 		.sort((a, b) => (a.startedAt ?? a.lastSeen) - (b.startedAt ?? b.lastSeen) || byCodepoint(a.id, b.id));
 }
 
+/** The open cards one session holds for `team.wip.perOwner`, in the lanes `ownerRefusal` counts. */
+function openCardsOf(row: RosterSession, facts: CandidateFacts): number {
+	return facts.cards.filter(
+		(card) => card.lane !== "done" && holds(card, { id: row.id, label: row.label }),
+	).length;
+}
+
+/** Whether this session still has room for a ready card under `team.wip.perOwner`. */
+function hasCapacity(row: RosterSession, facts: CandidateFacts): boolean {
+	const limit = Math.max(1, Math.floor(facts.perOwner ?? 1));
+	return openCardsOf(row, facts) < limit;
+}
+
+/** A target the caller should not try again for this debt. */
+function allowed(id: string, exclude?: ReadonlySet<string>): boolean {
+	return exclude === undefined || !exclude.has(id);
+}
+
 /** Choose the one deterministic target for a debt, or nothing when no session can take it. */
-export function chooseTarget(debt: Debt, facts: CandidateFacts): TargetChoice | undefined {
+export function chooseTarget(
+	debt: Debt,
+	facts: CandidateFacts,
+	exclude?: ReadonlySet<string>,
+): TargetChoice | undefined {
 	if (debt.kind === "ready") {
 		const picked = candidatesOf(
 			facts.rows,
 			facts,
-			(row) =>
-				row.id !== facts.seatHolder &&
-				!facts.cards.some((card) => card.lane !== "done" && holds(card, { id: row.id, label: row.label })),
+			(row) => allowed(row.id, exclude) && row.id !== facts.seatHolder && hasCapacity(row, facts),
 		)[0];
 		return picked === undefined ? undefined : { id: picked.id, channel: "wake" };
 	}
 	if (debt.kind === "review") {
 		const card = debt.cardId === undefined ? undefined : facts.cards.find((one) => one.id === debt.cardId);
 		const picked = candidatesOf(facts.rows, facts, (row) => {
+			if (!allowed(row.id, exclude)) return false;
 			if (card !== undefined) return !holds(card, { id: row.id, label: row.label });
 			if (debt.holderId !== undefined && row.id === debt.holderId) return false;
 			return debt.holderLabel === undefined || row.label !== debt.holderLabel;
@@ -311,7 +347,7 @@ export function chooseTarget(debt: Debt, facts: CandidateFacts): TargetChoice | 
 	}
 	if (debt.askRole === "lead") {
 		const holder = facts.seatHolder;
-		if (holder === undefined) return undefined;
+		if (holder === undefined || !allowed(holder, exclude)) return undefined;
 		const picked = candidatesOf(facts.rows, facts, (row) => row.id === holder)[0];
 		return picked === undefined ? undefined : { id: picked.id, channel: "ask" };
 	}
@@ -320,18 +356,66 @@ export function chooseTarget(debt: Debt, facts: CandidateFacts): TargetChoice | 
 		const picked = candidatesOf(
 			facts.rows,
 			facts,
-			(row) => row.id !== debt.askFrom && (card === undefined || !holds(card, { id: row.id, label: row.label })),
+			(row) =>
+				allowed(row.id, exclude) &&
+				row.id !== debt.askFrom &&
+				(card === undefined || !holds(card, { id: row.id, label: row.label })),
 		)[0];
 		return picked === undefined ? undefined : { id: picked.id, channel: "ask" };
 	}
 	const recipients = debt.askRecipients ?? [];
 	for (const row of sortRows(facts.rows)) {
+		if (!allowed(row.id, exclude)) continue;
 		if (debt.askFrom !== undefined && row.id === debt.askFrom) continue;
 		if (!recipients.some((recipient) => recipient.id === row.id && recipient.held !== false)) continue;
 		if (rosterStateOf(row, facts.now) === "gone") continue;
 		return { id: row.id, channel: "inbox" };
 	}
 	return undefined;
+}
+
+/** Whether a wake target is still a live session that can take this debt. */
+function wakeTargetUsable(row: RosterSession | undefined, debt: Debt, facts: CandidateFacts): boolean {
+	if (row === undefined || row.id === "") return false;
+	if (row.watching?.armed !== true || row.watching.wake !== true) return false;
+	if (rosterStateOf(row, facts.now) !== "live") return false;
+	if (debt.kind === "ready") {
+		if (row.id === facts.seatHolder) return false;
+		if (!hasCapacity(row, facts)) return false;
+	}
+	if (debt.kind === "review") {
+		const card = debt.cardId === undefined ? undefined : facts.cards.find((one) => one.id === debt.cardId);
+		if (card !== undefined && holds(card, { id: row.id, label: row.label })) return false;
+		if (debt.holderId !== undefined && row.id === debt.holderId) return false;
+	}
+	return true;
+}
+
+/** Whether an inbox re-file target is still a session the message can wait for. */
+function askTargetUsable(entry: DispatchEntry, debt: Debt, facts: CandidateFacts): boolean {
+	const row = facts.rows.find((one) => one.id === entry.target);
+	if (row === undefined) return false;
+	if (rosterStateOf(row, facts.now) === "gone") return false;
+	if (entry.channel === "inbox") {
+		const recipients = debt.askRecipients ?? [];
+		if (!recipients.some((recipient) => recipient.id === row.id && recipient.held !== false)) return false;
+	}
+	return true;
+}
+
+/** What a pass should do with an existing ledger entry: keep it, retarget a lost target, or retry an idle one. */
+export type EntryVerdict = "keep" | "retarget" | "retry";
+
+/** Judge one existing entry against the current roster, board and clock. */
+export function entryVerdict(entry: DispatchEntry, debt: Debt, facts: CandidateFacts): EntryVerdict {
+	if (entry.channel === "person") return "keep";
+	if (entry.channel === "wake") {
+		const row = facts.rows.find((one) => one.id === entry.target);
+		if (!wakeTargetUsable(row, debt, facts)) return "retarget";
+		if (facts.now - entry.at >= DISPATCH_RETRY_MS && row?.turnAt === undefined) return "retry";
+		return "keep";
+	}
+	return askTargetUsable(entry, debt, facts) ? "keep" : "retarget";
 }
 
 /** Roster rows in deterministic order, for a direct ask's recipient pick. */
