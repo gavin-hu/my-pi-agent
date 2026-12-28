@@ -25,7 +25,7 @@ import { createDeliver, type Deliver } from "../session/client.ts";
 import type { ToolFailure, ToolResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { type AnyVerb, normalize, VERBS, type Verbs } from "../verbs.ts";
-import type { BoardDeferred } from "../round.ts";
+import { type BoardDeferred, moduleOf } from "../deferred.ts";
 import { strayFieldOf } from "../stray.ts";
 import type { BoardDetails, CardOp, VerifyRun } from "./answer.ts";
 import { refusal } from "./answer.ts";
@@ -176,7 +176,7 @@ export async function openCall<Verb extends string, Args extends { action?: unkn
 	// The pen keeps its own office alive: a long turn that signs or lands at its end must not be
 	// spending a lease that lapsed while it worked (#1133). A board whose authority is the person
 	// writes nothing here, which is most of them.
-	const { renewForPen } = await runtime.defer.seatLease.get();
+	const { renewForPen } = await moduleOf<typeof import("./seat-text.ts")>(runtime.defer.seatLease);
 	await renewForPen({
 		dir: store.dir,
 		lockDir: store.lockDir(),
@@ -218,7 +218,7 @@ export async function openCall<Verb extends string, Args extends { action?: unkn
 		// other. `at` is the moment the write is stamped: the call's own, except a spot-check's, which
 		// stamps after the command it ran.
 		write: async (kind, report = {}, at = now) => {
-			const { mutate } = await runtime.defer.writes.get();
+			const { mutate } = await moduleOf<typeof import("./writes.ts")>(runtime.defer.writes);
 			const written = await mutate(store, action as AnyVerb, me, at, card, { ...kind, ...labelled }, cross, {
 				...report,
 				...labelled,
@@ -229,7 +229,7 @@ export async function openCall<Verb extends string, Args extends { action?: unkn
 			return written;
 		},
 		proofOf: async (rawCard, lane, declared) => {
-			const { moveProofs } = await runtime.defer.proof.get();
+			const { moveProofs } = await moduleOf<typeof import("./proof.ts")>(runtime.defer.proof);
 			return await moveProofs(runtime, ctx.cwd, store, rawCard, lane, pi, declared);
 		},
 		verifiedFor: async (target, rawCard, root) =>
@@ -327,7 +327,7 @@ async function closingInstruction(
 	verdict: import("./answer.ts").LandingVerdict | undefined,
 	defer: BoardDeferred,
 ): Promise<{ text: string } | { error: string } | undefined> {
-	const { instructionFor } = await defer.landing.get();
+	const { instructionFor } = await moduleOf<typeof import("./landing.ts")>(defer.landing);
 	const arg = rawCard === undefined ? undefined : normalizeCardId(rawCard);
 	const card = arg === undefined ? undefined : await store.read(arg);
 	if (card === undefined) return undefined;
@@ -355,7 +355,7 @@ async function closingDeclaration(
 	lane: Lane,
 	defer: BoardDeferred,
 ): Promise<{ sha: string } | { error: string } | undefined> {
-	const { declarationFor } = await defer.landing.get();
+	const { declarationFor } = await moduleOf<typeof import("./landing.ts")>(defer.landing);
 	const arg = rawCard === undefined ? undefined : normalizeCardId(rawCard);
 	const card = arg === undefined ? undefined : await store.read(arg);
 	if (card === undefined) return undefined;

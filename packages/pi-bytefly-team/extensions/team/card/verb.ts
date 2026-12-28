@@ -20,9 +20,10 @@
  */
 
 import { fileURLToPath } from "node:url";
-import type { Card } from "../board/card.ts";
 import { digestOfFiles, keyedSpecifier } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
-import type { LandAnswer, LandOptions } from "./land.ts";
+import type { LandingVerb } from "./land-types.ts";
+
+export type { LandingVerb } from "./land-types.ts";
 
 /**
  * The files whose text *is* the landing's judgement.
@@ -40,16 +41,6 @@ export const LANDING_SOURCES: readonly string[] = [
 /** The sha256 of every source in order, or `undefined` when one could not be read. */
 export function verbFingerprint(sources: readonly string[] = LANDING_SOURCES): string | undefined {
 	return digestOfFiles(sources);
-}
-
-/** One call's verb: the modules the digest names, and the merge that runs them. */
-export interface LandingVerb {
-	/** The merge and its proof, from `land.ts`. */
-	landCard: (options: LandOptions) => Promise<LandAnswer>;
-	/** The merge's words, from `land-subject.ts`. */
-	landSubject: (card: Pick<Card, "id" | "title" | "paths">) => string;
-	/** Why the card names no surface, from `land-subject.ts`. */
-	landScopeProblem: (card: Pick<Card, "title" | "paths">) => string | undefined;
 }
 
 /** What a caller may replace: the sources, the digest, and the import. A suite needs all three. */

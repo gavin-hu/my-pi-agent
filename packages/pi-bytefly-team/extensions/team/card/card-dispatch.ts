@@ -34,6 +34,7 @@ import type { CardArgs } from "./params.ts";
 import { claimNext } from "./row.ts";
 import { claimTreeNote, worktreePremise, worktreeRequiredRefusal } from "./worktree.ts";
 import type { BoardSession } from "./session.ts";
+import { moduleOf } from "../deferred.ts";
 
 /** What one call hands the card's dispatch: the tool's seams, the session, and the arguments. */
 export interface CardInput {
@@ -72,7 +73,7 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 			case "show": {
 				// The one read: the card, its lane, its owner, its contract and its notes. The roster and the
 				// plan store are handed in rather than reached for, so the read says what it needs.
-				const { showCard } = await call.runtime.defer.listing.get();
+				const { showCard } = await moduleOf<typeof import("./listing.ts")>(call.runtime.defer.listing);
 				return await showCard(
 					call.store,
 					call.action,
@@ -167,7 +168,7 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 				});
 			}
 			case "drop": {
-				const { dropCard } = await call.runtime.defer.writes.get();
+				const { dropCard } = await moduleOf<typeof import("./writes.ts")>(call.runtime.defer.writes);
 				const dropped = await dropCard(call.store, call.me, raw, call.now, call.cross, call.ownerLabel);
 				if ((dropped as { isError?: boolean }).isError !== true) {
 					await call.deps.afterWrite?.(call.ctx).catch(() => undefined);
@@ -236,10 +237,10 @@ async function releaseFrom(call: CardCall, raw: string, from: string): Promise<C
 	// The bus fact the rule reads: a peer may take a card back only from a session that has stopped, and
 	// the lead from anybody. A reclaim that takes it from somebody owes them a sentence describing the
 	// card as it was.
-	const { reclaimOp } = await call.runtime.defer.writes.get();
+	const { reclaimOp } = await moduleOf<typeof import("./writes.ts")>(call.runtime.defer.writes);
 	return await call.write(await reclaimOp(call.runtime, call.store, raw, call.ctx.cwd), {
 		notice: async (current, result) => {
-			const { deliverNotice } = await call.runtime.defer.notices.get();
+			const { deliverNotice } = await moduleOf<typeof import("./notices.ts")>(call.runtime.defer.notices);
 			const previous = result.ok && result.previous !== undefined ? result.previous : current;
 			return await deliverNotice({
 				kind: "reclaim",
@@ -325,7 +326,7 @@ async function closeCard(call: CardCall, raw: string, args: CardArgs): Promise<C
 	// arrives as an answer beside the verdict it answers for.
 	const instruction =
 		args.instruction === undefined ? undefined : await call.closingInstruction(raw, args.instruction, "done", landed);
-	const { holderFact } = await call.runtime.defer.writes.get();
+	const { holderFact } = await moduleOf<typeof import("./writes.ts")>(call.runtime.defer.writes);
 	const op = {
 		kind: "move" as const,
 		lane: "done" as const,
@@ -415,8 +416,8 @@ async function contract(call: CardCall, args: CardArgs): Promise<CallResult> {
 	// The peer is the one session that knows its wording is ready, so the same write tells the lead — by
 	// its record, else by the seat's holder, whose label is the address a team name is not.
 	const notice = async (card: import("../board/card.ts").Card): Promise<{ line?: string }> => {
-		const { deliverNotice } = await call.runtime.defer.notices.get();
-		const { readSeat } = await call.runtime.defer.seatLease.get();
+		const { deliverNotice } = await moduleOf<typeof import("./notices.ts")>(call.runtime.defer.notices);
+		const { readSeat } = await moduleOf<typeof import("./seat-text.ts")>(call.runtime.defer.seatLease);
 		const read = await readSeat(call.store.dir).catch(() => undefined);
 		return await deliverNotice({
 			kind: "ready",
@@ -557,7 +558,7 @@ async function signCard(call: CardCall, raw: string): Promise<CallResult> {
 				// A sign owes one of the two sign notices and nothing else: the op this verb writes cannot
 				// produce another kind, so a wider answer is this door's mistake rather than a message.
 				if (!result.ok || (result.notice !== "approve" && result.notice !== "review")) return undefined;
-				const { settleNotice } = await call.runtime.defer.notices.get();
+				const { settleNotice } = await moduleOf<typeof import("./notices.ts")>(call.runtime.defer.notices);
 				const settled = await settleNotice({
 					store: call.store,
 					card: current,

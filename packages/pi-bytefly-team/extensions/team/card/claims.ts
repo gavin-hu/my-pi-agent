@@ -29,7 +29,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type Card } from "../board/card.ts";
 import { heldClaimPaths } from "../claim-files.ts";
-import type { BoardSession } from "./session.ts";
+import type { SessionName } from "../roster/who.ts";
 import { cardRef } from "../board/card.ts";
 import type { MutateResult } from "./door.ts";
 import { plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
@@ -42,6 +42,12 @@ import {
 	type ReleasePathsResult,
 	releasePaths,
 } from "../session/client.ts";
+
+/** What a reconcile needs from the session: who it is and where its bus records sit. */
+interface ClaimSession {
+	who(ctx: ExtensionContext, cwd: string): Promise<SessionName>;
+	busDir(cwd: string): Promise<string>;
+}
 
 /** The bus calls this module needs, as one seam a suite can answer. */
 export interface Claims {
@@ -142,7 +148,7 @@ export async function reconcileClaims(
 	claims: Claims,
 	ctx: ExtensionContext,
 	mine: readonly Card[],
-	session?: Pick<BoardSession, "who" | "busDir">,
+	session?: ClaimSession,
 ): Promise<string | undefined> {
 	const reclaimed = await reclaimHeld(claims, ctx, mine);
 	// What this session holds, not only what its cards name: a claim outlives the card that earned it,

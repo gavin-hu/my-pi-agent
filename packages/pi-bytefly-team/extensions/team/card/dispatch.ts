@@ -20,6 +20,7 @@ import type { BoardStore } from "./door.ts";
 import type { CardArgs } from "./params.ts";
 import { formatCard } from "./row.ts";
 import type { BoardSession } from "./session.ts";
+import { moduleOf } from "../deferred.ts";
 
 /** What one collection call hands its dispatch: the tool's seams, the session it answers, and the arguments. */
 export interface ActionInput {
@@ -58,7 +59,7 @@ export async function runAction(input: ActionInput): Promise<CallResult> {
 				// The roster is passed rather than read there: a rename is a fact about the bus, so the
 				// listing asks it once, and the rows carry the live name while the rollup folds the rest.
 				// The plan store goes the same way: only a read that names one card stats a plan.
-				const { read } = await call.runtime.defer.listing.get();
+				const { read } = await moduleOf<typeof import("./listing.ts")>(call.runtime.defer.listing);
 				return await read(
 					call.store,
 					call.action,
@@ -75,7 +76,7 @@ export async function runAction(input: ActionInput): Promise<CallResult> {
 				// One verb, two arities: `id` sets one card aside, `olderThan` sweeps the bound. Both at once
 				// asks for two errands, which `archiveCards` refuses. The archive lives with the sweep it runs,
 				// loaded when it is called.
-				const { archiveCards } = await call.runtime.defer.archive.get();
+				const { archiveCards } = await moduleOf<typeof import("./archive.ts")>(call.runtime.defer.archive);
 				return await archiveCards(call.store, call.me, { card: args.id, olderThan: args.olderThan }, call.now);
 			}
 			default:
