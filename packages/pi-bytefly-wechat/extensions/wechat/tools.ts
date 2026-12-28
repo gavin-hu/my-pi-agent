@@ -22,8 +22,8 @@ import {
 	detailsOrLine,
 	rejectionLine,
 	reuseLines,
+	textRows,
 	toolDetails,
-	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import type { Bridge, OwnerMessage } from "./bridge.ts";
@@ -118,12 +118,6 @@ function sendDetail(message: OwnerMessage, cwd: string): string {
 	if ("file" in message) return `file ${sanitizeLine(displayPath(message.file, cwd, homedir()))}`;
 	if ("image" in message) return `image ${sanitizeLine(displayPath(message.image, cwd, homedir()))}`;
 	return "text";
-}
-
-/** One row per line of a multi-line string, split before the width kit clips it. */
-function textRows(text: string): WidthLine[] {
-	if (text === "") return [];
-	return text.split("\n").map((line) => ({ text: line }));
 }
 
 /** The one shape this call carries, or undefined when it names none or several. */
