@@ -32,7 +32,7 @@ import { LIVE_MAX_CLIENTS } from "./config/browse.ts";
 import { BROWSE, CODEBASE, REVIEW, switchHref, viewHref, type View } from "./shell/views.ts";
 import { createFileIndex } from "./tree/files.ts";
 import type { GitDiffProvider, GitStatusProvider } from "./diff/repo.ts";
-import { createReviewHandler } from "./transport/review/router.ts";
+import { createReviewRoutes } from "./transport/review/router.ts";
 import { newHref } from "./transport/review/links.ts";
 import { handleRequest, type ServeContext } from "./transport/browse/router.ts";
 import { createLiveStatus } from "./transport/browse/live.ts";
@@ -122,7 +122,7 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 			return { result: jsonError(500, "The review could not be loaded.") };
 		}
 		if (part === undefined) return { result: jsonError(404, "This page serves no review yet — run /review.") };
-		const reviewHandler = createReviewHandler({
+		const reviewHandler = createReviewRoutes({
 			store: part.store,
 			current: part.current,
 			base: href(REVIEW),

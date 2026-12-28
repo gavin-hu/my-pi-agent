@@ -33,4 +33,12 @@ describe("/raw download cap", () => {
 		expect(big.status).toBe(413);
 		expect(big.body).toContain("4-byte download limit");
 	});
+
+	test("keeps its GET and HEAD method rule after the page envelope", async () => {
+		const ctx = { root, base: "", config: DEFAULT_CONFIG };
+		const refused = await handleRequest(ctx, "POST", "/raw/small.txt", {});
+		expect(refused.status).toBe(405);
+		const allowed = await handleRequest(ctx, "GET", "/raw/small.txt", {});
+		expect(allowed.status).toBe(200);
+	});
 });

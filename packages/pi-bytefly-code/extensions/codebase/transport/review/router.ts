@@ -1,14 +1,15 @@
 /**
  * The review page's routes: the page, its script, and the four writes.
  *
- * One envelope, then the route: a method allowlist, the `Host` rule, the origin
- * check on a write, a JSON body on every `/api/` route, the page's token compared
- * in constant time, and loopback as the last gate. The page's own GET carries no
- * token — `/code/review/new` mints one — while every later read and every write names
- * the token it was handed.
+ * The page's envelope has already run its method allowlist, `Host` rule and origin check; these
+ * routes then enforce their own methods, a JSON body on every `/api/` route, the page's token
+ * compared in constant time, and loopback as the last gate. `createReviewHandler` wraps the
+ * routes with that envelope for a standalone mount. The page's own GET carries no token —
+ * `/code/review/new` mints one — while every later read and every write names the token it was
+ * handed.
  *
- * A GET renders, a POST applies one operation and answers the state it produced,
- * so the client has one shape to read and a refused write changes nothing.
+ * A GET renders, a POST applies one operation and answers the state it produced, so the client
+ * has one shape to read and a refused write changes nothing.
  */
 
 import { join } from "node:path";
@@ -181,8 +182,8 @@ function pageMode(search: URLSearchParams, scope: ReviewScope): PageMode | { rea
 	return { ...mode, side };
 }
 
-/** The handler for one mounted review page. */
-export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
+/** The review routes for one mounted page: the page's envelope has already judged the request. */
+export function createReviewRoutes(deps: ReviewHandlerDeps): LoopbackHandler {
 	const { store, current, base, pageBase } = deps;
 
 	/** A snapshot that could not be read is a page a reader can still understand and leave. */
@@ -363,11 +364,6 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 
 	return async (request) => {
 		const method = request.method.toUpperCase();
-		// The envelope the other served pages use: the method allowlist, the fail-closed `Host`
-		// rule, and the origin check on a write — whose 405 and `Allow` are the ones this page
-		// answered before the two calls became one.
-		const refused = envelopeRefusal({ method, headers: request.headers, hosts: LOOPBACK_HOSTS });
-		if (refused) return { result: refused };
 		const parsed = parseRequestUrl(request.url);
 		if (parsed === undefined) return { result: jsonError(400, "Malformed request URL.") };
 		const { pathname, search } = parsed;
@@ -432,5 +428,21 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 		if ("reason" in heldMode) return { result: problem(400, "No such side", heldMode.reason) };
 		const heldWhole = heldMode.whole === true ? await wholeBody(outcome.snapshot, heldMode) : undefined;
 		return { result: renderOpened(held, outcome.snapshot, heldMode, heldWhole) };
+	};
+}
+
+/**
+ * The standalone review handler: the routes behind their own loopback envelope.
+ *
+ * Fixtures and direct suites mount this; the page mounts {@link createReviewRoutes} after its
+ * one envelope has already checked the method, Host and origin.
+ */
+export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
+	const routes = createReviewRoutes(deps);
+	return async (request) => {
+		const method = request.method.toUpperCase();
+		const refused = envelopeRefusal({ method, headers: request.headers, hosts: LOOPBACK_HOSTS });
+		if (refused) return { result: refused };
+		return routes(request);
 	};
 }
