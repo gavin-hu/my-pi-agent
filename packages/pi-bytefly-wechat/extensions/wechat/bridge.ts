@@ -40,6 +40,7 @@ import { createTurnRunner, type TurnState, type TurnRunner } from "./conversatio
 import { sendOwnerMessage, type OwnerMessage, type SendResult } from "./owner-send.ts";
 import type { ChatTurn } from "./host/chat.ts";
 import { emptyState, ownerPeer, ownerTarget, recordInbound, rememberMessage } from "./state/state.ts";
+import type { StateStore } from "./state/store.ts";
 import { SLASH_COMMANDS, type SlashCommand, type StopOutcome } from "./commands/slash.ts";
 import type { BotCredentials, MessageTarget, WechatState } from "./types.ts";
 import type { WechatConfig } from "./config.ts";
@@ -64,8 +65,7 @@ export interface BridgeDeps {
 	/** Built-in inbound slash commands. Defaults to {@link SLASH_COMMANDS}. */
 	slashCommands?: readonly SlashCommand[];
 	loadAccount: () => BotCredentials | undefined;
-	loadState: () => WechatState;
-	saveState: (state: WechatState) => void;
+	store: StateStore;
 	createClient: (account: BotCredentials) => WechatClient;
 	acquireLock: () => boolean;
 	/** Re-stamp the lock, or take it back; false when another live session owns it. */
@@ -164,7 +164,7 @@ export function createBridge(deps: BridgeDeps): Bridge {
 	const slashCommands = deps.slashCommands ?? SLASH_COMMANDS;
 	/** The peer's language memory: written here when a turn settles, read on every message. */
 	const languageOf = createLanguageOf(language);
-	const forgetToken = createForgetToken({ state: () => state, saveState: deps.saveState });
+	const forgetToken = createForgetToken(deps.store);
 
 	/** One turn runner per open connection: it owns the queue and the chat's turn. */
 	let worker: TurnRunner | undefined;
@@ -293,10 +293,12 @@ export function createBridge(deps: BridgeDeps): Bridge {
 			// id and the peer's token become durable here and not a download earlier.
 			if (!worker) return;
 			const now = deps.now();
-			recordInbound(state, item.contextToken, now);
-			if (item.messageId !== undefined) rememberMessage(state, item.messageId, now);
+			deps.store.update((current) => {
+				recordInbound(current, item.contextToken, now);
+				if (item.messageId !== undefined) rememberMessage(current, item.messageId, now);
+			});
 			worker.enqueue(item);
-			deps.saveState(state);
+			deps.store.flush();
 		},
 		pruneTyping: () => presence.pruneTyping(),
 		isRunning: () => connection === "running",
@@ -307,8 +309,7 @@ export function createBridge(deps: BridgeDeps): Bridge {
 
 	/** The inbound path: admission, commands, and the hand-off to the turn queue. */
 	const intake = createIntake({
-		state: () => state,
-		saveState: deps.saveState,
+		store: deps.store,
 		account: () => account,
 		config: deps.config,
 		now: deps.now,
@@ -345,7 +346,7 @@ export function createBridge(deps: BridgeDeps): Bridge {
 		setCursor: (cursor) => {
 			state.cursor = cursor;
 		},
-		saveState: () => deps.saveState(state),
+		saveState: () => deps.store.flush(),
 		sleep,
 		notify,
 		onExpired: handleExpired,
@@ -488,18 +489,20 @@ export function createBridge(deps: BridgeDeps): Bridge {
 			}
 			account = loaded;
 			client = deps.createClient(loaded);
-			state = deps.loadState();
+			state = deps.store.load();
 			if (!state.ownerId) {
 				// First open for this state: adopt the account and keep the stored cursor
 				// and reply tokens, which belong to it.
-				state.ownerId = loaded.ilinkUserId;
-				deps.saveState(state);
+				deps.store.update((current) => {
+					current.ownerId = loaded.ilinkUserId;
+				});
+				deps.store.flush();
 			} else if (peerKey(state.ownerId) !== peerKey(loaded.ilinkUserId)) {
 				// `state.json` outlives `credentials.json`: after a logout and a login as
 				// another account, the stored owner, cursor, and tokens belong to the
 				// previous one, and keeping the owner would refuse the new account.
-				state = { ...emptyState(), ownerId: loaded.ilinkUserId };
-				deps.saveState(state);
+				deps.store.replace({ ...emptyState(), ownerId: loaded.ilinkUserId });
+				state = deps.store.current();
 			}
 			connection = "running";
 			resetEphemeral();

@@ -12,6 +12,7 @@ import type { BridgeDeps } from "../extensions/wechat/bridge.ts";
 import type { WechatClient } from "../extensions/wechat/transport/client.ts";
 import { DEFAULT_CONFIG } from "../extensions/wechat/config.ts";
 import type { ChatTurn } from "../extensions/wechat/host/chat.ts";
+import { createStateStore, type StateStore } from "../extensions/wechat/state/store.ts";
 import { encryptEcb } from "../extensions/wechat/transport/media.ts";
 import type { BotCredentials, UpdatesResponse, WechatState, WeixinMessage } from "../extensions/wechat/types.ts";
 import { tempDir } from "./env.ts";
@@ -238,6 +239,17 @@ function fakePeer(script: Script): FakePeer {
 	};
 }
 
+/** A state store over a scripted initial snapshot and a recorder of atomic saves. */
+export function memoryStateStore(
+	initial: () => WechatState = () => ({ cursor: "" }),
+	saved: WechatState[] = [],
+): StateStore {
+	return createStateStore({
+		load: initial,
+		save: (state) => saved.push(structuredClone(state)),
+	});
+}
+
 export function makeDeps(client: WechatClient, overrides: Partial<BridgeDeps> = {}, script: Script = {}) {
 	const peers: FakePeer[] = [];
 	const injected: string[] = [];
@@ -261,8 +273,7 @@ export function makeDeps(client: WechatClient, overrides: Partial<BridgeDeps> = 
 		readHistory: async () => "",
 		planMode: () => false,
 		loadAccount: () => account,
-		loadState: () => ({ cursor: "" }),
-		saveState: (state) => saved.push(state),
+		store: memoryStateStore(() => ({ cursor: "" }), saved),
 		createClient: () => client,
 		acquireLock: () => true,
 		refreshLock: () => true,

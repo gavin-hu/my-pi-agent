@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { account, inbound, makeClient, makeDeps, updates } from "../../../fixtures/wechat-bridge.ts";
+import { account, inbound, makeClient, makeDeps, memoryStateStore, updates } from "../../../fixtures/wechat-bridge.ts";
 import { waitFor } from "../../../fixtures/process.ts";
 import { type BridgeState, createBridge } from "../bridge.ts";
 import { DEFAULT_CONFIG } from "../config.ts";
@@ -51,12 +51,16 @@ describe("bridge transport", () => {
 		// another account, the old owner, cursor, and tokens must not be reused, or
 		// the new account's own sender would be refused.
 		const { client } = makeClient([]);
-		const { deps, saved } = makeDeps(client, {
-			loadState: () => ({
-				cursor: "old-cursor",
-				ownerId: "previous@im.wechat",
-				owner: { lastSeen: 1, lastContextToken: "old" },
-			}),
+		const saved: WechatState[] = [];
+		const { deps } = makeDeps(client, {
+			store: memoryStateStore(
+				() => ({
+					cursor: "old-cursor",
+					ownerId: "previous@im.wechat",
+					owner: { lastSeen: 1, lastContextToken: "old" },
+				}),
+				saved,
+			),
 		});
 		const bridge = createBridge(deps);
 		bridge.open();
@@ -70,9 +74,10 @@ describe("bridge transport", () => {
 		// a different account, or a re-login would drop the cursor and tokens.
 		const stored = { cursor: "c", ownerId: "owner", owner: { lastSeen: 1 } };
 		const { client } = makeClient([]);
-		const { deps, saved } = makeDeps(client, {
+		const saved: WechatState[] = [];
+		const { deps } = makeDeps(client, {
 			loadAccount: () => ({ ...account, ilinkUserId: "owner@im.wechat" }),
-			loadState: () => structuredClone(stored),
+			store: memoryStateStore(() => structuredClone(stored), saved),
 		});
 		const bridge = createBridge(deps);
 		bridge.open();
@@ -85,7 +90,8 @@ describe("bridge transport", () => {
 	test("keeps the stored state for the same account", () => {
 		const stored = { cursor: "c", ownerId: account.ilinkUserId, owner: { lastSeen: 1 } };
 		const { client } = makeClient([]);
-		const { deps, saved } = makeDeps(client, { loadState: () => structuredClone(stored) });
+		const saved: WechatState[] = [];
+		const { deps } = makeDeps(client, { store: memoryStateStore(() => structuredClone(stored), saved) });
 		const bridge = createBridge(deps);
 		bridge.open();
 		// The cursor is the server's place in a matched account; resetting it would
@@ -306,7 +312,8 @@ describe("bridge transport", () => {
 				return { ret: -2, errmsg: "context token invalid" };
 			},
 		} as unknown as WechatClient;
-		const { deps, saved } = makeDeps(
+		const saved: WechatState[] = [];
+		const { deps } = makeDeps(
 			client,
 			{
 				config: { ...DEFAULT_CONFIG, maxReplyChars: 16 },
@@ -314,7 +321,7 @@ describe("bridge transport", () => {
 				// The token is stored under the un-suffixed form while the message comes
 				// from the suffixed one, so forgetting it exercises the id normalization.
 				loadAccount: () => ({ ...account, ilinkUserId: "owner" }),
-				loadState: () => ({ cursor: "", owner: { lastContextToken: "old", lastSeen: 0 } }),
+				store: memoryStateStore(() => ({ cursor: "", owner: { lastContextToken: "old", lastSeen: 0 } }), saved),
 			},
 			{ answers: ["abcdefghijabcdefghij"] },
 		);
@@ -380,9 +387,7 @@ describe("bridge transport", () => {
 		const { client } = makeClient([updates([message], "c2")]);
 		const snapshots: WechatState[] = [];
 		const { deps, peers } = makeDeps(client, {
-			saveState: (state) => {
-				snapshots.push(structuredClone(state));
-			},
+			store: memoryStateStore(() => ({ cursor: "" }), snapshots),
 		});
 		const bridge = createBridge(deps);
 		bridge.open();

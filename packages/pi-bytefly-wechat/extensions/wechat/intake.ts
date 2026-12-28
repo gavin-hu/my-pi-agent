@@ -14,6 +14,7 @@
 
 import type { AdmissionQueue, TurnBudget } from "./conversation/admission.ts";
 import type { TurnRunner, TurnState } from "./conversation/turn.ts";
+import type { StateStore } from "./state/store.ts";
 import type { Presence } from "./conversation/presence.ts";
 import type { WechatInteractionChannel } from "./dialog/interaction.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
@@ -71,15 +72,13 @@ export function createLanguageOf(memory: LanguageMemory): (peer: string, text?: 
 }
 
 /** Drop the cached reply token, so the next inbound message replaces it. */
-export function createForgetToken(deps: {
-	state: () => WechatState;
-	saveState: (state: WechatState) => void;
-}): () => void {
+export function createForgetToken(store: StateStore): () => void {
 	return () => {
-		const state = deps.state();
-		if (!state.owner?.lastContextToken) return;
-		delete state.owner.lastContextToken;
-		deps.saveState(state);
+		if (!store.current().owner?.lastContextToken) return;
+		store.update((state) => {
+			if (state.owner) delete state.owner.lastContextToken;
+		});
+		store.flush();
 	};
 }
 
@@ -90,9 +89,8 @@ export interface Counter {
 
 /** Everything the inbound path reads, as the bridge hands it in. */
 export interface IntakeDeps {
-	/** The live state: replaced when a re-login changes the owner. */
-	state: () => WechatState;
-	saveState: (state: WechatState) => void;
+	/** The one state store: replaced when a re-login changes the owner. */
+	store: StateStore;
 	/** The live account, for the owner a message is compared against. */
 	account: () => BotCredentials | undefined;
 	config: WechatConfig;
@@ -171,7 +169,7 @@ export function createIntake(deps: IntakeDeps): { handleMessage: (message: Weixi
 
 	function handleMessage(message: WeixinMessage): void {
 		if (!isInboundMessage(message)) return;
-		const state = deps.state();
+		const state = deps.store.current();
 		const worker = deps.worker();
 		const peer = message.from_user_id;
 		const { text: rawText, media, unsupported } = parseInbound(message.item_list);
@@ -217,9 +215,11 @@ export function createIntake(deps: IntakeDeps): { handleMessage: (message: Weixi
 		// marking it seen before the media download would make a kill unrecoverable: the cursor
 		// would not replay it and the seen id would refuse it.
 		const commit = () => {
-			recordInbound(state, message.context_token, now);
-			if (id !== undefined) rememberMessage(state, id, now);
-			deps.saveState(state);
+			deps.store.update((current) => {
+				recordInbound(current, message.context_token, now);
+				if (id !== undefined) rememberMessage(current, id, now);
+			});
+			deps.store.flush();
 		};
 
 		const target = { peer, contextToken: message.context_token ?? ownerRecord(state)?.lastContextToken };

@@ -11,6 +11,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { createTurnBudget, type AdmissionQueue } from "./conversation/admission.ts";
+import { createStateStore } from "./state/store.ts";
 import { createPresence } from "./conversation/presence.ts";
 import type { TurnRunner, TurnState } from "./conversation/turn.ts";
 import { DEFAULT_CONFIG } from "./config.ts";
@@ -106,14 +107,18 @@ function harness(options: HarnessOptions = {}) {
 	const sent: string[] = [];
 	const state: WechatState = { cursor: "", ownerId: owner };
 	const saves: WechatState[] = [];
+	const store = createStateStore({
+		load: () => state,
+		save: (snapshot) => {
+			saves.push(structuredClone(snapshot));
+		},
+	});
+	store.load();
 	const worker = fakeWorker(queue);
 	const workerState = (): TurnState => worker.state();
 	const admission = fakeAdmission(queue);
 	const intake = createIntake({
-		state: () => state,
-		saveState: (snapshot) => {
-			saves.push(structuredClone(snapshot));
-		},
+		store,
 		account: () => undefined,
 		config: DEFAULT_CONFIG,
 		now: () => 1000,

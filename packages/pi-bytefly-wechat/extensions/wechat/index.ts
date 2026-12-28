@@ -193,7 +193,7 @@ export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 		const { acquireLock, lockPath, readLock, refreshLock, releaseLock, startLockHeartbeat } = await import(
 			"./state/lock.ts"
 		);
-		const { readState, statePath, writeState } = await import("./state/state.ts");
+		const { createStateStore } = await import("./state/store.ts");
 		const { SLASH_COMMANDS } = await import("./commands/slash.ts");
 		const { formatHistory } = await import("./commands/history.ts");
 		// The retention window is this connection's: the sweep reads the same config the
@@ -233,8 +233,7 @@ export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 			planMode: () => isPlanModeEnabled(ctxRef?.sessionManager.getBranch() ?? []),
 			slashCommands: SLASH_COMMANDS,
 			loadAccount: () => storedAccount(),
-			loadState: () => readState(statePath()),
-			saveState: (state) => writeState(statePath(), state),
+			store: createStateStore(),
 			createClient: (account) => clientOf(client, config, account),
 			sleep: deps.sleep,
 			acquireLock: () => acquireLock(lockPath(), lockDeps()),
