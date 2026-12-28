@@ -47,6 +47,7 @@ import { laneFacts } from "./card/view.ts";
 import { worktreeCardRefusal } from "./card/worktree.ts";
 import {
 	BASH_TOOL,
+	CODE_TOOL,
 	EDIT_TOOL,
 	GIT_TOOL,
 	GOAL_TOOL,
@@ -160,6 +161,7 @@ export const TOOL_LANES: Record<string, Verdict> = {
 	find: { exempt: "finds paths and writes nothing" },
 	ls: { exempt: "lists a directory and writes nothing" },
 	[READ_DOC_TOOL]: { exempt: "reads a document and writes nothing" },
+	[CODE_TOOL]: { exempt: "reads the code graph and maintains only the local .codegraph cache" },
 	open_path: { exempt: "hands a path to the desktop and writes nothing" },
 	[GIT_TOOL]: { judge: "action", action: ACTION_JUDGED[GIT_TOOL] },
 

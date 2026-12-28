@@ -34,7 +34,7 @@ One table: `field | value | source path:line | resolved|unknown`, over `stack`,
 instruction file, since those are its acceptance tests. Sources: manifest and
 lockfile, README and docs index, source layout, tests, CI, formatter config,
 `.gitignore`, and the other instruction files. Plan mode has no shell: build the sheet
-with `read`, `grep`, `find`, `ls` and the `git` tool only.
+with `read`, `grep`, `find`, `ls`, the read-only `code` tool when a CodeGraph index exists, and the `git` tool only.
 
 - A large repository is handed this schema, not "go and look": delegate it to
   `explorer` and keep its empty fields empty. If `explorer` is unavailable, read the

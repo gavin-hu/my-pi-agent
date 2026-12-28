@@ -11,6 +11,7 @@ import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { routeNudge, routeOf, routeRule } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import {
+	CODE_TOOL,
 	GIT_TOOL,
 	JOB_TOOL,
 	OPEN_PATH_TOOL,
@@ -59,6 +60,7 @@ type RawHandler = (event: unknown, ctx: unknown) => unknown;
 const ALL_TOOLS: readonly FakeTool[] = [
 	{ name: GIT_TOOL, exposure: "direct" },
 	{ name: WORKTREE_TOOL, exposure: "direct" },
+	{ name: CODE_TOOL, exposure: "deferred" },
 	{ name: JOB_TOOL, exposure: "direct" },
 	{ name: READ_DOC_TOOL, exposure: "deferred" },
 	{ name: WEB_FETCH_TOOL, exposure: "deferred" },
@@ -132,7 +134,8 @@ function defaultCtx(): Ctx {
 const loadable = (tool: string): string => `${routeRule(tool)} Load it with \`tool_search\` first.`;
 const matchOf = (command: string): string => {
 	const words = command.split(" ");
-	const match = routeOf("git", words.slice(1));
+	const program = words[0] === "codegraph" ? "codegraph" : "git";
+	const match = routeOf(program, words.slice(1));
 	if (match === undefined) throw new Error(`${command} did not route`);
 	return routeNudge(match);
 };
@@ -146,6 +149,7 @@ describe("before_agent_start routing rules", () => {
 		expect(result?.message?.customType).toBe("capability-context");
 		expect(event.systemPromptOptions.promptGuidelines).toEqual([
 			"existing rule",
+			loadable(CODE_TOOL),
 			loadable(READ_DOC_TOOL),
 			loadable(WEB_FETCH_TOOL),
 			loadable(WEB_SEARCH_TOOL),
@@ -159,6 +163,7 @@ describe("before_agent_start routing rules", () => {
 		const event = beforeEvent();
 		await before(event, defaultCtx());
 		expect(event.systemPromptOptions.promptGuidelines).toEqual([
+			loadable(CODE_TOOL),
 			loadable(WEB_FETCH_TOOL),
 			loadable(WEB_SEARCH_TOOL),
 			loadable(OPEN_PATH_TOOL),
@@ -172,7 +177,7 @@ describe("before_agent_start routing rules", () => {
 		for (const tool of [GIT_TOOL, WORKTREE_TOOL, JOB_TOOL]) {
 			expect(event.systemPromptOptions.promptGuidelines.some((rule) => rule.startsWith(routeRule(tool)))).toBe(false);
 		}
-		expect(event.systemPromptOptions.promptGuidelines).toHaveLength(4);
+		expect(event.systemPromptOptions.promptGuidelines).toHaveLength(5);
 	});
 
 	test("injects nothing when the gate is off", async () => {
@@ -202,10 +207,31 @@ describe("tool_result route nudge", () => {
 	});
 
 	test("leaves unowned subcommands and quoted text alone", async () => {
-		for (const command of ["git branch", "git branch -d old", "git merge main", 'echo "git status"']) {
+		for (const command of [
+			"git branch",
+			"git branch -d old",
+			"git merge main",
+			'echo "git status"',
+			"codegraph init",
+			"codegraph sync",
+			"codegraph context auth",
+		]) {
 			const { result } = harness();
 			expect(result(bashEvent(command)), command).toBeUndefined();
 		}
+	});
+
+	test("reminds a codegraph query once and maps query to search", () => {
+		const { result } = harness();
+		const first = result(bashEvent("codegraph query auth"));
+		expect(first?.content?.[0]?.text).toBe(
+			`ok\n\nUse the \`code\` tool's \`search\` action for \`codegraph query\` instead of \`bash\`.`,
+		);
+		expect(result(bashEvent("codegraph explore auth"))).toBeUndefined();
+		const { result: chained } = harness();
+		expect(chained(bashEvent("cd repo && codegraph impact login"))?.content?.[0]?.text).toContain(
+			"Use the `code` tool's `impact` action for `codegraph impact`",
+		);
 	});
 
 	test("finds the git command after global options and in a chained command", () => {

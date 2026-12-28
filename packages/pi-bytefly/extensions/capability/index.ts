@@ -208,13 +208,13 @@ export default function capability(pi: ExtensionAPI): void {
 	});
 }
 
-/** The first routed git command in the bash call, so the result can carry one reminder. */
+/** The first routed command in the bash call, so the result can carry one reminder. */
 function routeOfCommand(command: string): RouteMatch | undefined {
 	for (const segment of segmentsOf(stripHeredocs(command))) {
 		const words = wordsOf(segment.text);
 		const head = words[0];
-		if (head === undefined || bare(head) !== "git") continue;
-		const match = routeOf("git", words.slice(1));
+		if (head === undefined) continue;
+		const match = routeOf(bare(head), words.slice(1));
 		if (match !== undefined) return match;
 	}
 	return undefined;

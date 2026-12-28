@@ -7,6 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { GIT_ACTIONS, GIT_VERBS } from "../record/workflow/actions.ts";
 import {
+	CODEGRAPH_SHELL_VERBS,
 	GIT_SHELL_EXCEPTIONS,
 	GIT_SHELL_VERBS,
 	ROUTE_EXEMPT,
@@ -17,6 +18,8 @@ import {
 	routeRules,
 } from "./routing.ts";
 import {
+	CODE_ACTIONS,
+	CODE_TOOL,
 	GIT_TOOL,
 	JOB_TOOL,
 	OPEN_PATH_TOOL,
@@ -55,7 +58,7 @@ describe("the routing table", () => {
 	});
 
 	test("gives every base invisible tool a row or a stated exemption, never both", () => {
-		const invisible = [READ_DOC_TOOL, WEB_FETCH_TOOL, WEB_SEARCH_TOOL, OPEN_PATH_TOOL];
+		const invisible = [CODE_TOOL, READ_DOC_TOOL, WEB_FETCH_TOOL, WEB_SEARCH_TOOL, OPEN_PATH_TOOL];
 		for (const tool of invisible) {
 			const routed = isTool(tool);
 			const exempt = Object.prototype.hasOwnProperty.call(ROUTE_EXEMPT, tool);
@@ -63,6 +66,16 @@ describe("the routing table", () => {
 		}
 		for (const route of ROUTES) expect(Object.prototype.hasOwnProperty.call(ROUTE_EXEMPT, route.tool)).toBe(false);
 		for (const reason of Object.values(ROUTE_EXEMPT)) expect(reason.trim()).not.toBe("");
+	});
+
+	test("maps every code action to its codegraph subcommand, with query -> search", () => {
+		const mapped = Object.entries(CODEGRAPH_SHELL_VERBS);
+		const expected = CODE_ACTIONS.map((action) => (action === "search" ? "query" : action)).sort();
+		expect(mapped.map(([verb]) => verb).sort()).toEqual(expected);
+		for (const [verb, action] of mapped) {
+			expect((CODE_ACTIONS as readonly string[]).includes(action), `${verb} -> ${action}`).toBe(true);
+			expect(action, verb).toBe(verb === "query" ? "search" : verb);
+		}
 	});
 
 	test("refuses to build a prompt for a tool that has no row", () => {
@@ -115,7 +128,25 @@ describe("routeOf", () => {
 		});
 	}
 
-	test("reads only the git program", () => {
+	test("routes codegraph subcommands and leaves unowned commands in bash", () => {
+		const codegraph: readonly (readonly [string[], string, string])[] = [
+			[["query", "auth"], "query", "search"],
+			[["--no-color", "explore", "auth"], "explore", "explore"],
+			[["node", "login"], "node", "node"],
+			[["files"], "files", "files"],
+			[["impact", "login"], "impact", "impact"],
+			[["affected", "src/a.ts"], "affected", "affected"],
+			[["status"], "status", "status"],
+		];
+		for (const [args, verb, action] of codegraph) {
+			const match = routeOf("codegraph", args);
+			expect(match?.route.tool, args.join(" ")).toBe(CODE_TOOL);
+			expect(match?.verb, args.join(" ")).toBe(verb);
+			expect(match?.action, args.join(" ")).toBe(action);
+		}
+		for (const args of [["init"], ["sync"], ["index"], ["unlock"], ["context", "task"], ["--version"], []]) {
+			expect(routeOf("codegraph", args), args.join(" ")).toBeUndefined();
+		}
 		expect(routeOf("bash", ["status"])).toBeUndefined();
 	});
 });
@@ -124,6 +155,7 @@ describe("routeRules", () => {
 	const all = [
 		{ name: GIT_TOOL, exposure: "direct" },
 		{ name: WORKTREE_TOOL, exposure: "direct" },
+		{ name: CODE_TOOL, exposure: "deferred" },
 		{ name: JOB_TOOL, exposure: "direct" },
 		{ name: READ_DOC_TOOL, exposure: "deferred" },
 		{ name: WEB_FETCH_TOOL, exposure: "deferred" },
@@ -136,6 +168,7 @@ describe("routeRules", () => {
 
 	test("injects only the deferred and codemode rules the host cannot render yet", () => {
 		expect(routeRules({ all, active, hidden: [], toolSearch: true })).toEqual([
+			loadable(CODE_TOOL),
 			loadable(READ_DOC_TOOL),
 			loadable(WEB_FETCH_TOOL),
 			loadable(WEB_SEARCH_TOOL),

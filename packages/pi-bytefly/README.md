@@ -37,7 +37,7 @@ gets one offer to join the round.
 
 ## What it ships
 
-The sixteen extensions:
+The seventeen extensions:
 
 - `serve` — the session's one loopback server, shared by every browser surface.
 - `question` — a question with labelled options, answered before the turn continues.
@@ -52,6 +52,8 @@ The sixteen extensions:
 - `pending` — one notice for what the session owes the model, and how to expand it.
 - `web-access` — web search, and a page fetched as readable text.
 - `file-read` — text out of a PDF, DOCX, or XLSX.
+- `code` — read-only CodeGraph queries (symbols, source, callers, impact, affected tests) over a
+  checkout-local index, with internal consent-based init and dirty-aware sync.
 - `git` — the repository as one surface: seventeen verbs, a worktree (`/worktree`), and the undo
   (`/rewind`).
 - `file-open` — a file or directory opened in the OS application that owns it (`/open`).
@@ -132,10 +134,11 @@ reminder per tool per session; the other routing rows are prompt rules only. Pow
 are not judged — only their results are repaired.
 
 Every other key is a `bytefly.json` section: `project`, `serve`, `chrome`, `price`, `notify`, `plan`,
-`todo`, `subagent`, `job`, `file-read`, `memory`, `web-access`, `worktree` and `rewind`;
+`todo`, `subagent`, `job`, `file-read`, `code`, `memory`, `web-access`, `worktree` and `rewind`;
 `/bytefly` opens the settings center, `pi config` lists extensions and skills and switches one,
 and `PI_DISABLED_EXTENSIONS` names an extension to skip for a run
-(`PI_DISABLED_EXTENSIONS=web-access`).
+(`PI_DISABLED_EXTENSIONS=web-access`). The `code` section's `autoIndex` (`"ask"` by default, `"on"`,
+`"off"`) and `autoSync` (default `true`) gate the `code` tool's internal CodeGraph index build and sync.
 
 ### Rewind
 
@@ -171,6 +174,9 @@ the rewind marker and refs from a newer rewind are kept.
 - **Pi 1.12.0 or newer** — the runtime dependencies (`unpdf`, `mammoth`, `tabularjs`) come with
   the package.
 - **`git` on `PATH`** for `worktree` and `rewind`, and a git checkout for the `git` tool.
+- **`codegraph` on `PATH`** for the `code` tool's CodeGraph queries; without it the tool names the
+  missing CLI, and with it the `code` section decides when a checkout-local `.codegraph/` index is built
+  and refreshed.
 - **A browser or renderer** for the `preview` skill's shots; without one it hands you one URL
   per option, or stops.
 - **`pi` on `PATH`** for the `doctor` skill's version probe, and for `subagent` when the

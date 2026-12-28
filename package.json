@@ -31,6 +31,7 @@
       "./packages/pi-bytefly/extensions/web-access/index.ts",
       "./packages/pi-bytefly-code/extensions/codebase/index.ts",
       "./packages/pi-bytefly/extensions/file-read/index.ts",
+      "./packages/pi-bytefly/extensions/code/index.ts",
       "./packages/pi-bytefly/extensions/git/index.ts",
       "./packages/pi-bytefly/extensions/file-open/index.ts",
       "./packages/pi-bytefly/extensions/memory/index.ts",

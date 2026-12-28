@@ -89,15 +89,18 @@ describe("getPiInvocation", () => {
 });
 
 describe("readOnlyTools", () => {
-	test("includes the git tool and keeps the built-in explorers narrowed to readers", () => {
+	test("includes the git and code tools and keeps the built-in explorers narrowed to readers", () => {
 		expect(READ_ONLY_TOOLS).toContain("git");
+		expect(READ_ONLY_TOOLS).toContain("code");
 		const explorer = BUILTIN_AGENTS.find((agent) => agent.name === "explorer");
 		expect(explorer).toBeDefined();
 		expect(readOnlyTools(explorer!)).toContain("git");
+		expect(readOnlyTools(explorer!)).toContain("code");
 		const reviewer = BUILTIN_AGENTS.find((agent) => agent.name === "reviewer");
 		expect(reviewer).toBeDefined();
 		const tools = readOnlyTools(reviewer!);
 		expect(tools).toContain("git");
+		expect(tools).toContain("code");
 		expect(tools).not.toContain("bash");
 	});
 });
