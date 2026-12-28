@@ -11,8 +11,6 @@
 import { isAbsolute, posix, relative, win32 } from "node:path";
 import { moduleSource, pageSource } from "./page-source.ts";
 
-export { holeIn, moduleSource, pageSource } from "./page-source.ts";
-
 /**
  * Compact token count: `999`, `1.0k`, `12k`, `1.5M`, `12M`. `?` when not a
  * number. The `k` → `M` switch sits below a million so a count that would round
