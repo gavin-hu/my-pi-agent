@@ -39,7 +39,7 @@ import { defaultSleep, defaultTimer, type ArmTimer } from "./timer.ts";
 import { createTurnRunner, type TurnState, type TurnRunner } from "./conversation/turn.ts";
 import { sendOwnerMessage, type OwnerMessage, type SendResult } from "./owner-send.ts";
 import type { ChatTurn } from "./host/chat.ts";
-import { emptyState, ownerTarget, recordInbound, rememberMessage } from "./state/state.ts";
+import { emptyState, ownerPeer, ownerTarget, recordInbound, rememberMessage } from "./state/state.ts";
 import { SLASH_COMMANDS, type SlashCommand, type StopOutcome } from "./commands/slash.ts";
 import type { BotCredentials, MessageTarget, WechatState } from "./types.ts";
 import type { WechatConfig } from "./config.ts";
@@ -271,9 +271,9 @@ export function createBridge(deps: BridgeDeps): Bridge {
 		account: () => account,
 		signal: () => abort?.signal,
 		statusOf: () => worker?.state().status ?? "idle",
-		peer: () => state.ownerId ?? account?.ilinkUserId ?? "",
-		languageOf: () => languageOf(state.ownerId ?? account?.ilinkUserId ?? ""),
-		send: (contextToken, text) => reply({ peer: state.ownerId ?? account?.ilinkUserId ?? "", contextToken }, text),
+		peer: () => ownerPeer(state, account)?.id ?? "",
+		languageOf: () => languageOf(ownerPeer(state, account)?.key ?? ""),
+		send: (contextToken, text) => reply({ peer: ownerPeer(state, account)?.id ?? "", contextToken }, text),
 		promptPending: () => channel?.hasPending() ?? false,
 	});
 
@@ -563,7 +563,7 @@ export function createBridge(deps: BridgeDeps): Bridge {
 			const turn = queuedWith(worker?.state(), admission.pending());
 			return {
 				state: connection,
-				owner: state.ownerId ?? account?.ilinkUserId,
+				owner: ownerPeer(state, account)?.id,
 				queued: turn.queued,
 				turnsRunning: turn.status === "running",
 				turn,
@@ -583,7 +583,7 @@ export function createBridge(deps: BridgeDeps): Bridge {
 
 		channel(): WechatInteractionChannel {
 			// One conversation: a dialog can only belong to the account whose chat it is.
-			return channelFor(state.ownerId ?? account?.ilinkUserId ?? "");
+			return channelFor(ownerPeer(state, account)?.id ?? "");
 		},
 
 		async sendToOwner(message: OwnerMessage): Promise<SendResult> {

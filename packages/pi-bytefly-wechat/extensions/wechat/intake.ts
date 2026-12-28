@@ -18,7 +18,7 @@ import type { Presence } from "./conversation/presence.ts";
 import type { WechatInteractionChannel } from "./dialog/interaction.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { ownerRecord, recordInbound, rememberMessage, seenMessage } from "./state/state.ts";
+import { ownerPeer, ownerRecord, recordInbound, rememberMessage, seenMessage } from "./state/state.ts";
 import { codePointSlice, parseInbound, peerKey, peerLabel, peerLanguage, type PeerLanguage } from "./text/format.ts";
 import { notice } from "./text/notices.ts";
 import {
@@ -182,10 +182,10 @@ export function createIntake(deps: IntakeDeps): { handleMessage: (message: Weixi
 		const worker = deps.worker();
 		const peer = message.from_user_id;
 		const { text: rawText, media, unsupported } = parseInbound(message.item_list);
-		const owner = state.ownerId ?? deps.account()?.ilinkUserId;
+		const owner = ownerPeer(state, deps.account());
 		// Admission comes first: a refused sender never reaches the state file, a
 		// pending prompt, or the queue.
-		if (!isAccountOwner(peer, owner)) {
+		if (!isAccountOwner(peer, owner?.id)) {
 			deps.refused.value += 1;
 			const label = peerLabel(peer);
 			// Name a new sender once, so the terminal can show who knocked; the cap
