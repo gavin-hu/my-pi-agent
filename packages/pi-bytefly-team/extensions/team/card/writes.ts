@@ -10,7 +10,7 @@
 import { type Card } from "../board/card.ts";
 import { cardArg, normalizeCardId } from "../board/card.ts";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
-import type { AnyVerb } from "../verbs.ts";
+import type { AnyVerb } from "../tool/verbs.ts";
 import { type BoardDetails, refusal } from "./answer.ts";
 import type { BoardStore, MutateResult } from "./door.ts";
 import { formatCard, formatDropped } from "./row.ts";

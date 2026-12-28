@@ -8,7 +8,7 @@
  *
  * `board` is optional because a single card's answer sometimes comes without the rest
  * of the board: the ids are still named, and only the lane of each dependency is lost.
- * The rollup's text is `lib/record/workflow/round-text.ts`, because `team` prints it too.
+ * The rollup's text is `extensions/team/roster/round-text.ts`, because `team` prints it too.
  */
 
 import { type Card, CLOSE_BY_INSTRUCTION, dependsOf } from "../board/card.ts";
@@ -27,7 +27,7 @@ import type { Skip } from "../board/mark.ts";
 import { ageWords, formatAge, plural, sanitizeLine, shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { clip } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 
-import { ranClause } from "../round/round-text.ts";
+import { ranClause } from "../roster/round-text.ts";
 
 /**
  * What a claim adds to the card: the next step, in the order its resulting lane enforces.

@@ -14,17 +14,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { rosterSession } from "../../../fixtures/session-roster.ts";
-import {
-	ALARM_REASON,
-	type PeerRow,
-	addressable,
-	lookupPeer,
-	peerAlarm,
-	peerNamed,
-	peerOf,
-	peerMark,
-	peerRowOf,
-} from "./who.ts";
+import type { PeerRow } from "../session/roster.ts";
+import { ALARM_REASON, addressable, lookupPeer, peerAlarm, peerNamed, peerOf, peerMark, peerRowOf } from "./who.ts";
 
 const NOW = 1_000_000_000;
 

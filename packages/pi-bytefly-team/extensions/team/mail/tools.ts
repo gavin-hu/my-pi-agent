@@ -16,13 +16,13 @@ import type { ToolFailure, ToolResult } from "@gavin-hu/pi-bytefly/lib/host/tool
 import type { Actor } from "../board/contract.ts";
 import { type Static, Type } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
-import { ROUND_SCOPE } from "../round/round.ts";
-import { TEAM_ACTIONS, TEAM_VERBS, VERBS, verbHelp } from "../verbs.ts";
+import { ROUND_SCOPE } from "../tool/round.ts";
+import { TEAM_ACTIONS, TEAM_VERBS, VERBS, verbHelp } from "../tool/verbs.ts";
 import { type NameAnswer, teamPatch } from "../roster/name.ts";
 import { notDeliveredLine, sendOutcome } from "../session/client.ts";
 import { askId, askText, DEFAULT_QUESTION, MAX_MESSAGE_TEXT, MESSAGE_KINDS } from "../inbox/mail.ts";
 import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
-import { strayFieldOf } from "../stray.ts";
+import { strayFieldOf } from "../tool/stray.ts";
 import { elapsedSuffix, startToolProgress, syncElapsedTimer } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool-clock.ts";
 import {
 	callLine,
@@ -35,7 +35,7 @@ import {
 	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
-import type { SessionBus } from "./api.ts";
+import type { SessionBus } from "./bus-types.ts";
 import { cursorNote, formatAsk, formatRead, formatSend, formatStatus, keptMailText } from "./format.ts";
 import { watchModeOf } from "./mail-watch.ts";
 import {

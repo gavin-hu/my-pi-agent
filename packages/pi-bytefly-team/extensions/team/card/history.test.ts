@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { noRecordOf } from "../round/round-text.ts";
+import { noRecordOf } from "../roster/round-text.ts";
 
 describe("an owner no record answers", () => {
 	test("is absent, and a word decides when neither side carries an id", () => {

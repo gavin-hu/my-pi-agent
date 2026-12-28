@@ -26,7 +26,7 @@ import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { repoStateFor } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import { createDeliver } from "../session/client.ts";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
-import { CARD_VERBS, type CardAction } from "../verbs.ts";
+import { CARD_VERBS, type CardAction } from "../tool/verbs.ts";
 import { refusal } from "./answer.ts";
 import { type CallResult, type CallSeams, deliverFor, type Opened, openCall } from "./call.ts";
 import { handCard } from "./hand.ts";
@@ -457,7 +457,7 @@ async function contract(call: CardCall, args: CardArgs): Promise<CallResult> {
 async function presentCard(call: CardCall, raw: string, args: CardArgs): Promise<CallResult> {
 	const card = await call.store.read(raw);
 	if (card === undefined) return refusal(call.action, call.me, `${cardRef(raw)} does not exist.`);
-	const { ranClause } = await import("../round/round-text.ts");
+	const { ranClause } = await import("../roster/round-text.ts");
 	const { signOfLane } = await import("./signs.ts");
 	const sign = signOfLane(card);
 	if (sign === undefined) {

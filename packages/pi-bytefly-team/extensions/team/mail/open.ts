@@ -22,15 +22,15 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
-import { openRound } from "../round.ts";
+import { openRound } from "../round/register.ts";
 import { readTeamConfig } from "../board/settings.ts";
 import { startTokenOf } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import type { HostIdentity } from "../session/hosts.ts";
 import type { RosterSeams } from "../session/roster.ts";
-import type { SessionBusOptions } from "./api.ts";
+import type { SessionBusOptions } from "./bus-types.ts";
 import { type PaneFacts, rowOfPane } from "./own-record.ts";
 import { sessionMode } from "./protocol.ts";
-import { type BusStore, createBusStore, hostTypes } from "./store.ts";
+import { type BusStore, createBusStore, hostTypes } from "./store/bus.ts";
 import type { SessionRecord } from "./types.ts";
 
 /**

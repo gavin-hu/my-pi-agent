@@ -102,6 +102,28 @@ export interface RosterSession {
 /** What a record's heartbeat and its process say together. */
 export type RosterState = "live" | "quiet" | "gone";
 
+/** One record as addressing reads it: the identity, the name, and the two facts a result prints. */
+export interface PeerRow {
+	/** What mail is addressed with, and what a card records as the holder. */
+	id: string;
+	/** The name a person, a result, and a card's owner all use. */
+	label: string;
+	/**
+	 * What its heartbeat and process say; absent when the caller cannot tell, which is not a death.
+	 *
+	 * `session-bus` answers it over its own records; `lib/session-tool.ts` reads the bus's own answer
+	 * out of the status payload, where it has already been judged.
+	 */
+	state?: RosterState;
+	/**
+	 * Whether its watch will report mail at its next turn; absent when the record does not say.
+	 *
+	 * The bus's field is `watching.armed`, and `listening` is the word a result prints: the one
+	 * bridge from the one to the other is {@link peerRowOf}, so a caller never flattens it itself.
+	 */
+	listening?: boolean;
+}
+
 /**
  * What a record's heartbeat and its process say together.
  *

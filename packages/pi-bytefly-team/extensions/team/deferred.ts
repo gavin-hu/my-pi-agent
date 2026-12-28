@@ -12,13 +12,13 @@ import type { Lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 /** The round's one record of deferred modules, behind a field per module. */
 export interface BoardDeferred {
 	archive: Lazy<typeof import("./card/archive.ts")>;
-	boardContext: Lazy<typeof import("./board-context.ts")>;
+	boardContext: Lazy<typeof import("./card/context.ts")>;
 	claims: Lazy<typeof import("./card/claims.ts")>;
 	dispatch: Lazy<typeof import("./card/dispatch.ts")>;
-	ended: Lazy<typeof import("./ended.ts")>;
+	ended: Lazy<typeof import("./card/ended.ts")>;
 	join: Lazy<typeof import("./roster/join.ts")>;
 	landing: Lazy<typeof import("./card/landing.ts")>;
-	leadContext: Lazy<typeof import("./lead-context.ts")>;
+	leadContext: Lazy<typeof import("./lead/context.ts")>;
 	listing: Lazy<typeof import("./card/listing.ts")>;
 	modeState: Lazy<typeof import("@gavin-hu/pi-bytefly/lib/host/mode-state.ts")>;
 	notice: Lazy<typeof import("@gavin-hu/pi-bytefly/lib/host/notice.ts")>;
@@ -26,14 +26,14 @@ export interface BoardDeferred {
 	policy: Lazy<typeof import("@gavin-hu/pi-bytefly/lib/host/policy.ts")>;
 	proof: Lazy<typeof import("./card/proof.ts")>;
 	repoState: Lazy<typeof import("@gavin-hu/pi-bytefly/lib/host/git/read.ts")>;
-	runtime: Lazy<typeof import("./runtime.ts")>;
+	runtime: Lazy<typeof import("./lead/runtime.ts")>;
 	seatLease: Lazy<typeof import("./card/seat-text.ts")>;
 	self: Lazy<typeof import("@gavin-hu/pi-bytefly/lib/record/session/self.ts")>;
-	staleNote: Lazy<typeof import("./stale-note.ts")>;
-	stateRead: Lazy<typeof import("./state-read.ts")>;
+	staleNote: Lazy<typeof import("./card/stale-note.ts")>;
+	stateRead: Lazy<typeof import("./lead/state-read.ts")>;
 	storePaths: Lazy<typeof import("@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts")>;
 	teammate: Lazy<typeof import("./roster/name.ts")>;
 	worktreeGate: Lazy<typeof import("./card/worktree.ts")>;
-	writeGate: Lazy<typeof import("./write-gate.ts")>;
+	writeGate: Lazy<typeof import("./card/write-gate.ts")>;
 	writes: Lazy<typeof import("./card/writes.ts")>;
 }

@@ -9,7 +9,7 @@ import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import type { Card } from "../board/card.ts";
 import type { BoardDeferred } from "../deferred.ts";
 import type { BoardSession } from "../card/session.ts";
-import { CARD_TOOL, TEAM_TOOL } from "../names.ts";
+import { CARD_TOOL, TEAM_TOOL } from "../tool/names.ts";
 
 /** The calls that can move the set of cards this session holds; the table's entries are disjoint. */
 export const MOVING_TOOLS: readonly string[] = [TEAM_TOOL, CARD_TOOL];

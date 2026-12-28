@@ -12,14 +12,14 @@ import { SETTINGS_CONTRIBUTION_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/set
 import { SESSION_LABEL_REQUEST } from "@gavin-hu/pi-bytefly/lib/record/session/label.ts";
 import { FOOTER_CONTRIBUTION_CHANNEL } from "@gavin-hu/pi-bytefly/lib/surface/tui/footer-slot.ts";
 import type { BoardSession } from "./card/session.ts";
-import { BOARD_COMMAND, LEAD_COMMAND, NEXT_COMMAND } from "./commands.ts";
+import { BOARD_COMMAND, LEAD_COMMAND, NEXT_COMMAND } from "./command/board.ts";
 import team from "./index.ts";
-import { LANDED_TYPE } from "./landed.ts";
+import { LANDED_TYPE } from "./tui/landed.ts";
 import { COMMAND_NAME } from "./mail/protocol.ts";
 import type { SessionBus } from "./mail/runtime.ts";
 import { TEAM_COMMAND } from "./member/commands.ts";
-import { CARD_TOOL, TEAM_TOOL } from "./names.ts";
-import type { BoardPage } from "./page.ts";
+import { CARD_TOOL, TEAM_TOOL } from "./tool/names.ts";
+import type { BoardPage } from "./page/lifecycle.ts";
 import {
 	SESSION_CLAIM_REQUEST,
 	SESSION_REGISTER_REQUEST,

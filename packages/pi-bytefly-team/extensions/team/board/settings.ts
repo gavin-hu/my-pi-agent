@@ -4,7 +4,7 @@
  * The section is the floor's, so its reader is too — this module reads the file, clamps what it
  * states, and reaches no rule. The shape and the default a setting is read into are stated here and
  * `limits.ts` imports them downward: the arithmetic that spends a number is `limits.ts`'s, and the
- * composite a store hands to `applyOp` is `team/card/config.ts`'s, which loads this module when a
+ * composite a store hands to `applyOp` is `card/config.ts`'s, which loads this module when a
  * store opens. A surface reads the same section here rather than through that composite, because a
  * screen that declared its own default would drift from the loader's.
  */

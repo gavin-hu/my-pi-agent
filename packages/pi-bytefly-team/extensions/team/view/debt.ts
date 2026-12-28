@@ -47,15 +47,20 @@ export interface LaneDebt {
 	oldest?: number;
 }
 
-/** One lane's debt, from its cards and the two numbers the caller owns. */
-export function laneDebt(cards: readonly DebtCard[], now: number, untouchedMs: number): LaneDebt {
+/** One lane's debt, from its cards, the two numbers the caller owns, and the in-flight lane keys. */
+export function laneDebt(
+	cards: readonly DebtCard[],
+	now: number,
+	untouchedMs: number,
+	inFlight: readonly string[],
+): LaneDebt {
 	let stranded = 0;
 	let unclaimed = 0;
 	let oldest: number | undefined;
 	for (const card of cards) {
-		// The lanes are named here, not through a module constant: this body is spliced into the
-		// browser, so a free identifier would be a ReferenceError in the page and a green unit case.
-		if (card.lane !== "plan" && card.lane !== "execute") continue;
+		// The in-flight lanes arrive as a fact from the snapshot: this body is spliced into the
+		// browser, so it names no module constant and keeps no second lane table.
+		if (!inFlight.includes(card.lane)) continue;
 		if (card.owner === undefined) {
 			unclaimed++;
 		} else if (now - card.updatedAt >= untouchedMs) {

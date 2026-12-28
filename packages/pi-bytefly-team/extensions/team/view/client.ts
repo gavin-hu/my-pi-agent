@@ -27,7 +27,7 @@ import { skippedText } from "../card/skipped.ts";
 import { REASON_FOR_JS } from "../card/reason.ts";
 import { DECISION_LABEL_JS, DECISION_RANK_JS, DECISION_TONE_JS, REASON_TONE_JS } from "../card/tone.ts";
 import { unreadableText } from "../inbox/mail.ts";
-import { HELD_SENTENCE_JS } from "../round/round-text.ts";
+import { HELD_SENTENCE_JS } from "../roster/round-text.ts";
 import { UNTOUCHED_MS } from "../board/round.ts";
 
 import { activeJs } from "./active.ts";

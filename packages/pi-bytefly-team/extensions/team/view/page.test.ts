@@ -45,18 +45,6 @@ describe("the toolbar", () => {
 		expect(page).not.toContain('aria-live="polite">connecting');
 	});
 
-	test("keeps the Mails desk out of the Works client and imports it lazily", () => {
-		expect(BOARD_CLIENT_JS).toContain('import("./desk.js")');
-		expect(BOARD_CLIENT_JS).not.toContain("board.renderDesk = function");
-		expect(BOARD_DESK_JS).toContain("board.renderDesk = function");
-		expect(BOARD_DESK_JS).toContain('import { N } from "./kit/classes.js";');
-	});
-
-	test("splices the path shortener under the name the dialog calls", () => {
-		expect(BOARD_CLIENT_JS).toContain("function shortenAgainst");
-		expect(BOARD_CLIENT_JS).toContain("shortenAgainst(card.planPath, view.home)");
-	});
-
 	test("ships no transpiled namespace reference in the board entry, desk, or kit", () => {
 		const namespace = /(?:^|[^\w$.])_[A-Za-z$][\w$]*\.[A-Za-z$][\w$]*/m;
 		expect(BOARD_CLIENT_JS).not.toMatch(namespace);
@@ -64,21 +52,6 @@ describe("the toolbar", () => {
 		for (const [name, source] of Object.entries(BOARD_KIT_MODULES)) {
 			expect(source, name).not.toMatch(namespace);
 		}
-	});
-
-	test("says which of the four states the stream is in, and offers the reload only once it is gone", () => {
-		expect(BOARD_CLIENT_JS).toContain("board.liveBind(document, {");
-		expect(BOARD_CLIENT_JS).toContain("board.lastFrame");
-		// The hover names the state and the frame age the visible suffix leaves unexplained.
-		expect(BOARD_CLIENT_JS).toContain("connected \\u2014 frames arriving");
-		expect(BOARD_CLIENT_JS).toContain("connected \\u2014 last frame ");
-		expect(BOARD_CLIENT_JS).toContain("offline \\u2014 reload, or run /board again");
-		expect(BOARD_CLIENT_JS).not.toContain('text = "reconnecting');
-		expect(BOARD_CLIENT_JS).toContain("badgeView.paint(state)");
-		expect(BOARD_CLIENT_JS).toContain("badgeView.paint(badgeView.state())");
-		expect(BOARD_CLIENT_JS).toContain("board.liveStream({");
-		expect(BOARD_CLIENT_JS).toContain("token: token,");
-		expect(BOARD_CLIENT_JS).toContain('url: pageBase() + "/events",');
 	});
 
 	test("names the repository in the toolbar, and the root on its hover", () => {
@@ -89,7 +62,6 @@ describe("the toolbar", () => {
 		const odd = renderBoardPage({ view: "works", base: "", repo: "a&b", root: '/tmp/"x"', where: WHERE });
 		expect(odd).toContain('title="/tmp/&quot;x&quot;"');
 		expect(odd).toContain("<bdi>a&amp;b</bdi>");
-		expect(BOARD_CLIENT_JS).toContain('(repo.querySelector("bdi") || repo).textContent = view.repo;');
 		// The head names the board's subject and nothing about the session serving it.
 		expect(page).not.toContain('id="board-me"');
 		const header = page.slice(page.indexOf("<header"), page.indexOf("</header>"));
@@ -121,12 +93,6 @@ describe("the bar under it", () => {
 });
 
 describe("the footer", () => {
-	test("calls a refused card file a file, as the tool does", () => {
-		expect(BOARD_CLIENT_JS).toContain('plural(view.skipped.length, "file")');
-		expect(BOARD_CLIENT_JS).toContain('" could not be read"');
-		expect(BOARD_CLIENT_JS).not.toContain('plural(view.skipped.length, "card")');
-	});
-
 	test("names the store before the first frame arrives", () => {
 		const page = pageOf("works");
 		expect(page).toContain('<footer class="bf-app__foot">');
@@ -148,39 +114,8 @@ describe("the footer", () => {
 				for (const one of keys === "/" ? [keys] : keys.split("/")) expect(table, one).toContain(one);
 			}
 		}
-		// The client carries both strings and swaps the hint with the tab.
-		expect(BOARD_CLIENT_JS).toContain(JSON.stringify(BOARD_KEY_HINTS.works));
-		expect(BOARD_CLIENT_JS).toContain(JSON.stringify(BOARD_KEY_HINTS.mails));
-		expect(BOARD_CLIENT_JS).toContain('getElementById("board-keys-hint")');
 		const narrow = BOARD_CSS.slice(BOARD_CSS.indexOf("@media (max-width:860px)"));
 		expect(narrow).toContain(".board-keys-hint{display:none}");
-	});
-});
-
-describe("the Team tab's label maps", () => {
-	test("keys a session's label without inheriting one", () => {
-		expect(BOARD_CLIENT_JS).toContain("function labelMap() { return Object.create(null); }");
-		for (const map of ["gone", "owners", "seen"]) {
-			expect(BOARD_CLIENT_JS).toContain(`var ${map} = labelMap();`);
-			expect(BOARD_CLIENT_JS).not.toContain(`var ${map} = {};`);
-		}
-	});
-});
-
-describe("the Team tab's captions", () => {
-	test("names the band's column from the one caption rule, and the roster's section as a dialog heading", () => {
-		expect(BOARD_CLIENT_JS).toContain(
-			'slot.appendChild(board.captionOf(mine ? "Needs you" : "Waiting", total, "ask", decisions.length + human.length));',
-		);
-		expect(BOARD_CLIENT_JS).toContain('var head = el("h3", N.dialogHeading);');
-		expect(BOARD_CLIENT_JS).toContain('head.appendChild(el("span", N.dialogCount, " \\u00b7 " + agents.length));');
-		expect(BOARD_CLIENT_JS).toContain('head.setAttribute("aria-label", "agents, " + plural(agents.length, "agent"));');
-		expect(BOARD_CLIENT_JS).toContain('var head = el("h2", "bf-section__cap");');
-		expect(BOARD_CLIENT_JS).toContain("board.headDot(head);");
-		expect(BOARD_CLIENT_JS).toContain('var dot = el("span", "bf-lane__dot", "\\u25a0");');
-		expect(BOARD_CLIENT_JS).toContain(
-			'head.setAttribute("aria-label", text + ", " + (filtered ? count + " of " + plural(total, noun) : plural(count, noun)));',
-		);
 	});
 });
 

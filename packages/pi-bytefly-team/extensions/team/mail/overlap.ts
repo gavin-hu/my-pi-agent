@@ -7,9 +7,9 @@
  * teaches the user that a claim is arbitrary.
  *
  * Two exports, because they are one subject — what collides, and who wins the collision: the
- * predicate, and `keepsOverlap`, the settlement rule for two claims already published. The second
- * lives here rather than in `store.ts` because that module is at its line bar, and it belongs to
- * this one anyway: it is about two overlapping claims, not about a path.
+ * predicate, and `keepsOverlap`, the settlement rule for two claims already published. Both live
+ * with the overlap vocabulary rather than in the store, because they are about two overlapping
+ * claims, not about a path.
  *
  * `normalizeClaimPath` stays the predicate's own step — a spellings rule with a single caller, inside
  * this module — so a caller cannot normalize a path one way and compare it another.

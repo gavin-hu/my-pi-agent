@@ -7,10 +7,10 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { actorOf, type BoardSession } from "../card/session.ts";
-import { LEAD_COMMAND, leadCompletions } from "../commands.ts";
+import { LEAD_COMMAND, leadCompletions } from "../command/board.ts";
 import type { BoardDeferred } from "../deferred.ts";
-import type { LeadDoor } from "../lead-command.ts";
-import type { LeadDeps, LeadRuntime } from "../runtime.ts";
+import type { LeadDoor } from "../command/lead.ts";
+import type { LeadDeps, LeadRuntime } from "../lead/runtime.ts";
 import { busLoaded, createDeliver } from "../session/client.ts";
 
 /** Whether this directory is outside a git repository, and the round's one refusal sentence. */
@@ -143,7 +143,7 @@ export function createRoundLead(pi: ExtensionAPI, input: RoundLeadDeps): RoundLe
 			const [{ readSeat }, { wordFor }, { seatReport }] = await Promise.all([
 				deferred.seatLease.get(),
 				deferred.teammate.get(),
-				import("../lead-read.ts"),
+				import("../lead/read.ts"),
 			]);
 			const rows = await leadDeps.rows(ctx).catch(() => []);
 			return seatReport({
@@ -206,7 +206,7 @@ export function createRoundLead(pi: ExtensionAPI, input: RoundLeadDeps): RoundLe
 					ctx.ui.notify(plainDoor(refused), "warning");
 					return;
 				}
-				const { runLead } = await import("../lead-command.ts");
+				const { runLead } = await import("../command/lead.ts");
 				const answer = await runLead({ door: leadDoor, ctx }, args);
 				ctx.ui.notify(plainDoor(answer.text), answer.tone);
 			},

@@ -9,7 +9,7 @@
  * The first section is the team: one row per member, carrying the state the bus gives it and the
  * holding the board does. `/team` is named for the people, and the board already has three card
  * surfaces, so the round leads with who is here and follows with the decisions only a lead makes.
- * `lib/record/workflow/round-text.ts` owns the decision groups and the history line, and the one budget
+ * `extensions/team/roster/round-text.ts` owns the decision groups and the history line, and the one budget
  * they take (`SCREEN_REFS`); this module owns the member rows, the fold, and the reclaim door
  * `/team` adds to them.
  *
@@ -20,7 +20,7 @@
  * reclaim verbs — and a reader had to know which part they were in to know what the second `…` line
  * counted. It is one number now, and the elision says which surface draws the rest.
  *
- * `commands.ts` reaches it with an `import()` inside the handler, so the registration graph never
+ * `member/commands.ts` reaches it with an `import()` inside the handler, so the registration graph never
  * pays for it.
  */
 
@@ -32,7 +32,7 @@ import { type TeammateRow, teammateOf } from "../roster/name.ts";
 import { type Card } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
 import { buildRound, type RoundSummary } from "../board/round.ts";
-import { formatDecisions, historyLines, holdingLine, SCREEN_REFS, withLiveOwner } from "../round/round-text.ts";
+import { formatDecisions, historyLines, holdingLine, SCREEN_REFS, withLiveOwner } from "../roster/round-text.ts";
 
 /**
  * Lines a reader gets before the rest is one elided count.

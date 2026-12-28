@@ -13,7 +13,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
-import { CARD_VERBS } from "../verbs.ts";
+import { CARD_VERBS } from "../tool/verbs.ts";
 import { type BoardDetails, refusal } from "./answer.ts";
 import { type CallDeferred, type CallResult, type CallSeams, openCall } from "./call.ts";
 import type { BoardStore } from "./door.ts";

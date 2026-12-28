@@ -24,8 +24,8 @@ import { attempt } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { createDeliver, type Deliver } from "../session/client.ts";
 import type { ToolFailure, ToolResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
-import { type AnyVerb, normalize, VERBS, type Verbs } from "../verbs.ts";
-import { strayFieldOf } from "../stray.ts";
+import { type AnyVerb, normalize, VERBS, type Verbs } from "../tool/verbs.ts";
+import { strayFieldOf } from "../tool/stray.ts";
 import type { Lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import { actorOf } from "../roster/who.ts";
 import type { BoardDetails, CardOp, VerifyRun } from "./answer.ts";
@@ -279,7 +279,7 @@ async function verifiedFor(
 	if (id === undefined) return undefined;
 	const card = await call.store.read(id).catch(() => undefined);
 	if (card === undefined) return undefined;
-	// The gate and the run are `lib/record/workflow/verify.ts`'s, so this door and the person's ask one body
+	// The gate and the run are `extensions/team/card/verify.ts`'s, so this door and the person's ask one body
 	// where the command may start — the tree it runs in and the seams it uses are the only things each
 	// knows. A presentation is a run, and no flag waives the gate.
 	const module = await import("./verify.ts");

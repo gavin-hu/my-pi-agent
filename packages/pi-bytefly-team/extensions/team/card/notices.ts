@@ -1,7 +1,7 @@
 /**
  * How a workflow notice reaches the session that must act on it.
  *
- * The sentences, the audience role and the key are `lib/record/workflow/notice.ts`'s; this module is the
+ * The sentences, the audience role and the key are `extensions/team/card/notice.ts`'s; this module is the
  * delivery half a board can do: resolve the role to a session (`recipient.ts`), send with the
  * shared `Deliver` seam, and record that the bus took it where the card has a field for it.
  *

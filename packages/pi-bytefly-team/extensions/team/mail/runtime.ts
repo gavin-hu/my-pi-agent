@@ -13,14 +13,14 @@ import { messageId, type ShownAsk } from "../inbox/mail.ts";
 import { type RosterSeams, type RosterState, recordFacts, rosterStateOf, SESSION_TTL_MS } from "../session/roster.ts";
 import { isPidAlive, startTokenOf } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import { defaultInterval } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
-import type { SessionBus, SessionBusOptions, Unregistration } from "./api.ts";
+import type { SessionBus, SessionBusOptions, Unregistration } from "./bus-types.ts";
 import { type BusLifecycle, createBusOperations } from "./bus-operations.ts";
 import { createMailWatch, recordWatch, storedWatchMode, type WatchingState } from "./mail-watch.ts";
 import { continues, mintRecord, type PaneFacts } from "./own-record.ts";
 import { MAX_LIMIT, NOT_ON_BUS, type ReadCursor, lapsedOwners, lapseNotice, shortId } from "./protocol.ts";
 import type { RecordWriter } from "./record.ts";
 import { labelOf } from "../roster/name.ts";
-import type { BusStore } from "./store.ts";
+import type { BusStore } from "./store/bus.ts";
 import type { InboxPeek, LapsedClaims, SessionRecord } from "./types.ts";
 
 export type { SessionBus, SessionBusOptions };

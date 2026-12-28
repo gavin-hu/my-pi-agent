@@ -17,7 +17,7 @@
  *
  * A tone is a word the page's kit already names as a property (`var(--warn)`), so the page
  * wears one directly and needs no map. The terminal speaks its own vocabulary — `ok`, `warn`,
- * `bad`, `meta`, `faint` — and that bridge lives in `extensions/team/tone.ts`, because only
+ * `bad`, `meta`, `faint` — and that bridge lives in `extensions/team/tui/tone.ts`, because only
  * the transcript speaks it.
  *
  * The rule behind the words, so a future kind is not a guess: **warn is a person who must act
@@ -55,7 +55,7 @@ export { GATES, GATE_WORD, type Gate } from "../board/round.ts";
 
 /**
  * The colours a lane may wear: the page's kit names them as properties, and
- * `extensions/team/tone.ts` bridges them to the terminal's own roles — the two
+ * `extensions/team/tui/tone.ts` bridges them to the terminal's own roles — the two
  * vocabularies are not shared, which is what that bridge exists for.
  */
 export type LaneRole = "muted" | "warn" | "accent" | "danger" | "success";

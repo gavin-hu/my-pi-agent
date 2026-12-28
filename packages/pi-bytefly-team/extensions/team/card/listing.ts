@@ -20,13 +20,13 @@ import { holds, matchesQuery } from "../board/card.ts";
 import { cardArg, cardRef } from "../board/card.ts";
 import { indexOf } from "../board/links.ts";
 import { buildRound } from "../board/round.ts";
-import { formatRound, withLiveOwner } from "../round/round-text.ts";
+import { formatRound, withLiveOwner } from "../roster/round-text.ts";
 import type { BoardStore } from "./door.ts";
 import type { TeammateRow } from "../roster/tab.ts";
 import { formatArchive, formatBoard, formatBoardScreen, formatCard } from "./row.ts";
 import { refusal } from "./answer.ts";
 import type { CardArgs } from "./params.ts";
-import type { AnyVerb, CardAction } from "../verbs.ts";
+import type { AnyVerb, CardAction } from "../tool/verbs.ts";
 import type { BoardDetails } from "./answer.ts";
 
 /** The one deferred module a listing reads: the roster's team words. */

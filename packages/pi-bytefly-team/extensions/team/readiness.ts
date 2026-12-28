@@ -5,7 +5,7 @@
 
 import type { ReadinessItem } from "@gavin-hu/pi-bytefly/lib/base/project.ts";
 import type { ReadinessCollectFacts } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
-import { CARD_TOOL, TEAM_TOOL } from "./names.ts";
+import { CARD_TOOL, TEAM_TOOL } from "./tool/names.ts";
 
 /** The tools whose presence is the round being installed in a session. */
 const ROUND_TOOLS = [CARD_TOOL, TEAM_TOOL] as const;

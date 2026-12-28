@@ -11,7 +11,7 @@ import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { boardConfig } from "./config.ts";
 import { createStore } from "./door.ts";
-import { createDeferred } from "../round.ts";
+import { createDeferred } from "../round/register.ts";
 import type { BoardSession } from "./session.ts";
 import { runCard } from "./card-dispatch.ts";
 import { runAction } from "./dispatch.ts";

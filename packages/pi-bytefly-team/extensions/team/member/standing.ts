@@ -2,11 +2,11 @@
  * `/team join`'s line, and the two words it leaves behind.
  *
  * A name is the session's own since #1099 — it lives on the record as `details.team.name`, decided by
- * `lib/record/workflow/team-name.ts` and written by `register` — so what is left here is what a *join* says:
+ * `extensions/team/roster/name.ts` and written by `register` — so what is left here is what a *join* says:
  * the clause its line carries after the name, and the mail waiting for the session that just took it.
  *
  * The retirement verbs that used to live here are gone: a name is retired by a person in
- * `<board>/team.json` now, and `lib/record/workflow/team-retired.ts` still reads that record so a retirement
+ * `<board>/team.json` now, and `extensions/team/roster/team-retired.ts` still reads that record so a retirement
  * an older release wrote keeps its name barred. Nothing here writes a card or a path.
  */
 
@@ -62,7 +62,7 @@ export function standingLine(free: readonly string[], mail: number): string {
 
 /** The names as a clause a notification can carry: three, then the count of the rest. */
 /**
- * The notice a displaced session is owed when another takes its name: `lib/record/workflow/team-name.ts`'s.
+ * The notice a displaced session is owed when another takes its name: `extensions/team/roster/name.ts`'s.
  */
 export { takenNotice } from "../roster/name.ts";
 

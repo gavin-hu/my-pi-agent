@@ -9,7 +9,7 @@
 
 import { Type } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
-import { TEAM_ACTIONS } from "../verbs.ts";
+import { TEAM_ACTIONS } from "../tool/verbs.ts";
 
 const Actor = Type.Object({
 	id: Type.Optional(Type.String()),

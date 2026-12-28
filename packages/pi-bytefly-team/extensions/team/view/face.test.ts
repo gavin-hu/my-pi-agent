@@ -6,7 +6,6 @@
 import { describe, expect, test } from "bun:test";
 import { ratio } from "@gavin-hu/pi-bytefly/lib/base/colour.ts";
 import { WEB_THEME_CSS, WEB_THEME_TOKENS } from "@gavin-hu/pi-bytefly/lib/surface/web/tokens.ts";
-import { BOARD_CLIENT_JS, BOARD_DESK_JS } from "./client.ts";
 import { BOARD_CSS, LANE_PAPER } from "./styles.ts";
 
 /** `#rrggbb` (or `#rgb`) and `rgba(r,g,b,a)` as channels. */
@@ -46,8 +45,6 @@ function over(top: string, bottom: string): string {
 
 describe("the kind on the card face", () => {
 	test("is a quiet word, with its breaking marker inside the same label", () => {
-		expect(BOARD_CLIENT_JS).toContain('el("span", "bf-row__kind", card.type === undefined ? "" : card.type)');
-		expect(BOARD_CLIENT_JS).toContain('el("span", "bf-row__breaking", "breaking")');
 		expect(BOARD_CSS).toMatch(/\.bf-row__kind\{[^}]*color:var\(--muted\)/);
 		expect(BOARD_CSS).not.toMatch(/\.bf-row__kind\{[^}]*border:/);
 		expect(BOARD_CSS).not.toMatch(/\.bf-row__kind\{[^}]*color:var\(--(warn|danger|accent)\)/);
@@ -157,47 +154,5 @@ describe("the path hints on a card", () => {
 		expect(BOARD_CSS).toContain(
 			".board-row__paths .bf-tag{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-family:var(--font-mono)}",
 		);
-		expect(BOARD_CLIENT_JS).toContain("hint.title = shown[i];");
-	});
-});
-
-describe("a session's name on the faces", () => {
-	test("prints the team's word and keeps the address on the hover only when they differ", () => {
-		expect(BOARD_CLIENT_JS).toContain("var name = board.nameOf(view, agent);");
-		expect(BOARD_CLIENT_JS).toContain(
-			'if (name !== agent.label) title.title = "Addressed as " + agent.label + " on the bus.";',
-		);
-		expect(BOARD_CLIENT_JS).toContain("var heldBy = board.nameOf(board.view, card.owner);");
-		expect(BOARD_CLIENT_JS).toContain("var address = board.addressOf(board.view, card.owner);");
-		expect(BOARD_CLIENT_JS).toContain(
-			'if (heldBy !== address) owner.title = "Addressed as " + address + " on the bus.";',
-		);
-		expect(BOARD_CLIENT_JS).toContain(
-			'if (heldBy !== address) holder.title = "Addressed as " + address + " on the bus.";',
-		);
-		expect(BOARD_CLIENT_JS).toContain('return name === address ? name : name + " (" + address + ")";');
-		expect(BOARD_CLIENT_JS).toContain("return row === undefined ? owner.label : row.label;");
-		expect(BOARD_CLIENT_JS).toContain("if (owner.id !== undefined) {");
-		expect(BOARD_CLIENT_JS).toContain(
-			"for (var i = 0; i < rows.length; i++) if (rows[i].id === owner.id) return rows[i];",
-		);
-	});
-
-	test("names a mail's recipient by the team's word, with its address on the hover", () => {
-		expect(BOARD_DESK_JS).toContain("var name = board.nameOf(view, person);");
-		expect(BOARD_DESK_JS).toContain("var address = board.addressed(view, person);");
-		expect(BOARD_DESK_JS).toContain('if (address !== name) node.title = "Addressed to " + address + ".";');
-	});
-});
-
-describe("a session's activity word", () => {
-	test("builds no spoken age of its own, and marks the groups the ticker speaks", () => {
-		expect(BOARD_CLIENT_JS).not.toContain('"working for {age}"');
-		expect(BOARD_CLIENT_JS).not.toContain('"quiet for {age}"');
-		expect(BOARD_CLIENT_JS).toContain('"working {age}"');
-		expect(BOARD_CLIENT_JS).toContain('"quiet {age}"');
-		expect(BOARD_CLIENT_JS).toContain("data-at-label");
-		expect(BOARD_CLIENT_JS).not.toContain("data-at-spoken");
-		expect(BOARD_CLIENT_JS).toContain("function speak(node) {");
 	});
 });

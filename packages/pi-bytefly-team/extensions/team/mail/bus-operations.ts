@@ -7,13 +7,13 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { ShownAsk } from "../inbox/mail.ts";
 import type { RosterSeams, RosterState } from "../session/roster.ts";
-import type { SessionBus, Unregistration } from "./api.ts";
+import type { SessionBus, Unregistration } from "./bus-types.ts";
 import type { MailDoors } from "./mail-doors.ts";
 import type { MailWatch, WatchingState } from "./mail-watch.ts";
 import type { PaneFacts } from "./own-record.ts";
 import { MAX_LIMIT, NOT_ON_BUS, type ReadCursor } from "./protocol.ts";
 import type { RecordWriter } from "./record.ts";
-import { type BusStore, recordTypes, releaseClaimed } from "./store.ts";
+import { type BusStore, recordTypes, releaseClaimed } from "./store/bus.ts";
 import type { SessionRecord, SessionStatus } from "./types.ts";
 
 /** The lifecycle methods the runtime passes into the composed surface. */

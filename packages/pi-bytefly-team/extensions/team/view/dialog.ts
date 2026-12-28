@@ -35,7 +35,7 @@
 import { browserSource } from "./browser-source.ts";
 import { SHORTEN_PATH_JS } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { MARKDOWN_VIEW_JS, NOTE_POLICY_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/markdown-view.ts";
-import { RAN_CLAUSE_JS } from "../round/round-text.ts";
+import { RAN_CLAUSE_JS } from "../roster/round-text.ts";
 
 function fill(source: string, token: string, value: string): string {
 	return source.replace(token, () => value);

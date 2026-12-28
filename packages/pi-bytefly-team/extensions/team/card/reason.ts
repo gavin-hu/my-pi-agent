@@ -22,7 +22,7 @@ import { ageWords as ageWordsOf } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
 import { type Card } from "../board/card.ts";
 import { landOwed as landOwedOf, type SignKind, type SignRecord, speaks as speaksOf } from "../board/sign.ts";
-import { heldSentence as heldSentenceOf } from "../round/round-text.ts";
+import { heldSentence as heldSentenceOf } from "../roster/round-text.ts";
 
 /** What a reason is about, which is what a row's edge and a dot are coloured by. */
 export const REASON_KINDS = [

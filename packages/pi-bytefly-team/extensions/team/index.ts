@@ -8,7 +8,7 @@
  * here rather than from three `index.ts` files.
  *
  * This file only registers, and it is the one place that wires the halves: the parts that reach
- * across — the site, the page, the seat and the lane gate — are `round.ts`'s, beside this file. The
+ * across — the site, the page, the seat and the lane gate — are `round/register.ts`'s, beside this file. The
  * record modules (`board/`, `session/`, `roster/`) are shared across areas, and the feature areas
  * (`card/`, `mail/`, `member/`, `view/`) import them and one another directly; the enforced edge
  * rules are the repository's no-file-cycle and extension-isolation gates.
@@ -27,12 +27,12 @@ import { registerReadinessContribution } from "@gavin-hu/pi-bytefly/lib/host/rea
 import { registerSettingsContribution } from "@gavin-hu/pi-bytefly/lib/host/settings.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import { TEAM_POLICY } from "./contribution.ts";
-import { registerTeamFooter } from "./footer.ts";
+import { registerTeamFooter } from "./tui/footer.ts";
 import { registerMail, type SessionBusDeps } from "./mail/register.ts";
 import { teamReadinessRow } from "./readiness.ts";
-import { TEAM_SETTINGS } from "./settings.ts";
+import { TEAM_SETTINGS } from "./team-settings.ts";
 import { registerMember, type TeamDeps } from "./member/register.ts";
-import { type BoardDeps, registerRound } from "./round.ts";
+import { type BoardDeps, registerRound } from "./round/register.ts";
 
 /**
  * What a suite may hand in: each half's own seam, plus nothing of this file's.
