@@ -62,7 +62,7 @@ const LABEL_WORDS = new Set<string>(["join"]);
  * There is no usage block any more: a word the command does not know is a member a person asked
  * about, and its sentence names the two words. One place a surface is described, not two that drift.
  */
-export const TEAM_DESCRIPTION = [
+export const TEAM_COMMAND_DESCRIPTION = [
 	LEAD_ROUND,
 	"`/team <label>` asks about one member; `/team join [<label>]` joins the team, and `/team leave` leaves it.",
 ].join(" ");
@@ -110,7 +110,7 @@ export function registerCommands(
 	pi.registerCommand(TEAM_COMMAND, {
 		// The line and the guideline are the same sentence: `/team` is where a lead reads the round, and
 		// `lib/record/workflow/round-text.ts` owns what it is called.
-		description: TEAM_DESCRIPTION,
+		description: TEAM_COMMAND_DESCRIPTION,
 		getArgumentCompletions: async (prefix: string) => {
 			const [typedWord = "", ...rest] = prefix.trimStart().split(/\s+/);
 			// The word is matched without case and written back as the word the command parses, because

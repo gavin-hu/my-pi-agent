@@ -6,8 +6,8 @@
  * entry now: the cards are the round's work and the mail is how it talks, so all three are one
  * extension and only the entry may wire them (`../index.ts`).
  *
- * Registration only. Every read the round needs is deferred behind the record below, so a session
- * that never types `/team` pays for no store, no roster and no seat.
+ * Registration only. Every store read, roster read, join and seat load is deferred behind the record
+ * below, so a session that never types a `/team` door pays for none of them.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -17,10 +17,8 @@ import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import { emitFooterRefresh } from "@gavin-hu/pi-bytefly/lib/surface/tui/footer-slot.ts";
 import { busLoaded, createRegister, createUnregister } from "../session/client.ts";
 import { registerCommands } from "./commands.ts";
+import { createMemberTools } from "../roster/member-tools.ts";
 import { type TeamDeferred, type TeamWindow, teamWindowFor } from "./window.ts";
-import * as teammateModule from "../roster/name.ts";
-import * as selfModule from "@gavin-hu/pi-bytefly/lib/record/session/self.ts";
-import * as joinModule from "../roster/join.ts";
 import { createPeerOffer } from "./offer.ts";
 
 /**
@@ -32,10 +30,10 @@ import { createPeerOffer } from "./offer.ts";
  */
 function createDeferred(): TeamDeferred {
 	return {
-		self: { get: async () => selfModule, peek: () => selfModule },
+		self: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/session/self.ts")),
 		seat: lazy(() => import("./seat.ts")),
-		teammate: { get: async () => teammateModule, peek: () => teammateModule },
-		join: { get: async () => joinModule, peek: () => joinModule },
+		teammate: lazy(() => import("../roster/name.ts")),
+		join: lazy(() => import("../roster/join.ts")),
 	};
 }
 
@@ -71,9 +69,9 @@ export function registerMember(pi: ExtensionAPI, deps: TeamDeps = {}): MemberReg
 			const { teamGitRefusal } = await import("../board/open.ts");
 			return (await teamGitRefusal(pi, ctx.cwd)) === undefined;
 		});
-	const tools = joinModule.createMemberTools(pi, {
+	const tools = createMemberTools(pi, {
 		hasGit,
-		joined: async (ctx) => (busLoaded(pi) ? await joinModule.onTeam(session, ctx) : false),
+		joined: async (ctx) => (busLoaded(pi) ? await (await deferred.join.get()).onTeam(session, ctx) : false),
 	});
 	// One register for the tool and the command: a round's claim and `/team join` are two doors to the
 	// same team, and the command is a request over `pi.events` because it cannot call a tool.

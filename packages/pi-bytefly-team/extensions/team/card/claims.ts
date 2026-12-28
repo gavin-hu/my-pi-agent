@@ -3,7 +3,7 @@
  *
  * A card's `paths` are what the plan named, and they are two things at once: the boundary the
  * board's write gate refuses a write outside while the card is in `execute`
- * (`extensions/board/write-gate.ts`), and the bus's claims, which are the ownership a peer reads
+ * (`extensions/team/write-gate.ts`), and the bus's claims, which are the ownership a peer reads
  * and reports. So the rule here is one sentence: **a card in `execute` holds its paths, and a card
  * anywhere else does not.** Entering `execute` claims them, leaving it — or finishing, or dropping
  * the card — releases them, and an edit that changes them inside `execute` claims the added ones
@@ -335,7 +335,7 @@ async function releasedClause(
 	// a holder's own card leaving `execute` releases its paths, an `edit` narrowing them releases the
 	// removed ones, and the sweep `SESSION_TTL_MS` past the holder's heartbeat takes them and mails it.
 	// No `session` verb is named, because the tool's whole surface is `status | send | inbox | read`
-	// (`extensions/session-bus/protocol.ts`) — the old tail named `release`, which no door has had
+	// (`mail/protocol.ts`) — the old tail named `release`, which no door has had
 	// since #1055 took `team`'s claim and release away with the store's only caller of `transfer` (#1071).
 	return `${plural(answer.notOwned.length, "path")} ${verb} held by ${sanitizeLine(holder.label)} — freed by its own card leaving \`execute\`, an \`edit\` narrowing its \`paths\`, or the sweep ten minutes past its heartbeat`;
 }

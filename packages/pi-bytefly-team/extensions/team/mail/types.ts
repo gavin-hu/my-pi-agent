@@ -288,7 +288,7 @@ export interface BoardSnapshot {
  * `action`: a verb the type forgot is a verb no case answers, and `state` answered `undefined`
  * there until 2026-12-11, when the frame clipped it into a crash.
  */
-export interface SessionDetails {
+export interface TeamToolDetails {
 	action:
 		| "join"
 		| "leave"

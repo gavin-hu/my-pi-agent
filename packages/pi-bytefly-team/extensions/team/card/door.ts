@@ -1,7 +1,7 @@
 /**
  * The board store: one directory of card files per repository, and the order a write takes.
  *
- * A board is a directory — `<agent-dir>/board/<repo-key>/cards/0004.json` — so a reader needs no
+ * A board is a directory — `<agent-dir>/repos/<id>/team/cards/0004.json` — so a reader needs no
  * index, no daemon, and no dependency; the listing *is* the index. The key comes from
  * `lib/record/store/repo-key.ts`, so every worktree of one repository shares one board, and a directory outside
  * git keys on itself.

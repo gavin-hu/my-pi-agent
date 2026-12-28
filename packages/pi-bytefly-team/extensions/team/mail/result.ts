@@ -14,7 +14,7 @@ import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import type { TailResultInput, TailSection } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { keptMailText } from "./format.ts";
 import { type BusRow, busRowLine, sessionRows, summaryCells } from "./rows.ts";
-import type { SessionDetails } from "./types.ts";
+import type { TeamToolDetails } from "./types.ts";
 
 /** One section of the expanded result. */
 function section(rows: BusRow[], label?: string, more = 0): TailSection<BusRow> {
@@ -31,7 +31,7 @@ function resultRows(labels: readonly string[], tone: "ok" | "warn"): BusRow[] {
  * board, the consumed mail, a conflict before the claim, released before
  * not-owned. Returns `undefined` when the action has nothing to list.
  */
-export function resultSections(details: SessionDetails): TailResultInput<BusRow> | undefined {
+export function resultSections(details: TeamToolDetails): TailResultInput<BusRow> | undefined {
 	switch (details.action) {
 		case "status": {
 			const board = sessionRows(details.status);
@@ -168,9 +168,9 @@ export function resultSections(details: SessionDetails): TailResultInput<BusRow>
  * A conflict or a path this session does not own is worth the warning role; a
  * successful claim, release, or send is routine, so those stay calm.
  */
-export function collapsedLine(
+export function collapsedMailLine(
 	theme: Theme,
-	details: SessionDetails,
+	details: TeamToolDetails,
 	width = Number.POSITIVE_INFINITY,
 	hinted = false,
 ): string {

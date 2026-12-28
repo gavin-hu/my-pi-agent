@@ -7,6 +7,7 @@ import { describe, expect, test } from "bun:test";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { RosterSession } from "../session/roster.ts";
 import * as teammate from "../roster/name.ts";
+import { membershipAt } from "../roster/join.ts";
 import type { Register } from "../session/client.ts";
 import type { TeamWindow } from "./window.ts";
 import { createPeerOffer, hasLivePeer } from "./offer.ts";
@@ -32,6 +33,7 @@ function fakeSession(rows: RosterSession[]) {
 			self: { get: async () => ({ sessionIdOf: () => "me" }) },
 			join: {
 				get: async () => ({
+					membershipAt,
 					namePool: async () => ({ worn: [], names: ["gavin"], retired: new Map(), mine: undefined }),
 				}),
 			},
