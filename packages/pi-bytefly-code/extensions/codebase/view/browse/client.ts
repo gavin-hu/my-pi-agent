@@ -23,6 +23,7 @@ import { TREE_CLIENT_JS } from "./tree.ts";
 const browseSource = String.raw`import { pageBase } from "./kit/base.js";
 import { getJson, liveBind, paintLive, liveStream } from "./kit/runtime.js";
 import { codeWrap } from "./kit/code.js";
+import { keyAction } from "./kit/keys.js";
 import { syncSide } from "./kit/side.js";
 import { pathRef, plural } from "./kit/text.js";
 

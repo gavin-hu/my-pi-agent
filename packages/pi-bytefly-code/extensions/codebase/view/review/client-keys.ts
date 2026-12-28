@@ -450,7 +450,6 @@ export function wireKeys(deps: KeysDeps): void {
 }
 
 export const REVIEW_KEYS_JS = [
-	keyAction,
 	actsOnCursor,
 	copyAll,
 	pathRefOf,

@@ -12,7 +12,6 @@
  * `⇧R` reloads for both drawings.
  */
 
-import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 import type { KeyHint } from "@gavin-hu/pi-bytefly/lib/surface/page/controls.ts";
 import type { View } from "./views.ts";
 
@@ -125,9 +124,9 @@ export function keyAction(rows: readonly KeyLookupRow[], event: KeyLookupEvent):
 }
 
 /**
- * The map, as the script a client carries.
+ * The map, as the data a client carries beside the shared `keys.js` lookup.
  *
- * A spliced body cannot import, so the rows travel as JSON and the lookup is written once here:
+ * The rows travel as JSON because the browser module imports the one "keyAction" that reads them;
  * a key that is not in the map is a key the page does not have, and that is only true if the
  * handler asks the map instead of listing keys of its own.
  */
@@ -137,9 +136,7 @@ export function keysClientJs(view: View["id"]): string {
 		action: row.action,
 		...(row.modifier === undefined ? {} : { modifier: row.modifier }),
 	}));
-	return `\tvar PAGE_KEYS = ${JSON.stringify(rows)};
-
-${pageSource(keyAction)}`;
+	return `\tvar PAGE_KEYS = ${JSON.stringify(rows)};`;
 }
 
 /** The keys one view answers: its own, then the page's — never the one that lands on itself. */
