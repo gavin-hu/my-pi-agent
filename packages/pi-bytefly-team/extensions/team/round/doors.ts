@@ -68,7 +68,11 @@ export function createDispatchTrigger(
 			await runDispatch({
 				store: async () => {
 					const store = await session.store(ctx.cwd);
-					return { dir: store.dir, lockDir: () => store.lockDir() };
+					return {
+						dir: store.dir,
+						lockDir: () => store.lockDir(),
+						perOwner: store.config().wip.perOwner,
+					};
 				},
 				cards: async () => (await (await session.store(ctx.cwd)).scan()).cards,
 				roster: () => session.ownRoster(ctx.cwd),

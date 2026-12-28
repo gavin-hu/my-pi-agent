@@ -11,6 +11,7 @@ import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { boardConfig } from "./config.ts";
 import { createStore } from "./door.ts";
+import { personActor } from "../board/sign.ts";
 import { createDeferred } from "../round/register.ts";
 import type { BoardSession } from "./session.ts";
 import { runCard } from "./card-dispatch.ts";
@@ -43,12 +44,18 @@ function ctxStub(cwd: string): ExtensionContext {
 	return { cwd, ui: { notify: () => {} } } as unknown as ExtensionContext;
 }
 
-function runtimeFor(store: ReturnType<typeof createStore>, _dir?: string, teamName = "api-core", id = "s-core") {
+function runtimeFor(
+	store: ReturnType<typeof createStore>,
+	_dir?: string,
+	teamName = "api-core",
+	id = "s-core",
+	member = false,
+) {
 	const defer = createDeferred();
 	return {
 		defer,
 		store: async () => store,
-		who: async () => ({ id, name: teamName }),
+		who: async () => ({ id, name: teamName, ...(member ? { member: true as const } : {}) }),
 		now: () => NOW,
 		roster: async () => undefined,
 		ownRoster: async () => undefined,
@@ -66,9 +73,10 @@ function failed(result: object): boolean {
 	return (result as { isError?: boolean }).isError === true;
 }
 
-function seams() {
+function seams(extra: Record<string, unknown> = {}) {
 	return {
 		dispatch: async () => ({ runAction }),
+		...extra,
 	} as never;
 }
 
@@ -186,5 +194,61 @@ describe("runCard", () => {
 		});
 		expect(textOf(result)).toContain("#1 backlog · One");
 		expect((result.details as { cards?: Array<{ id: string }> }).cards?.map((card) => card.id)).toEqual(["1"]);
+	});
+
+	test("a member reviewer runs and records its own verification", async () => {
+		const { dir, store } = scratch();
+		const author = { id: "s-core", label: "api-core" };
+		await store.create({ title: "One", paths: [] }, author, NOW);
+		const apply = async (
+			op: Parameters<typeof store.mutate>[1],
+			at: number,
+			actor: Parameters<typeof store.mutate>[2] = author,
+		) => {
+			const written = await store.mutate("1", op, actor, at);
+			if (!written.ok) throw new Error(written.error);
+		};
+		await apply({ kind: "claim" }, NOW + 1);
+		await apply(
+			{
+				kind: "contract",
+				artifact: { record: "plan.md" },
+				goal: "g",
+				acceptance: "a",
+				scopeOut: "s",
+				verify: "bun run check",
+			},
+			NOW + 2,
+		);
+		await apply({ kind: "present", sign: "approve", artifact: { record: "plan.md" } }, NOW + 3);
+		await apply({ kind: "approve", artifact: { record: "plan.md" } }, NOW + 4, personActor());
+		await apply(
+			{
+				kind: "present",
+				sign: "review",
+				verified: { cmd: "bun run check", exit: 0, at: NOW + 5 },
+			},
+			NOW + 5,
+		);
+		let runs = 0;
+		const result = await runCard({
+			pi: piStub(),
+			runtime: runtimeFor(store, dir, "api-other", "s-other", true),
+			ctx: ctxStub(dir),
+			deps: seams({
+				verify: async () => {
+					runs++;
+					return { exit: 0, output: "", killed: false };
+				},
+			}),
+			args: { action: "sign", id: "1" } as never,
+		});
+		expect(failed(result)).toBe(false);
+		expect((await store.read("1"))?.review).toMatchObject({
+			by: "api-other",
+			authority: "reviewer",
+			verified: { cmd: "bun run check", exit: 0 },
+		});
+		expect(runs).toBe(1);
 	});
 });

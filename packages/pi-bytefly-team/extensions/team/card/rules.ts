@@ -204,7 +204,7 @@ function prepare(
 		case "approve":
 			return approve(card, op, actor, now, board, config);
 		case "review":
-			return review(card, actor, now, op.text, op.ownerLabel, config.authority);
+			return review(card, actor, now, op.text, op.ownerLabel, config.authority, op.verified);
 		case "resign":
 			return reSign(card, op, actor, now);
 		case "present":
