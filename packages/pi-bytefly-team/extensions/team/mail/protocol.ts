@@ -137,7 +137,7 @@ export function normalizeAction(raw: unknown): SessionAction | undefined {
 }
 
 /**
- * The fields each action reads are `TEAM_VERBS.fields`, in `lib/record/workflow/actions.ts`.
+ * The fields each action reads are `TEAM_VERBS.fields`, in `packages/pi-bytefly-team/extensions/team/verbs.ts`.
  *
  * The parameters are one flat object, so every field is published to every action at once and only
  * that table stops one reaching an action that would drop it. It is the same table the description

@@ -39,7 +39,7 @@
 
 import { resolve } from "node:path";
 import { isInsideReal } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
-import { GIT_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { GIT_VERBS } from "@gavin-hu/pi-bytefly/lib/host/policy/verbs.ts";
 import { type Card } from "./board/card.ts";
 import { cardRef } from "./board/card.ts";
 import { speaks } from "./board/sign.ts";

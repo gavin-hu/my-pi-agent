@@ -6,7 +6,7 @@
  */
 
 import type { PolicyContribution } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
-import { isReadAction } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { isReadAction } from "@gavin-hu/pi-bytefly/lib/host/policy/verbs.ts";
 import { CARD_TOOL, TEAM_TOOL } from "./names.ts";
 import { CARD_VERBS, TEAM_VERBS } from "./verbs.ts";
 

@@ -3,7 +3,7 @@
  *
  * The whole of the surface lives here — the schema, the description and the guidelines the prompt
  * budget measures, the argv builder, and the formatter — because one extension uses them all and
- * `lib/` is for a helper two do. Which verbs exist is `GIT_VERBS` in `lib/record/workflow/actions.ts`,
+ * `lib/` is for a helper two do. Which verbs exist is `GIT_VERBS` in `lib/host/policy/verbs.ts`,
  * shared with the effect table, plan mode's judge and the board's gate, so the prompt and the four
  * admissions cannot disagree about what the tool can do.
  *
@@ -24,7 +24,7 @@ import {
 	NO_TERMINAL_PROMPT,
 	type RunGit,
 } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
-import { GIT_ACTIONS, GIT_VERBS, verbHelp } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { GIT_ACTIONS, GIT_VERBS, verbHelp } from "@gavin-hu/pi-bytefly/lib/host/policy/verbs.ts";
 import { routeRule } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { GIT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";

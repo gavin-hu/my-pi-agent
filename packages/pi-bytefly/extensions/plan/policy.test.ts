@@ -9,7 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ToolAnnotations, ToolLoadout } from "@earendil-works/pi-coding-agent";
 import type { PolicyContribution } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
-import { isReadAction, type Verbs } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { isReadAction, type Verbs } from "@gavin-hu/pi-bytefly/lib/host/policy/verbs.ts";
 import { BLOCKED_GUIDANCE, createPlanPolicy, hiddenToolError, PLAN_REFUSAL_PREFIX } from "./policy.ts";
 
 /** A host with the tools a mode resolves: none, unless a case names some. */
