@@ -25,12 +25,13 @@ import { createDeliver, type Deliver } from "../session/client.ts";
 import type { ToolFailure, ToolResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { type AnyVerb, normalize, VERBS, type Verbs } from "../verbs.ts";
-import { type BoardDeferred, moduleOf } from "../deferred.ts";
 import { strayFieldOf } from "../stray.ts";
+import type { Lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
+import { actorOf } from "../roster/who.ts";
 import type { BoardDetails, CardOp, VerifyRun } from "./answer.ts";
 import { refusal } from "./answer.ts";
 import type { BoardStore, MutateResult } from "./door.ts";
-import { actorOf, type BoardSession } from "./session.ts";
+import type { BoardSessionBase } from "./session-base.ts";
 import type { WriteReport } from "./writes.ts";
 
 /** What either tool needs from the outside, so a suite drives a verb without a bus or a process. */
@@ -43,19 +44,27 @@ export interface CallSeams {
 	afterWrite?: (ctx: ExtensionContext) => Promise<void>;
 }
 
+/** The deferred modules one board call reads, typed by the modules themselves. */
+export interface CallDeferred {
+	seatLease: Lazy<typeof import("./seat-text.ts")>;
+	writes: Lazy<typeof import("./writes.ts")>;
+	proof: Lazy<typeof import("./proof.ts")>;
+	landing: Lazy<typeof import("./landing.ts")>;
+}
+
 /** One call, as the surface read it: the seams, the session, its context, and the arguments. */
-export interface CallInput<Args> {
+export interface CallInput<Args, Defer extends CallDeferred = CallDeferred> {
 	pi: ExtensionAPI;
-	runtime: BoardSession;
+	runtime: BoardSessionBase & { defer: Defer };
 	ctx: ExtensionContext;
 	deps: CallSeams;
 	args: Args;
 }
 
 /** One call, opened: who is asking, where the write lands, and the helpers every verb repeats. */
-export interface OpenedCall<Verb extends string, Args> {
+export interface OpenedCall<Verb extends string, Args, Defer extends CallDeferred = CallDeferred> {
 	pi: ExtensionAPI;
-	runtime: BoardSession;
+	runtime: BoardSessionBase & { defer: Defer };
 	ctx: ExtensionContext;
 	deps: CallSeams;
 	/** The verb, already normalized against the tool's table. */
@@ -104,11 +113,15 @@ export interface OpenedCall<Verb extends string, Args> {
 }
 
 /** One opened call, as a verb helper receives it. */
-export type Opened<Verb extends string, Args> = OpenedCall<Verb, Args>;
+export type Opened<Verb extends string, Args, Defer extends CallDeferred = CallDeferred> = OpenedCall<
+	Verb,
+	Args,
+	Defer
+>;
 
 /** A call opened, or the refusal that ends it before any verb runs. */
-export type CallOpening<Verb extends string, Args> =
-	| { ok: true; call: OpenedCall<Verb, Args> }
+export type CallOpening<Verb extends string, Args, Defer extends CallDeferred = CallDeferred> =
+	| { ok: true; call: OpenedCall<Verb, Args, Defer> }
 	| { ok: false; result: ToolResult<BoardDetails> | ToolFailure<BoardDetails> };
 
 /**
@@ -119,11 +132,15 @@ export type CallOpening<Verb extends string, Args> =
  * one — because that is the difference the two surfaces are built on and nothing in `lib/workflow`'s
  * rules may assume either shape.
  */
-export async function openCall<Verb extends string, Args extends { action?: unknown }>(
+export async function openCall<
+	Verb extends string,
+	Args extends { action?: unknown },
+	Defer extends CallDeferred = CallDeferred,
+>(
 	verbs: Verbs<Verb>,
-	input: CallInput<Args>,
+	input: CallInput<Args, Defer>,
 	cardOf: (args: Args) => string | undefined = () => undefined,
-): Promise<CallOpening<Verb, Args>> {
+): Promise<CallOpening<Verb, Args, Defer>> {
 	const { pi, runtime, ctx, deps, args } = input;
 	const unknown = verbs.actions[0] as Verb;
 	const action = normalize(verbs, args.action);
@@ -168,7 +185,7 @@ export async function openCall<Verb extends string, Args extends { action?: unkn
 	// The pen keeps its own office alive: a long turn that signs or lands at its end must not be
 	// spending a lease that lapsed while it worked (#1133). A board whose authority is the person
 	// writes nothing here, which is most of them.
-	const { renewForPen } = await moduleOf<typeof import("./seat-text.ts")>(runtime.defer.seatLease);
+	const { renewForPen } = await runtime.defer.seatLease.get();
 	await renewForPen({
 		dir: store.dir,
 		lockDir: store.lockDir(),
@@ -191,7 +208,7 @@ export async function openCall<Verb extends string, Args extends { action?: unkn
 	const labelled = ownerLabel === undefined ? {} : { ownerLabel };
 	// The crossing this call can make, bound to its context once.
 	const cross = (result: MutateResult) => runtime.cross(ctx, result).catch(() => undefined);
-	const op: OpenedCall<Verb, Args> = {
+	const op: OpenedCall<Verb, Args, Defer> = {
 		pi,
 		runtime,
 		ctx,
@@ -210,7 +227,7 @@ export async function openCall<Verb extends string, Args extends { action?: unkn
 		// other. `at` is the moment the write is stamped: the call's own, except a spot-check's, which
 		// stamps after the command it ran.
 		write: async (kind, report = {}, at = now) => {
-			const { mutate } = await moduleOf<typeof import("./writes.ts")>(runtime.defer.writes);
+			const { mutate } = await runtime.defer.writes.get();
 			const written = await mutate(store, action as AnyVerb, me, at, card, { ...kind, ...labelled }, cross, {
 				...report,
 				...labelled,
@@ -221,7 +238,7 @@ export async function openCall<Verb extends string, Args extends { action?: unkn
 			return written;
 		},
 		proofOf: async (rawCard, lane, declared) => {
-			const { moveProofs } = await moduleOf<typeof import("./proof.ts")>(runtime.defer.proof);
+			const { moveProofs } = await runtime.defer.proof.get();
 			return await moveProofs(runtime, ctx.cwd, store, rawCard, lane, pi, declared);
 		},
 		verifiedFor: async (target, rawCard, root) =>
@@ -251,7 +268,7 @@ async function verifiedFor(
 		deps: CallSeams;
 		me: BoardDetails["me"];
 		note: unknown;
-		runtime: BoardSession;
+		runtime: BoardSessionBase;
 		ctx: ExtensionContext;
 		store: BoardStore;
 	},
@@ -317,9 +334,9 @@ async function closingInstruction(
 	actor: BoardDetails["me"],
 	lane: Lane,
 	verdict: import("./answer.ts").LandingVerdict | undefined,
-	defer: BoardDeferred,
+	defer: Pick<CallDeferred, "landing">,
 ): Promise<{ text: string } | { error: string } | undefined> {
-	const { instructionFor } = await moduleOf<typeof import("./landing.ts")>(defer.landing);
+	const { instructionFor } = await defer.landing.get();
 	const arg = rawCard === undefined ? undefined : normalizeCardId(rawCard);
 	const card = arg === undefined ? undefined : await store.read(arg);
 	if (card === undefined) return undefined;
@@ -345,9 +362,9 @@ async function closingDeclaration(
 	raw: string,
 	actor: BoardDetails["me"],
 	lane: Lane,
-	defer: BoardDeferred,
+	defer: Pick<CallDeferred, "landing">,
 ): Promise<{ sha: string } | { error: string } | undefined> {
-	const { declarationFor } = await moduleOf<typeof import("./landing.ts")>(defer.landing);
+	const { declarationFor } = await defer.landing.get();
 	const arg = rawCard === undefined ? undefined : normalizeCardId(rawCard);
 	const card = arg === undefined ? undefined : await store.read(arg);
 	if (card === undefined) return undefined;

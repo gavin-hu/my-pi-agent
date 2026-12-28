@@ -24,7 +24,7 @@ import type { ArtifactProof, LandingVerdict } from "./answer.ts";
 import { planForExecute } from "./artifact.ts";
 import type { BoardStore } from "./door.ts";
 import { type LandingCommit, type LandingProof, landedVerdict, landingVerdict, resolveLanding } from "./landing.ts";
-import type { BoardSession } from "./session.ts";
+import type { BoardSessionBase } from "./session-base.ts";
 
 /**
  * When the card's work began: its contract's approval, or its creation.
@@ -48,7 +48,7 @@ function workStartedAt(card: { contract?: { approved?: { at: number } }; created
  * way to ask the question, so the answer is read where the rule asks it.
  */
 export async function provedPlan(
-	runtime: Pick<BoardSession, "planDir">,
+	runtime: Pick<BoardSessionBase, "planDir">,
 	cwd: string,
 	store: Pick<BoardStore, "read">,
 	rawCard: string | undefined,
@@ -171,7 +171,7 @@ export async function landedChain(
  * for the chain, and `commands.ts` still reaches `provedPlan` directly for the plan alone.
  */
 export async function moveProofs(
-	runtime: Pick<BoardSession, "planDir">,
+	runtime: Pick<BoardSessionBase, "planDir">,
 	cwd: string,
 	store: Pick<BoardStore, "read" | "root">,
 	rawCard: string | undefined,

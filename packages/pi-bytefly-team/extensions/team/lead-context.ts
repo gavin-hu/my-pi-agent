@@ -20,7 +20,7 @@ import { readSeat, termText } from "./card/seat-text.ts";
 import { type EscalationRecord, readEscalations } from "./escalation/ledger.ts";
 import { type EscalationGates, formatInterventions } from "./escalation/report.ts";
 import { type BoardAuthority, effectiveAuthority } from "./board/settings.ts";
-import type { BoardSession } from "./card/session.ts";
+import type { BoardSessionBase } from "./card/session-base.ts";
 import { namedRows, wordFor } from "./roster/name.ts";
 import { fitLine } from "./board-context.ts";
 import { dispatchFacts, readDispatchLedger } from "./dispatch/dispatch.ts";
@@ -169,7 +169,7 @@ export type LeadRead = { facts: LeadFacts } | { error: string };
  * line at all rather than a failed turn, and the answer names the read that raised.
  */
 export async function leadFacts(
-	session: Pick<BoardSession, "store" | "roster" | "who" | "now">,
+	session: Pick<BoardSessionBase, "store" | "roster" | "who" | "now">,
 	ctx: ExtensionContext,
 ): Promise<LeadRead> {
 	// Four reads, each answering for itself. One `catch` around all of them had a single sentence for

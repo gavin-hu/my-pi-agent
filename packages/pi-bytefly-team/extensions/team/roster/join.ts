@@ -41,7 +41,6 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { JOIN_DOORS } from "../round/round.ts";
-import { moduleOf } from "../deferred.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { type Membership, type MembershipSeams, membershipOf } from "../session/membership.ts";
 import { type RosterSession, rosterStateOf } from "../session/roster.ts";
@@ -84,7 +83,7 @@ export interface JoinSession {
 /** What a join defers: a structural face of the record an entry keeps, so both entries fit it. */
 export interface JoinLoads {
 	/** The host's own answer about this session, loaded where a name is asked for. */
-	self: { get(): Promise<unknown> };
+	self: { get(): Promise<{ sessionIdOf(ctx: ExtensionContext): string | undefined }> };
 }
 
 /** The part of the board's store a name read needs: where it is, its lock, and the team's settings. */
@@ -333,9 +332,7 @@ export function notOnTeam(answer: Membership): string {
  */
 export async function membershipAt(session: JoinSession, ctx: ExtensionContext): Promise<Membership> {
 	// Deferred for the reason `who()` is: a join is the call that needs the host's answer, not a start.
-	const { sessionIdOf } = await moduleOf<typeof import("@gavin-hu/pi-bytefly/lib/record/session/self.ts")>(
-		session.defer.self,
-	);
+	const { sessionIdOf } = await session.defer.self.get();
 	const id = sessionIdOf(ctx);
 	if (id === undefined) return { kind: "unknown", why: "no-session-id" };
 	let roster: RosterSession[] | undefined;

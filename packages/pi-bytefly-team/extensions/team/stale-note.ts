@@ -23,7 +23,7 @@
  * does not move, and one failed load is not every later turn's.
  */
 
-import type { BoardSession } from "./card/session.ts";
+import type { BoardSessionBase } from "./card/session-base.ts";
 
 /** The clause a turn start carries: the fact, the consequence, and the one door — a restart. */
 export const STALE_RULE_NOTE =
@@ -35,7 +35,7 @@ export const STALE_RULE_NOTE =
  * A start that could not take it says nothing rather than failing the start: the write's own refusal is
  * the guarantee, a failed load is not remembered by `lazy()`, and the next turn asks again.
  */
-export async function prime(session: Pick<BoardSession, "primeRules">): Promise<void> {
+export async function prime(session: Pick<BoardSessionBase, "primeRules">): Promise<void> {
 	await session.primeRules().catch(() => undefined);
 }
 
@@ -46,6 +46,6 @@ export async function prime(session: Pick<BoardSession, "primeRules">): Promise<
  * No seam of its own: the session answers for the guard the write would run. A failure is raised rather
  * than swallowed — a turn that could not answer says so once, and the next turn asks again.
  */
-export async function staleNote(session: Pick<BoardSession, "rules">): Promise<string | undefined> {
+export async function staleNote(session: Pick<BoardSessionBase, "rules">): Promise<string | undefined> {
 	return (await session.rules()) === undefined ? undefined : STALE_RULE_NOTE;
 }

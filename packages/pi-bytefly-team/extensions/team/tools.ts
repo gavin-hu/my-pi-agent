@@ -18,7 +18,7 @@ import { createDispatchTrigger } from "./doors.ts";
 import { CARD_TOOL } from "./names.ts";
 import { ROUND_SCOPE } from "./round/round.ts";
 import type { BoardSession } from "./card/session.ts";
-import { type BoardDeferred, moduleOf } from "./deferred.ts";
+import type { BoardDeferred } from "./deferred.ts";
 import type { VerifyRun } from "./card/answer.ts";
 import { CARD_VERBS, verbHelp } from "./verbs.ts";
 import { mirrorResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
@@ -104,7 +104,7 @@ export function registerTools(
 				ctx,
 				deps: {
 					...deps,
-					dispatch: () => moduleOf<typeof import("./card/dispatch.ts")>(deps.defer.dispatch),
+					dispatch: () => deps.defer.dispatch.get(),
 					afterWrite: (ctx) => dispatch(ctx, true),
 				},
 				args: params as CardArgs,

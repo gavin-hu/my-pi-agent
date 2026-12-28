@@ -17,7 +17,6 @@ import { personActor, type SignKind, signMark, signWord } from "./board/sign.ts"
 import type { ArtifactProof, CardOp } from "./card/answer.ts";
 import type { BoardStore, MutateResult } from "./card/door.ts";
 import type { Door, Line, WordParse } from "./command-types.ts";
-import { moduleOf } from "./deferred.ts";
 
 /**
  * Sign the one gate the card owes, as the person whose keyboard typed the line.
@@ -48,7 +47,7 @@ export async function signLine(door: Door, ctx: ExtensionCommandContext, parsed:
 		// An approval covers the plan the card names as well as its wording, so it is proved before the
 		// write — the same proof the tool hands in, from the one module that reads it. A spot-check needs
 		// none: the run is the presentation's, and the `done` move proves the plan then.
-		const proof = sign === "approve" ? await moduleOf<typeof import("./card/proof.ts")>(door.defer.proof) : undefined;
+		const proof = sign === "approve" ? await door.defer.proof.get() : undefined;
 		const artifact = proof === undefined ? undefined : await proof.provedPlan(door.session, ctx.cwd, store, id);
 		result = await store.mutate(id, signOp(sign, artifact), actor, door.session.now());
 	} catch (error) {
@@ -84,7 +83,7 @@ export async function signLine(door: Door, ctx: ExtensionCommandContext, parsed:
 	// exactly as the tool does. The sign's own signer may record it, which is why the actor the line
 	// was written with is the one handed on: `announced` compares with `signedAs`.
 	if (result.notice !== sign) return { text: text + next, tone: "info" };
-	const { settleNotice } = await moduleOf<typeof import("./card/notices.ts")>(door.defer.notices);
+	const { settleNotice } = await door.defer.notices.get();
 	// The message and the record are one body, shared with the tool's door, settled on the store this
 	// line already opened: `announced` compares with the mark that sign carries.
 	const settled = await settleNotice({

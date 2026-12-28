@@ -26,7 +26,7 @@ import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { type Deliver } from "./session/client.ts";
 import type { BoardSession } from "./card/session.ts";
 import { type BoardFlag, type Door, HOLD_FLAG, type Line, type WordParse, WHY_FLAG } from "./command-types.ts";
-import { type BoardDeferred, moduleOf } from "./deferred.ts";
+import type { BoardDeferred } from "./deferred.ts";
 
 export type { BoardFlag, Door, Line, WordParse } from "./command-types.ts";
 export { HOLD_FLAG, WHY_FLAG } from "./command-types.ts";
@@ -244,7 +244,7 @@ const runOpen: Runner = async (door, ctx) => openPage(door, ctx);
 const runRead = async (door: Door, ctx: ExtensionCommandContext): Promise<void> => {
 	// Through the entry's own record, not a second `import()` here: the tool defers the same module, and
 	// one deferral site per file is the rule that keeps two loads from racing mid-flight.
-	const { runAction } = await moduleOf<typeof import("./card/dispatch.ts")>(door.defer.dispatch);
+	const { runAction } = await door.defer.dispatch.get();
 	const result = await runAction({
 		pi: door.pi,
 		runtime: door.session,
@@ -500,7 +500,7 @@ async function openPage(door: Door, ctx: ExtensionCommandContext): Promise<void>
 		session: door.session,
 		ctx,
 		pi: door.pi,
-		join: await moduleOf<typeof import("./roster/join.ts")>(door.defer.join),
+		join: await door.defer.join.get(),
 	});
 	say(ctx, {
 		text:
@@ -554,7 +554,7 @@ export function nextRefusal(ask: NextAsk): string | undefined {
 
 /** The cards this session holds, or the answer that says the board could not be read for them. */
 async function heldOrFailure(door: Door, ctx: ExtensionCommandContext): Promise<NextAsk> {
-	const { heldCards } = await moduleOf<typeof import("./board-context.ts")>(door.defer.boardContext);
+	const { heldCards } = await door.defer.boardContext.get();
 	const held = await heldCards(door.session, ctx);
 	return held === undefined ? { unreadable: true } : { held };
 }
