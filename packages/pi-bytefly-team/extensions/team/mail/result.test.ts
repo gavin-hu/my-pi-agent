@@ -7,7 +7,7 @@ import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI, Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { expandHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
-import type { SessionDetails } from "./types.ts";
+import type { TeamToolDetails } from "./types.ts";
 import { registerTools as registerMailTools } from "./tools.ts";
 
 const theme = {
@@ -48,7 +48,7 @@ function callText(args: Record<string, unknown>): string {
 	return tool.renderCall(args, theme, CALL_CONTEXT).render(80).join(" ");
 }
 
-function render(details: SessionDetails, expanded: boolean, width = 80): string[] {
+function render(details: TeamToolDetails, expanded: boolean, width = 80): string[] {
 	return tool.renderResult({ content: [], details }, { expanded }, theme, RESULT_CONTEXT).render(width);
 }
 
@@ -79,7 +79,7 @@ describe("the team block's call subject", () => {
 
 describe("the team block's expanded rows", () => {
 	test("claim draws claimed paths and conflicts, and the collapsed line names expand", () => {
-		const details: SessionDetails = {
+		const details: TeamToolDetails = {
 			action: "claim",
 			claimed: ["src/api"],
 			held: ["src/ui by backend"],
@@ -113,7 +113,7 @@ describe("the team block's expanded rows", () => {
 	});
 
 	test("discard and withdraw draw ended ids and every kept reason", () => {
-		const discarded: SessionDetails = {
+		const discarded: TeamToolDetails = {
 			action: "discard",
 			discarded: ["900-orphan"],
 			kept: [

@@ -1,7 +1,7 @@
 /**
  * The `team` tool's output schema: the shape of its `structuredContent` mirror.
  *
- * The mirror is `mirrorResult(details)`'s JSON-safe copy of `SessionDetails`: the fields the
+ * The mirror is `mirrorResult(details)`'s JSON-safe copy of `TeamToolDetails`: the fields the
  * tool itself states are typed here, while the bus's records (`SessionStatus`, `BusMessage`,
  * role resolution) stay open records rather than a second schema that could drift from the
  * bus's own.

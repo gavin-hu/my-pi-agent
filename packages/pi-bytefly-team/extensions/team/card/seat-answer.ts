@@ -33,7 +33,7 @@ import {
 export type HandAnswer = { ok: true; text: string } | { ok: false; error: string };
 
 /** What one hand carries, as the door read it. */
-export interface HandCall {
+export interface SeatHandCall {
 	/** The session giving the seat away. */
 	session: BoardSession;
 	/** The record the lease is kept beside, opened for this call. */
@@ -51,7 +51,7 @@ export interface HandCall {
 }
 
 /** Hand the seat to a peer a live record names, and tell them whose office it was. */
-export async function handAnswer(call: HandCall): Promise<HandAnswer> {
+export async function handAnswer(call: SeatHandCall): Promise<HandAnswer> {
 	// A seat nobody can address is not a seat: the one sentence a host with no id gets, at every door.
 	const holder = seatHolderOf(call.me);
 	if (holder === undefined) return { ok: false, error: NO_ID_REFUSAL };

@@ -43,7 +43,7 @@ import {
 	MAX_DISCARD,
 	MAX_LABEL,
 	MAX_LIMIT,
-	MAX_PATHS,
+	MAX_CLAIM_PATHS,
 	MAX_REFERENCE,
 	MIN_PATHS,
 	NOT_ON_BUS,
@@ -56,9 +56,9 @@ import {
 } from "./protocol.ts";
 import { ESCALATION_REASONS } from "../board/escalation.ts";
 import { TeamOutput } from "./output.ts";
-import { collapsedLine, resultSections } from "./result.ts";
+import { collapsedMailLine, resultSections } from "./result.ts";
 import type { BusRow } from "./rows.ts";
-import type { DiscardResult, SessionDetails } from "./types.ts";
+import type { DiscardResult, TeamToolDetails } from "./types.ts";
 
 export { TOOL_NAME };
 
@@ -123,7 +123,7 @@ export const TeamParams = Type.Object({
 	paths: Type.Optional(
 		Type.Array(Type.String(), {
 			minItems: MIN_PATHS,
-			maxItems: MAX_PATHS,
+			maxItems: MAX_CLAIM_PATHS,
 			description: "`send`/`claim`/`unclaim`: repo-relative paths; a `claim` locks them.",
 		}),
 	),
@@ -279,7 +279,7 @@ function discardLine(result: DiscardResult): string {
  * shape is what let `state` reach the collapsed line carrying a details no case answered, and
  * `undefined` is what the frame then tried to clip.
  */
-function seatDetails(raw: unknown): SessionDetails {
+function seatDetails(raw: unknown): TeamToolDetails {
 	const me = seatOf(raw);
 	return me === undefined ? { action: "state" } : { action: "state", me };
 }
@@ -666,7 +666,7 @@ export function registerTools(
 				const elapsed = startedAt === undefined ? "" : elapsedSuffix(theme, Date.now() - startedAt);
 				return reuseLines(context?.lastComponent, [{ text: paint(theme, "warn", "Working…") + elapsed }]);
 			}
-			const details = toolDetails<SessionDetails>(result.details);
+			const details = toolDetails<TeamToolDetails>(result.details);
 			const outcome = detailsOrLine(theme, result, options.expanded, details);
 			if ("line" in outcome) return reuseLines(context?.lastComponent, textRows(outcome.line));
 			const value = outcome.details;
@@ -676,7 +676,7 @@ export function registerTools(
 				// The summary is a cell list, so it is built at the width it is drawn at: a line handed
 				// to Text wraps, and a second row without the rail reads as part of the body.
 				return reuseBuilding(context?.lastComponent, (width) => [
-					{ text: collapsedLine(theme, value, width, !options.expanded && full !== undefined) },
+					{ text: collapsedMailLine(theme, value, width, !options.expanded && full !== undefined) },
 				]);
 			}
 			const previous = context?.lastComponent;
