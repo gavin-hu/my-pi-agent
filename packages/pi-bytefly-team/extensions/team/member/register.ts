@@ -17,6 +17,7 @@ import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import { emitFooterRefresh } from "@gavin-hu/pi-bytefly/lib/surface/tui/footer-slot.ts";
 import { busLoaded, createRegister, createUnregister } from "../session/client.ts";
 import { registerCommands } from "./commands.ts";
+import { createMemberTools } from "../roster/member-tools.ts";
 import { type TeamDeferred, type TeamWindow, teamWindowFor } from "./window.ts";
 import * as teammateModule from "../roster/name.ts";
 import * as selfModule from "@gavin-hu/pi-bytefly/lib/record/session/self.ts";
@@ -71,7 +72,7 @@ export function registerMember(pi: ExtensionAPI, deps: TeamDeps = {}): MemberReg
 			const { teamGitRefusal } = await import("../board/open.ts");
 			return (await teamGitRefusal(pi, ctx.cwd)) === undefined;
 		});
-	const tools = joinModule.createMemberTools(pi, {
+	const tools = createMemberTools(pi, {
 		hasGit,
 		joined: async (ctx) => (busLoaded(pi) ? await joinModule.onTeam(session, ctx) : false),
 	});

@@ -9,7 +9,8 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import type { RosterSession } from "../session/roster.ts";
 import type { TeamWindow } from "../member/window.ts";
 import { registerMember } from "../member/register.ts";
-import { createMemberTools, type JoinSession } from "./join.ts";
+import type { JoinSession } from "./join.ts";
+import { createMemberTools } from "./member-tools.ts";
 
 const NOW = 1_700_000_000_000;
 const ME = "s-1";
