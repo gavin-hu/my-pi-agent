@@ -22,7 +22,7 @@ type RenderResult = (
 ) => { render(width: number): string[] };
 
 type GoalTool = {
-	execute: (...args: unknown[]) => Promise<{ isError?: boolean; structuredContent?: unknown }>;
+	execute: (...args: unknown[]) => Promise<{ isError?: boolean; details?: unknown; structuredContent?: unknown }>;
 	renderResult?: RenderResult;
 };
 

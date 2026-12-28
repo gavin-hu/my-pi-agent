@@ -242,7 +242,7 @@ describe("plan and goal refusal envelopes", () => {
 		expect(result.isError).toBe(true);
 		expect(result.structuredContent).toEqual({
 			goal: previous,
-			action: "clear",
+			action: "set",
 			error: expect.stringContaining("objective is required"),
 		});
 	});

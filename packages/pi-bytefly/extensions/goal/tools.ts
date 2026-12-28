@@ -99,8 +99,8 @@ export function registerTools(pi: ExtensionAPI, runtime: GoalRuntime): void {
 				}
 				recordGoal(pi, runtime, goal, ctx);
 				const action = goal.status === "done" ? "done" : "set";
-				const openTodos = action === "done" && ctx ? await openTodoCount(ctx.sessionManager.getBranch()) : 0;
-				return goalResult({ goal, action }, { openTodos });
+				const openTodos = action === "done" && ctx ? await openTodoCount(ctx.sessionManager.getBranch()) : undefined;
+				return goalResult({ goal, action }, openTodos === undefined ? {} : { openTodos });
 			} catch (error) {
 				const message = error instanceof Error ? error.message : String(error);
 				return goalResult({ goal: previous, action: attemptedAction(args), error: message }, { error: message });
