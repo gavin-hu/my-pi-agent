@@ -25,7 +25,7 @@ import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import type { Claims } from "../card/claims.ts";
 import { type BoardSession, openBoardSession } from "../card/session.ts";
 import { registerCommands } from "../command/board.ts";
-import type { TeamDoors } from "../mail/tools.ts";
+import type { TeamDoors } from "../mail/bus-types.ts";
 import { closedDoors, roundDoors } from "./doors.ts";
 import { createLazyBoardPage } from "../page/lazy.ts";
 import type { BoardPage } from "../page/lifecycle.ts";

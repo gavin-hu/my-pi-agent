@@ -17,12 +17,12 @@ import type { BoardStore } from "./card/door.ts";
 import type { BoardSession } from "./card/session.ts";
 import { TeamOutput } from "./mail/output.ts";
 import {
-	registerTools as registerMailTools,
 	TEAM_DESCRIPTION,
 	TEAM_GUIDELINES,
 	TEAM_SNIPPET,
 	TeamParams,
-} from "./mail/tools.ts";
+} from "./mail/params.ts";
+import { registerTools as registerMailTools } from "./mail/tools.ts";
 import type { BoardDeferred } from "./round/register.ts";
 import { createDeferred } from "./round/register.ts";
 import { CARD_DESCRIPTION, CARD_GUIDELINES, CARD_SNIPPET, registerTools as registerCardTools } from "./tools.ts";

@@ -25,7 +25,8 @@ import { registerPendingChannel } from "@gavin-hu/pi-bytefly/lib/host/pending-so
 import { registerCommands } from "./commands.ts";
 import { createSessionBus, type SessionBus } from "./runtime.ts";
 import { registerRequests } from "./requests.ts";
-import { registerTools, type TeamDoors } from "./tools.ts";
+import { registerTools } from "./tools.ts";
+import type { TeamDoors } from "./bus-types.ts";
 import { MAIL_EXPAND, mailBurst } from "./notice.ts";
 
 export interface SessionBusDeps {

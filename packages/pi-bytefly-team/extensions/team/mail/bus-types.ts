@@ -16,6 +16,8 @@ import type { HostIdentity } from "../session/hosts.ts";
 import type { SessionRecord } from "../session/record.ts";
 import type { LivenessFn, StartTokenFn } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import type { RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
+import type { ToolFailure, ToolResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import type { NameAnswer } from "../roster/name.ts";
 import type { WatchingState } from "./mail-watch.ts";
 import type { BusStore } from "./store/bus.ts";
 import type {
@@ -290,3 +292,33 @@ export interface SessionClaims {
 
 /** All three halves, as `runtime.ts` answers them: a caller takes the one it is entitled to. */
 export interface SessionBus extends SessionChannel, SessionRegistry, SessionClaims {}
+
+/**
+ * What the round's tool cannot answer from the bus alone: the seat's read, a name, and what still holds
+ * a session on the round.
+ *
+ * The cards half owns these — only it holds the store, the roster and the lease — so the entry hands
+ * the functions in rather than this area importing a sibling's modules, which is the edge the areas
+ * forbid. A build with the cards switched off answers each verb with the sentence it owes instead.
+ */
+export interface TeamDoors {
+	/** `state`: the seat's four sections, unfitted, or the refusal that says why there is none. */
+	state(ctx: ExtensionContext): Promise<ToolResult<unknown> | ToolFailure<unknown>>;
+	/**
+	 * `leave`: what still holds this session on the round — the seat or an open card it owns — as the
+	 * one refusal `/team leave` prints, or `undefined` when nothing does. Required, not optional: a
+	 * door that forgot it would let the model leave from under a card in its hand.
+	 */
+	blockers(ctx: ExtensionContext): Promise<string | undefined>;
+	/**
+	 * `join`/`name`: which word this session is its to take, decided by the list the cards half holds.
+	 *
+	 * `team.names`, the names live records wear and the names a person retired are one store's
+	 * three sets, and the rule over them is `extensions/team/roster/name.ts`'s — the same take `/team join`
+	 * runs. The mail half cannot read the store, so the wiring hands this in (`doors.ts`) and the
+	 * model's door passes `stated`, which is the one difference between it and a person's.
+	 */
+	name(ctx: ExtensionContext, wanted?: string): Promise<NameAnswer>;
+	/** Runs after a successful send, so a debt dispatch pass can choose a target for a new ask. */
+	afterSend?(ctx: ExtensionContext): Promise<void>;
+}

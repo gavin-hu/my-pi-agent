@@ -12,15 +12,11 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { ToolFailure, ToolResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import type { Actor } from "../board/contract.ts";
-import { type Static, Type } from "typebox";
-import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
-import { ROUND_SCOPE } from "../tool/round.ts";
-import { TEAM_ACTIONS, TEAM_VERBS, VERBS, verbHelp } from "../tool/verbs.ts";
-import { type NameAnswer, teamPatch } from "../roster/name.ts";
+import { TEAM_VERBS, VERBS } from "../tool/verbs.ts";
+import { teamPatch } from "../roster/name.ts";
 import { notDeliveredLine, sendOutcome } from "../session/client.ts";
-import { askId, askText, DEFAULT_QUESTION, MAX_MESSAGE_TEXT, MESSAGE_KINDS } from "../inbox/mail.ts";
+import { askId, askText, DEFAULT_QUESTION } from "../inbox/mail.ts";
 import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { strayFieldOf } from "../tool/stray.ts";
 import { elapsedSuffix, startToolProgress, syncElapsedTimer } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool-clock.ts";
@@ -35,158 +31,30 @@ import {
 	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
-import type { SessionBus } from "./bus-types.ts";
+import type { SessionBus, TeamDoors } from "./bus-types.ts";
 import { cursorNote, formatAsk, formatRead, formatSend, formatStatus, keptMailText } from "./format.ts";
 import { watchModeOf } from "./mail-watch.ts";
 import {
-	MAX_CURSOR,
-	MAX_DISCARD,
-	MAX_LABEL,
-	MAX_LIMIT,
-	MAX_CLAIM_PATHS,
-	MAX_REFERENCE,
-	MIN_PATHS,
 	NOT_ON_BUS,
 	normalizeAction,
 	normalizeCursor,
 	normalizeLimit,
-	REFERENCE_PATTERN,
 	settleReadCursor,
 	TOOL_NAME,
 } from "./protocol.ts";
-import { ESCALATION_REASONS } from "../board/escalation.ts";
+import {
+	type SessionArgs,
+	TEAM_DESCRIPTION,
+	TEAM_GUIDELINES,
+	TEAM_SNIPPET,
+	TeamParams,
+} from "./params.ts";
 import { TeamOutput } from "./output.ts";
 import { collapsedMailLine, resultSections } from "./result.ts";
 import type { BusRow } from "./rows.ts";
 import type { DiscardResult, TeamToolDetails } from "./types.ts";
 
 export { TOOL_NAME };
-
-/**
- * The reference rules, as the schema states them.
- *
- * A schema is not decoration: Pi validates a tool call's arguments against it before `execute`,
- * so `key` and `replyTo` are refused here — before any record is touched — with the same pattern
- * `normalizeKey`/`normalizeReplyTo` hold. `about` gets the length and nothing else, because its
- * alphabet belongs to whatever built the id.
- */
-const REFERENCE_SCHEMA = { maxLength: MAX_REFERENCE, pattern: REFERENCE_PATTERN.source } as const;
-
-export const TeamParams = Type.Object({
-	action: StringEnum(TEAM_ACTIONS, { description: "One of the verbs the description lists." }),
-	name: Type.Optional(
-		Type.String({
-			maxLength: MAX_LABEL,
-			description:
-				"`join`/`name`: the word this session answers to; must be one of the team's stated names (omit on `join` to draw a free one).",
-		}),
-	),
-	to: Type.Optional(
-		Type.String({
-			maxLength: MAX_LABEL,
-			description: '`send`: an address/id, `*` (only with `kind: "event"`), or a role: `lead`, `reviewer`, `person`.',
-		}),
-	),
-	text: Type.Optional(
-		Type.String({
-			maxLength: MAX_MESSAGE_TEXT,
-			description: "`send`: required except for `ask`, which may omit it for the default question.",
-		}),
-	),
-	kind: Type.Optional(
-		StringEnum(MESSAGE_KINDS, {
-			description:
-				"Default: message. `ask` needs an armed watch and is answered with `replyTo`; `event` is the only kind a `*` broadcast accepts; `handoff` needs `about`.",
-		}),
-	),
-	reason: Type.Optional(
-		Type.String({
-			description: `\`send\` to \`person\`: escalation reason (${ESCALATION_REASONS.join("|")}), required; refused for any other address.`,
-		}),
-	),
-	key: Type.Optional(
-		Type.String({
-			description:
-				"`send` for `message`/`event`/`handoff`: names the body; a resend folds in. `ask` mints its own key.",
-			...REFERENCE_SCHEMA,
-		}),
-	),
-	replyTo: Type.Optional(
-		Type.String({ description: '`send` with `kind: "message"`: an ask you saw.', ...REFERENCE_SCHEMA }),
-	),
-	about: Type.Optional(
-		Type.String({
-			description: "`send`: a card or phrase; required for a `handoff`.",
-			maxLength: MAX_REFERENCE,
-		}),
-	),
-	paths: Type.Optional(
-		Type.Array(Type.String(), {
-			minItems: MIN_PATHS,
-			maxItems: MAX_CLAIM_PATHS,
-			description: "`send`/`claim`/`unclaim`: repo-relative paths; a `claim` locks them.",
-		}),
-	),
-	limit: Type.Optional(Type.Integer({ minimum: 1, maximum: MAX_LIMIT, description: "`read`: page size (20)." })),
-	after: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`read`: newer; not with `before`." })),
-	before: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`read`: older; not with `after`." })),
-	id: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`withdraw`: the id `send` answered with." })),
-	ids: Type.Optional(
-		Type.Array(Type.String(), { maxItems: MAX_DISCARD, description: "`discard`: ids `status` or `read` printed." }),
-	),
-});
-
-type SessionArgs = Static<typeof TeamParams>;
-
-/**
- * The description is the round's sentence and the table, and nothing else.
- *
- * No summary clause: a sentence about the nouns restated four verbs the table prints beside it, and an
- * operator that reads as prose was the one line a reader could not check against the verbs. The
- * equality in `tools.test.ts` is the whole contract — free text cannot join the description without
- * becoming a verb's own doc.
- */
-export const TEAM_DESCRIPTION = `${ROUND_SCOPE} ${verbHelp(TEAM_VERBS)}`;
-
-/** The one line in the system prompt's tools list: the nouns, and no verb a reader has to check. */
-export const TEAM_SNIPPET = "The round: people, paths, mail, and the seat's read.";
-
-/**
- * What the round's tool cannot answer from the bus alone: the seat's read, a name, and what still holds
- * a session on the round.
- *
- * The cards half owns these — only it holds the store, the roster and the lease — so the entry hands
- * the functions in rather than this area importing a sibling's modules, which is the edge the areas
- * forbid. A build with the cards switched off answers each verb with the sentence it owes instead.
- */
-export interface TeamDoors {
-	/** `state`: the seat's four sections, unfitted, or the refusal that says why there is none. */
-	state(ctx: ExtensionContext): Promise<ToolResult<unknown> | ToolFailure<unknown>>;
-	/**
-	 * `leave`: what still holds this session on the round — the seat or an open card it owns — as the
-	 * one refusal `/team leave` prints, or `undefined` when nothing does. Required, not optional: a
-	 * door that forgot it would let the model leave from under a card in its hand.
-	 */
-	blockers(ctx: ExtensionContext): Promise<string | undefined>;
-	/**
-	 * `join`/`name`: which word this session is its to take, decided by the list the cards half holds.
-	 *
-	 * `team.names`, the names live records wear and the names a person retired are one store's
-	 * three sets, and the rule over them is `extensions/team/roster/name.ts`'s — the same take `/team join`
-	 * runs. The mail half cannot read the store, so the wiring hands this in (`doors.ts`) and the
-	 * model's door passes `stated`, which is the one difference between it and a person's.
-	 */
-	name(ctx: ExtensionContext, wanted?: string): Promise<NameAnswer>;
-	/** Runs after a successful send, so a debt dispatch pass can choose a target for a new ask. */
-	afterSend?(ctx: ExtensionContext): Promise<void>;
-}
-
-/** When, in what order, and what never to put on the wire. */ export const TEAM_GUIDELINES = [
-	"Mail waits for the peer's next turn.",
-	"`event` for a change a peer needs; `ask` for an answer.",
-	"Never put credentials or secrets in a bus message.",
-	"A discarded message cannot be recovered.",
-];
 
 /**
  * The call line's subject: the verb, and what it acts on. `end` clipping keeps

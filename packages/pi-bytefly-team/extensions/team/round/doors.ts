@@ -3,8 +3,8 @@
  *
  * `team`'s tool publishes `state` — the seat's four sections — and it answers from `leadFacts`, which is
  * the cards' module. The mail area may not import it (an area imports `lib/` or
- * its own area), so the entry's wiring passes the function in (`TeamDoors`, declared beside the tool that
- * calls it) and this module builds it once, where the session and the record already are.
+ * its own area), so the entry's wiring passes the function in (`TeamDoors`, declared in the mail half's
+ * `bus-types.ts`) and this module builds it once, where the session and the record already are.
  *
  * Two shapes, because the gates decide what a build holds rather than whether the tool exists: a build
  * with the cards off still publishes `state`, and the sentence it answers with names the switch instead
@@ -17,7 +17,7 @@ import { createDeliver } from "../session/client.ts";
 import { actorOf } from "../card/session.ts";
 import type { BoardDeferred } from "../deferred.ts";
 import { formatStillOn, leaveBlockers } from "../member/leave.ts";
-import type { TeamDoors } from "../mail/tools.ts";
+import type { TeamDoors } from "../mail/bus-types.ts";
 import { TEAM_TOOL } from "../tool/names.ts";
 
 /** Why `state` cannot answer here: the cards are the half that is off, and `pi config` is where it is on. */
