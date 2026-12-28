@@ -1,37 +1,106 @@
 /**
  * Checkout and index resolution for the `code` extension.
  *
- * CodeGraph finds the nearest `.codegraph/` above the query path, which is wrong for
- * a linked worktree inside the main checkout: the main index describes another branch.
- * The effective root therefore resolves to the linked worktree root when there is one,
- * and a linked worktree uses only an index under that root; the main checkout keeps
+ * CodeGraph finds the nearest index above the query path, which is wrong for a linked
+ * worktree inside the main checkout: the main index describes another branch. The
+ * effective root therefore resolves to the linked worktree root when there is one, and
+ * a linked worktree uses only an index under that root; the main checkout keeps
  * CodeGraph's nearest-index behavior for subdirectories.
  *
- * Pure filesystem checks: no spawns, no Pi, no writes.
+ * The index directory name follows CodeGraph's own rules: `CODEGRAPH_DIR` when it is a
+ * valid plain name, `.codegraph` normally, and `.codegraph-wsl` on a WSL2 Windows drive
+ * unless `.codegraph` already holds the database. Pure filesystem checks: no spawns, no
+ * Pi, no writes.
  */
 
-import { existsSync, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { linkedWorktreeCheckout, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 
-/** The directory CodeGraph keeps inside a project root. */
+/** The default directory CodeGraph keeps inside a project root. */
 export const CODEGRAPH_DIR = ".codegraph";
+
+/** The directory CodeGraph uses for a project on a WSL2 Windows drive. */
+export const CODEGRAPH_WSL_DIR = ".codegraph-wsl";
 
 /** The database file that marks an initialized CodeGraph project. */
 export const CODEGRAPH_DB = "codegraph.db";
 
-/** The index path for one root. */
-export function indexPath(root: string): string {
-	return join(root, CODEGRAPH_DIR, CODEGRAPH_DB);
+export interface CodegraphLayoutOptions {
+	/** Environment to read `CODEGRAPH_DIR`, WSL markers and custom paths from; defaults to process.env. */
+	env?: NodeJS.ProcessEnv;
+	/** Platform for the WSL decision; defaults to process.platform. */
+	platform?: NodeJS.Platform;
 }
 
-/** Whether `root` itself holds a CodeGraph database file. */
-export function hasIndexAt(root: string): boolean {
+interface LayoutProbe {
+	env: NodeJS.ProcessEnv;
+	platform: NodeJS.Platform;
+	wsl: boolean;
+}
+
+function detectWsl(env: NodeJS.ProcessEnv, platform: NodeJS.Platform): boolean {
+	if (platform !== "linux") return false;
+	if (env.WSL_DISTRO_NAME || env.WSL_INTEROP) return true;
 	try {
-		return statSync(indexPath(root)).isFile();
+		const version = readFileSync("/proc/version", "utf8").toLowerCase();
+		return version.includes("microsoft") || version.includes("wsl");
 	} catch {
 		return false;
 	}
+}
+
+function isWindowsDriveMount(root: string): boolean {
+	return /^\/mnt\/[a-z](\/|$)/i.test(resolve(root).replace(/\\/g, "/"));
+}
+
+function probeOf(options: CodegraphLayoutOptions = {}): LayoutProbe {
+	const env = options.env ?? process.env;
+	const platform = options.platform ?? process.platform;
+	return { env, platform, wsl: detectWsl(env, platform) };
+}
+
+function dirNameFor(root: string, probe: LayoutProbe): string {
+	const raw = probe.env.CODEGRAPH_DIR?.trim();
+	if (raw) {
+		const invalid = raw === "." || raw.includes("..") || raw.includes("/") || raw.includes("\\") || isAbsolute(raw);
+		return invalid ? CODEGRAPH_DIR : raw;
+	}
+	if (!probe.wsl || !isWindowsDriveMount(root)) return CODEGRAPH_DIR;
+	try {
+		if (statSync(join(root, CODEGRAPH_WSL_DIR)).isDirectory()) return CODEGRAPH_WSL_DIR;
+	} catch {
+		// Not present yet; choose by the database below.
+	}
+	if (existsSync(join(root, CODEGRAPH_DIR, CODEGRAPH_DB))) return CODEGRAPH_DIR;
+	return CODEGRAPH_WSL_DIR;
+}
+
+/** The directory name CodeGraph resolves inside `root`, following the CLI's own rules. */
+export function codegraphDirNameFor(root: string, options: CodegraphLayoutOptions = {}): string {
+	return dirNameFor(root, probeOf(options));
+}
+
+function indexPathFor(root: string, probe: LayoutProbe): string {
+	return join(root, dirNameFor(root, probe), CODEGRAPH_DB);
+}
+
+/** The index path for one root. */
+export function indexPath(root: string, options: CodegraphLayoutOptions = {}): string {
+	return indexPathFor(root, probeOf(options));
+}
+
+function hasIndexAtWith(root: string, probe: LayoutProbe): boolean {
+	try {
+		return statSync(indexPathFor(root, probe)).isFile();
+	} catch {
+		return false;
+	}
+}
+
+/** Whether `root` itself holds a CodeGraph database file. */
+export function hasIndexAt(root: string, options: CodegraphLayoutOptions = {}): boolean {
+	return hasIndexAtWith(root, probeOf(options));
 }
 
 /**
@@ -53,13 +122,33 @@ export function linkedWorktreeRoot(path: string): string | undefined {
 	}
 }
 
-/** The nearest ancestor of `start` holding a `.codegraph/codegraph.db`, including `start`. */
-export function nearestIndexRoot(start: string): string | undefined {
+function nearestIndexRootWith(start: string, probe: LayoutProbe): string | undefined {
 	let dir = resolve(start);
 	for (;;) {
-		if (hasIndexAt(dir)) return dir;
+		if (hasIndexAtWith(dir, probe)) return dir;
 		const parent = dirname(dir);
 		if (parent === dir) return undefined;
+		dir = parent;
+	}
+}
+
+/** The nearest ancestor of `start` holding a CodeGraph database, including `start`. */
+export function nearestIndexRoot(start: string, options: CodegraphLayoutOptions = {}): string | undefined {
+	return nearestIndexRootWith(start, probeOf(options));
+}
+
+/**
+ * The checkout root that owns `path`: the nearest ancestor carrying a `.git` marker
+ * (directory or linked-worktree file), else `path` itself when it is not in a checkout.
+ * Initializing from a main-checkout subdirectory targets this root, not a nested index.
+ */
+export function checkoutRootOf(path: string): string {
+	const start = resolve(path);
+	let dir = start;
+	for (;;) {
+		if (existsSync(join(dir, ".git"))) return dir;
+		const parent = dirname(dir);
+		if (parent === dir) return start;
 		dir = parent;
 	}
 }
@@ -76,11 +165,12 @@ export interface WorkspaceInfo {
 }
 
 /** Resolve the checkout, query root and index presence for one session cwd. */
-export function inspectWorkspace(cwd: string): WorkspaceInfo {
+export function inspectWorkspace(cwd: string, options: CodegraphLayoutOptions = {}): WorkspaceInfo {
+	const probe = probeOf(options);
 	const effectiveRoot = resolveEffectiveCwd(cwd);
 	const worktreeRoot = linkedWorktreeRoot(effectiveRoot);
 	if (worktreeRoot !== undefined) {
-		const indexRoot = hasIndexAt(worktreeRoot) ? worktreeRoot : undefined;
+		const indexRoot = hasIndexAtWith(worktreeRoot, probe) ? worktreeRoot : undefined;
 		return {
 			effectiveRoot,
 			queryRoot: worktreeRoot,
@@ -88,7 +178,7 @@ export function inspectWorkspace(cwd: string): WorkspaceInfo {
 			...(indexRoot === undefined ? {} : { indexRoot }),
 		};
 	}
-	const indexRoot = nearestIndexRoot(effectiveRoot);
+	const indexRoot = nearestIndexRootWith(effectiveRoot, probe);
 	return {
 		effectiveRoot,
 		queryRoot: effectiveRoot,

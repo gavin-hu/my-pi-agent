@@ -355,6 +355,45 @@ describe("code tool results", () => {
 		expect(calls).toEqual([{ argv: ["query", "login", "--path", wt, "--json"], cwd: wt }]);
 	});
 
+	test("a successful result keeps stderr as a warning in details and model text", async () => {
+		const root = dir();
+		addIndex(root);
+		const { run } = fakeRun(() => ({
+			stdout: JSON.stringify([{ node: { name: "login" } }]),
+			stderr: "Results truncated at 10; pass --limit to widen.\n",
+		}));
+		const { tool } = captureTool({ run, codegraphAvailable: () => true, config: noInitConfig });
+		const result = await tool.execute("call", { action: "search", query: "login" }, undefined, undefined, ctxFor(root));
+		expect(result.isError).toBeUndefined();
+		const details = result.details as CodeDetails;
+		expect(details.warning).toContain("Results truncated");
+		expect((result.structuredContent as { warning?: string }).warning).toContain("Results truncated");
+		expect(result.content[0]?.text).toContain("Results truncated");
+	});
+
+	test("auto init from a checkout subdirectory builds at the checkout root", async () => {
+		const main = dir();
+		mkdirSync(join(main, ".git"), { recursive: true });
+		const sub = join(main, "packages", "app");
+		mkdirSync(sub, { recursive: true });
+		const { calls, run } = fakeRun((argv) => {
+			if (argv[0] === "init") addIndex(main);
+			return { stdout: "[]" };
+		});
+		const { tool } = captureTool({
+			run,
+			codegraphAvailable: () => true,
+			config: () => ({ autoIndex: "on", autoSync: false }),
+		});
+		const result = await tool.execute("call", { action: "search", query: "login" }, undefined, undefined, ctxFor(sub));
+		expect(result.isError).toBeUndefined();
+		expect(calls.map((call) => call.argv)).toEqual([
+			["init", "--yes", "--local-only", main],
+			["query", "login", "--path", sub, "--json"],
+		]);
+		expect(calls.map((call) => call.cwd)).toEqual([main, sub]);
+	});
+
 	test("auto init asks once, runs init and then queries; later queries skip confirm", async () => {
 		const root = dir();
 		let confirms = 0;
@@ -444,34 +483,44 @@ describe("code tool results", () => {
 });
 
 describe("the local-only runner", () => {
-	test("overlays telemetry-off env for the child start and restores it", async () => {
+	test("overlays telemetry-off env and a per-spawn env for the child start and restores it", async () => {
 		const savedTrack = process.env.DO_NOT_TRACK;
 		const savedTelemetry = process.env.CODEGRAPH_TELEMETRY;
+		const savedForceWatch = process.env.CODEGRAPH_FORCE_WATCH;
 		delete process.env.DO_NOT_TRACK;
 		delete process.env.CODEGRAPH_TELEMETRY;
-		let seen: { track?: string; telemetry?: string } = {};
+		delete process.env.CODEGRAPH_FORCE_WATCH;
+		let seen: { track?: string; telemetry?: string; forceWatch?: string } = {};
 		const run = createCodeRunner({
 			exec: async (command: string, args: string[]) => {
 				expect(command).toBe("codegraph");
 				expect(args).toEqual(["status"]);
-				seen = { track: process.env.DO_NOT_TRACK, telemetry: process.env.CODEGRAPH_TELEMETRY };
+				seen = {
+					track: process.env.DO_NOT_TRACK,
+					telemetry: process.env.CODEGRAPH_TELEMETRY,
+					forceWatch: process.env.CODEGRAPH_FORCE_WATCH,
+				};
 				return { stdout: "{}", stderr: "", code: 0 };
 			},
 		} as unknown as Pick<ExtensionAPI, "exec">);
 		try {
-			const result = await run(["status"], { cwd: "/repo" });
+			const result = await run(["status"], { cwd: "/repo", env: { CODEGRAPH_FORCE_WATCH: "1" } });
 			expect(result).toMatchObject({ stdout: "{}", code: 0 });
 			expect(seen).toEqual({
 				track: CODE_RUNNER_ENV.DO_NOT_TRACK,
 				telemetry: CODE_RUNNER_ENV.CODEGRAPH_TELEMETRY,
+				forceWatch: "1",
 			});
 			expect(process.env.DO_NOT_TRACK).toBeUndefined();
 			expect(process.env.CODEGRAPH_TELEMETRY).toBeUndefined();
+			expect(process.env.CODEGRAPH_FORCE_WATCH).toBeUndefined();
 		} finally {
 			if (savedTrack === undefined) delete process.env.DO_NOT_TRACK;
 			else process.env.DO_NOT_TRACK = savedTrack;
 			if (savedTelemetry === undefined) delete process.env.CODEGRAPH_TELEMETRY;
 			else process.env.CODEGRAPH_TELEMETRY = savedTelemetry;
+			if (savedForceWatch === undefined) delete process.env.CODEGRAPH_FORCE_WATCH;
+			else process.env.CODEGRAPH_FORCE_WATCH = savedForceWatch;
 		}
 	});
 

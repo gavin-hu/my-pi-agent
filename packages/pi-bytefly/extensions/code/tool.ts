@@ -278,6 +278,11 @@ function failureDetail(result: CodeResult): string {
 	return result.stderr.trim() || result.stdout.trim() || `codegraph exited with code ${result.code}`;
 }
 
+function warningOf(result: CodeResult): string | undefined {
+	const warning = result.stderr.trim();
+	return warning === "" ? undefined : capOutput(warning);
+}
+
 function detailsOf(
 	action: CodeAction,
 	argv: string[],
@@ -301,6 +306,8 @@ function detailsOf(
 	if (result.code === 0 || cyclesData) {
 		if (stdout !== "") details.output = capOutput(stdout);
 		if (jsonParsed) details.data = parsedData;
+		const warning = warningOf(result);
+		if (warning !== undefined) details.warning = warning;
 		return details;
 	}
 	if (stdout !== "") details.output = capOutput(stdout);
@@ -313,6 +320,9 @@ function modelText(details: CodeDetails): string {
 	const parts: string[] = [];
 	if (details.maintenance?.warning !== undefined && details.maintenance.warning !== "") {
 		parts.push(details.maintenance.warning);
+	}
+	if (details.warning !== undefined && details.warning !== "") {
+		parts.push(details.warning);
 	}
 	if (details.error !== undefined) {
 		parts.push(details.error);
@@ -365,7 +375,7 @@ const CODE_DESCRIPTION =
 	"Code intelligence without a shell: query the local CodeGraph index for symbols, source, call paths, " +
 	"impact and affected tests. Actions: explore, node, search, files, callers, callees, impact, " +
 	"implementations, affected, cycles, status. Read-only; the extension manages a checkout-local " +
-	".codegraph/ index through the bytefly.json code section.";
+	"CodeGraph index through the bytefly.json code section.";
 
 const CODE_SNIPPET = "Query the local CodeGraph index for symbols, call paths, impact and affected tests.";
 
@@ -373,7 +383,7 @@ const CODE_GUIDELINES = [
 	routeRule(CODE_TOOL),
 	"Use `code` for structural questions (symbols, source, call paths, impact, affected tests, cycles); use `read`/`grep`/`find` for exact text and files the index lacks, and `git`/`worktree` for history and checkout.",
 	"Index maintenance is internal: `code.autoIndex` gates a missing index (`ask` by default), existing indexes sync before queries when stale, and `status` reports mismatch and staleness without changing the index.",
-	"`.codegraph/` is checkout-local: in a linked worktree the tool uses only that worktree's index, never the main checkout's.",
+	"The CodeGraph index is checkout-local: in a linked worktree the tool uses only that worktree's index, never the main checkout's.",
 ];
 
 /**

@@ -68,6 +68,24 @@ describe("code render", () => {
 		expect(expanded.join("\n")).not.toContain(HINT);
 	});
 
+	test("expanded shows every row and a successful warning", () => {
+		const output = Array.from({ length: 15 }, (_, index) => `line-${index + 1}`).join("\n");
+		const details: CodeDetails = {
+			action: "explore",
+			argv: ["explore", "auth", "--path", "/repo"],
+			exitCode: 0,
+			output,
+			warning: "Results truncated at 10",
+		};
+		const collapsed = draw(details, false);
+		expect(collapsed).toHaveLength(1);
+		expect(collapsed.join("\n")).not.toContain("Results truncated");
+		const expanded = draw(details, true).join("\n");
+		expect(expanded).toContain("Results truncated at 10");
+		expect(expanded).toContain("line-1");
+		expect(expanded).toContain("line-15");
+	});
+
 	test("errors use the shared error row", () => {
 		const details: CodeDetails = {
 			action: "search",

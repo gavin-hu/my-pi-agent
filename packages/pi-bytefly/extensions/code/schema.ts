@@ -144,6 +144,8 @@ export interface CodeDetails {
 	output?: string;
 	/** Parsed JSON for the JSON-capable actions. */
 	data?: unknown;
+	/** Bounded stderr warnings from a successful call (for example truncation or staleness). */
+	warning?: string;
 	/** The refusal or codegraph's failure detail; present when the call failed. */
 	error?: string;
 	/** What internal index management did, when it ran or was skipped with a warning. */
@@ -157,6 +159,7 @@ export const CodeToolResult = Type.Object({
 	exitCode: Type.Integer(),
 	output: Type.Optional(Type.String()),
 	data: Type.Optional(Type.Unknown()),
+	warning: Type.Optional(Type.String()),
 	error: Type.Optional(Type.String()),
 	maintenance: Type.Optional(
 		Type.Object({

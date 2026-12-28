@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { DEFAULT_CONFIG, type CodeConfig } from "./config.ts";
-import { createCodeManager, SYNC_INTERVAL_MS, type PrepareRequest } from "./manage.ts";
+import { CODE_INIT_ENV, createCodeManager, SYNC_INTERVAL_MS, type PrepareRequest } from "./manage.ts";
 import type { CodeResult, RunCode } from "./runner.ts";
 import { indexPath } from "./workspace.ts";
 
@@ -45,6 +45,7 @@ interface RecordedCall {
 	argv: string[];
 	cwd: string;
 	timeoutMs?: number;
+	env?: Readonly<Record<string, string>>;
 }
 
 function fakeRun(
@@ -55,7 +56,7 @@ function fakeRun(
 } {
 	const calls: RecordedCall[] = [];
 	const run: RunCode = async (argv, options) => {
-		calls.push({ argv, cwd: options.cwd, timeoutMs: options.timeoutMs });
+		calls.push({ argv, cwd: options.cwd, timeoutMs: options.timeoutMs, env: options.env });
 		const result = await reply(argv, options.cwd);
 		return { stdout: "", stderr: "", code: 0, ...result };
 	};
@@ -96,6 +97,7 @@ describe("auto init", () => {
 		expect(first).toMatchObject({ ok: true, root, maintenance: { indexed: true } });
 		expect(confirms).toBe(1);
 		expect(calls.map((call) => call.argv)).toEqual([["init", "--yes", "--local-only", root]]);
+		expect(calls[0]?.env).toEqual(CODE_INIT_ENV);
 
 		const second = await manager.prepare(
 			request(root, {
@@ -168,6 +170,30 @@ describe("auto init", () => {
 			expect(off.error).toContain("codegraph init");
 		}
 		expect(offRun.calls).toEqual([]);
+	});
+
+	test("init from a checkout subdirectory targets the checkout root and suppresses git hooks", async () => {
+		const main = dir();
+		mkdirSync(join(main, ".git"), { recursive: true });
+		const sub = join(main, "packages", "app");
+		mkdirSync(sub, { recursive: true });
+		const { calls, run } = fakeRun((argv) => {
+			if (argv[0] === "init") addIndex(main);
+			return {};
+		});
+		const manager = createCodeManager({ run });
+		const config: CodeConfig = { autoIndex: "on", autoSync: true };
+		const first = await manager.prepare(request(sub, { config }));
+		expect(first).toEqual({ ok: true, root: sub, maintenance: { indexed: true } });
+		expect(calls[0]).toMatchObject({
+			argv: ["init", "--yes", "--local-only", main],
+			cwd: main,
+			env: CODE_INIT_ENV,
+		});
+		manager.markDirty(sub);
+		const second = await manager.prepare(request(sub, { config }));
+		expect(second).toEqual({ ok: true, root: sub, maintenance: { synced: true } });
+		expect(calls[1]).toMatchObject({ argv: ["sync", "-q", main], cwd: main });
 	});
 
 	test("a failed init reports a refusal without marking the root indexed", async () => {
