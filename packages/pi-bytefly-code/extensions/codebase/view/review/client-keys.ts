@@ -14,7 +14,7 @@ import {
 	keyRoute as keyRouteImpl,
 	peelEscape as peelEscapeImpl,
 } from "@gavin-hu/pi-bytefly/lib/surface/page/note/keys.ts";
-import { keysFor } from "../../shell/keys.ts";
+import { keyAction as keyActionImpl, keysFor } from "../../shell/keys.ts";
 import { BROWSE, switchHref } from "../../shell/views.ts";
 import { pressView as pressViewImpl } from "./client-filter.ts";
 import {
@@ -35,6 +35,7 @@ import {
 // Page-scope bindings for spliced bodies: the host's transpiler rewrites imported call sites to
 // namespaces the page never defines, while a local binding stays bare.
 const byId = byIdImpl;
+const keyAction = keyActionImpl;
 const keyRoute = keyRouteImpl;
 const nodeList = nodeListImpl;
 const numberedRows = numberedRowsImpl;
@@ -105,20 +106,8 @@ export interface KeysDeps {
 }
 
 /** The one lookup: the event's key against the map, chords first, and an unmodified press never reaching a chord. */
-export function pageKeyAction(rows: readonly ReviewKeyRow[], event: ReviewEvent): string | null {
-	const chord = event.ctrlKey || event.metaKey;
-	const key = event.key ?? "";
-	for (let index = 0; index < rows.length; index += 1) {
-		const row = rows[index];
-		if (!row) continue;
-		if (row.modifier === "mod") {
-			if (chord && key.toLowerCase() === row.key.toLowerCase()) return row.action;
-		} else if (!chord && !event.altKey && key === row.key) {
-			return row.action;
-		}
-	}
-	return null;
-}
+/** The lookup under the name the review suites import; both clients share `keyAction`. */
+export const pageKeyAction = keyAction;
 
 /** Enter acts on the cursor only when the page or a diff row has focus, never on a control. */
 export function actsOnCursor(doc: ReviewDocument, target: ReviewNode | null | undefined): boolean {
@@ -282,7 +271,7 @@ export function keydown(deps: KeysDeps, event: ReviewEvent): void {
 	}
 	// The map, and where the switch leads: the one vocabulary this handler reads. A key that is
 	// not in the map is a key the page does not have.
-	const action = pageKeyAction(deps.keyRows, event);
+	const action = keyAction(deps.keyRows, event);
 	if (action === "filter") {
 		event.preventDefault();
 		const filter = byId(deps.doc, "cb-filter");
@@ -461,7 +450,7 @@ export function wireKeys(deps: KeysDeps): void {
 }
 
 export const REVIEW_KEYS_JS = [
-	pageKeyAction,
+	keyAction,
 	actsOnCursor,
 	copyAll,
 	pathRefOf,
