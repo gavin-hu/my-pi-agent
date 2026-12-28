@@ -20,6 +20,11 @@ export interface CodeResult {
 	truncated?: boolean;
 }
 
+/** The one human-readable failure detail a CodeGraph result carries. */
+export function failureDetail(result: CodeResult): string {
+	return result.stderr.trim() || result.stdout.trim() || `codegraph exited with code ${result.code}`;
+}
+
 export interface RunCodeOptions {
 	cwd: string;
 	timeoutMs?: number;

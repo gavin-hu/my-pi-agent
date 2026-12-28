@@ -7,11 +7,10 @@
  */
 
 import { extractPdfText } from "@gavin-hu/pi-bytefly/lib/host/pdf.ts";
-import { readFormatBytes, type FormatExtractor } from "./file.ts";
+import { normalizeBodyText, readFormatBytes, type FormatExtractor } from "./file.ts";
 
 /** Extract text from every page of a PDF. */
 export const extractPdfDocument: FormatExtractor = async (file) => {
 	const bytes = await readFormatBytes(file);
-	const text = await extractPdfText(bytes);
-	return text.replace(/\r\n?/g, "\n").replace(/\n+$/, "");
+	return normalizeBodyText(await extractPdfText(bytes));
 };

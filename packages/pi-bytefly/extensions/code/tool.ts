@@ -20,7 +20,7 @@ import { startToolProgress } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts"
 import { loadConfig, type CodeConfig } from "./config.ts";
 import { createCodeManager, type CodeManager } from "./manage.ts";
 import { renderCodeCall, renderCodeResult } from "./render.ts";
-import { codegraphOnPath, createCodeRunner, type CodeResult, type RunCode } from "./runner.ts";
+import { codegraphOnPath, createCodeRunner, failureDetail, type CodeResult, type RunCode } from "./runner.ts";
 import {
 	CODE_FIELDS,
 	MAX_AFFECTED_FILES,
@@ -272,10 +272,6 @@ export function codeArgv(args: CodeArgs, root: string): string[] {
 /** Cap model-facing output, marking where it was cut. */
 function capOutput(text: string): string {
 	return text.length > MAX_CODE_OUTPUT ? `${text.slice(0, MAX_CODE_OUTPUT)}\n… output truncated` : text;
-}
-
-function failureDetail(result: CodeResult): string {
-	return result.stderr.trim() || result.stdout.trim() || `codegraph exited with code ${result.code}`;
 }
 
 function warningOf(result: CodeResult): string | undefined {
