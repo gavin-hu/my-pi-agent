@@ -5,13 +5,15 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { TSchema } from "typebox";
 import { Check, Errors } from "typebox/value";
 import type { GitResult } from "../lib/host/git/runner.ts";
+import { registerCodeTool } from "./code/tool.ts";
+import { indexPath } from "./code/workspace.ts";
 import { registerReadTool } from "./file-read/tool.ts";
 import fileOpen from "./file-open/index.ts";
 import { GIT_NOT_A_REPOSITORY, registerGitTool } from "./git/tool.ts";
@@ -184,6 +186,25 @@ describe("action-shaped stray fields", () => {
 			argv: [],
 			exitCode: 1,
 			error: expect.stringContaining("status does not act on message"),
+		});
+	});
+
+	test("code refuses a field its action does not read", async () => {
+		const { pi, tools } = capturePi();
+		registerCodeTool(pi, { config: () => ({ autoIndex: "off", autoSync: false }) });
+		const result = await toolOf(tools, "code").execute(
+			"call",
+			{ action: "status", query: "not a status field" },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toEqual({
+			action: "status",
+			argv: [],
+			exitCode: 1,
+			error: expect.stringContaining("status does not act on query"),
 		});
 	});
 });
@@ -520,6 +541,74 @@ describe("successful results match their schemas", () => {
 		expect(fetched.isError).toBeUndefined();
 		expect(fetched.structuredContent).toMatchObject({ url: "https://1.1.1.1/" });
 		expect((fetched.structuredContent as { error?: unknown }).error).toBeUndefined();
+	});
+});
+
+describe("code refusal and structured results", () => {
+	test("refuses a missing codegraph CLI with a mirrored reason", async () => {
+		const { pi, tools } = capturePi();
+		registerCodeTool(pi, {
+			codegraphAvailable: () => false,
+			config: () => ({ autoIndex: "off", autoSync: false }),
+		});
+		const result = await toolOf(tools, "code").execute(
+			"call",
+			{ action: "search", query: "login" },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toEqual({
+			action: "search",
+			argv: [],
+			exitCode: 1,
+			error: expect.stringContaining("codegraph is not installed"),
+		});
+	});
+
+	test("a successful query matches its output schema and omits absent fields", async () => {
+		const root = mkdtempSync(join(tmpdir(), "pi-code-envelope-"));
+		const previousRoot = process.env.PI_WORKTREE_ROOT;
+		const previousCheckout = process.env.PI_WORKTREE_MAIN;
+		delete process.env.PI_WORKTREE_ROOT;
+		delete process.env.PI_WORKTREE_MAIN;
+		try {
+			mkdirSync(join(root, ".codegraph"), { recursive: true });
+			writeFileSync(indexPath(root), "index");
+			const payload = [{ node: { name: "login", filePath: "auth.ts", startLine: 12 } }];
+			const { pi, tools } = capturePi(async () => ({
+				stdout: JSON.stringify(payload),
+				stderr: "",
+				code: 0,
+				killed: false,
+			}));
+			registerCodeTool(pi, {
+				config: () => ({ autoIndex: "off", autoSync: false }),
+				codegraphAvailable: () => true,
+			});
+			const result = await toolOf(tools, "code").execute(
+				"call",
+				{ action: "search", query: "login" },
+				undefined,
+				undefined,
+				{ cwd: root } as unknown as ExtensionContext,
+			);
+			expect(result.isError).toBeUndefined();
+			expect(result.structuredContent).toEqual({
+				action: "search",
+				argv: ["query", "login", "--path", root, "--json"],
+				exitCode: 0,
+				output: JSON.stringify(payload),
+				data: payload,
+			});
+		} finally {
+			if (previousRoot === undefined) delete process.env.PI_WORKTREE_ROOT;
+			else process.env.PI_WORKTREE_ROOT = previousRoot;
+			if (previousCheckout === undefined) delete process.env.PI_WORKTREE_MAIN;
+			else process.env.PI_WORKTREE_MAIN = previousCheckout;
+			rmSync(root, { recursive: true, force: true });
+		}
 	});
 });
 

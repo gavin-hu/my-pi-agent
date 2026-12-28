@@ -20,6 +20,7 @@ import {
 	visibleWidth,
 } from "@earendil-works/pi-tui";
 import { expandHint } from "../lib/surface/tui/glyphs.ts";
+import { registerCodeTool } from "./code/tool.ts";
 import { registerReadTool } from "./file-read/tool.ts";
 import fileOpen from "./file-open/index.ts";
 import { registerGitTool } from "./git/tool.ts";
@@ -66,6 +67,7 @@ interface CapturedTool {
 }
 
 const EXPECTED_TOOLS = [
+	"code",
 	"git",
 	"goal",
 	"job",
@@ -81,7 +83,7 @@ const EXPECTED_TOOLS = [
 	"worktree",
 ] as const;
 
-const ACTION_TOOLS = ["git", "job", "memory", "plan", "worktree"] as const;
+const ACTION_TOOLS = ["code", "git", "job", "memory", "plan", "worktree"] as const;
 
 const VALID_EXPOSURES = new Set(["codemode", "model-only", "deferred", "hidden"]);
 
@@ -122,6 +124,7 @@ function captureTools(): CapturedTool[] {
 	registerMemoryTools(pi, {} as unknown as MemoryRuntime);
 	registerGitTool(pi);
 	registerWorktreeTools(pi);
+	registerCodeTool(pi);
 	registerReadTool(pi);
 	fileOpen(pi);
 	registerSearchTool(pi);
@@ -302,6 +305,18 @@ const MANAGED = Array.from({ length: 7 }, (_, i) => {
 });
 
 const SAMPLES: Record<ToolName, Sample> = {
+	code: {
+		args: { action: "explore", query: "auth" },
+		details: {
+			action: "explore",
+			argv: ["explore", "auth", "--path", "/repo"],
+			exitCode: 0,
+			output: "auth.ts:12-120 login session\nsession.ts:4-40 createSession",
+		},
+		text: "auth.ts:12-120 login session\nsession.ts:4-40 createSession",
+		outcome: /explore auth/,
+		untrusted: ["args.query", "details.output"],
+	},
 	git: {
 		args: { action: "commit", message: "Hold the rubric" },
 		details: {
@@ -498,6 +513,7 @@ const GAPS: Record<RuleId, readonly ToolName[]> = {
 };
 
 const COLLAPSED_ROWS: Record<ToolName, number> = {
+	code: 1,
 	git: 1,
 	goal: 1,
 	job: 10,
@@ -516,7 +532,7 @@ const COLLAPSED_ROWS: Record<ToolName, number> = {
 const CWD = "/repo";
 const ERROR_TEXT = "Error: first sentence. Second sentence.\nThird line.";
 const HOSTILE = "\n\u001b[31m\u0007";
-const PROGRESS_TOOLS = new Set<ToolName>(["git", "job", "read_doc", "subagent", "web_fetch", "web_search"]);
+const PROGRESS_TOOLS = new Set<ToolName>(["code", "git", "job", "read_doc", "subagent", "web_fetch", "web_search"]);
 const plainTheme = {
 	fg: (_token: string, text: string) => text,
 	bold: (text: string) => text,
@@ -808,6 +824,7 @@ describe("first-party tool surface", () => {
 
 	test("keeps the declared exposure and activation exceptions", () => {
 		const exposures = new Map<string, unknown>([
+			["code", "deferred"],
 			["open_path", "codemode"],
 			["question", "model-only"],
 			["read_doc", "deferred"],
@@ -933,6 +950,7 @@ describe("first-party tool surface", () => {
 	});
 
 	const WIDTH_BUILT = [
+		"code",
 		"goal",
 		"memory",
 		"open_path",

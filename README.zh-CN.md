@@ -36,7 +36,7 @@
 需要一个可用的 [Pi](https://pi.dev) 安装。下面五个名称**任选其一**：
 
 ```bash
-pi install npm:@gavin-hu/my-pi-agent         # 四个包一次装齐 —— 十九个扩展、七个技能与六个主题。
+pi install npm:@gavin-hu/my-pi-agent         # 四个包一次装齐 —— 二十个扩展、七个技能与六个主题。
 pi install npm:@gavin-hu/pi-bytefly          # 替代品本体：核心闭环、共享库与界面。
 pi install npm:@gavin-hu/pi-bytefly-code     # 把仓库当作页面来浏览与审阅。
 pi install npm:@gavin-hu/pi-bytefly-team     # 看板、卡片与会话之间的邮件，并带上 board-triage 技能。
@@ -58,7 +58,7 @@ pi install git:github.com/gavin-hu/my-pi-agent@v0.39.0
 
 ## 包含内容
 
-十九个扩展、七个随包技能，以及六个主题，按发布它们的包分组：
+二十个扩展、七个随包技能，以及六个主题，按发布它们的包分组：
 
 | 包 | 它做的事 |
 |---|---|
@@ -69,7 +69,7 @@ pi install git:github.com/gavin-hu/my-pi-agent@v0.39.0
 | `@gavin-hu/my-pi-agent` | 四个包一次装齐。 |
 
 `@gavin-hu/pi-bytefly` 的扩展：`serve`、`question`、`todo`、`goal`、`plan`、`subagent`、
-`job`、`pending`、`web-access`、`file-read`（PDF、DOCX、XLSX）、`git`、
+`job`、`pending`、`web-access`、`file-read`（PDF、DOCX、XLSX）、`code`（CodeGraph 查询）、`git`、
 `file-open`、`memory`、`context`、`capability`、`bytefly`。随包技能是 `init`、`preview`、
 `delegate`、`next` 与 `doctor`；主题是四季四套 —— `bytefly-spring`、`bytefly-summer`、
 `bytefly-autumn`、`bytefly-winter` —— 再加 `bytefly-cool` 与 `bytefly-warm` 这一对。

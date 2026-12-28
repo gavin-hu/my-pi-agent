@@ -6,6 +6,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { CODE_FIELDS, CodeParams } from "./code/schema.ts";
 import { JOB_FIELDS, JobParams } from "./job/schema.ts";
 import { MemoryParams } from "./memory/schema.ts";
 import { ACTION_FIELDS } from "./memory/types.ts";
@@ -20,6 +21,7 @@ interface SchemaLike {
 }
 
 const CASES = [
+	{ name: "code", schema: CodeParams, fields: CODE_FIELDS },
 	{ name: "job", schema: JobParams, fields: JOB_FIELDS },
 	{ name: "memory", schema: MemoryParams, fields: ACTION_FIELDS },
 	{ name: "plan", schema: PlanParams, fields: PLAN_FIELDS },
