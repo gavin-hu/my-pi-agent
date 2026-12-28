@@ -7,9 +7,9 @@
  * title its subject is made of — which the verb derives and refuses rather than guesses. A refusal
  * carries the card it left alone, the way every other board refusal does.
  *
- * The door is its own module so `actions.ts` — twelve lines under the module ceiling when this
- * landed — pays five lines for the dispatch instead of a hundred, and it is `import()`ed for the
- * same reason: a session that never lands a card never loads the git seams it would need.
+ * The door is its own module so `card-dispatch.ts` pays five lines for the dispatch instead of a
+ * hundred, and it is `import()`ed for the same reason: a session that never lands a card never loads
+ * the git seams it would need.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";

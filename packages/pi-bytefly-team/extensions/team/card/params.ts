@@ -3,8 +3,8 @@
  *
  * One action-shaped tool, so every field is optional except the action — and the id, which only the
  * verbs that name one require (the schema cannot say "required for fifteen of eighteen", so the call
- * does, in one sentence). Each verb reads only its own fields, which is what `actions.ts`'s field table
- * states and `strayField` holds a caller to: a field published to a verb that never reads it is refused
+ * does, in one sentence). Each verb reads only its own fields, which is what `tool/verbs.ts`'s field
+ * table states and `strayField` holds a caller to: a field published to a verb that never reads it is refused
  * rather than dropped in silence.
  *
  * The collection's three verbs — `list`, `add`, `sweep` — were the `board` tool's until #1607, so their

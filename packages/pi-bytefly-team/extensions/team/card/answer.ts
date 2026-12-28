@@ -1,5 +1,5 @@
 /**
- * The shapes the `board` tool registers and reports.
+ * The shapes the `card` tool registers and reports.
  *
  * `details` is the result's state: the card an action produced, the cards a list
  * read, the rollup when it was asked for, what an archive did, the sentence a sign's

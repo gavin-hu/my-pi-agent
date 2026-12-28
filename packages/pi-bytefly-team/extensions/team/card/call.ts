@@ -1,17 +1,18 @@
 /**
- * What one call to either of the board's two tools shares: the actor it answers as, the store it
- * writes, the proofs a verb may need, and the single writer every card operation goes through.
+ * What one call to the `card` tool shares: the actor it answers as, the store it writes, the proofs
+ * a verb may need, and the single writer every card operation goes through.
  *
- * Two dispatches sit above this module — `dispatch.ts` for `board`'s five verbs and `card-dispatch.ts`
- * for the card's fifteen — and each owns the verbs of its own tool and nothing else. So the preamble
- * no verb can skip is stated once here: an unknown verb, a field its verb never reads, a session the
- * board cannot name, and the store the write lands in are all answered before a switch is reached, and
- * a verb added to either table is born with them rather than having to remember them.
+ * Two dispatches sit above this module — `dispatch.ts` for the collection's three verbs and
+ * `card-dispatch.ts` for the card's fifteen — and each owns the verbs of its own half and nothing
+ * else. So the preamble no verb can skip is stated once here: an unknown verb, a field its verb never
+ * reads, a session the board cannot name, and the store the write lands in are all answered before a
+ * switch is reached, and a verb added to either half is born with them rather than having to remember
+ * them.
  *
- * The card a call names is read from the tool's own field: `board` has none — every one of its verbs is
- * about the collection — and `card` names it with `id`. That reader is handed in, so nothing here has to
- * know which tool is asking, and `mutate` takes the raw spelling the caller typed rather than the whole
- * argument object it used to reach for.
+ * The card a call names is read from the tool's own field: the collection verbs have none — each is
+ * about the collection — and every card verb names one with `id`. That reader is handed in, so nothing
+ * here has to know which verb is asking, and `mutate` takes the raw spelling the caller typed rather
+ * than the whole argument object it used to reach for.
  */
 
 import { resolve } from "node:path";
