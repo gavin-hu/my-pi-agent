@@ -7,11 +7,12 @@
  * extensions for fixtures, and keeping `./extensions/*` reachable would still allow the facet
  * imports this gate exists to refuse. This gate scans every facet source and test instead:
  * package imports of base must sit under `lib/`, and a relative import must not resolve into a
- * base path outside `lib/`. There is no allowlist.
+ * base path outside `lib/`. A subpath import must also name a file that exists, so a moved module
+ * fails here as well as in the facet's own type check. There is no allowlist.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import ts from "typescript";
@@ -121,6 +122,7 @@ function publicSubpathFaults(packagesRoot: string): string[] {
 				if (specifier === BASE_PACKAGE || specifier.startsWith(`${BASE_PACKAGE}/`)) {
 					const subpath = specifier === BASE_PACKAGE ? "" : specifier.slice(BASE_PACKAGE.length + 1);
 					if (!subpath.startsWith("lib/")) faults.add(`${rel} -> ${specifier}`);
+					else if (!existsSync(join(baseDir, subpath))) faults.add(`${rel} -> ${specifier} (missing file)`);
 					continue;
 				}
 				if (!specifier.startsWith(".")) continue;
@@ -167,6 +169,7 @@ describe("base public subpaths", () => {
 			].join("\n"),
 			"packages/pi-bytefly-code/extensions/codebase/bad.ts": [
 				'import { planMode } from "@gavin-hu/pi-bytefly/extensions/plan/policy.ts";',
+				'import { gone } from "@gavin-hu/pi-bytefly/lib/host/missing.ts";',
 				'export const lazy = () => import("@gavin-hu/pi-bytefly/extensions/job/types.ts");',
 				'export const root = require("@gavin-hu/pi-bytefly");',
 				'export { planMode as again } from "../../../pi-bytefly/extensions/plan/policy.ts";',
@@ -177,6 +180,7 @@ describe("base public subpaths", () => {
 			"packages/pi-bytefly-code/extensions/codebase/bad.ts -> @gavin-hu/pi-bytefly",
 			"packages/pi-bytefly-code/extensions/codebase/bad.ts -> @gavin-hu/pi-bytefly/extensions/job/types.ts",
 			"packages/pi-bytefly-code/extensions/codebase/bad.ts -> @gavin-hu/pi-bytefly/extensions/plan/policy.ts",
+			"packages/pi-bytefly-code/extensions/codebase/bad.ts -> @gavin-hu/pi-bytefly/lib/host/missing.ts (missing file)",
 		]);
 	});
 });
