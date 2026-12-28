@@ -45,10 +45,12 @@ const FACET_CONTRIBUTIONS: readonly PolicyContribution[] = [
 		effects: {
 			card: { class: "record", byAction: (raw) => (isReadAction(CARD_TABLE, raw) ? "none" : "record") },
 			team: { class: "record", byAction: (raw) => (isReadAction(TEAM_TABLE, raw) ? "none" : "record") },
-			code_review: { class: "record" },
+			code_review: { class: "session" },
 		},
 		verbs: [CARD_TABLE, TEAM_TABLE],
-		planRules: [{ tool: "code_review", tier: "deny", clause: "`code_review` runs a review command in a worktree." }],
+		planRules: [
+			{ tool: "code_review", tier: "deny", clause: "`code_review` serves a review page that writes only this session's state." },
+		],
 	},
 ];
 
@@ -146,7 +148,7 @@ describe("with the facet contributions loaded", () => {
 		expect(plan().verdict("team", { action: "send" }).tier).toBe("ask");
 		const review = plan().verdict("code_review", { action: "open" });
 		expect(review.tier).toBe("deny");
-		expect(review.why).toContain("`code_review` runs a review command in a worktree.");
+		expect(review.why).toContain("`code_review` serves a review page that writes only this session's state.");
 	});
 });
 
