@@ -9,8 +9,7 @@
  */
 
 import { asBoolean, clampInteger } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
-import { loadConfigSection } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
-import { codebaseBlock } from "../config.ts";
+import { loadCodebase } from "../config.ts";
 
 export interface ServeConfig {
 	/** Files larger than this are not rendered inline. */
@@ -90,14 +89,5 @@ export function normalizeConfig(
 
 /** Load the effective config for a working directory. */
 export function loadConfig(cwd: string, agentDir?: string): ServeConfig {
-	const block = codebaseBlock("browse", cwd, agentDir);
-	// Key by key: a key the `codebase.browse` block names wins, and every key it omits is still
-	// read from the old `file-browse` section, then from the defaults.
-	return loadConfigSection(
-		cwd,
-		"file-browse",
-		DEFAULT_CONFIG,
-		(raw, base) => normalizeConfig({ ...raw, ...block }, base),
-		{ ...(agentDir === undefined ? {} : { agentDir }) },
-	);
+	return loadCodebase(cwd, "browse", "file-browse", DEFAULT_CONFIG, normalizeConfig, agentDir);
 }
