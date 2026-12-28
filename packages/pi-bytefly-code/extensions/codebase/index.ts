@@ -14,6 +14,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import type { RepoHint } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { registerPolicyContribution } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import { ensureDeferredToolSearch } from "@gavin-hu/pi-bytefly/lib/host/tool-search.ts";
 import { CODEBASE_POLICY } from "./contribution.ts";
 import { browseDoor, type FileBrowserDeps } from "./doors/browse.ts";
 import { reviewDoor, type CodeReviewDeps } from "./doors/review.ts";
@@ -36,4 +37,5 @@ export default function codebase(pi: ExtensionAPI, deps: CodebaseDeps = {}): voi
 	const repo = deps.repo === undefined ? {} : { repo: deps.repo };
 	const pages = browseDoor(pi, { ...(deps.browse ?? {}), ...repo });
 	reviewDoor(pi, { ...(deps.review ?? {}), ...repo }, pages);
+	pi.on("session_start", () => ensureDeferredToolSearch(pi));
 }
