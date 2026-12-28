@@ -8,7 +8,6 @@
 
 import { Type, type Static } from "typebox";
 import { stripTerminalSequences, truncateToWidth } from "@earendil-works/pi-tui";
-import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { Question, RawOption, RawQuestion } from "./types.ts";
 
@@ -131,7 +130,9 @@ function normalizeOptions(raw: unknown, index: number): RawOption[] {
 		const label = typeof option.label === "string" ? sanitizeLine(option.label) : "";
 		if (!label) throw new Error(`Question ${index + 1}: every option needs a label.`);
 		if (label.length > MAX_LABEL_CHARS) {
-			throw new Error(`Question ${index + 1}: ${overLimit("option label", label.length, MAX_LABEL_CHARS)}`);
+			throw new Error(
+				`Question ${index + 1}: option label is ${label.length} characters; the limit is ${MAX_LABEL_CHARS} — trim ${label.length - MAX_LABEL_CHARS}.`,
+			);
 		}
 		const key = label.toLowerCase();
 		if (seen.has(key)) throw new Error(`Question ${index + 1}: duplicate option "${label}".`);
@@ -139,7 +140,7 @@ function normalizeOptions(raw: unknown, index: number): RawOption[] {
 		const descriptionText = typeof option.description === "string" ? sanitizeLine(option.description) : "";
 		if (descriptionText.length > MAX_DESCRIPTION_CHARS) {
 			throw new Error(
-				`Question ${index + 1}: ${overLimit("option description", descriptionText.length, MAX_DESCRIPTION_CHARS)}`,
+				`Question ${index + 1}: option description is ${descriptionText.length} characters; the limit is ${MAX_DESCRIPTION_CHARS} — trim ${descriptionText.length - MAX_DESCRIPTION_CHARS}.`,
 			);
 		}
 		const description = descriptionText || undefined;
@@ -167,7 +168,9 @@ export function normalizeQuestions(raw: unknown): Question[] {
 		const text = typeof item.question === "string" ? sanitizeLine(item.question) : "";
 		if (!text) throw new Error(`Question ${i + 1} is missing its question text.`);
 		if (text.length > MAX_QUESTION_CHARS) {
-			throw new Error(`Question ${i + 1}: ${overLimit("question text", text.length, MAX_QUESTION_CHARS)}`);
+			throw new Error(
+				`Question ${i + 1}: question text is ${text.length} characters; the limit is ${MAX_QUESTION_CHARS} — trim ${text.length - MAX_QUESTION_CHARS}.`,
+			);
 		}
 
 		const options = normalizeOptions(item.options, i);

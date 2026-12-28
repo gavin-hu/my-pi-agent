@@ -17,9 +17,16 @@ import {
 	normalizeQuestions,
 } from "./schema.ts";
 
+interface SchemaNode {
+	properties?: Record<string, SchemaNode>;
+	items?: SchemaNode;
+	maxLength?: unknown;
+}
+
 /** The properties of the `questions` item schema, as the host publishes them. */
-const questionSchema = QuestionParams.properties.questions.items.properties;
-const optionSchema = questionSchema.options.items.properties;
+const root = QuestionParams as unknown as SchemaNode;
+const questionSchema = root.properties?.questions?.items?.properties ?? {};
+const optionSchema = questionSchema.options?.items?.properties ?? {};
 
 describe("published question bounds", () => {
 	test("publishes a cap for every free-text input the model sends", () => {
