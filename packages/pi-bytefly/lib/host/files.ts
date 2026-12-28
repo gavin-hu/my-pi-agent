@@ -46,6 +46,8 @@ export interface AtomicWriteOptions {
 	 * the shared writer is not the place to decide that.
 	 */
 	dirMode?: number;
+	/** Put the dot on the temp name, for a directory a person lists. */
+	hidden?: boolean;
 }
 
 /**
@@ -128,7 +130,7 @@ export function writeTextAtomic(path: string, text: string, options: AtomicWrite
 		options.dirMode === undefined ? { recursive: true } : { recursive: true, mode: options.dirMode },
 	);
 	if (options.dirMode !== undefined) tightenMode(dirname(path), options.dirMode);
-	const temp = tempPathFor(path);
+	const temp = tempPathFor(path, { hidden: options.hidden });
 	try {
 		if (options.mode === undefined) writeFileSync(temp, text, "utf-8");
 		else {

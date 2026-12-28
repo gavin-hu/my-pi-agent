@@ -16,7 +16,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { MAX_DOCUMENT_BYTES, publishNew, readJsonResult, replaceJson, writeJsonAtomic } from "./files.ts";
+import { FILE_MODE, MAX_DOCUMENT_BYTES, publishNew, readJsonResult, replaceJson, writeJsonAtomic, writeTextAtomic } from "./files.ts";
 
 describe("readJsonResult", () => {
 	let dir = "";
@@ -61,6 +61,25 @@ describe("readJsonResult", () => {
 		const loop = join(dir, "loop.json");
 		symlinkSync(loop, loop);
 		expect(readJsonResult(loop).state).toBe("error");
+	});
+});
+
+describe("writeTextAtomic", () => {
+	let dir = "";
+
+	beforeEach(() => {
+		dir = mkdtempSync(join(tmpdir(), "pi-files-text-"));
+	});
+
+	afterEach(() => {
+		rmSync(dir, { recursive: true, force: true });
+	});
+
+	test("writes a hidden temp name with the requested mode and leaves no temp", () => {
+		const path = join(dir, "plan.md");
+		writeTextAtomic(path, "content", { mode: FILE_MODE, hidden: true });
+		expect(statSync(path).mode & 0o777).toBe(FILE_MODE);
+		expect(readdirSync(dir)).toEqual(["plan.md"]);
 	});
 });
 
