@@ -13,7 +13,7 @@
  */
 
 import type { RosterSession } from "../session/roster.ts";
-import type { BoardDeferred } from "../round.ts";
+import { type BoardDeferred, moduleOf } from "../deferred.ts";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { planIsGone } from "./artifact.ts";
 import { holds, matchesQuery } from "../board/card.ts";
@@ -41,7 +41,7 @@ async function named(
 	defer: BoardDeferred,
 ): Promise<readonly TeammateRow[] | undefined> {
 	if (roster === undefined) return undefined;
-	const { namedRows } = await defer.teammate.get();
+	const { namedRows } = await moduleOf<typeof import("../roster/name.ts")>(defer.teammate);
 	return namedRows(roster);
 }
 

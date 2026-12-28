@@ -12,7 +12,9 @@
 import { asRecord, clampInteger } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
 import { loadConfigSection } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
 import { labelKey, normalizeLabel } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
-import type { Contract, ContractRule } from "./contract.ts";
+import type { BoardAuthority, Contract, ContractRule, TeamContractConfig } from "./types.ts";
+
+export type { BoardAuthority, ContractRule, TeamContractConfig } from "./types.ts";
 
 /** The largest limit a misconfigured file may ask for. */
 export const MAX_WIP = 20;
@@ -46,17 +48,6 @@ export function normalizeWip(raw: Record<string, unknown> | undefined, base: Wip
 	};
 }
 
-/**
- * Who answers the pen's gates: the person at the keyboard, or the lead's own judgement.
- *
- * The file states it as `pen.who`; the word is the same one the sign record keeps. Two words, and the
- * same two a sign records, so a round, a setting and an audit line cannot carry
- * three ideas: `person` is a board where a human signs, `lead` is one that runs unattended — the
- * lead signs, lands and decides for itself. The default is `person`, because a board that grants
- * itself judgement the first time nobody says otherwise is the failure this setting exists against.
- */
-export type BoardAuthority = "person" | "lead";
-
 /** Who answers when nobody said: the person, so autonomy is a decision a file makes. */
 export const DEFAULT_AUTHORITY: BoardAuthority = "person";
 
@@ -88,13 +79,6 @@ export function normalizeLandingMode(raw: unknown, base: LandingMode = DEFAULT_L
 /** Who answers the pen. */
 export interface TeamPenConfig {
 	authority: BoardAuthority;
-}
-
-/** The default each delegated check applies when a card states none. */
-export interface TeamContractConfig {
-	deps: ContractRule;
-	tests: ContractRule;
-	paths: ContractRule;
 }
 
 /** Which trunk the round's landing publishes to. */

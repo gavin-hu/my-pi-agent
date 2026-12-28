@@ -25,6 +25,7 @@ import { busLoaded, createDeliver } from "./session/client.ts";
 import { CARD_TOOL, TEAM_TOOL } from "./names.ts";
 import type { Card } from "./board/card.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
+export type { BoardDeferred } from "./deferred.ts";
 import type { Claims } from "../team/card/claims.ts";
 import { type BoardSession, actorOf, openBoardSession } from "../team/card/session.ts";
 /** The round's one open: the entry hosts the loader so no area needs a second `import()` of it. */
@@ -67,7 +68,6 @@ export const MOVING_TOOLS: readonly string[] = [TEAM_TOOL, CARD_TOOL];
  *
  * `lazy` drops a rejection, so a failed load is asked again next turn rather than answered for the
  * process's life; required rather than defaulted, because a fallback in a leaf would be a second site.
- * The return type is inferred on purpose: an annotation here is circular.
  */
 export function createDeferred() {
 	return {
@@ -98,9 +98,6 @@ export function createDeferred() {
 		writes: lazy(() => import("../team/card/writes.ts")),
 	};
 }
-
-/** The record {@link createDeferred} returns: derived from the factory so the two cannot drift. */
-export type BoardDeferred = ReturnType<typeof createDeferred>;
 
 /**
  * What this half hands the entry's wiring: the reads only the cards can answer, passed to the mail half

@@ -13,7 +13,9 @@
  */
 
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import type { Card, FieldError } from "./card.ts";
+import type { Card, CardType, FieldError, Priority } from "./types.ts";
+
+export type { CardType, Priority } from "./types.ts";
 
 /**
  * The kinds of work a card can be, each named by what it delivers.
@@ -24,10 +26,14 @@ import type { Card, FieldError } from "./card.ts";
  * closed, so an unclassifiable card is refused a word rather than given one nobody can act
  * on, and short, so two readers classify one card the same way.
  */
-export const CARD_TYPES = ["feature", "bug", "refactor", "docs", "test", "chore"] as const;
-
-/** One kind a card can be. */
-export type CardType = (typeof CARD_TYPES)[number];
+export const CARD_TYPES = [
+	"feature",
+	"bug",
+	"refactor",
+	"docs",
+	"test",
+	"chore",
+] as const satisfies readonly CardType[];
 
 /**
  * The type as stored: one of {@link CARD_TYPES}, or the reason it cannot be.
@@ -58,10 +64,7 @@ export function breakingOf(card: { breaking?: boolean }): boolean {
 }
 
 /** The priorities a card may carry, most urgent first — the order a lane sorts by. */
-export const PRIORITIES = ["high", "normal", "low"] as const;
-
-/** One priority a card can carry. */
-export type Priority = (typeof PRIORITIES)[number];
+export const PRIORITIES = ["high", "normal", "low"] as const satisfies readonly Priority[];
 
 /** What an absent priority means: a card is ordinary until somebody says otherwise. */
 export const DEFAULT_PRIORITY: Priority = "normal";

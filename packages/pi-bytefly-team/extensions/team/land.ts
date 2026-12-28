@@ -18,7 +18,7 @@ import { personActor } from "./board/sign.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { landCardDoor, landSeatFrom } from "./card/land-door.ts";
 import { type LandNoticeDeps, landNotice } from "./card/land-notice.ts";
-import type { Door, Line, WordParse } from "./commands.ts";
+import type { Door, Line, WordParse } from "./command-types.ts";
 import { LANDED_TYPE } from "./landed.ts";
 
 /**

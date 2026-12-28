@@ -28,6 +28,7 @@ import type { CardOp, ArtifactProof } from "./answer.ts";
 import type { Actor } from "../board/contract.ts";
 import { ambiguousLabel, lookupPeer, type PeerRow, peersWithAlarm } from "../roster/who.ts";
 import type { BoardSession } from "./session.ts";
+import { moduleOf } from "../deferred.ts";
 
 /** What one `hand` call carries: the call's own record, plus the card it names and who to. */
 export interface HandCall {
@@ -72,7 +73,7 @@ export async function handCard(call: HandCall): Promise<CallResult> {
 	// The gate, and the first thing a verb that reaches another session asks: a card's offer is a name
 	// peers resolve, and an offer from a session on no team reaches one a peer cannot answer. The cause
 	// is the membership's, so a `gone` record is not refused in the words of an unjoined pane.
-	const gate = await call.runtime.defer.join.get();
+	const gate = await moduleOf<typeof import("../roster/join.ts")>(call.runtime.defer.join);
 	const answer = await gate.membershipAt(call.runtime, call.ctx);
 	const cause = gate.causeOf(answer);
 	if (cause !== undefined) return refusal("hand", me, noTeamLine(cause), card);

@@ -22,7 +22,8 @@ import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { ArtifactProof, CardOp } from "./card/answer.ts";
 import type { BoardStore, MutateResult } from "./card/door.ts";
-import { type Door, HOLD_FLAG, type Line, WHY_FLAG, type WordParse } from "./commands.ts";
+import { type Door, HOLD_FLAG, type Line, type WordParse, WHY_FLAG } from "./command-types.ts";
+import { moduleOf } from "./deferred.ts";
 
 /** What the word says when it took a card off the board's work.
  *
@@ -100,7 +101,7 @@ export async function liftLine(door: Door, ctx: ExtensionCommandContext, parsed:
 			return { text: `board: ${cardRef(id)} is not on this board`, tone: "info" };
 		// A lift may re-enter `execute`, which owes the plan proof every entry into that lane owes — the
 		// same question `/board sign` asks, from the one module that reads it.
-		const proof = await door.defer.proof.get();
+		const proof = await moduleOf<typeof import("./card/proof.ts")>(door.defer.proof);
 		const artifact = await proof.provedPlan(door.session, ctx.cwd, store, id);
 		// The person, and nobody else: a `/` word is a keystroke, the one fact this host reads as attendance.
 		result = await store.mutate(id, liftOp(why, artifact), personActor(), door.session.now());

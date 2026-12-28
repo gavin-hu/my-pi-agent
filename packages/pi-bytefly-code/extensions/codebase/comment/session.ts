@@ -26,8 +26,8 @@ import {
 	sameScope,
 	scopeLabel,
 } from "../diff/scope.ts";
-import { createPageHolder, type PageHolder } from "../doors/browse.ts";
-import { heldReview, type Page, type ReviewPart } from "../page.ts";
+import { createPageHolder } from "../doors/holder.ts";
+import { heldReview, type Page, type PageHolder, type ReviewPart } from "../page/types.ts";
 import { createReviewCurrent } from "../transport/review/current.ts";
 import { scopeRefusal, scopeWork } from "../diff/scope-work.ts";
 import { createReviewStore, type ReviewComment } from "./store.ts";

@@ -25,12 +25,14 @@ export interface PackageManagerPrototype {
 	checkForAvailableUpdates: PackageUpdateCheck;
 }
 
-/** The installed suppression: the real check, and how to restore Pi's method. */
+/** The installed suppression: the real check, how to restore Pi's method, and whether it was installed. */
 export interface UpdateSuppression {
 	/** The original method, bound at call time so it still sees its manager. */
 	readonly check: PackageUpdateCheck;
 	/** Put Pi's method back; safe to call more than once. */
 	restore(): void;
+	/** False when the host lacks the method, so Pi's own notice is what shows. */
+	readonly supported: boolean;
 }
 
 /** The replacement the patch installs, so a test can tell it from Pi's method. */
@@ -47,16 +49,18 @@ export function suppressPiPackageUpdates(
 	prototype: PackageManagerPrototype = DefaultPackageManager.prototype as PackageManagerPrototype,
 ): UpdateSuppression {
 	const patch = patchPrototypeMethod(prototype, "checkForAvailableUpdates", SUPPRESSED);
-	if (!patch.original) return { check: async () => [], restore: patch.restore };
+	if (!patch.original) return { check: async () => [], restore: patch.restore, supported: false };
 
 	const originalCheck = patch.original as unknown as (this: DefaultPackageManager) => Promise<PackageUpdate[]>;
-	return { check: (manager) => originalCheck.call(manager), restore: patch.restore };
+	return { check: (manager) => originalCheck.call(manager), restore: patch.restore, supported: true };
 }
 
-/** The installed release-notice shim, and how to give Pi its method back. */
+/** The installed release-notice shim, how to give Pi its method back, and whether it was installed. */
 export interface ReleaseNoticeShim {
 	/** Put Pi's method back; safe to call more than once. */
 	restore(): void;
+	/** False when the host lacks the method, so Pi's own notice is what shows. */
+	readonly supported: boolean;
 }
 
 /**
@@ -80,5 +84,6 @@ export function suppressPiReleaseNotice(
 			if (typeof original === "function") original.call(this, release);
 		}
 	};
-	return patchPrototypeMethod(prototype, "showNewVersionNotification", patched);
+	const patch = patchPrototypeMethod(prototype, "showNewVersionNotification", patched);
+	return { restore: patch.restore, supported: patch.original !== undefined };
 }

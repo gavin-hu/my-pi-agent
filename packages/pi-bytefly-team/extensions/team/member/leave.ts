@@ -19,7 +19,7 @@ import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { Unregister } from "../session/client.ts";
 import { cardRef, type Card, holds } from "../board/card.ts";
 import { actorOf, type SessionName, wordOf } from "../roster/who.ts";
-import type { TeamWindow } from "./window.ts";
+import type { TeamWindow } from "./window-types.ts";
 
 /**
  * One fact that holds a session on the team, and the verb that frees it.

@@ -1,20 +1,21 @@
 /**
- * The copied-helper gate: an extension does not restate a function `lib/` already exports.
+ * The copied-helper gate: an extension does not restate a function base `lib/` already exports.
  *
- * The rule lives in `lib/README.md`: "A helper that exists here must be imported, not redefined."
- * A name alone cannot measure it — several extensions have their own `clip` or `repoRoot` with a
- * different body — so the gate compares the name and the normalized body together. Only an exact
- * copy trips it; a deliberate wrapper around the lib function keeps its own body and passes.
+ * The rule lives in `packages/pi-bytefly/lib/README.md`: "A helper that exists here must be imported,
+ * not redefined." A name alone cannot measure it — several extensions have their own `clip` or
+ * `repoRoot` with a different body — so the gate compares the name and the normalized body together.
+ * Only an exact copy trips it; a deliberate wrapper around the lib function keeps its own body and
+ * passes.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { dirname, join, relative, sep } from "node:path";
 import ts from "typescript";
 
-const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+/** The repository root: this suite sits in `scripts/`. */
+const REPO = join(import.meta.dir, "..");
 
 const temps: string[] = [];
 afterAll(() => {
@@ -23,6 +24,7 @@ afterAll(() => {
 
 /** Every `.ts` source one directory tree holds, tests excluded, sorted. */
 function sourceFiles(root: string): string[] {
+	if (!existsSync(root)) return [];
 	const found: string[] = [];
 	const walk = (dir: string): void => {
 		for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -37,6 +39,17 @@ function sourceFiles(root: string): string[] {
 	};
 	walk(root);
 	return found.sort();
+}
+
+/** Every pack under `packages/` that carries an `extensions/` directory. */
+function extensionRoots(repoRoot: string): string[] {
+	const packagesRoot = join(repoRoot, "packages");
+	if (!existsSync(packagesRoot)) return [];
+	return readdirSync(packagesRoot, { withFileTypes: true })
+		.filter((entry) => entry.isDirectory() && entry.name !== "node_modules")
+		.map((entry) => join(packagesRoot, entry.name))
+		.filter((dir) => existsSync(join(dir, "package.json")) && existsSync(join(dir, "extensions")))
+		.sort();
 }
 
 /** The normalized body of one top-level function declaration, or undefined when it has none. */
@@ -76,25 +89,27 @@ function exportedFunctionsOf(file: string): Map<string, string> {
 	return found;
 }
 
-/** Every copied helper in the package's extension tree. */
-function copiedHelpersIn(root: string): string[] {
+/** Every copied helper in any pack's extension tree against base `lib/`. */
+function copiedHelpersIn(repoRoot: string): string[] {
 	const lib = new Map<string, string>();
-	for (const file of sourceFiles(join(root, "lib"))) {
-		const rel = relative(root, file).split(sep).join("/");
+	for (const file of sourceFiles(join(repoRoot, "packages", "pi-bytefly", "lib"))) {
+		const rel = relative(repoRoot, file).split(sep).join("/");
 		for (const [name, body] of exportedFunctionsOf(file)) lib.set(`${name}\0${body}`, rel);
 	}
 	const faults: string[] = [];
-	for (const file of sourceFiles(join(root, "extensions"))) {
-		const rel = relative(root, file).split(sep).join("/");
-		for (const [name, body] of functionsOf(file)) {
-			const home = lib.get(`${name}\0${body}`);
-			if (home !== undefined) faults.push(`${rel} copies ${home}:${name}`);
+	for (const pack of extensionRoots(repoRoot)) {
+		for (const file of sourceFiles(join(pack, "extensions"))) {
+			const rel = relative(repoRoot, file).split(sep).join("/");
+			for (const [name, body] of functionsOf(file)) {
+				const home = lib.get(`${name}\0${body}`);
+				if (home !== undefined) faults.push(`${rel} copies ${home}:${name}`);
+			}
 		}
 	}
 	return faults.sort();
 }
 
-/** A synthetic package root with the given root-relative files. */
+/** A synthetic repository root with the given repo-relative files. */
 function syntheticRoot(files: Record<string, string>): string {
 	const root = mkdtempSync(join(tmpdir(), "bytefly-copied-"));
 	temps.push(root);
@@ -103,22 +118,29 @@ function syntheticRoot(files: Record<string, string>): string {
 		mkdirSync(dirname(full), { recursive: true });
 		writeFileSync(full, source);
 	}
-	mkdirSync(join(root, "lib"), { recursive: true });
-	mkdirSync(join(root, "extensions"), { recursive: true });
 	return root;
 }
 
 describe("copied helpers", () => {
-	test("no extension top-level function copies a lib export's name and body", () => {
-		expect(copiedHelpersIn(PACKAGE_ROOT)).toEqual([]);
+	test("no extension function in any pack copies a base lib export's name and body", () => {
+		expect(copiedHelpersIn(REPO)).toEqual([]);
 	});
 
-	test("flags an exact copy and accepts a same-named helper with a different body", () => {
+	test("flags an exact copy in base or a facet and accepts a same-named helper with a different body", () => {
 		const root = syntheticRoot({
-			"lib/text.ts": "export function clip(text: string): string { return text.slice(0, 10); }\n",
-			"extensions/a/copy.ts": "export function clip(text: string): string {\n\treturn text.slice(0, 10);\n}\n",
-			"extensions/b/other.ts": "export function clip(text: string): string { return text.slice(0, 20); }\n",
+			"packages/pi-bytefly/package.json": JSON.stringify({ name: "@gavin-hu/pi-bytefly" }),
+			"packages/pi-bytefly/lib/text.ts": "export function clip(text: string): string { return text.slice(0, 10); }\n",
+			"packages/pi-bytefly/extensions/a/copy.ts":
+				"export function clip(text: string): string {\n\treturn text.slice(0, 10);\n}\n",
+			"packages/pi-bytefly/extensions/b/other.ts":
+				"export function clip(text: string): string { return text.slice(0, 20); }\n",
+			"packages/pi-bytefly-team/package.json": JSON.stringify({ name: "@gavin-hu/pi-bytefly-team" }),
+			"packages/pi-bytefly-team/extensions/team/copy.ts":
+				"export function clip(text: string): string {\n\treturn text.slice(0, 10);\n}\n",
 		});
-		expect(copiedHelpersIn(root)).toEqual(["extensions/a/copy.ts copies lib/text.ts:clip"]);
+		expect(copiedHelpersIn(root)).toEqual([
+			"packages/pi-bytefly-team/extensions/team/copy.ts copies packages/pi-bytefly/lib/text.ts:clip",
+			"packages/pi-bytefly/extensions/a/copy.ts copies packages/pi-bytefly/lib/text.ts:clip",
+		]);
 	});
 });

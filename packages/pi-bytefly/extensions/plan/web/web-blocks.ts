@@ -127,7 +127,7 @@ export function blockAtLine(
  * names without the splice declaration is a `ReferenceError` on the page's first paint.
  */
 export function rectOf(node: ClientNode): { top: number; bottom: number } {
-	return (node as unknown as { getBoundingClientRect(): { top: number; bottom: number } }).getBoundingClientRect();
+	return node.getBoundingClientRect();
 }
 
 /**

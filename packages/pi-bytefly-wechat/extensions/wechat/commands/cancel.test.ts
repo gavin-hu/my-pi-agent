@@ -57,7 +57,7 @@ function harness(prompts: readonly PendingPromptInfo[], options: { turnsRunning?
 async function run(deps: CommandDeps) {
 	if (!CANCEL) throw new Error("the verb table has no cancel verb");
 	const { ctx, notices } = fakeCtx({ mode: "rpc" });
-	await CANCEL.run(ctx, deps);
+	await CANCEL.run(ctx, deps, "");
 	return notices;
 }
 

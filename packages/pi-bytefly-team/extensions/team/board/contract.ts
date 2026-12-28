@@ -38,20 +38,39 @@ import { optionalText } from "./verification.ts";
  */
 export type { SizeGatesOutcome, Verification } from "./verification.ts";
 export { isVerification } from "./verification.ts";
-import type { Card, FieldError, Landing } from "./card.ts";
-import type { BoardAuthority, TeamContractConfig } from "./settings.ts";
+import type {
+	BoardAuthority,
+	Card,
+	CardLanding,
+	Contract,
+	ContractDelegation,
+	ContractDelegationField,
+	ContractField,
+	ContractRule,
+	ContractWrite,
+	FieldError,
+	Handoff,
+	PenHand,
+	SignKind,
+	SignRecord,
+	TeamContractConfig,
+} from "./types.ts";
+
+export type {
+	Actor,
+	CardLanding,
+	Contract,
+	ContractDelegation,
+	ContractDelegationField,
+	ContractField,
+	ContractRule,
+	ContractWrite,
+	Handoff,
+	SeatStanding,
+} from "./types.ts";
 
 // The ask and the grant are the card's records, so they are the floor's beside the sign they are about
-import {
-	isSign,
-	isSignRequest,
-	isTold,
-	MAX_CONTRACT,
-	type PenHand,
-	type SignKind,
-	type SignRecord,
-	type SignRequest,
-} from "./sign.ts";
+import { isSign, isSignRequest, isTold, MAX_CONTRACT } from "./sign.ts";
 
 /**
  * The three facts a sign owns, re-exported from where they now live.
@@ -65,31 +84,6 @@ import {
 export { isTold, MAX_CONTRACT, normalizeInstruction } from "./sign.ts";
 
 /**
- * The seat a session holds, when it holds one: absent is a peer.
- *
- * `held` is the seat the round knows — coordination only, its tool set narrowed, the code a card's.
- * It was a pair once, the second value the same seat under a work grant; the grant is gone (#1133)
- * because a seat that works the card it approved is the four eyes its own gate is about.
- */
-export type SeatStanding = "held";
-
-/** Who is attempting an operation: a session when it has one, and the label it is addressed by. */
-export interface Actor {
-	id?: string;
-	label: string;
-	/**
-	 * Which seat this session holds: absent for a peer, `held` for the coordination seat.
-	 *
-	 * `who()` is where it is composed, from the lease on disk (`workflow/session.ts`), because that is
-	 * the one place a session's own answer is built and the one place holding the context a read
-	 * needs. It is the *authority* the lead doors read — `mayMove`'s `plan → execute`,
-	 * `mayTakeBack`'s reclaim, and `presentGate`'s second presenter — and the sign gates do not,
-	 * because a sign is the person's act or a session's under a granted pen.
-	 */
-	seat?: SeatStanding;
-}
-
-/**
  * The keys every contract file states, in the order a reader names them.
  *
  * Apart from {@link CONTRACT_LINES} because this list is a *shape*: `isContract` requires each
@@ -100,23 +94,8 @@ const CONTRACT_FIELDS = ["goal", "acceptance", "scopeOut"] as const;
 /** Every line a complete contract states, in the order a refusal names them. */
 export const CONTRACT_LINES = [...CONTRACT_FIELDS, "verify"] as const;
 
-/** The rule a contract delegates a check under: open to anyone, the lead's, or closed. */
-export type ContractRule = "open" | "lead" | "closed";
-
 /** The four delegation fields a contract may record beside its promise. */
 export const DELEGATION_FIELDS = ["authority", "deps", "tests", "paths"] as const;
-
-/** One delegation field. */
-export type ContractDelegationField = (typeof DELEGATION_FIELDS)[number];
-
-/** The delegation a contract may state, each optional for a contract stored before it existed. */
-export type ContractDelegation = Partial<Pick<Contract, ContractDelegationField>>;
-
-/** The fields one contract write may change: the four promise lines and the four delegation fields. */
-export type ContractWrite = Partial<Record<ContractField, string>> & ContractDelegation;
-
-/** One line of a contract. */
-export type ContractField = (typeof CONTRACT_LINES)[number];
 
 /**
  * What a printer says for a line the contract still owes.
@@ -127,39 +106,6 @@ export type ContractField = (typeof CONTRACT_LINES)[number];
  * reason line is reading the same fact, not two spellings of it.
  */
 export const CONTRACT_LINE_OWED = "missing";
-
-/** What a card promises before it may be executed. */
-export interface Contract {
-	/** What the feature is for, in one line. */
-	goal: string;
-	/** How a reader can tell it is done, in one line. */
-	acceptance: string;
-	/** What this deliberately does not do, so a reviewer does not ask for it. */
-	scopeOut: string;
-	/**
-	 * The command that proves the acceptance, and the run its spot-check keeps.
-	 *
-	 * Absent only on a contract stored before the line was required: a complete contract names
-	 * one, and a card that names none is refused a sign rather than taken on trust.
-	 */
-	verify?: string;
-	/** Who approved this wording, and when. Absent until somebody who does not hold the card reads it. */
-	approved?: SignRecord;
-	/**
-	 * What a session presented for the sign this card owes, while no pen has written it yet.
-	 *
-	 * It rides the contract because that is the record a sign is about — an approval names a wording,
-	 * so a changed line drops the presentation by construction, exactly as {@link mergedContract}
-	 * drops the approval — and a spot-check's request is cleared by the sign that answers it.
-	 */
-	request?: SignRequest;
-	/** The highest authority a card's gates may spend, clamped under the board's own. */
-	authority?: BoardAuthority;
-	/** Which check the card delegates: deps, tests and paths are recorded and shown, never executed automatically. */
-	deps?: ContractRule;
-	tests?: ContractRule;
-	paths?: ContractRule;
-}
 
 /** One contract line as stored: one sanitized line, or the reason it cannot be one. */
 export function normalizeContractField(field: ContractField, raw: unknown): { text: string } | FieldError {
@@ -261,30 +207,6 @@ export function delegationFor(
 	};
 }
 
-/**
- * The reviewed tree a landing was handed, recorded on the card before the merge it may not survive.
- *
- * `landed` names the merge that carried the work, and it cannot be written before that merge exists.
- * This is the other half, and the one a dead process must not take with it: the commit the seat's
- * landing was handed and the branch the spot-check read it on, so a close with no sign left can still
- * resolve the merge the chain declares. `sha` is the reviewed commit, never a merge (#1161).
- */
-export interface CardLanding {
-	/** The reviewed commit: the tree the presentation's run proved. */
-	sha: string;
-	/** The branch that tree was checked out on, as the presentation recorded it. */
-	branch: string;
-	/**
-	 * The merge subject the landing was handed, when the presentation signed one.
-	 *
-	 * Optional because a card can be in `execute` with an older sign: the landing then refuses with a
-	 * re-present rather than recording words nobody signed.
-	 */
-	subject?: string;
-	/** When the landing took the record, on the board's clock. */
-	at: number;
-}
-
 /** Whether `value` is a landing record: a commit, the branch it was read on, and a whole moment. */
 export function isCardLanding(value: unknown): value is CardLanding {
 	if (typeof value !== "object" || value === null) return false;
@@ -295,31 +217,6 @@ export function isCardLanding(value: unknown): value is CardLanding {
 	}
 	if (!optionalText(record.subject)) return false;
 	return typeof record.at === "number" && Number.isInteger(record.at);
-}
-
-/**
- * A handoff, and whether the bus took its message.
- *
- * `told` means the bus wrote the message, not that its owner read it: mail is pruned after a day, so
- * this record can only answer for the moment of the handoff.
- *
- * **No verb writes one since #1133.** A hand offers a card and never makes a peer its owner, so the
- * reader here is for a card a build before that one wrote: `isOwner` still accepts the record, and a
- * row still prints `not told` beside it, rather than refusing a file the board already holds.
- */
-export interface Handoff {
-	/** When the handoff was recorded. */
-	at: number;
-	/** When the bus settled the message it carried; absent while it never did. */
-	told?: { at: number };
-	/**
-	 * The bus could not name the session this handoff was written for, so the owner has no id.
-	 *
-	 * It withdraws authority, never addressability: `holds` refuses a label match against this owner,
-	 * while the announce path still sends to the label it carries. A reader that took "unresolved"
-	 * for "unreachable" would look for a bug that is not there.
-	 */
-	unresolved?: true;
 }
 
 /** Whether `value` is a handoff this build wrote: a stamp, and a settled message or none. */

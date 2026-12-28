@@ -37,7 +37,6 @@ import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent"
 import { repoKeyFor } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import type { TeamLocation } from "../board/open.ts";
-import type { BoardDeferred } from "../round.ts";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { ensurePrivateDir } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
@@ -191,7 +190,6 @@ export async function openBoard(
 	options: {
 		agentDir?: string;
 		fingerprint?: () => string | undefined;
-		defer: BoardDeferred;
 		/** A repository a caller already resolved, or a seam that says `fromGit: false`. */
 		repo?: StoreRepo;
 	},

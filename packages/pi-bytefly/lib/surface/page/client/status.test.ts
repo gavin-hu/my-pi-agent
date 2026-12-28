@@ -30,7 +30,11 @@ function badgeNode(id: string): FakeNode {
 		hidden: false,
 		href: "",
 		id,
-		style: { width: "" },
+		style: { width: "", height: "" },
+		clientHeight: 0,
+		scrollHeight: 0,
+		previousElementSibling: null,
+		getBoundingClientRect: () => ({ top: 0, left: 0, bottom: 0 }),
 		type: "",
 		scrollTop: 0,
 		contains: () => false,
@@ -49,6 +53,7 @@ function badgeNode(id: string): FakeNode {
 		addEventListener: (type, listener) => {
 			if (type === "click") listeners.push(() => listener({}));
 		},
+		removeEventListener: () => {},
 		click: () => {
 			for (const listener of listeners) listener();
 		},

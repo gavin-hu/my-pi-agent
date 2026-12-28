@@ -22,8 +22,10 @@ import { busPaths, storedName } from "../session/layout.ts";
 import { dropIfEmpty, JSON_SUFFIX, listJson, readJsonAs } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { type BusMessage, isBusMessage, listMessages } from "../session/mail.ts";
 import { discardHuman, pruneHuman } from "../human/human-queue.ts";
-import type { BusStore } from "./store.ts";
+import type { MailStore } from "./store-types.ts";
 import type { CursorSource, Direction, DiscardResult, KeptMail, PeekOptions } from "./types.ts";
+
+export type { MailStore } from "./store-types.ts";
 
 /**
  * The message id a file name holds.
@@ -35,56 +37,6 @@ import type { CursorSource, Direction, DiscardResult, KeptMail, PeekOptions } fr
  * Do not move it back for tidiness: the module it would return to cannot defer the constant.
  */
 export const idOfFile = (name: string): string => name.slice(0, -JSON_SUFFIX.length);
-
-/** The half of the store that owns the inboxes. */
-export type MailStore = Pick<BusStore, "peek"> & {
-	/**
-	 * End the mail past its TTL, in this session's inbox and in the ones no record holds — with the
-	 * held inboxes given, because the records are the store's to read and this module never loads it.
-	 *
-	 * Two ages and two instants: a message ends a `ttl.messageTtlMs` after it landed, and — in an inbox
-	 * whose record has died — a note ends `ttl.unheldTtlMs` after that death, which the caller reads
-	 * from the inbox's marker.
-	 *
-	 * `own` is the inbox this session reads, absent for a pane that never joined: that caller is on no
-	 * record's behalf, so the copies nobody holds are the whole of what its walk may end.
-	 */
-	pruneMail(
-		input: { now: number; ttl: { messageTtlMs: number; unheldTtlMs: number }; own?: string },
-		held: ReadonlySet<string>,
-	): Promise<void>;
-	/**
-	 * Remove the mail `ids` name from this session's inbox and from the inboxes no record holds — with
-	 * the holders given, because the records are the store's to read and this module never loads
-	 * `store.ts`.
-	 *
-	 * `own` is the inbox this session reads, absent for a pane that has only read the bus: it has no
-	 * mail of its own to clear, and the copies nobody holds are not a member's to be unable to end.
-	 */
-	discard(input: { ids: readonly string[]; own?: string }, held: ReadonlyMap<string, string>): Promise<DiscardResult>;
-	/**
-	 * End the notes a read told: a `message` and an `event` in this inbox, and nothing else.
-	 *
-	 * An `ask` is a debt a peer still expects an answer to and a `handoff` is work, so both outlive the
-	 * read — the rule `expired` applies to the grace, applied here to a clearing. A file this build cannot
-	 * parse is left for the same reason `walk` names it rather than eating it. `own` is the reader's own
-	 * inbox, so no peer's copy is reachable, and the ids it answers are the ones it ended.
-	 */
-	clear(input: { ids: readonly string[]; own: string }): Promise<readonly string[]>;
-	/**
-	 * End the copies of one ask that no live record can read: the sender's own door.
-	 *
-	 * A reply is a file in the asker's inbox, so a copy held by a session the bus has pruned can never
-	 * be answered — that is the copy this takes. A copy a live record holds is left exactly where it is
-	 * and handed back with its holder's label, because that session may still read it. The asker is
-	 * checked here, on the file, rather than by the caller: a copy this session did not send is refused
-	 * before anything is removed, and the refusal is the sentence.
-	 */
-	withdrawAsk(
-		input: { id: string; from: string; live: ReadonlySet<string> },
-		held: ReadonlyMap<string, string>,
-	): Promise<DiscardResult>;
-};
 
 /** The sweep that clears the temp files a crashed writer leaves, which the store owns the one
  * `import()` of: this file defers no module of its own, so the entry has one literal per target (#1211). */

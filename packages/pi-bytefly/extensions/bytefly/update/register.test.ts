@@ -46,6 +46,7 @@ interface HarnessOptions {
 	packages?: PackageSource[];
 	now?: number;
 	cwd?: string;
+	supported?: boolean;
 }
 
 interface Harness {
@@ -116,6 +117,7 @@ function createHarness(options: HarnessOptions = {}): Harness {
 				restore: () => {
 					state.restores += 1;
 				},
+				supported: options.supported !== false,
 			};
 		},
 		onUpdate: () => {
@@ -213,13 +215,29 @@ describe("registerUpdate — the session start", () => {
 	});
 
 	test("a non-tui session installs no shim and runs no check", async () => {
-		const h = createHarness({ mode: "rpc", read: async () => [ownRow()], latest: async () => NEXT });
+		const h = createHarness({ mode: "rpc", read: async () => [ownRow()], latest: async () => NEXT, supported: false });
 		await h.emit("session_start");
 		await flush();
 		expect(h.state.suppresses).toBe(0);
 		expect(h.state.reads).toBe(0);
 		expect(h.store.latest()).toBeUndefined();
 		expect(h.state.messages).toEqual([]);
+	});
+
+	test("an inert host suppression posts one fallback notice and never repeats it", async () => {
+		const h = createHarness({ cache: freshEntry([]), supported: false });
+		await h.emit("session_start");
+		await flush();
+		expect(h.state.messages).toHaveLength(1);
+		const notice = h.state.messages[0] as { details: { title: string; severity?: string; items?: unknown[] } };
+		expect(notice.details.title).toBe("host update hook changed");
+		expect(notice.details.severity).toBe("warn");
+		expect(notice.details.items).toHaveLength(2);
+		await h.emit("session_start");
+		await flush();
+		expect(h.state.messages).toHaveLength(1);
+		await h.emit("session_shutdown");
+		expect(h.state.restores).toBe(1);
 	});
 });
 

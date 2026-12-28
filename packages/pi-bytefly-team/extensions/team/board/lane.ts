@@ -18,17 +18,16 @@
  * Value-only: no I/O, no clock. A caller that has a card reads {@link laneOf}.
  */
 
-import type { Card } from "./card.ts";
+import type { Card, Lane, Waiting } from "./types.ts";
 import { isEscalationMark, type EscalationMark } from "./escalation.ts";
 import { speaks } from "./sign.ts";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
 
-/** The lanes, in the order the page, the rollup, and the transcript read them. */
-export const LANES = ["backlog", "plan", "execute", "blocked", "done"] as const;
+export type { Lane, Waiting } from "./types.ts";
 
-/** One lane a card can sit in. */
-export type Lane = (typeof LANES)[number];
+/** The lanes, in the order the page, the rollup, and the transcript read them. */
+export const LANES = ["backlog", "plan", "execute", "blocked", "done"] as const satisfies readonly Lane[];
 
 /** Whether `value` is one of the lanes, so an untrusted lane is a refusal and not a crash. */
 export function isLane(value: unknown): value is Lane {
@@ -45,35 +44,6 @@ export const OWNERLESS_LANES: readonly Lane[] = ["backlog"];
 
 /** Longest sentence saying what a parked card is waiting on: one line, so it fits a row. */
 export const MAX_WAITING = 200;
-
-/**
- * Why a card is parked: who set it aside, when, why, and — when the caller said so — until when.
- *
- * One record for the lane and the pool, because a park is one decision: an owned card waits on a
- * decision, and a card in the pool is set aside, and neither is work anybody can pick up. `why`
- * is what a reader acts on; `until` is a moment, computed by the write from the caller's `30d`,
- * never a spelling — a passed moment moves nothing and is only what the card's own line prints.
- * `person` is the one brake a session cannot lift: a person at the keyboard parked it.
- */
-export interface Waiting {
-	/** Why it is parked, in one line: the reason a reader acts on, and what the round prints. */
-	why: string;
-	/** The label of whoever parked it. */
-	by: string;
-	/** When it was parked, on the board's clock; kept when a repeat fixes the reason. */
-	at: number;
-	/** The moment it was bounded to, when the caller gave one; a passed moment moves nothing. */
-	until?: number;
-	/**
-	 * Whether a person's own word is what parked it: the human brake (#1133).
-	 *
-	 * A label cannot say this — a person's actor is a name like any other — and the difference is the
-	 * whole rule: the pen may lift a park it made or a session made, and never one a human did.
-	 */
-	person?: true;
-	/** The escalation this park recorded, when it asked the person rather than the lead. */
-	escalation?: EscalationMark;
-}
 
 /**
  * The lane a card's own facts put it in.

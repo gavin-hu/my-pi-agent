@@ -18,17 +18,16 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { effectiveRealCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import type { RepoHint } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import type { Launch } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
-import type { Teardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
 import type { ServeConfig } from "../config/browse.ts";
-import type { PageReaders as RootReaders } from "../page.ts";
-import type { Page, PageOptions, PageOutcome, ReviewSeam } from "../page.ts";
+import type { Page, PageHolder, PageOptions, PageOutcome, PageReaders as RootReaders } from "../page/types.ts";
+import { createPageHolder } from "./holder.ts";
 
 export interface FileBrowserDeps {
 	/** Test seam: skip git readers outside a repository or when a suite says so. */
 	repo?: RepoHint;
 	/** Override the server factory (tests). */
 	/** Open the session's page (tests replace it); the real one is the holder's `ensure`. */
-	createServer?: (options: import("../page.ts").PageOptions) => Promise<import("../page.ts").PageOutcome>;
+	createServer?: (options: PageOptions) => Promise<PageOutcome>;
 	/** Record the tab the page asked for, instead of launching one (tests). */
 	open?: (url: string) => void;
 	/** Drive the launcher to a failure, so a case sees the notice (tests). */
@@ -297,103 +296,4 @@ export function browseDoor(
 	});
 
 	return pages;
-}
-
-/** Why the session's shared page ended, as a door's own cleanup sees it. */
-export type PageEnd = "release" | "stop" | "abandoned";
-
-/** The close seam's warning line, when a door has a context to show it in. */
-export interface PageStopOptions {
-	notify?: (line: string) => void;
-}
-
-/** A session's page: one at a time, whichever door asked for it first. */
-export interface PageHolder {
-	/** The page this session is serving, or undefined. */
-	current(): Page | undefined;
-	/**
-	 * The page, opening it when this session has none. Both doors call this, so `/browse` and
-	 * `/review` are one page rather than two mounts that would refuse each other; the second
-	 * caller's options are ignored but for the diff's state, which is late-bound.
-	 */
-	ensure(options: PageOptions): Promise<PageOutcome>;
-	/**
-	 * Install the diff's half. The door that owns it does this at registration, so the seam is
-	 * here before any mount can ask, and the options a door passes to {@link PageHolder.ensure}
-	 * stop deciding what the address serves.
-	 */
-	attachReview(seam: ReviewSeam): void;
-	/** The seam a page should be opened with, or nothing when no door owns a diff. */
-	review(): ReviewSeam | undefined;
-	/**
-	 * Register a door's cleanup for any end of the shared page. Every door sharing the page
-	 * clears its own running handle and subscriptions here, whichever door started or stopped it.
-	 */
-	onPageEnd(cleanup: (reason: PageEnd) => void | Promise<void>): () => void;
-	/** End the session's page without running the stop cleanups (a re-mount between views). */
-	release(): Promise<void>;
-	/** End the session's page and run every door cleanup: stop, abandonment, or shutdown. */
-	stop(reason?: "stop" | "abandoned", options?: PageStopOptions): Promise<void>;
-}
-
-/** One holder, made by the entry and handed to both doors. */
-export function createPageHolder(): PageHolder {
-	let held: Page | undefined;
-	let seam: ReviewSeam | undefined;
-	let teardown: Teardown | undefined;
-	const ends = new Set<(reason: PageEnd) => void | Promise<void>>();
-
-	const teardownOf = async (): Promise<Teardown> =>
-		(teardown ??= (await import("@gavin-hu/pi-bytefly/lib/host/teardown.ts")).createTeardown());
-	const finish = async (reason: PageEnd, options: PageStopOptions = {}): Promise<void> => {
-		const page = held;
-		held = undefined;
-		if (page !== undefined) {
-			if (reason === "release") await page.close();
-			else {
-				const close = await teardownOf();
-				await close.close(
-					"codebase",
-					() => page.close(),
-					options.notify === undefined ? {} : { notify: options.notify },
-				);
-			}
-		}
-		for (const cleanup of [...ends]) await cleanup(reason);
-	};
-	const holder: PageHolder = {
-		current: () => held,
-		async ensure(options) {
-			if (held !== undefined) return { kind: "served", page: held };
-			// The page is the whole surface, so it arrives with the first door that needs it; the tree's
-			// config comes with it, so no second module of this entry defers the loader.
-			const [{ openPage }, { loadConfig }] = await Promise.all([import("../page.ts"), import("../config/browse.ts")]);
-			const filled = options.config === undefined ? { ...options, config: loadConfig(options.cwd ?? "") } : options;
-			// The holder's seam, not the caller's: whichever door mounted the page, the address it
-			// claimed serves both drawings.
-			const installed = options.review ?? seam;
-			const outcome = await openPage({
-				...filled,
-				...(installed === undefined ? {} : { review: installed }),
-				// One abandonment path for the whole page, not whichever door asked for it first.
-				onAbandoned: () => void holder.stop("abandoned"),
-				page: holder,
-			});
-			if (outcome.kind === "served") held = outcome.page;
-			return outcome;
-		},
-		attachReview(installed) {
-			seam = installed;
-		},
-		review: () => seam,
-		onPageEnd(cleanup) {
-			ends.add(cleanup);
-			return () => {
-				ends.delete(cleanup);
-			};
-		},
-		release: () => finish("release"),
-		stop: (reason = "stop", options) => finish(reason, options),
-	};
-	return holder;
 }
