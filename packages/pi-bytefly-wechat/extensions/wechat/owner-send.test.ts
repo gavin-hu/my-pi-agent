@@ -15,7 +15,7 @@ const signal = new AbortController().signal;
 
 /** What one send asked the deliverer to do, in order. */
 interface Recorded {
-	kind: "reply" | "prompt" | "file" | "image" | "toOwner";
+	kind: "send" | "file" | "image" | "toOwner";
 	args: unknown[];
 }
 
@@ -25,12 +25,8 @@ function fakeDeliverer(options: { file?: () => Promise<boolean>; image?: () => P
 } {
 	const calls: Recorded[] = [];
 	const deliverer: Deliverer = {
-		async reply(...args) {
-			calls.push({ kind: "reply", args });
-			return true;
-		},
-		async prompt(...args) {
-			calls.push({ kind: "prompt", args });
+		async send(...args) {
+			calls.push({ kind: "send", args });
 			return true;
 		},
 		async file(...args) {

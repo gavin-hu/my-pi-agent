@@ -215,7 +215,7 @@ export function createBridge(deps: BridgeDeps): Bridge {
 
 	/** Send one bubble to a peer and report whether it was delivered. */
 	async function reply(target: MessageTarget, text: string, signal?: AbortSignal): Promise<boolean> {
-		return deliverer.reply(target, text, signal ?? abort?.signal);
+		return deliverer.send(target, text, { label: "reply", signal: signal ?? abort?.signal });
 	}
 
 	/** The outbound surface, reading the live client and account at call time. */
@@ -249,7 +249,9 @@ export function createBridge(deps: BridgeDeps): Bridge {
 			},
 			send: async (text, signal) => {
 				const item = worker?.running();
-				return item ? deliverer.prompt(item, text, signal ?? abort?.signal) : false;
+				return item
+					? deliverer.send(item, text, { label: "message delivery", signal: signal ?? abort?.signal })
+					: false;
 			},
 			sendFile: async (path, name, signal) => {
 				const item = worker?.running();
