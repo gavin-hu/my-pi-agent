@@ -7,6 +7,9 @@
  */
 
 import { Type, type Static } from "typebox";
+import { stripTerminalSequences, truncateToWidth } from "@earendil-works/pi-tui";
+import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { Question, RawOption, RawQuestion } from "./types.ts";
 
 export const MAX_QUESTIONS = 4;
@@ -14,16 +17,31 @@ const MIN_OPTIONS = 2;
 export const MAX_OPTIONS = 4;
 /** Maximum visible width of a tab header. */
 export const HEADER_MAX_WIDTH = 12;
+/** Maximum length of a question's text. */
+export const MAX_QUESTION_CHARS = 1000;
+/** Maximum length of an option's label. */
+export const MAX_LABEL_CHARS = 80;
+/** Maximum length of an option's description. */
+export const MAX_DESCRIPTION_CHARS = 200;
 
 const OptionSchema = Type.Object({
 	label: Type.String({
+		maxLength: MAX_LABEL_CHARS,
 		description: "Text shown to the user and returned as the answer; unique within its question, ignoring case",
 	}),
-	description: Type.Optional(Type.String({ description: "Optional second line explaining the option" })),
+	description: Type.Optional(
+		Type.String({
+			maxLength: MAX_DESCRIPTION_CHARS,
+			description: "Optional second line explaining the option",
+		}),
+	),
 });
 
 const QuestionSchema = Type.Object({
-	question: Type.String({ description: "The question to ask the user" }),
+	question: Type.String({
+		maxLength: MAX_QUESTION_CHARS,
+		description: "The question to ask the user",
+	}),
 	header: Type.Optional(
 		Type.String({
 			// The bound is `normalizeHeader`'s own clip, published: the host refuses a longer label
@@ -86,11 +104,11 @@ export const QuestionResult = Type.Object({
 	error: Type.Optional(Type.String()),
 });
 
-/** Clip a header to `HEADER_MAX_WIDTH` display columns (counts code points). */
+/** Clip a header to `HEADER_MAX_WIDTH` visible columns and one safe line. */
 function normalizeHeader(raw: unknown, index: number): string {
-	const trimmed = typeof raw === "string" ? raw.trim() : "";
+	const trimmed = typeof raw === "string" ? sanitizeLine(raw) : "";
 	if (!trimmed) return `Q${index + 1}`;
-	return Array.from(trimmed).slice(0, HEADER_MAX_WIDTH).join("") || `Q${index + 1}`;
+	return stripTerminalSequences(truncateToWidth(trimmed, HEADER_MAX_WIDTH, "")) || `Q${index + 1}`;
 }
 
 function normalizeOptions(raw: unknown, index: number): RawOption[] {
@@ -110,13 +128,21 @@ function normalizeOptions(raw: unknown, index: number): RawOption[] {
 	const seen = new Set<string>();
 	for (const entry of raw) {
 		const option = (entry ?? {}) as Partial<RawOption>;
-		const label = typeof option.label === "string" ? option.label.trim() : "";
+		const label = typeof option.label === "string" ? sanitizeLine(option.label) : "";
 		if (!label) throw new Error(`Question ${index + 1}: every option needs a label.`);
+		if (label.length > MAX_LABEL_CHARS) {
+			throw new Error(`Question ${index + 1}: ${overLimit("option label", label.length, MAX_LABEL_CHARS)}`);
+		}
 		const key = label.toLowerCase();
 		if (seen.has(key)) throw new Error(`Question ${index + 1}: duplicate option "${label}".`);
 		seen.add(key);
-		const description =
-			typeof option.description === "string" && option.description.trim() ? option.description.trim() : undefined;
+		const descriptionText = typeof option.description === "string" ? sanitizeLine(option.description) : "";
+		if (descriptionText.length > MAX_DESCRIPTION_CHARS) {
+			throw new Error(
+				`Question ${index + 1}: ${overLimit("option description", descriptionText.length, MAX_DESCRIPTION_CHARS)}`,
+			);
+		}
+		const description = descriptionText || undefined;
 		options.push(description ? { label, description } : { label });
 	}
 	return options;
@@ -138,8 +164,11 @@ export function normalizeQuestions(raw: unknown): Question[] {
 
 	for (let i = 0; i < list.length; i++) {
 		const item = (list[i] ?? {}) as Partial<RawQuestion>;
-		const text = typeof item.question === "string" ? item.question.trim() : "";
+		const text = typeof item.question === "string" ? sanitizeLine(item.question) : "";
 		if (!text) throw new Error(`Question ${i + 1} is missing its question text.`);
+		if (text.length > MAX_QUESTION_CHARS) {
+			throw new Error(`Question ${i + 1}: ${overLimit("question text", text.length, MAX_QUESTION_CHARS)}`);
+		}
 
 		const options = normalizeOptions(item.options, i);
 		const header = normalizeHeader(item.header, i);
