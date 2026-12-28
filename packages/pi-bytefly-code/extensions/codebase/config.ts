@@ -41,8 +41,7 @@ export function loadCodebase<T>(
 		cwd,
 		SHARED_CONFIG_FILE,
 		base,
-		(raw, running) =>
-			normalize({ ...(configSection(raw, legacy) ?? {}), ...(blockIn(raw, block) ?? {}) }, running),
+		(raw, running) => normalize({ ...(configSection(raw, legacy) ?? {}), ...(blockIn(raw, block) ?? {}) }, running),
 		agentDir,
 	);
 }

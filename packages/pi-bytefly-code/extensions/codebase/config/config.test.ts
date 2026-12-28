@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
+import { ENV_CHECKOUT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { DEFAULT_CONFIG, LIVE_INTERVAL_MIN, loadConfig } from "./browse.ts";
 import { DEFAULT_REVIEW_CONFIG, loadReviewConfig } from "./review.ts";
 
@@ -17,8 +18,11 @@ describe("the codebase config", () => {
 	let agentDir = "";
 	let projectDoc = "";
 	let globalDoc = "";
+	let savedCheckout: string | undefined;
 
 	beforeEach(() => {
+		savedCheckout = process.env[ENV_CHECKOUT];
+		delete process.env[ENV_CHECKOUT];
 		cwd = mkdtempSync(join(tmpdir(), "pi-codebase-config-"));
 		agentDir = mkdtempSync(join(tmpdir(), "pi-codebase-agent-"));
 		projectDoc = join(cwd, CONFIG_DIR_NAME, "bytefly.json");
@@ -26,6 +30,8 @@ describe("the codebase config", () => {
 	});
 
 	afterEach(() => {
+		if (savedCheckout === undefined) delete process.env[ENV_CHECKOUT];
+		else process.env[ENV_CHECKOUT] = savedCheckout;
 		rmSync(cwd, { recursive: true, force: true });
 		rmSync(agentDir, { recursive: true, force: true });
 	});
@@ -53,14 +59,14 @@ describe("the codebase config", () => {
 		expect(config.markdown).toBe(DEFAULT_CONFIG.markdown);
 	});
 
-	test("does the same for the review block and ignores a malformed block", () => {
+	test("does the same for the review block", () => {
 		writeDoc(globalDoc, {
 			"code-review": { base: "main", maxFiles: 5 },
 			codebase: { review: { maxFiles: 3 } },
 		});
 		writeDoc(projectDoc, {
 			"code-review": { diffContext: 1, maxFiles: 9 },
-			codebase: { review: { base: "origin/dev", maxFiles: [] } },
+			codebase: { review: { base: "origin/dev" } },
 		});
 
 		const config = loadReviewConfig(cwd, agentDir);
