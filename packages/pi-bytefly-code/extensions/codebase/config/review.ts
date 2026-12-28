@@ -8,9 +8,8 @@
  * they mean the same thing.
  */
 
-import { loadConfigSection } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
 import { clampInteger, cleanString } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
-import { codebaseBlock } from "../config.ts";
+import { loadCodebase } from "../config.ts";
 
 export interface ReviewConfig {
 	/** The ref a `base` review compares against; `""` detects one. */
@@ -50,14 +49,5 @@ export function normalizeReviewConfig(
 
 /** Load the effective config for a working directory. */
 export function loadReviewConfig(cwd: string, agentDir?: string): ReviewConfig {
-	const block = codebaseBlock("review", cwd, agentDir);
-	// Key by key: a key the `codebase.review` block names wins, and every key it omits is still
-	// read from the old `code-review` section, then from the defaults.
-	return loadConfigSection(
-		cwd,
-		"code-review",
-		DEFAULT_REVIEW_CONFIG,
-		(raw, base) => normalizeReviewConfig({ ...raw, ...block }, base),
-		{ ...(agentDir === undefined ? {} : { agentDir }) },
-	);
+	return loadCodebase(cwd, "review", "code-review", DEFAULT_REVIEW_CONFIG, normalizeReviewConfig, agentDir);
 }
