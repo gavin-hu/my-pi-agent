@@ -26,21 +26,20 @@ import { isExtensionAreaEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import type { Teardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
-import { adoptedState, linkedWorktreeAt } from "./adopt.ts";
-import { checkCheckout, claimLock, liveLockSentence, repoRoot, unlockWorktree } from "./git.ts";
+import { repoRoot, unlockWorktree } from "./git.ts";
 import { analyzeBashCommand, guardFileTool, guardPowershellTool, isUnverifiable } from "./guard.ts";
 import {
 	enterWorktree,
 	findInactiveOverrides,
 	isWorktreeCancelled,
-	refusalMessage,
 	worktreeFacts,
 	enteredWorktree,
 	worktreeLabel,
 } from "./lifecycle.ts";
+import { reconcileSessionTree, reconcileWorktree } from "./restore.ts";
 import { registerCommands } from "./commands.ts";
 import { type BuiltinFactory, registerRootTools } from "./root-tools.ts";
-import { loadState, persistState, type WorktreeState } from "./state.ts";
+import type { WorktreeState } from "./state.ts";
 import { registerTools } from "./tools.ts";
 import {
 	ENV_BRANCH,
@@ -53,7 +52,6 @@ import {
 	getInactiveOverrides,
 	getRoot,
 	getSkipOverrides,
-	lockSelfFor,
 	noteUnverifiableCommand,
 	publishWorktree,
 	resetDiagnostics,
@@ -138,71 +136,7 @@ export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }:
 			}
 		}
 
-		const recorded = loadState(ctx);
-		if (!getActive() && recorded?.active) {
-			const check = await checkCheckout(pi, recorded.path, recorded.repoRoot);
-			if (check.ok) {
-				// A restored binding is a tree this session is about to work in, so it holds the lock
-				// or it says it does not: a `/resume` used to re-bind a worktree whose lock named the
-				// process that had died, and a peer's prune read that as stale and could sweep it.
-				const claim = await claimLock(pi, recorded.repoRoot, recorded.path, lockSelfFor(ctx));
-				if (claim.status === "refused") {
-					persistState((customType, data) => pi.appendEntry(customType, data), { ...recorded, active: false });
-					setStatus(ctx, undefined);
-					ctx.ui.notify(
-						`${liveLockSentence(recorded.path, claim.held)} Its recorded binding was cleared and the session continues in ${ctx.cwd}.`,
-						"warning",
-					);
-				} else {
-					setActive({ ...recorded, lockReason: claim.reason });
-					setStatus(ctx, `${GLYPHS.worktree} ${worktreeLabel(recorded)}`);
-					ctx.ui.notify(`Restored worktree ${worktreeLabel(recorded)}`, "info");
-					if (claim.status === "unheld") {
-						ctx.ui.notify(
-							"Could not lock the restored worktree; a peer's prune may remove it while this session works here.",
-							"warning",
-						);
-					}
-				}
-			} else {
-				// "unverified" keeps the recorded binding so a later resume can
-				// retry; the others clear it because the worktree is gone/unsafe.
-				if (check.reason !== "unverified") {
-					persistState((customType, data) => pi.appendEntry(customType, data), { ...recorded, active: false });
-				}
-				setStatus(ctx, undefined);
-				ctx.ui.notify(refusalMessage(check, recorded.path, ctx.cwd), "warning");
-			}
-		}
-
-		// A session launched inside a linked worktree has neither an inherited env root nor a recorded
-		// binding. Adopt it only when the branch records nothing at all: an explicit exit writes
-		// `active: false`, and a reload of that branch must stay unbound rather than snap back.
-		if (!getActive() && recorded === undefined) {
-			const linked = await linkedWorktreeAt(pi, ctx.cwd);
-			if (linked !== undefined) {
-				const claim = await claimLock(pi, linked.repoRoot, linked.path, lockSelfFor(ctx));
-				if (claim.status === "refused") {
-					ctx.ui.notify(
-						`${liveLockSentence(linked.path, claim.held)} This session continues in ${ctx.cwd} without isolation.`,
-						"warning",
-					);
-				} else {
-					const adopted = adoptedState(linked, claim.reason);
-					setActive(adopted);
-					persistState((customType, data) => pi.appendEntry(customType, data), adopted);
-					setStatus(ctx, `${GLYPHS.worktree} ${worktreeLabel(adopted)}`);
-					publishWorktree(pi, adopted);
-					if (claim.status === "unheld") {
-						ctx.ui.notify(
-							"Could not lock the worktree; a peer's prune may remove it while this session works here.",
-							"warning",
-						);
-					}
-				}
-			}
-		}
-
+		await reconcileWorktree(pi, ctx);
 		if (!getActive()) setStatus(ctx, undefined);
 
 		setInactiveOverrides(findInactiveOverrides(pi, entryPath));
@@ -248,6 +182,10 @@ export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }:
 		// extension or a child process reads PI_WORKTREE_* (lib/env.ts), and this
 		// session may have replaced one that exported a different root.
 		applyWorktreeEnv(getActive());
+	});
+
+	pi.on("session_tree", async (_event, ctx) => {
+		await reconcileSessionTree(pi, ctx);
 	});
 
 	pi.on("session_shutdown", (_event, ctx) => {

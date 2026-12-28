@@ -12,7 +12,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { ENV_BRANCH, ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { WORKTREE_CHANGED_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { linkedWorktreeAt } from "./adopt.ts";
 import { registerWorktree } from "./index.ts";
@@ -315,5 +315,74 @@ describe("session_start adoption", () => {
 			);
 		});
 		expect(adoptionCalls).toEqual([]);
+	});
+});
+
+describe("session_tree reconciliation", () => {
+	function recorded(paths: { main: string; worktree: string }, active = true): WorktreeState {
+		return {
+			active,
+			name: basename(paths.worktree),
+			path: paths.worktree,
+			branch: "worktree-feature",
+			repoRoot: paths.main,
+			baseRef: "HEAD",
+			baseRefMode: "head",
+			createdByUs: true,
+		};
+	}
+
+	function setBranch(branch: RecordedEntry[], entries: RecordedEntry[]): void {
+		branch.splice(0, branch.length, ...entries);
+	}
+
+	test("restores an active binding after a tree hop and clears it on an inactive branch", async () => {
+		const paths = linkedPaths();
+		const host = fakePi(gitAnswers(paths), paths.main);
+		await host.emit("session_start", { reason: "startup" });
+		expect(getActive()).toBeNull();
+
+		setBranch(host.branch, [{ type: "custom", customType: "worktree", data: recorded(paths) }]);
+		await host.emit("session_tree", {});
+		expect(getActive()?.path).toBe(paths.worktree);
+		expect(getActive()?.lockReason).toBe(`pi:${process.pid}:s-adopt`);
+		expect(process.env[ENV_ROOT]).toBe(paths.worktree);
+		expect(process.env[ENV_BRANCH]).toBe("worktree-feature");
+		expect(host.statuses.get("worktree")).toBe(`⑂ ${basename(paths.worktree)}`);
+		expect(host.events).toContainEqual({
+			channel: WORKTREE_CHANGED_CHANNEL,
+			event: {
+				active: true,
+				path: paths.worktree,
+				branch: "worktree-feature",
+				borrowed: false,
+			},
+		});
+
+		setBranch(host.branch, [{ type: "custom", customType: "worktree", data: recorded(paths, false) }]);
+		await host.emit("session_tree", {});
+		expect(getActive()).toBeNull();
+		expect(process.env[ENV_ROOT]).toBeUndefined();
+		expect(process.env[ENV_BRANCH]).toBeUndefined();
+		expect(host.statuses.has("worktree")).toBe(false);
+		expect(host.events).toContainEqual({ channel: WORKTREE_CHANGED_CHANNEL, event: { active: false } });
+	});
+
+	test("leaves a borrowed worktree untouched across a tree hop", async () => {
+		const paths = linkedPaths();
+		process.env[ENV_ROOT] = paths.worktree;
+		process.env[ENV_BRANCH] = "worktree-feature";
+		process.env.PI_WORKTREE_MAIN = paths.main;
+		const host = fakePi(gitAnswers(paths), paths.worktree);
+		await host.emit("session_start", { reason: "startup" });
+		expect(getActive()?.borrowed).toBe(true);
+		const events = host.events.length;
+
+		setBranch(host.branch, [{ type: "custom", customType: "worktree", data: recorded(paths, false) }]);
+		await host.emit("session_tree", {});
+		expect(getActive()?.path).toBe(paths.worktree);
+		expect(getActive()?.borrowed).toBe(true);
+		expect(process.env[ENV_ROOT]).toBe(paths.worktree);
+		expect(host.events).toHaveLength(events);
 	});
 });
