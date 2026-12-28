@@ -232,6 +232,8 @@ Do not duplicate across these:
   READMEs inside its layers (`base/markdown/`, `surface/page/`, `surface/stream/`, `surface/tui/`,
   `surface/web/`) plus the team pack's board area
   ([`packages/pi-bytefly-team/extensions/team/board/README.md`](./packages/pi-bytefly-team/extensions/team/board/README.md))
+  and the code pack's codebase area
+  ([`packages/pi-bytefly-code/extensions/codebase/README.md`](./packages/pi-bytefly-code/extensions/codebase/README.md))
   — the deep area contracts, with no copy beside the code.
 
 ## Compatibility and stability

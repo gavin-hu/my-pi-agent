@@ -4,9 +4,10 @@
  * One page per session, like `/browse`: a second `/review` reports the address
  * rather than replacing a review somebody is reading, and re-scoping is allowed while
  * the page holds nothing a replacement would destroy — no draft, no mark. Sent comments
- * are the session's already, so they never hold a scope change. The sent comments live
- * beside the page, so closing it or a reload does not take the model's copy away — they
- * are the one thing the review hands over.
+ * are the session's already, so they never hold a scope change. The sent comments live in
+ * the door's ledger, recorded on the session branch, so closing the page, a reload, `/resume`
+ * or a `/tree` jump never takes the model's copy away — they are the one thing the review
+ * hands over.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -21,8 +22,9 @@ import type { PageHolder, ReviewPart } from "../page/types.ts";
 import { createReviewCurrent } from "../transport/review/current.ts";
 import { resolveOpening } from "../transport/review/opening.ts";
 import { scopeRefusal, scopeWork } from "../diff/scope-work.ts";
+import { createReviewLedger, type ReviewLedger } from "./ledger.ts";
 import { createReviewStore } from "./store.ts";
-import type { ReviewComment, ReviewSend } from "./types.ts";
+import type { ReviewComment } from "./types.ts";
 import { plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
 /** What a review page is showing, as a tool or a command reports it. */
@@ -54,12 +56,8 @@ export interface ReviewSession {
 	open(input: { scope?: string; from?: string; to?: string }, ctx: ExtensionContext): Promise<OpenOutcome>;
 	/** What the page shows, reading the tree once. */
 	status(): Promise<ReviewStatus>;
-	/** Every comment a reviewer sent this session, oldest first. */
+	/** Every comment a reviewer sent this branch, oldest first. */
 	sent(): ReadonlyArray<ReviewComment>;
-	/** The sends still waiting for a turn to be read in, oldest first. */
-	pendingSends(): ReadonlyArray<ReviewSend>;
-	/** Drop the sends a drain just delivered, by id. */
-	settleSends(ids: readonly string[]): void;
 	/**
 	 * The page's half of this session: one store and one reader, so a page mounted before anyone ran
 	 * `/review` reads the same review as the `/review` that runs afterwards.
@@ -86,6 +84,8 @@ export interface ReviewSessionDeps {
 	mint?: () => string;
 	/** Wall-clock seam, for a case. */
 	now?: () => number;
+	/** The branch-persisted handoff the door owns; absent keeps this session's ledger in memory. */
+	ledger?: ReviewLedger;
 }
 
 /** The page lifecycle for one session. */
@@ -95,8 +95,8 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 	/** The session's page: the entry passes one, and a session built alone gets its own. */
 	const pages: PageHolder = deps.page ?? createPageHolder();
 	const clock = deps.now ?? (() => Date.now());
-	let sent: ReviewComment[] = [];
-	let pending: ReviewSend[] = [];
+	/** The handoff the door records on the branch, or this session's own when built alone. */
+	const ledger = deps.ledger ?? createReviewLedger();
 	/** The review's state, which outlives a mount: closing the page drops it, the session ends it. */
 	const store = createReviewStore({
 		...(deps.mint === undefined ? {} : { mint: deps.mint }),
@@ -115,7 +115,7 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 	 * The half a mounted page reads, which this session is whether or not a door asked for it.
 	 *
 	 * The page may have been opened by `/browse` and gain its diff from a request, so this is a
-	 * function rather than a value built where the page is mounted: `sent` moves, and the queue the
+	 * function rather than a value built where the page is mounted: `ledger` moves, and the queue the
 	 * door keeps has to see the send that moved it. One value, though, because the page rebuilds its
 	 * diff's handler when the part it reads changes, and a fresh object per request would rebuild it
 	 * per request.
@@ -126,20 +126,7 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 			store,
 			current,
 			onSent: (comments: ReadonlyArray<ReviewComment>, id: string) => {
-				sent = [...sent, ...comments];
-				pending = [
-					...pending,
-					{
-						id,
-						comments: comments.map((comment) => ({
-							rel: comment.rel,
-							line: comment.line,
-							side: comment.side,
-							body: comment.body,
-						})),
-						at: clock(),
-					},
-				];
+				ledger.recordSend(id, comments, clock());
 			},
 		});
 	// A session built apart from its door — a suite, a command double — still gives its page its
@@ -166,7 +153,7 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 			files: 0,
 			comments: openReview?.review?.comments.length ?? 0,
 			drafts: openReview?.review?.comments.filter((comment) => comment.state === "draft").length ?? 0,
-			sent: sent.length,
+			sent: ledger.sent().length,
 			reviewed: openReview?.review?.reviewed.length ?? 0,
 		};
 		if (diff === undefined) return base;
@@ -276,12 +263,7 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 			return { kind: "open", status, ...(problem === undefined ? {} : { problem }) };
 		},
 		status: describe,
-		sent: () => sent,
-		pendingSends: () => pending,
-		settleSends(ids) {
-			const done = new Set(ids);
-			pending = pending.filter((send) => !done.has(send.id));
-		},
+		sent: () => ledger.sent(),
 		part,
 		close: closePage,
 	};
