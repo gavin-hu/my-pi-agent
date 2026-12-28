@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Check } from "typebox/value";
+import { ENV_CHECKOUT, ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { PROJECT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { ProjectResult, registerProjectTool } from "./tool.ts";
 
@@ -141,6 +142,24 @@ describe("project tool: verify", () => {
 			project: { check: "bun run check" },
 		});
 		expect(readFileSync(join(dir, ".git", "info", "exclude"), "utf8")).toContain(".pi/");
+	});
+
+	test("detects the check in the active worktree while writing settings to the checkout", async () => {
+		const worktree = join(dir, "worktree");
+		mkdirSync(worktree, { recursive: true });
+		writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { check: "main check" } }));
+		writeFileSync(join(dir, "bun.lock"), "");
+		writeFileSync(join(worktree, "package.json"), JSON.stringify({ scripts: { check: "worktree check" } }));
+		writeFileSync(join(worktree, "bun.lock"), "");
+		process.env[ENV_ROOT] = worktree;
+		process.env[ENV_CHECKOUT] = dir;
+		const result = await tool().execute("call", { action: "verify" }, undefined, undefined, ctx({ confirm: true }));
+		expect(result.isError).toBeUndefined();
+		expect(result.structuredContent).toMatchObject({ action: "verify", ok: true, command: "worktree check" });
+		expect(JSON.parse(readFileSync(join(dir, ".pi", "bytefly.json"), "utf8"))).toEqual({
+			project: { check: "worktree check" },
+		});
+		expect(existsSync(join(worktree, ".pi", "bytefly.json"))).toBe(false);
 	});
 
 	test("an explicit command wins and a missing command is refused", async () => {

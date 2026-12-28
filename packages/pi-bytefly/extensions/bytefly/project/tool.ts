@@ -13,6 +13,7 @@ import type { JsonValue } from "@earendil-works/pi-ai";
 import { Type, type Static } from "typebox";
 import { MAX_PROJECT_CHECK, PROJECT_CHECK_KEY, PROJECT_SECTION } from "@gavin-hu/pi-bytefly/lib/base/project.ts";
 import { projectDocumentRoot, writeConfigValueAt } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
+import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { detectCheckCommand, probeRepo } from "@gavin-hu/pi-bytefly/lib/host/project.ts";
 import {
 	ensureBaselineCommit,
@@ -101,7 +102,8 @@ async function gitActivation(
 	ctx: Pick<ExtensionContext, "cwd" | "hasUI" | "ui">,
 	deps: ProjectToolDeps,
 ): Promise<ProjectDetails> {
-	const repo = await probeRepo(pi, ctx.cwd, deps.gitAvailable === undefined ? {} : { gitAvailable: deps.gitAvailable });
+	const workspace = resolveEffectiveCwd(ctx.cwd);
+	const repo = await probeRepo(pi, workspace, deps.gitAvailable === undefined ? {} : { gitAvailable: deps.gitAvailable });
 	if (repo.kind === "repo") return { action: "git", ok: true, message: "Already a git repository." };
 	if (repo.kind === "no-git") {
 		return {
@@ -132,7 +134,7 @@ async function gitActivation(
 		.catch(() => false);
 	if (!confirmed) return { action: "git", ok: false, message: "Cancelled; nothing was written." };
 	const run = createExecRunner(pi);
-	const answer = none ? await initializeRepository(run, ctx.cwd) : await ensureBaselineCommit(run, ctx.cwd);
+	const answer = none ? await initializeRepository(run, workspace) : await ensureBaselineCommit(run, workspace);
 	if (!answer.ok) {
 		return { action: "git", ok: false, message: "Could not initialize git.", error: answer.error };
 	}
@@ -154,8 +156,9 @@ async function verifyActivation(
 	deps: ProjectToolDeps,
 ): Promise<ProjectDetails> {
 	const typed = typeof args.command === "string" ? args.command.trim() : "";
-	const target = join(projectDocumentRoot(ctx.cwd), CONFIG_DIR_NAME, "bytefly.json");
-	const detected = typed === "" ? detectCheckCommand(ctx.cwd)?.command : undefined;
+	const workspace = resolveEffectiveCwd(ctx.cwd);
+	const target = join(projectDocumentRoot(workspace), CONFIG_DIR_NAME, "bytefly.json");
+	const detected = typed === "" ? detectCheckCommand(workspace)?.command : undefined;
 	const command = typed !== "" ? typed : detected;
 	if (command === undefined || command === "") {
 		return {
@@ -197,9 +200,9 @@ async function verifyActivation(
 			error: error instanceof Error ? error.message : String(error),
 		};
 	}
-	const repo = await probeRepo(pi, ctx.cwd, deps.gitAvailable === undefined ? {} : { gitAvailable: deps.gitAvailable });
+	const repo = await probeRepo(pi, workspace, deps.gitAvailable === undefined ? {} : { gitAvailable: deps.gitAvailable });
 	if (repo.kind === "repo" || repo.kind === "unborn") {
-		await excludePiDir(createExecRunner(pi), repo.root ?? ctx.cwd).catch(() => false);
+		await excludePiDir(createExecRunner(pi), repo.root ?? workspace).catch(() => false);
 	}
 	return {
 		action: "verify",
