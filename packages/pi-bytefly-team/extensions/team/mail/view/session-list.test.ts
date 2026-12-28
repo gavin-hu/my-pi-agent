@@ -39,11 +39,7 @@ function claim(path: string, owner: string, ownerLabel: string, at = NOW - 30_00
 	return { path, owner, ownerLabel, at };
 }
 
-function session(
-	id: string,
-	label: string,
-	overrides: Partial<SessionRow> = {},
-): SessionRow {
+function session(id: string, label: string, overrides: Partial<SessionRow> = {}): SessionRow {
 	return {
 		id,
 		label,
@@ -76,7 +72,9 @@ function fixtureBoard(overrides: Partial<BoardSnapshot> = {}): BoardSnapshot {
 		claims: [claim("src/a.ts", "me", "gavin"), claim("src/b.ts", "peer", "sam")],
 		watching: { armed: true, wake: true },
 		unaccounted: {
-			messages: [{ message: message({ id: "u1", from: "ghost", fromLabel: "ghost", at: NOW - 40_000 }), at: NOW - 40_000 }],
+			messages: [
+				{ message: message({ id: "u1", from: "ghost", fromLabel: "ghost", at: NOW - 40_000 }), at: NOW - 40_000 },
+			],
 			count: 1,
 		},
 	};

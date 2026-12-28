@@ -63,11 +63,7 @@ function board(): BoardSnapshot {
 		status: {
 			me: { id: "me", label: "gavin" },
 			onBus: true,
-			sessions: [
-				session("me", "gavin"),
-				session("peer", "sam"),
-				session("gone", "old", { state: "gone", unread: 2 }),
-			],
+			sessions: [session("me", "gavin"), session("peer", "sam"), session("gone", "old", { state: "gone", unread: 2 })],
 			claims: [{ path: "src/a.ts", owner: "me", ownerLabel: "gavin", at: NOW - 30_000 }],
 		},
 		messages: [
@@ -399,7 +395,7 @@ describe("registerCommands", () => {
 
 		state.sendResult = {
 			delivered: [],
-			failed: [{ id: "peer", label: "sam", error: "gone" }],
+			failed: [{ label: "sam", error: "gone" }],
 			messageId: "sent-2",
 		};
 		mounted.handleInput("\r");
