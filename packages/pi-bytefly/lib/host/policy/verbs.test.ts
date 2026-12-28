@@ -11,15 +11,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import {
-	GIT_ACTIONS,
-	GIT_VERBS,
-	isPresentedRun,
-	isReadAction,
-	isWorkAction,
-	normalize,
-	type Verbs,
-} from "./verbs.ts";
+import { GIT_ACTIONS, GIT_VERBS, isPresentedRun, isReadAction, isWorkAction, normalize, type Verbs } from "./verbs.ts";
 
 /** Base's own table; facet tables are contributed and tested in their packs. */
 const TABLES: readonly Verbs<string>[] = [GIT_VERBS];

@@ -33,7 +33,7 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import { PAGE_CSS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { THEME_JS, THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
-import { coerceNotes, type PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/note.ts";
+import { coerceNotes } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import { readNote } from "../doc/notes.ts";
 import type { ReviewCaller, ReviewRole } from "../types.ts";
 import { REVIEW_CLIENT_JS, REVIEW_MODULE_FILES } from "./web-client.ts";

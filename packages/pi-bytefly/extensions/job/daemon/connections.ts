@@ -13,10 +13,10 @@ import {
 	type JobEvent,
 	type JobFrame,
 	type JobReply,
-	type JobRecord,
 	createFrameReader,
 	encodeFrame,
 } from "../protocol.ts";
+import type { JobRecord } from "../types.ts";
 
 /** One socket, the frames it has yet to answer, and the session it acts for once it subscribes. */
 export interface Connection {

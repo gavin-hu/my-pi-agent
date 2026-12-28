@@ -50,9 +50,7 @@ export function createOperations(options: OperationsOptions): Operations {
 	/** The settled jobs this session is owed: addressed to it, and unacknowledged. */
 	const pendingFor = async (sessionId: string): Promise<JobRecord[]> => {
 		const jobs = await records.list();
-		return jobs
-			.filter((job) => job.exit !== null && !job.acked && job.owner === sessionId)
-			.map((job) => rowOf(job));
+		return jobs.filter((job) => job.exit !== null && !job.acked && job.owner === sessionId).map((job) => rowOf(job));
 	};
 
 	const startJob = async (conn: Connection, request: Extract<JobRequest, { op: "start" }>): Promise<Outcome> => {

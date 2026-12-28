@@ -41,7 +41,7 @@ import { setCheckStatuses, stepMarks, type StepMark } from "./doc/projections.ts
 import { indexPlans, type PlanSummary } from "./plan-listing.ts";
 
 export type { PlanSummary };
-import type { PlanNote, PlanState } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
+import type { PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/note.ts";
 import type { NoteOutcomeClaim } from "./plan-note.ts";
 import type { PlanDeferred } from "./types.ts";
 

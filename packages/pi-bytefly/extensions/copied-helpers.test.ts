@@ -116,10 +116,8 @@ describe("copied helpers", () => {
 	test("flags an exact copy and accepts a same-named helper with a different body", () => {
 		const root = syntheticRoot({
 			"lib/text.ts": "export function clip(text: string): string { return text.slice(0, 10); }\n",
-			"extensions/a/copy.ts":
-				"export function clip(text: string): string {\n\treturn text.slice(0, 10);\n}\n",
-			"extensions/b/other.ts":
-				"export function clip(text: string): string { return text.slice(0, 20); }\n",
+			"extensions/a/copy.ts": "export function clip(text: string): string {\n\treturn text.slice(0, 10);\n}\n",
+			"extensions/b/other.ts": "export function clip(text: string): string { return text.slice(0, 20); }\n",
 		});
 		expect(copiedHelpersIn(root)).toEqual(["extensions/a/copy.ts copies lib/text.ts:clip"]);
 	});
