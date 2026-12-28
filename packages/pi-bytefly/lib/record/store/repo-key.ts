@@ -211,7 +211,12 @@ export function preGitPathKeys(
  */
 export async function repoKeyFor(pi: Pick<ExtensionAPI, "exec">, cwd: string, hint?: RepoHint): Promise<RepoKey> {
 	const memo = memoOf(pi);
-	return remember(memo.keys, memoKey(cwd, hint), () => resolveKey(pi, cwd, hint), (result) => result.fromGit);
+	return remember(
+		memo.keys,
+		memoKey(cwd, hint),
+		() => resolveKey(pi, cwd, hint),
+		(result) => result.fromGit,
+	);
 }
 
 async function resolveKey(pi: Pick<ExtensionAPI, "exec">, cwd: string, hint: RepoHint | undefined): Promise<RepoKey> {
@@ -314,7 +319,12 @@ export interface RepoIdentity {
  */
 export async function repoIdFor(pi: Pick<ExtensionAPI, "exec">, cwd: string, hint?: RepoHint): Promise<RepoIdentity> {
 	const memo = memoOf(pi);
-	return remember(memo.ids, memoKey(cwd, hint), () => resolveId(pi, cwd, hint), (result) => result.id !== undefined);
+	return remember(
+		memo.ids,
+		memoKey(cwd, hint),
+		() => resolveId(pi, cwd, hint),
+		(result) => result.id !== undefined,
+	);
 }
 
 async function resolveId(

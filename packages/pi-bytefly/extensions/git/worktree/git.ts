@@ -374,12 +374,7 @@ export interface WorkInspection {
  * Inspect a worktree for work relative to `base`: commits `branch` or the checkout hold
  * that it does not, plus uncommitted and submodule changes.
  */
-export async function inspectWork(
-	run: RunGit,
-	dir: string,
-	base?: string,
-	branch?: string,
-): Promise<WorkInspection> {
+export async function inspectWork(run: RunGit, dir: string, base?: string, branch?: string): Promise<WorkInspection> {
 	const dirty = await statusEntries(run, dir);
 	const refs = [...new Set([branch ?? "HEAD", "HEAD"])];
 	const ahead = base

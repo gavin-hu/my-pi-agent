@@ -16,7 +16,15 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FILE_MODE, MAX_DOCUMENT_BYTES, publishNew, readJsonResult, replaceJson, writeJsonAtomic, writeTextAtomic } from "./files.ts";
+import {
+	FILE_MODE,
+	MAX_DOCUMENT_BYTES,
+	publishNew,
+	readJsonResult,
+	replaceJson,
+	writeJsonAtomic,
+	writeTextAtomic,
+} from "./files.ts";
 
 describe("readJsonResult", () => {
 	let dir = "";

@@ -279,7 +279,8 @@ export async function enterWorktree(
 	// A tree that did not exist had nothing to claim before `worktree.add`, so its claim is written
 	// now; one that existed was claimed, or deliberately left, above. The state records the reason
 	// only when the lock is really there.
-	const claimed = claim ?? (await claimLock(runGit, root, target, self, { whenUnlocked: createdByUs ? "claim" : "leave" }));
+	const claimed =
+		claim ?? (await claimLock(runGit, root, target, self, { whenUnlocked: createdByUs ? "claim" : "leave" }));
 	if (claimed.status === "held") state.lockReason = claimed.reason;
 	runtime.setActive(state);
 	runtime.setBaseCwd(ctx.cwd);

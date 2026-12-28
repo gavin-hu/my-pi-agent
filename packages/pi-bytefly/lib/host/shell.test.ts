@@ -66,7 +66,7 @@ describe("segments and heredocs", () => {
 	});
 
 	test("finds nested command substitutions", () => {
-		expect(nestedShellBodies('echo $(python3 -c 1) `sh -c "x"`')).toEqual(['python3 -c 1', 'sh -c "x"']);
+		expect(nestedShellBodies('echo $(python3 -c 1) `sh -c "x"`')).toEqual(["python3 -c 1", 'sh -c "x"']);
 		expect(normalizeShellSegment("FOO=1 sudo python3 -c 1")).toBe("sudo python3 -c 1");
 	});
 });

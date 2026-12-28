@@ -11,7 +11,13 @@
 import { basename } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { linkedWorktreeCheckout } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
-import { createExecRunner, hasGitPointerFile, headSha, repoStateFor, type RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
+import {
+	createExecRunner,
+	hasGitPointerFile,
+	headSha,
+	repoStateFor,
+	type RunGit,
+} from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 import { mergeBase } from "./git.ts";
 import type { WorktreeState } from "./state.ts";
