@@ -19,7 +19,8 @@ import { registerReviewCommand } from "../command.ts";
 import { REVIEW_EXPAND, reviewBurst, type ReviewSend } from "../comment/report.ts";
 import type { ReviewSession } from "../comment/session.ts";
 import { registerReviewTool } from "../tools.ts";
-import { createPageHolder, type PageHolder } from "./browse.ts";
+import type { PageHolder } from "../page/types.ts";
+import { createPageHolder } from "./holder.ts";
 
 export interface CodeReviewDeps {
 	/** Test seam: skip git readers outside a repository or when a suite says so. */
