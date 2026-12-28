@@ -26,7 +26,7 @@
  * Value-only: a string in, a string out, no Pi and no I/O.
  */
 
-import { FIND_TOOL, GREP_TOOL, LS_TOOL, READ_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { CODE_TOOL, FIND_TOOL, GREP_TOOL, LS_TOOL, READ_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import type { RepoState } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 
 /** The install line, one per package manager: Homebrew, Debian's apt, and winget. */
@@ -187,16 +187,15 @@ export interface ReadTool {
  * The tools a refusal may name for a program, in the order a reader wants them.
  *
  * Ordered rather than sorted: `read` first because it is always offered, then the three pi builtins a
- * search needs, and last an MCP server's tool that most sessions do not hold. `codegraph_explore` is
- * a literal rather than a name shared with a guard, because the pack neither ships nor registers it —
- * the same reason it can only be named when `pi.getAllTools()` lists it.
+ * search needs, and last the deferred `code` tool for graph-shaped questions. A row is only named
+ * when `pi.getAllTools()` lists it, so a session without the code extension never hears about it.
  */
 export const READ_TOOLS: readonly ReadTool[] = [
 	{ tool: READ_TOOL, phrase: "to look at a file" },
 	{ tool: GREP_TOOL, phrase: "to search the tree" },
 	{ tool: FIND_TOOL, phrase: "to find a path" },
 	{ tool: LS_TOOL, phrase: "to list a directory" },
-	{ tool: "codegraph_explore", phrase: "to trace a symbol" },
+	{ tool: CODE_TOOL, phrase: "to trace a symbol" },
 ];
 
 /** How many tools one refusal names: enough to be useful, short enough to stay one line. */

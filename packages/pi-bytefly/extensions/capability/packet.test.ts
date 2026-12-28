@@ -105,13 +105,16 @@ describe("the replacement", () => {
 		expect(line(["grep"])).toBe(
 			"use the tool that owns the job — `grep` to search the tree — and ask if there is none.",
 		);
+		expect(line(["code"])).toBe(
+			"use the tool that owns the job — `code` to trace a symbol — and ask if there is none.",
+		);
 	});
 
 	test("never names a row the session does not hold", () => {
 		// The assertion the old stored sentence could not pass: with `grep` absent, the word is absent.
 		const text = refusedOn(fragment("program", "python3 -c 1 + 1"), undefined, "darwin", ["read"]).split("\n")[1] ?? "";
 		expect(text.includes("grep")).toBe(false);
-		expect(text.includes("codegraph_explore")).toBe(false);
+		expect(text.includes("`code`")).toBe(false);
 	});
 
 	test("ignores a hint for an edit, because the edit is the problem, not the subject", () => {
