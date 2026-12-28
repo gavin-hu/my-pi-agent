@@ -17,6 +17,7 @@
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import type { RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { sanitizeLine, plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { notDeliveredLine } from "../session/client.ts";
 import type { SessionChannel } from "./api.ts";
@@ -58,6 +59,7 @@ async function openSessionsScreen(
 	pi: ExtensionAPI,
 	ctx: ExtensionCommandContext,
 	bus: SessionChannel,
+	options: MailCommandOptions,
 	afterSend?: (ctx: ExtensionCommandContext) => Promise<void>,
 ): Promise<void> {
 	// The board is the TUI's: the text paths below and registration load neither it
@@ -125,7 +127,11 @@ async function openSessionsScreen(
 			holder.screen = component;
 			return component;
 		},
-		{ pollMs: BOARD_POLL_MS, poll: (component) => void read?.(component) },
+		{
+			pollMs: BOARD_POLL_MS,
+			poll: (component) => void read?.(component),
+			...(options.timer === undefined ? {} : { timer: options.timer }),
+		},
 	);
 }
 
@@ -162,11 +168,12 @@ async function open(
 	ctx: ExtensionCommandContext,
 	pi: ExtensionAPI,
 	bus: SessionChannel,
+	options: MailCommandOptions,
 	afterSend?: (ctx: ExtensionCommandContext) => Promise<void>,
 ): Promise<void> {
 	await doorRun(ctx, bus, async () => {
 		if (ctx.mode === "tui") {
-			await openSessionsScreen(pi, ctx, bus, afterSend);
+			await openSessionsScreen(pi, ctx, bus, options, afterSend);
 			return;
 		}
 		// Reading is all a mode with no screen can do: every act is a key on a row, and there is
@@ -179,10 +186,17 @@ async function open(
 	});
 }
 
+/** Test seams for the `/mails` command, so a suite drives its screen without a timer or host TUI. */
+export interface MailCommandOptions {
+	/** The board's poll ticker; defaults to the unref'd interval. */
+	timer?: RepeatTimer;
+}
+
 export function registerCommands(
 	pi: ExtensionAPI,
 	bus: SessionChannel,
 	afterSend?: (ctx: ExtensionCommandContext) => Promise<void>,
+	options: MailCommandOptions = {},
 ): void {
 	pi.registerCommand(COMMAND_NAME, {
 		description: "Open the bus board: sessions, unread mail, mail no record holds, and path claims",
@@ -199,7 +213,7 @@ export function registerCommands(
 					"warning",
 				);
 			}
-			await open(ctx, pi, bus, afterSend);
+			await open(ctx, pi, bus, options, afterSend);
 		},
 	});
 }
