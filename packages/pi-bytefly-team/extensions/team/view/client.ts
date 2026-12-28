@@ -69,7 +69,7 @@ export const SHIPPED_PERIODS: BoardPeriods = { changeMs: CHANGE_MS, ageTickMs: A
 const BOARD_CLIENT_IMPORTS = [
 	'import { N } from "./kit/classes.js";',
 	'import { pageBase } from "./kit/base.js";',
-	'import { chipNode, drawKeyed, el, getJson, liveBind, liveStream, next, paintLive, paintLiveState, paintStatus, postJson, tabItemNode, typing } from "./kit/runtime.js";',
+	'import { chipNode, drawKeyed, el, liveBind, liveStream, tabItemNode, typing } from "./kit/runtime.js";',
 	'import { renderInline } from "./kit/inline.js";',
 	'import { shape } from "./kit/shape.js";',
 ].join("\n");
