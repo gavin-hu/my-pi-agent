@@ -26,13 +26,7 @@ import {
 	tellDisplaced,
 } from "./card/seat-text.ts";
 import type { LeadChip } from "./lead-chip.ts";
-import {
-	type LeadDeps,
-	type LeaveAnswer,
-	type TakeAnswer,
-	UNREADABLE,
-	noTeamRefusal,
-} from "./lead-types.ts";
+import { type LeadDeps, type LeaveAnswer, type TakeAnswer, UNREADABLE, noTeamRefusal } from "./lead-types.ts";
 import { wordFor } from "./roster/name.ts";
 
 /** The board, holder and record one seat read found. */
@@ -180,9 +174,7 @@ export function createLeadSeat(input: LeadSeatDeps): LeadSeat {
 				holder === undefined ? { ok: true as const } : await dropSeat({ ...board, now: deps.now(), holder });
 			// A refusal leaves the record where it is, but this session is still not the seat: the
 			// mode follows this session, and the record is the next holder's business.
-			setAside(
-				read.kind === "lease" && !mine ? holderText(read.lease, await namerOf(ctx), deps.now()) : undefined,
-			);
+			setAside(read.kind === "lease" && !mine ? holderText(read.lease, await namerOf(ctx), deps.now()) : undefined);
 			setSeated(false);
 			// A drop that landed leaves no record to draw; one the store refused still leaves this session
 			// unseated, so the chip follows the effective state and clears either way.

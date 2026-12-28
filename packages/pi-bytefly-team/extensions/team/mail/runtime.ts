@@ -17,14 +17,7 @@ import type { SessionBus, SessionBusOptions, Unregistration } from "./api.ts";
 import { type BusLifecycle, createBusOperations } from "./bus-operations.ts";
 import { createMailWatch, recordWatch, storedWatchMode, type WatchingState } from "./mail-watch.ts";
 import { continues, mintRecord, type PaneFacts } from "./own-record.ts";
-import {
-	MAX_LIMIT,
-	NOT_ON_BUS,
-	type ReadCursor,
-	lapsedOwners,
-	lapseNotice,
-	shortId,
-} from "./protocol.ts";
+import { MAX_LIMIT, NOT_ON_BUS, type ReadCursor, lapsedOwners, lapseNotice, shortId } from "./protocol.ts";
 import type { RecordWriter } from "./record.ts";
 import { labelOf } from "../roster/name.ts";
 import type { BusStore } from "./store.ts";
@@ -369,9 +362,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		const { withDetails } =
 			input.details === undefined ? { withDetails: undefined } : await import("../session/details.ts");
 		const merged =
-			input.details === undefined || withDetails === undefined
-				? undefined
-				: withDetails(target.details, input.details);
+			input.details === undefined || withDetails === undefined ? undefined : withDetails(target.details, input.details);
 		if (merged !== undefined && !merged.ok) throw new Error(merged.error);
 		// Applied before the watch's save, so one write carries both: a row that wrote the details and
 		// failed to write the watch would be a session on the bus no peer can wake. The record's own

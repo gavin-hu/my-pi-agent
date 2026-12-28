@@ -8,7 +8,14 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { BoardStore } from "../card/door.ts";
-import { clearPointer, type PagePointer, type ProbeFetch, probePage, readPointer, urlOf } from "../card/page-pointer.ts";
+import {
+	clearPointer,
+	type PagePointer,
+	type ProbeFetch,
+	probePage,
+	readPointer,
+	urlOf,
+} from "../card/page-pointer.ts";
 import type { BoardPageStatus, PageStart, StaleDrop } from "./types.ts";
 
 /** The watched pointer and its doors. */

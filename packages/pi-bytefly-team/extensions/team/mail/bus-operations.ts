@@ -198,9 +198,7 @@ export function createBusOperations(seams: BusOperationsSeams, lifecycle: BusLif
 
 		async release(rawPaths) {
 			const me = await seams.member();
-			return releaseClaimed(await seams.storedPaths(me, rawPaths), (path) =>
-				seams.requireStore().release(path, me.id),
-			);
+			return releaseClaimed(await seams.storedPaths(me, rawPaths), (path) => seams.requireStore().release(path, me.id));
 		},
 	};
 }

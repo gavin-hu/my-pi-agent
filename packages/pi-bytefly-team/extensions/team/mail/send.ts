@@ -67,7 +67,9 @@ export async function sendMessage(
 	// state: the gone exclusion and the sender's own record are read there, once, rather than
 	// pre-filtered here and read again beside the wording.
 	const at = seams.now();
-	const rows = (await store.sessions()).map((session) => peerRowOf(recordFacts(session, seams.host()), at, seams.rosterSeams));
+	const rows = (await store.sessions()).map((session) =>
+		peerRowOf(recordFacts(session, seams.host()), at, seams.rosterSeams),
+	);
 	const resolved = resolveRecipients(rows, input.to, me.id);
 	if ("error" in resolved) throw new Error(resolved.error);
 	let paths: string[] | undefined;

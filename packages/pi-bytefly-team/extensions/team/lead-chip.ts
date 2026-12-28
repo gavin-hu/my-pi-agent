@@ -32,13 +32,7 @@ export interface LeadChipDeps {
 
 /** The chip's three doors: draw from a read in hand, draw from a fresh read, and stop drawing. */
 export interface LeadChip {
-	paint(
-		ctx: ExtensionContext,
-		effective: boolean,
-		read: SeatRead,
-		holder: SeatHolder | undefined,
-		now: number,
-	): void;
+	paint(ctx: ExtensionContext, effective: boolean, read: SeatRead, holder: SeatHolder | undefined, now: number): void;
 	paintNow(ctx: ExtensionContext): Promise<void>;
 	disarm(): void;
 }
@@ -60,7 +54,12 @@ export function createLeadChip(deps: LeadChipDeps): LeadChip {
 	 * `effective` is the runtime's own seated state: a stale lease read cannot draw the chip after a
 	 * membership stand-down or a refused verb has stood this session down.
 	 */
-	const chipOf = (effective: boolean, read: SeatRead, holder: SeatHolder | undefined, now: number): string | undefined => {
+	const chipOf = (
+		effective: boolean,
+		read: SeatRead,
+		holder: SeatHolder | undefined,
+		now: number,
+	): string | undefined => {
 		if (!effective || read.kind !== "lease") return undefined;
 		const plan = seatPlaceOf(read, holder, now);
 		const term = read.lease.leaseUntil - now;

@@ -33,12 +33,7 @@ export interface RoundGate {
 	/** Membership, read at most once per part of a turn. */
 	memberForGate(ctx: ExtensionContext): Promise<boolean>;
 	/** Why the lane refuses this call, or `undefined` when it has no card of this session's to judge. */
-	laneRefusal(
-		ctx: ExtensionContext,
-		toolName: string,
-		input: unknown,
-		seated: boolean,
-	): Promise<string | undefined>;
+	laneRefusal(ctx: ExtensionContext, toolName: string, input: unknown, seated: boolean): Promise<string | undefined>;
 }
 
 export function createRoundGate(input: RoundGateDeps): RoundGate {

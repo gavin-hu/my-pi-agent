@@ -115,4 +115,3 @@ export interface BoardPage {
 	dropStale: (ctx: ExtensionContext) => Promise<StaleDrop>;
 	closeAll: () => Promise<void>;
 }
-
