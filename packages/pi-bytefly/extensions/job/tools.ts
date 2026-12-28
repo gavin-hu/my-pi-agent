@@ -13,14 +13,13 @@ import { errorResult, textResult as toolTextResult } from "@gavin-hu/pi-bytefly/
 import { JOB_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { toolDetails } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import { elapsedSuffix, syncElapsedTimer } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool-clock.ts";
 import {
 	callLine,
 	detailsOrLine,
-	elapsedSuffix,
 	isTailResult,
 	rejectionLine,
 	reuseLines,
-	syncElapsedTimer,
 	TailResult,
 	textRows,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";

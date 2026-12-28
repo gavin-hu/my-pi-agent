@@ -16,7 +16,7 @@ import { routeRule } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { strayField } from "@gavin-hu/pi-bytefly/lib/host/stray-fields.ts";
 import { CODE_ACTIONS, CODE_TOOL, type CodeAction } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { mirrorOf } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
-import { startToolProgress } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import { startToolProgress } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool-clock.ts";
 import { loadConfig, type CodeConfig } from "./config.ts";
 import { createCodeManager, type CodeManager } from "./manage.ts";
 import { renderCodeCall, renderCodeResult } from "./render.ts";

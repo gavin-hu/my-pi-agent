@@ -26,7 +26,7 @@ import {
 import { GIT_ACTIONS, GIT_VERBS, verbHelp } from "@gavin-hu/pi-bytefly/lib/host/policy/verbs.ts";
 import { routeRule } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { GIT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import { startToolProgress } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import { startToolProgress } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool-clock.ts";
 import { renderGitCall, renderGitResult } from "./render.ts";
 import { GitToolResult, toGitStructured } from "./result.ts";
 import { GIT_REMOTE_NAME, GitParams, type GitArgs, type GitDetails, MAX_LOG_LIMIT } from "./schema.ts";

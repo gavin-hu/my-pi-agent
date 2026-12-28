@@ -16,14 +16,12 @@ import { Type, type Static } from "typebox";
 import { displayPath, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { failedResult, textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { elapsedSuffix, startToolProgress, syncElapsedTimer } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool-clock.ts";
 import {
 	callLine,
 	detailsOrLine,
-	elapsedSuffix,
 	rejectionLine,
 	reuseLines,
-	startToolProgress,
-	syncElapsedTimer,
 	toolDetails,
 	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";

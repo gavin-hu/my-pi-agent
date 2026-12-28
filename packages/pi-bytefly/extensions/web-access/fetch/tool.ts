@@ -22,16 +22,14 @@ import { formatTokens } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { routeRule } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { WEB_FETCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { cells } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
+import { elapsedSuffix, startToolProgress, syncElapsedTimer } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool-clock.ts";
 import {
 	errorLine,
-	elapsedSuffix,
 	rejectionLine,
 	reuseBuilding,
 	reuseCallText,
 	reuseLines,
-	startToolProgress,
 	streamingCallText,
-	syncElapsedTimer,
 	textRows,
 	toolCallTitle,
 	type WidthLine,

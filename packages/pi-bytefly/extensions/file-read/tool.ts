@@ -18,13 +18,8 @@ import { routeRule } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { failedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
-import {
-	elapsedSuffix,
-	reuseCallText,
-	reuseLines,
-	startToolProgress,
-	syncElapsedTimer,
-} from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import { elapsedSuffix, startToolProgress, syncElapsedTimer } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool-clock.ts";
+import { reuseCallText, reuseLines } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { isFormatEnabled, loadConfig } from "./config.ts";
 import type { FormatExtractor } from "./extract/file.ts";
 import { detectFormat, supportedExtensions, unsupportedHint, type FormatId } from "./formats.ts";

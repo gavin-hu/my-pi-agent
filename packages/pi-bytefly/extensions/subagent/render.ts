@@ -32,6 +32,7 @@ import { type Component, Container, Markdown, visibleWidth } from "@earendil-wor
 import { sanitizeLine, shortenPath, stripControlChars } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { ARROW, GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { syncElapsedTimer } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool-clock.ts";
 import {
 	messageText,
 	rejectionLine,
@@ -39,7 +40,6 @@ import {
 	reuseCallText,
 	reuseText,
 	streamingCallText,
-	syncElapsedTimer,
 	toolCallTitle,
 	toolDetails,
 	type WidthLine,

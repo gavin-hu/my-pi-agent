@@ -15,16 +15,14 @@ import { failedResult, textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-res
 import { cells, clip, clipLine } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { elapsedSuffix, startToolProgress, syncElapsedTimer } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool-clock.ts";
 import {
 	callLine,
-	elapsedSuffix,
 	messageText,
 	overflowHint,
 	rejectionLine,
 	reuseBuilding,
 	reuseLines,
-	startToolProgress,
-	syncElapsedTimer,
 	toolDetails,
 	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
