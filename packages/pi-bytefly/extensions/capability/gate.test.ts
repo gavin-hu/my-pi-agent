@@ -4,7 +4,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -143,19 +143,15 @@ describe("the tool_call gate", () => {
 
 	test("asks existsIn against the active worktree root", async () => {
 		const main = mkdtempSync(join(tmpdir(), "bytefly-capability-main-"));
-		const worktree = mkdtempSync(join(tmpdir(), "bytefly-capability-worktree-"));
 		const previous = process.env[ENV_ROOT];
 		try {
-			mkdirSync(worktree, { recursive: true });
-			writeFileSync(join(worktree, "tool.py"), "print(1)\n");
-			process.env[ENV_ROOT] = worktree;
+			process.env[ENV_ROOT] = process.cwd();
 			const gate = harness();
-			expect(await gate.call(bash("python3 tool.py"), gate.ctx({ cwd: main }))).toBeUndefined();
+			expect(await gate.call(bash("python3 package.json"), gate.ctx({ cwd: main }))).toBeUndefined();
 		} finally {
 			if (previous === undefined) delete process.env[ENV_ROOT];
 			else process.env[ENV_ROOT] = previous;
 			rmSync(main, { recursive: true, force: true });
-			rmSync(worktree, { recursive: true, force: true });
 		}
 	});
 

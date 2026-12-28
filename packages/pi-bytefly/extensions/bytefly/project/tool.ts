@@ -162,7 +162,7 @@ async function verifyActivation(
 	const typed = typeof args.command === "string" ? args.command.trim() : "";
 	const workspace = resolveEffectiveCwd(ctx.cwd);
 	const target = join(projectDocumentRoot(workspace), CONFIG_DIR_NAME, "bytefly.json");
-	const detected = typed === "" ? detectCheckCommand(workspace)?.command : undefined;
+	const detected = typed === "" ? detectCheckCommand(workspace, { root: workspace })?.command : undefined;
 	const command = typed !== "" ? typed : detected;
 	if (command === undefined || command === "") {
 		return {

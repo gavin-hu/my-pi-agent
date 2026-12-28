@@ -307,6 +307,7 @@ describe("registerFooter — install and teardown", () => {
 			},
 		});
 		await h.emit("session_start");
+		await import("./tracking.ts");
 		await flush();
 		h.renderFooter();
 		const reads = seen.length;

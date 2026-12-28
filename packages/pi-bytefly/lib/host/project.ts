@@ -94,8 +94,8 @@ export function packageManagerAt(root: string, pkg?: Record<string, unknown>): s
 export const CHECK_SCRIPTS = ["check", "test", "typecheck", "build"] as const;
 
 /** Detect a check command from a manifest or Makefile target; every answer is an unrecorded suggestion. */
-export function detectCheckCommand(cwd: string): ProjectCheck | undefined {
-	const root = projectDocumentRoot(cwd);
+export function detectCheckCommand(cwd: string, options: { root?: string } = {}): ProjectCheck | undefined {
+	const root = options.root ?? projectDocumentRoot(cwd);
 	const pkgPath = join(root, "package.json");
 	if (existsSync(pkgPath)) {
 		try {

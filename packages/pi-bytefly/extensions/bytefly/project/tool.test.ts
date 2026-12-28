@@ -149,15 +149,15 @@ describe("project tool: verify", () => {
 		mkdirSync(worktree, { recursive: true });
 		writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { check: "main check" } }));
 		writeFileSync(join(dir, "bun.lock"), "");
-		writeFileSync(join(worktree, "package.json"), JSON.stringify({ scripts: { check: "worktree check" } }));
+		writeFileSync(join(worktree, "package.json"), JSON.stringify({ scripts: { test: "worktree check" } }));
 		writeFileSync(join(worktree, "bun.lock"), "");
 		process.env[ENV_ROOT] = worktree;
 		process.env[ENV_CHECKOUT] = dir;
 		const result = await tool().execute("call", { action: "verify" }, undefined, undefined, ctx({ confirm: true }));
 		expect(result.isError).toBeUndefined();
-		expect(result.structuredContent).toMatchObject({ action: "verify", ok: true, command: "worktree check" });
+		expect(result.structuredContent).toMatchObject({ action: "verify", ok: true, command: "bun run test" });
 		expect(JSON.parse(readFileSync(join(dir, ".pi", "bytefly.json"), "utf8"))).toEqual({
-			project: { check: "worktree check" },
+			project: { check: "bun run test" },
 		});
 		expect(existsSync(join(worktree, ".pi", "bytefly.json"))).toBe(false);
 	});
