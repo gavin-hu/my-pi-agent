@@ -140,17 +140,18 @@ describe("the write gate and the review band", () => {
 		expect(markedFiles(body).map((file) => file.path)).toEqual(["apps/settings/panel.tsx"]);
 	});
 
-	test("accepts a malformed surface on write and names its line in review", () => {
+	test("refuses a malformed surface on write and names its line", () => {
 		const body = planBody("— surface: settings panel only\n\n```wireframe\nbox\n```");
-		expect(sectionProblems(body, "write")).toEqual([]);
-		const problems = sectionProblems(body, "review").join("\n");
-		expect(problems).toContain("malformed surface line");
-		expect(problems).toContain("`## Context` line");
+		for (const reader of ["write", "review"] as const) {
+			const problems = sectionProblems(body, reader).join("\n");
+			expect(problems).toContain("malformed surface line");
+			expect(problems).toContain("`## Context` line");
+		}
 	});
 
-	test("shows a missing surface claim as a review gap, not a write refusal", () => {
+	test("refuses a missing surface claim on write and shows it on review", () => {
 		const body = planBody(SKETCH, "- [ ] The change works — judged");
-		expect(sectionProblems(body, "write").join("\n")).not.toContain("claim naming it");
+		expect(sectionProblems(body, "write").join("\n")).toContain("no `## Verification` claim naming it");
 		expect(sectionProblems(body, "review").join("\n")).toContain("no `## Verification` claim naming it");
 	});
 
