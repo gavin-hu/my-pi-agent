@@ -151,7 +151,7 @@ describe("the composition root", () => {
 		expect(h.records.toolRenderers).toBe(1);
 		expect(h.records.commands).toEqual(["bytefly"]);
 		expect(h.records.tools).toContain("project");
-		expect(h.records.busChannels).toHaveLength(3);
+		expect(h.records.busChannels).toHaveLength(2);
 		expect(h.records.sent).toEqual([]);
 		expect(h.records.appended).toBe(0);
 		expect(h.loadCalls()).toBe(1);

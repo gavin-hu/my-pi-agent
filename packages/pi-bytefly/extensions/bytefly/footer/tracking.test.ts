@@ -75,7 +75,7 @@ describe("createTrackingReader", () => {
 		expect(reader.value()).toBeNull();
 	});
 
-	test("reads tracking in the active worktree root", async () => {
+	test("keeps tracking on the session checkout while a worktree is published", async () => {
 		const main = tempDir();
 		const worktree = tempDir();
 		const previous = process.env[ENV_ROOT];
@@ -89,7 +89,7 @@ describe("createTrackingReader", () => {
 				},
 			});
 			await reader.sync(ctxOf(main));
-			expect(seen).toEqual([worktree]);
+			expect(seen).toEqual([main]);
 		} finally {
 			if (previous === undefined) delete process.env[ENV_ROOT];
 			else process.env[ENV_ROOT] = previous;

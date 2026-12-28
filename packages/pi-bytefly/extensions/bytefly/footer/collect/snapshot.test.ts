@@ -171,21 +171,13 @@ describe("createSnapshotReader", () => {
 		expect(state.counts.entries).toBe(4);
 	});
 
-	test("draws the active worktree root and branch instead of the session checkout", () => {
+	test("keeps the session checkout path and branch while a worktree is published", () => {
 		process.env[ENV_ROOT] = "/repo/.pi/worktrees/feature";
 		process.env[ENV_BRANCH] = "worktree-feature";
 		const { ctx } = makeCtx({ cwd: "/repo" });
 		const snapshot = createSnapshotReader(CONFIG, createDelegationLedger())(ctx, footer());
-		expect(snapshot.cwd).toBe("/repo/.pi/worktrees/feature");
-		expect(snapshot.branch).toBe("worktree-feature");
-	});
-
-	test("draws detached for an isolated worktree with no branch", () => {
-		process.env[ENV_ROOT] = "/repo/.pi/worktrees/detached";
-		const { ctx } = makeCtx({ cwd: "/repo" });
-		const snapshot = createSnapshotReader(CONFIG, createDelegationLedger())(ctx, footer());
-		expect(snapshot.cwd).toBe("/repo/.pi/worktrees/detached");
-		expect(snapshot.branch).toBe("detached");
+		expect(snapshot.cwd).toBe("/repo");
+		expect(snapshot.branch).toBe("main");
 	});
 
 	test("falls back to the model's window when the host reports no context usage", () => {
