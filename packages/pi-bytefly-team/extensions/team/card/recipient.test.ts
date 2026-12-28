@@ -7,8 +7,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { rosterSession } from "../../fixtures/session-roster.ts";
-import { recipientOf } from "./card/recipient.ts";
+import { rosterSession } from "../../../fixtures/session-roster.ts";
+import { recipientOf } from "./recipient.ts";
 
 const NOW = 1_000;
 

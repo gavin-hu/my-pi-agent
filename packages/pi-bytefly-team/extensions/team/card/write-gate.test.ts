@@ -11,7 +11,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { Card } from "./board/card.ts";
+import type { Card } from "../board/card.ts";
 import { EFFECTS, buildPolicyTable } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import {
 	BASH_TOOL,
@@ -23,8 +23,8 @@ import {
 	WRITE_TOOL,
 } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { GIT_VERBS } from "@gavin-hu/pi-bytefly/lib/host/policy/verbs.ts";
-import { TEAM_POLICY } from "./contribution.ts";
-import { ACTION_JUDGED, TOOL_LANES, type GateDeps, gateRefusal } from "./card/write-gate.ts";
+import { TEAM_POLICY } from "../contribution.ts";
+import { ACTION_JUDGED, TOOL_LANES, type GateDeps, gateRefusal } from "./write-gate.ts";
 
 const sorted = (values: Iterable<string>): string[] => [...values].sort();
 

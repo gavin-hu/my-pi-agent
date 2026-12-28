@@ -7,8 +7,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { SeatHolder, SeatLease, SeatRead } from "./card/seat-text.ts";
-import { seatReport } from "./lead/read.ts";
+import type { SeatHolder, SeatLease, SeatRead } from "../card/seat-text.ts";
+import { seatReport } from "./read.ts";
 
 const NOW = 1_000_000;
 const ME: SeatHolder = { id: "s-me" };

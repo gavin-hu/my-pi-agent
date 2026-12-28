@@ -6,12 +6,12 @@
 import { describe, expect, test } from "bun:test";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { type Card } from "./board/card.ts";
+import { type Card } from "../board/card.ts";
 import { expandHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { TailResult } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
-import { buildRound } from "./board/round.ts";
-import type { BoardDetails } from "./card/answer.ts";
-import { collapsedLine, renderCardCall, resultInput } from "./tui/render.ts";
+import { buildRound } from "../board/round.ts";
+import type { BoardDetails } from "../card/answer.ts";
+import { collapsedLine, renderCardCall, resultInput } from "./render.ts";
 
 const theme = {
 	fg: (_token: string, text: string) => text,

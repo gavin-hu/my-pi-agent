@@ -8,7 +8,7 @@ import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-c
 import { stripTerminalSequences } from "@earendil-works/pi-tui";
 import { FOOTER_LADDER } from "@gavin-hu/pi-bytefly/lib/surface/tui/footer-slot.ts";
 import { GLYPHS, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
-import { createTeamFooter, mailSegment, teammateNameOf, teammateSegment } from "./tui/footer.ts";
+import { createTeamFooter, mailSegment, teammateNameOf, teammateSegment } from "./footer.ts";
 
 const plainTheme = {
 	fg: (_token: string, text: string) => text,

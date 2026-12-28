@@ -7,7 +7,7 @@ import { describe, expect, test } from "bun:test";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, visibleWidth } from "@earendil-works/pi-tui";
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
-import { LANDED_TYPE, registerLanded } from "./tui/landed.ts";
+import { LANDED_TYPE, registerLanded } from "./landed.ts";
 
 const theme = {
 	fg: (_token: string, text: string) => text,

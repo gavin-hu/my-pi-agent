@@ -6,9 +6,9 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { BoardPage } from "./page/lifecycle.ts";
-import type { BoardSession } from "./card/session.ts";
-import { registerRound } from "./round/register.ts";
+import type { BoardPage } from "../page/lifecycle.ts";
+import type { BoardSession } from "../card/session.ts";
+import { registerRound } from "./register.ts";
 
 const NOW = 1_700_000_000_000;
 const ME = "s-1";
