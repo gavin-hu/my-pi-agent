@@ -100,7 +100,7 @@ export function isPresentedRun(details: unknown): boolean {
 }
 
 /**
- * The `git` tool's verbs: the ten that read the repository, then the seven that change it.
+ * The `git` tool's verbs: the ten that read the repository, then the eight that change it.
  *
  * One list, read by the schema, the effect table, plan mode's judge and the session gate — the read
  * half first, in the order the description states them, so `kind` is a contiguous split and no caller
@@ -120,6 +120,7 @@ export const GIT_ACTIONS = [
 	"add",
 	"commit",
 	"restore",
+	"merge",
 	"switch",
 	"branch",
 	"fetch",
@@ -130,7 +131,7 @@ export const GIT_ACTIONS = [
 export type GitAction = (typeof GIT_ACTIONS)[number];
 
 /**
- * The `git` tool: seventeen verbs, ten of them reads.
+ * The `git` tool: eighteen verbs, ten of them reads.
  *
  * The read half is ten argv that touch nothing, and `effect: "none"` where the write half says
  * `work`: each changes the tree or a ref. No verb here destroys what its argv cannot name.
@@ -153,6 +154,7 @@ export const GIT_VERBS: Verbs<GitAction> = {
 		add: "write",
 		commit: "write",
 		restore: "write",
+		merge: "write",
 		switch: "write",
 		branch: "write",
 		fetch: "write",
@@ -172,13 +174,14 @@ export const GIT_VERBS: Verbs<GitAction> = {
 		add: "work",
 		commit: "work",
 		restore: "work",
+		merge: "work",
 		switch: "work",
 		branch: "work",
 		fetch: "work",
 		push: "work",
 	},
 	docs: {
-		status: "short status with the branch",
+		status: "short status with the branch and untracked files",
 		diff: "the diff, `staged` for the index",
 		log: "commits, one line each",
 		show: "one commit and its diff",
@@ -189,12 +192,13 @@ export const GIT_VERBS: Verbs<GitAction> = {
 		"merge-base": "where two lines parted",
 		describe: "the nearest tag",
 		add: "stages the named paths for the next commit",
-		commit: "records the named paths as a commit",
+		commit: "commits the staged index, or stages and commits the named paths",
 		restore: "puts paths back from a ref",
+		merge: "merges a branch into the current one, or aborts a conflicted merge",
 		switch: "changes branch",
-		branch: "creates a branch",
+		branch: "creates or deletes a branch",
 		fetch: "updates a remote's refs (origin by default)",
-		push: "publishes a branch to a remote (origin by default)",
+		push: "publishes a branch to a remote (origin and current branch by default)",
 	},
 	fields: {
 		status: ["path"],
@@ -208,12 +212,13 @@ export const GIT_VERBS: Verbs<GitAction> = {
 		"merge-base": ["ref", "other"],
 		describe: ["ref", "tags", "always"],
 		add: ["paths"],
-		commit: ["message", "paths", "amend", "expected"],
+		commit: ["message", "paths", "amend", "expectedHead"],
 		restore: ["ref", "paths", "staged"],
+		merge: ["ref", "message", "noFf", "abort"],
 		switch: ["ref"],
-		branch: ["ref", "other"],
+		branch: ["ref", "other", "delete"],
 		fetch: ["ref", "remote"],
-		push: ["ref", "remote", "expected"],
+		push: ["ref", "remote", "expectedRemote"],
 	},
 };
 

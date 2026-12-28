@@ -1,5 +1,5 @@
 /**
- * The `git` tool: seventeen views and writes, built as argv and never handed to a shell.
+ * The `git` tool: eighteen views and writes, built as argv and never handed to a shell.
  *
  * The whole of the surface lives here — the schema, the description and the guidelines the prompt
  * budget measures, the argv builder, and the formatter — because one extension uses them all and
@@ -80,7 +80,7 @@ const GIT_SNIPPET = "Inspect and change the repository without a shell.";
 
 const GIT_GUIDELINES = [
 	routeRule(GIT_TOOL),
-	"A `commit` takes explicit `paths`; nothing stages the whole tree.",
+	"A `commit` with `paths` stages and commits those paths, new files included; without `paths` it commits the staged index — nothing stages the whole tree.",
 	"Write verbs change the tree; readers never do.",
 	"`commit` and `push` may run the repository's own hooks; the tool itself never starts a shell.",
 ];
@@ -103,7 +103,7 @@ export function registerGitTool(pi: ExtensionAPI, deps: GitToolDeps = {}): void 
 		promptGuidelines: GIT_GUIDELINES,
 		parameters: GitParams,
 		outputSchema: GitToolResult,
-		// Annotations are per tool, not per action: the union of the ten readers and seven writers is
+		// Annotations are per tool, not per action: the union of the ten readers and eight writers is
 		// not read-only, can discard work (`restore`, `amend`) or move a remote ref (`push`), and
 		// reaches the network on `fetch`/`push`, so the conservative flags stay.
 		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
@@ -123,30 +123,47 @@ export function registerGitTool(pi: ExtensionAPI, deps: GitToolDeps = {}): void 
 			const blocked = worktreeRefusal(args) ?? (await amendDrift(run, args, cwd));
 			if (blocked !== undefined) return refused(args, blocked);
 			let argv: string[];
+			let stagedAdd: string[] | undefined;
+			let resolvedArgs = args;
 			try {
-				argv = gitArgv(args);
+				if (args.action === "push" && args.ref === undefined) {
+					const { currentBranch } = await import("@gavin-hu/pi-bytefly/lib/host/git/read.ts");
+					const branch = await currentBranch(run, cwd);
+					if (branch === undefined || branch === "") {
+						return refused(args, "`git push` needs a `ref` when HEAD is detached: pass the branch to push.");
+					}
+					resolvedArgs = { ...args, ref: branch };
+				}
+				argv = gitArgv(resolvedArgs);
+				if (args.action === "commit" && (args.paths?.length ?? 0) > 0) {
+					stagedAdd = gitArgv({ action: "add", paths: args.paths });
+				}
 			} catch (error) {
 				return refused(args, messageOf(error));
 			}
 			const network = NETWORK_ACTIONS.has(args.action);
 			startToolProgress(onUpdate);
-			const result = await run(argv, {
+			const options = {
 				cwd,
 				timeoutMs: network ? NETWORK_TIMEOUT_MS : TREE_TIMEOUT_MS,
 				...(network ? { env: NO_TERMINAL_PROMPT } : {}),
 				...(signal === undefined ? {} : { signal }),
-			});
-			const { text, isError } = formatGitResult(result);
-			const moved = isError ? {} : await movedRef(run, args, cwd);
+			};
+			if (stagedAdd !== undefined) {
+				const added = await run(stagedAdd, options);
+				if (added.code !== 0) return failed(args, stagedAdd, added);
+			}
+			const result = await run(argv, options);
+			if (result.code !== 0) return failed(args, argv, result);
+			const moved = await movedRef(run, resolvedArgs, cwd);
 			const details: GitDetails = { action: args.action, argv, exitCode: result.code, ...moved };
 			const output = result.stdout.trimEnd();
 			if (output !== "") details.output = capGitOutput(output);
-			if (isError) details.error = capGitOutput(failureDetail(result));
+			const text = output === "" ? "(no output)" : capGitOutput(output);
 			return {
-				content: [{ type: "text", text }],
+				content: [{ type: "text" as const, text }],
 				details,
 				structuredContent: toGitStructured(details),
-				...(isError ? { isError: true } : {}),
 			};
 		},
 
@@ -177,14 +194,16 @@ function refused(args: GitArgs, text: string) {
 }
 
 /**
- * Why `switch` or `branch` may not run here, or nothing.
+ * Why `switch` or branch creation may not run here, or nothing.
  *
  * Inside a managed worktree the branch is the task's identity: the lock, the status line and the exit
  * all read it, so a `switch` would leave a checkout whose recorded branch is not the one it holds. The
- * variable is the worktree extension's, and reading it is the half this tool does not move.
+ * variable is the worktree extension's, and reading it is the half this tool does not move. Deleting
+ * another branch leaves this checkout's branch where it is.
  */
 function worktreeRefusal(args: GitArgs): string | undefined {
-	if (args.action !== "switch" && args.action !== "branch") return undefined;
+	const changesBranch = args.action === "switch" || (args.action === "branch" && args.delete !== true);
+	if (!changesBranch) return undefined;
 	const root = process.env[ENV_ROOT];
 	if (root === undefined || root === "") return undefined;
 	return `\`git\` ${args.action} is refused inside a managed worktree (${root}): that branch is the task's identity — \`worktree\` action \`exit\` first.`;
@@ -199,14 +218,14 @@ function worktreeRefusal(args: GitArgs): string | undefined {
  */
 async function amendDrift(run: RunGit, args: GitArgs, cwd: string): Promise<string | undefined> {
 	if (args.action !== "commit" || args.amend !== true) return undefined;
-	const expected = (args.expected ?? "").trim();
+	const expected = (args.expectedHead ?? "").trim();
 	if (expected === "") {
-		return "`git commit` with `amend` needs the `expected` sha it read: an amend rewrites a commit, so it names the one it replaces.";
+		return "`git commit` with `amend` needs the `expectedHead` sha it read: an amend rewrites a commit, so it names the one it replaces.";
 	}
-	// A commit output or UI badge spells the sha abbreviated, so `expected` may be any hex prefix git
-	// resolves; a ref like `HEAD` would resolve to whatever the tip is now and defeat the check.
+	// A commit output or UI badge spells the sha abbreviated, so `expectedHead` may be any hex prefix
+	// git resolves; a ref like `HEAD` would resolve to whatever the tip is now and defeat the check.
 	if (!/^[0-9a-fA-F]{4,64}$/.test(expected)) {
-		return `\`git commit\` with \`amend\` needs \`expected\` to be the commit sha it read (hex, at least 4 characters), not \`${expected}\`.`;
+		return `\`git commit\` with \`amend\` needs \`expectedHead\` to be the commit sha it read (hex, at least 4 characters), not \`${expected}\`.`;
 	}
 	// The read queries defer: a registration graph pays for what it evaluates, and this one is reached
 	// only on the write path, so the module a reader loads once is not a module every entry loads.
@@ -215,7 +234,7 @@ async function amendDrift(run: RunGit, args: GitArgs, cwd: string): Promise<stri
 	if (at === undefined) return "`git commit` with `amend` found no commit to rewrite.";
 	const read = await revParse(run, cwd, expected);
 	if (read === undefined) {
-		return `\`git commit\` with \`amend\` cannot resolve \`expected\` ${short(expected)}: read \`rev-parse\` for the tip and pass the sha you read.`;
+		return `\`git commit\` with \`amend\` cannot resolve \`expectedHead\` ${short(expected)}: read \`rev-parse\` for the tip and pass the sha you read.`;
 	}
 	if (at !== read) {
 		return `HEAD is at ${short(at)}, not ${short(read)}: the commit moved since you read it, so the amend would rewrite one you never saw.`;
@@ -225,12 +244,18 @@ async function amendDrift(run: RunGit, args: GitArgs, cwd: string): Promise<stri
 
 /** What a successful write may state about the ref it moved. */
 async function movedRef(run: RunGit, args: GitArgs, cwd: string): Promise<Pick<GitDetails, "sha" | "branch">> {
-	if (args.action === "commit") {
+	if (args.action === "commit" || args.action === "merge") {
 		const { revParse } = await import("@gavin-hu/pi-bytefly/lib/host/git/read.ts");
 		const at = await revParse(run, cwd, "HEAD");
 		return at === undefined ? {} : { sha: at };
 	}
 	if ((args.action === "switch" || args.action === "branch") && args.ref !== undefined) return { branch: args.ref };
+	if (args.action === "push" && args.ref !== undefined) {
+		const { revParse } = await import("@gavin-hu/pi-bytefly/lib/host/git/read.ts");
+		const branch = args.ref.replace(/^refs\/heads\//, "").replace(/^heads\//, "");
+		const at = await revParse(run, cwd, `refs/remotes/${args.remote ?? "origin"}/${branch}`);
+		return at === undefined ? { branch } : { branch, sha: at };
+	}
 	return {};
 }
 
@@ -341,7 +366,13 @@ function printFlag(print: GitArgs["print"]): string {
  * or a sha, and the flags are this function's. There is no field that becomes `--force`, `-A`,
  * `--hard` or `--no-verify`, so the refusals the package states in prose are argv that cannot exist.
  */
-export function gitArgv(args: GitArgs): string[] {
+/** What a caller already knows about the repository when it builds argv. */
+export interface GitArgvContext {
+	/** The current branch, used when `push` omits `ref`. */
+	readonly branch?: string;
+}
+
+export function gitArgv(args: GitArgs, context: GitArgvContext = {}): string[] {
 	switch (args.action) {
 		case "show":
 			return [
@@ -374,7 +405,7 @@ export function gitArgv(args: GitArgs): string[] {
 			if (args.path === undefined || args.path === "") throw new Error("`git blame` needs a path.");
 			return ["blame", revisionOf(args.ref, "HEAD", "blame"), "--", args.path];
 		case "status":
-			return ["status", "--short", "--branch", ...pathOf(args.path)];
+			return ["status", "--short", "--branch", "--untracked-files=all", ...pathOf(args.path)];
 		case "ls-tree":
 			return [
 				"ls-tree",
@@ -400,7 +431,11 @@ export function gitArgv(args: GitArgs): string[] {
 		case "commit": {
 			const message = (args.message ?? "").trim();
 			if (message === "") throw new Error("`git commit` needs a `message`.");
-			return ["commit", ...(args.amend === true ? ["--amend"] : []), "-m", message, "--", ...pathList(args, "commit")];
+			const paths = (args.paths ?? []).map((path) => explicitPath(path, "commit"));
+			const amend = args.amend === true ? ["--amend"] : [];
+			return paths.length === 0
+				? ["commit", ...amend, "-m", message]
+				: ["commit", ...amend, "-m", message, "--", ...paths];
 		}
 		case "restore": {
 			const paths = pathList(args, "restore");
@@ -409,28 +444,58 @@ export function gitArgv(args: GitArgs): string[] {
 			const source = args.ref === undefined ? [] : ["--source", revisionOf(args.ref, "", "restore")];
 			return ["restore", ...(args.staged === true ? ["--staged"] : []), ...source, "--", ...paths];
 		}
+		case "merge": {
+			if (args.abort === true) {
+				if (args.ref !== undefined || args.noFf === true || (args.message ?? "").trim() !== "") {
+					throw new Error("`git merge` with `abort` takes no `ref`, `message` or `noFf`.");
+				}
+				return ["merge", "--abort"];
+			}
+			const ref = revisionOf(args.ref, "", "merge");
+			const message = (args.message ?? "").trim();
+			return [
+				"merge",
+				...(args.noFf === true ? ["--no-ff"] : []),
+				...(message === "" ? ["--no-edit"] : ["-m", message]),
+				ref,
+			];
+		}
 		case "switch":
 			return ["switch", revisionOf(args.ref, "", "switch")];
-		case "branch":
-			return [
-				"branch",
-				revisionOf(args.ref, "", "branch"),
-				...(args.other === undefined ? [] : [revisionOf(args.other, "HEAD", "branch")]),
-			];
+		case "branch": {
+			const ref = revisionOf(args.ref, "", "branch");
+			if (args.delete === true) {
+				if (args.other !== undefined) throw new Error("`git branch` with `delete` takes no `other` start point.");
+				return ["branch", "-d", ref];
+			}
+			return ["branch", ref, ...(args.other === undefined ? [] : [revisionOf(args.other, "HEAD", "branch")])];
+		}
 		case "fetch": {
 			const remote = remoteOf(args.remote, "fetch");
 			return ["fetch", "--no-tags", remote, ...(args.ref === undefined ? [] : [revisionOf(args.ref, "", "fetch")])];
 		}
 		case "push": {
-			const branch = revisionOf(args.ref, "", "push");
+			const named = args.ref ?? context.branch;
+			if (named === undefined || named === "") {
+				throw new Error("`git push` needs a `ref` when HEAD is detached: pass the branch to push.");
+			}
+			const branch = revisionOf(named, "", "push");
 			if (branch.includes(":")) {
 				throw new Error("`git push` takes a branch name, not a refspec: pass the branch as `ref`.");
 			}
 			const remote = remoteOf(args.remote, "push");
-			// The lease is the compare-and-swap: the remote ref may only be replaced by the caller that
-			// read the sha it holds, so a "force" is never "whatever is there now".
-			const lease =
-				args.expected === undefined ? [] : [`--force-with-lease=${branch}:${revisionOf(args.expected, "", "push")}`];
+			let lease: string[] = [];
+			if (args.expectedRemote !== undefined) {
+				const expected = args.expectedRemote.trim();
+				if (!/^[0-9a-fA-F]{4,64}$/.test(expected)) {
+					throw new Error(
+						`\`git push\` needs \`expectedRemote\` to be the remote sha it read (hex, at least 4 characters), not \`${args.expectedRemote}\`.`,
+					);
+				}
+				// The lease is the compare-and-swap: the remote ref may only be replaced by the caller that
+				// read the sha it holds, so a "force" is never "whatever is there now".
+				lease = [`--force-with-lease=${branch}:${expected}`];
+			}
 			return ["push", ...lease, remote, `${branch}:${branch}`];
 		}
 		default:
@@ -455,6 +520,53 @@ function capGitOutput(text: string): string {
 /** What a failed git call said, in the order a reader looks for it. */
 function failureDetail(result: GitResult): string {
 	return result.stderr.trim() || result.stdout.trimEnd() || `git exited with code ${result.code}`;
+}
+
+/** The next call a known failure owes, or nothing when the failure has no canned recovery. */
+function failureHint(args: GitArgs, result: GitResult): string | undefined {
+	const said = `${result.stderr}\n${result.stdout}`;
+	if (args.action === "commit") {
+		if (/nothing (added )?to commit|no changes added to commit/i.test(said)) {
+			return "nothing staged: pass `paths` to stage and commit them, or run `add` first.";
+		}
+		return undefined;
+	}
+	if (args.action === "merge") {
+		if (/CONFLICT|Automatic merge failed/i.test(said)) {
+			return "resolve the conflicts, run `add` on the resolved paths, then `commit` without `paths`; or run `merge` with `abort: true`.";
+		}
+		return undefined;
+	}
+	if (args.action !== "push") return undefined;
+	if (/stale info|stale-info|lease/i.test(said)) {
+		return "`expectedRemote` must be the remote sha you read (`rev-parse origin/<branch>`), not local HEAD; fetch, read it again, and retry.";
+	}
+	if (/non-fast-forward|\(fetch first\)|fetch first/i.test(said)) {
+		return "the remote has commits you do not: fetch and merge it, then push again with the new remote sha.";
+	}
+	return undefined;
+}
+
+/** A failed git call as the tool returns it: raw failure, known hint, capped output. */
+function failed(args: GitArgs, argv: string[], result: GitResult) {
+	const raw = failureDetail(result);
+	const hint = failureHint(args, result);
+	const error = capGitOutput(hint === undefined ? raw : `${raw}\n${hint}`);
+	const output = result.stdout.trimEnd();
+	const details: GitDetails = {
+		action: actionOf(args),
+		argv,
+		exitCode: result.code,
+		error,
+		...(hint === undefined ? {} : { hint }),
+	};
+	if (output !== "") details.output = capGitOutput(output);
+	return {
+		content: [{ type: "text" as const, text: error }],
+		details,
+		structuredContent: toGitStructured(details),
+		isError: true,
+	};
 }
 
 /** The model-facing text for one git invocation, and whether it failed. */

@@ -10,8 +10,8 @@
  *   tool is active (`routeRules`).
  * - **The route** a shell command takes: `git diff` is the `git` tool's `diff` action, `git worktree`
  *   is the `worktree` tool's job, and `codegraph explore` is the `code` tool's `explore` action
- *   (`routeOf`). A call the tool does not own — `git branch` lists while the tool's `branch` creates,
- *   and `add`/`merge`/`stash` and the rest have no action — has no route and is left to bash. Only rows
+ *   (`routeOf`). A call the tool does not own — `git branch` lists while the tool's `branch` creates or
+ *   deletes, and `stash` and the rest have no action — has no route and is left to bash. Only rows
  *   with a `program` resolve here (`git` and `codegraph`); the other rows carry a prompt rule only.
  * - **The reminder** appended once per session to a bash result whose command took a route
  *   (`routeNudge`). It is advisory and never blocks: the tool lacks verbs a real workflow needs, so a
@@ -56,9 +56,10 @@ export interface Route {
 /**
  * The git subcommands the `git` tool owns one-to-one, each mapped to the action that answers it.
  *
- * `branch` is deliberately absent: shell `git branch` lists branches, while the tool's `branch` action
- * creates one. A route that pointed the listing at `branch` would ask a reader to create a branch to
- * see the list, so the exception is stated beside the map and pinned by the suite.
+ * `branch` is deliberately absent: shell `git branch` lists branches and takes flags, while the tool's
+ * `branch` action creates or deletes one. A route that pointed the listing at `branch` would ask a
+ * reader to create a branch to see the list, so the exception is stated beside the map and pinned by
+ * the suite.
  */
 export const GIT_SHELL_VERBS: Readonly<Record<string, string>> = {
 	status: "status",
@@ -74,6 +75,7 @@ export const GIT_SHELL_VERBS: Readonly<Record<string, string>> = {
 	add: "add",
 	commit: "commit",
 	restore: "restore",
+	merge: "merge",
 	switch: "switch",
 	fetch: "fetch",
 	push: "push",
@@ -81,7 +83,8 @@ export const GIT_SHELL_VERBS: Readonly<Record<string, string>> = {
 
 /** The `git` actions a shell command cannot be routed to one-to-one, with the reason each is left out. */
 export const GIT_SHELL_EXCEPTIONS: Readonly<Record<string, string>> = {
-	branch: "the tool's `branch` creates; shell `git branch` lists — no owned action for listing",
+	branch:
+		"the tool's `branch` creates or deletes one branch; shell `git branch` also lists and takes flags — no one-to-one action",
 };
 
 /**
