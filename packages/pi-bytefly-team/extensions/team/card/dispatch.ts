@@ -15,17 +15,27 @@ import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { CARD_VERBS } from "../verbs.ts";
 import { type BoardDetails, refusal } from "./answer.ts";
-import { type CallResult, type CallSeams, openCall } from "./call.ts";
+import { type CallDeferred, type CallResult, type CallSeams, openCall } from "./call.ts";
 import type { BoardStore } from "./door.ts";
 import type { CardArgs } from "./params.ts";
 import { formatCard } from "./row.ts";
-import type { BoardSession } from "./session.ts";
-import { moduleOf } from "../deferred.ts";
+import type { Lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
+import type { BoardSessionBase } from "./session-base.ts";
+
+/** The deferred modules a collection call reads, typed by the modules themselves. */
+interface DispatchDeferred extends CallDeferred {
+	listing: Lazy<typeof import("./listing.ts")>;
+	archive: Lazy<typeof import("./archive.ts")>;
+	teammate: Lazy<typeof import("../roster/name.ts")>;
+}
+
+/** The session a collection call answers as: every method plus the slice it loads. */
+type DispatchSession = BoardSessionBase & { defer: DispatchDeferred };
 
 /** What one collection call hands its dispatch: the tool's seams, the session it answers, and the arguments. */
 export interface ActionInput {
 	pi: ExtensionAPI;
-	runtime: BoardSession;
+	runtime: DispatchSession;
 	ctx: ExtensionContext;
 	/** The dispatch's own seams: the notice it owes a person, and the check it runs for a sign. */
 	deps: CallSeams;
@@ -59,7 +69,7 @@ export async function runAction(input: ActionInput): Promise<CallResult> {
 				// The roster is passed rather than read there: a rename is a fact about the bus, so the
 				// listing asks it once, and the rows carry the live name while the rollup folds the rest.
 				// The plan store goes the same way: only a read that names one card stats a plan.
-				const { read } = await moduleOf<typeof import("./listing.ts")>(call.runtime.defer.listing);
+				const { read } = await call.runtime.defer.listing.get();
 				return await read(
 					call.store,
 					call.action,
@@ -76,7 +86,7 @@ export async function runAction(input: ActionInput): Promise<CallResult> {
 				// One verb, two arities: `id` sets one card aside, `olderThan` sweeps the bound. Both at once
 				// asks for two errands, which `archiveCards` refuses. The archive lives with the sweep it runs,
 				// loaded when it is called.
-				const { archiveCards } = await moduleOf<typeof import("./archive.ts")>(call.runtime.defer.archive);
+				const { archiveCards } = await call.runtime.defer.archive.get();
 				return await archiveCards(call.store, call.me, { card: args.id, olderThan: args.olderThan }, call.now);
 			}
 			default:

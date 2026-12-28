@@ -12,7 +12,7 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
-import type { BoardSession } from "./card/session.ts";
+import type { BoardSessionBase } from "./card/session-base.ts";
 import type { LeadFacts, LeadRead } from "./lead-context.ts";
 import { refusal } from "./card/answer.ts";
 import type { BoardDetails } from "./card/answer.ts";
@@ -95,7 +95,7 @@ export function stateAnswer(raw: unknown): SeatAnswer {
 
 /** What the read needs: the session, its context, and the actor a refusal answers as. */
 export interface StateInput {
-	runtime: BoardSession;
+	runtime: BoardSessionBase;
 	ctx: ExtensionContext;
 	me: BoardDetails["me"];
 }

@@ -25,6 +25,7 @@ import { busLoaded, createDeliver } from "./session/client.ts";
 import { CARD_TOOL, TEAM_TOOL } from "./names.ts";
 import type { Card } from "./board/card.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
+import type { BoardDeferred } from "./deferred.ts";
 export type { BoardDeferred } from "./deferred.ts";
 import type { Claims } from "../team/card/claims.ts";
 import { type BoardSession, actorOf, openBoardSession } from "../team/card/session.ts";
@@ -69,7 +70,7 @@ export const MOVING_TOOLS: readonly string[] = [TEAM_TOOL, CARD_TOOL];
  * `lazy` drops a rejection, so a failed load is asked again next turn rather than answered for the
  * process's life; required rather than defaulted, because a fallback in a leaf would be a second site.
  */
-export function createDeferred() {
+export function createDeferred(): BoardDeferred {
 	return {
 		archive: lazy(() => import("../team/card/archive.ts")),
 		boardContext: lazy(() => import("../team/board-context.ts")),

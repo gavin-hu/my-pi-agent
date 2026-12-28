@@ -25,7 +25,6 @@ import { createExecRunner } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { createDeliver, type Deliver } from "../session/client.ts";
 import type { BoardSession } from "./session.ts";
-import { moduleOf } from "../deferred.ts";
 import type { CardOp } from "./answer.ts";
 import type { BoardConfig } from "./config.ts";
 import type { BoardStore, MutateResult } from "./door.ts";
@@ -227,8 +226,8 @@ export async function landSeatFrom(
 	store: Pick<BoardStore, "dir" | "lockDir">,
 	cwd: string,
 ): Promise<LandSeat> {
-	const { readSeat, renewIfOurs } = await moduleOf<typeof import("./seat-text.ts")>(session.defer.seatLease);
-	const { namedRows, wordFor } = await moduleOf<typeof import("../roster/name.ts")>(session.defer.teammate);
+	const { readSeat, renewIfOurs } = await session.defer.seatLease.get();
+	const { namedRows, wordFor } = await session.defer.teammate.get();
 	// A bus that cannot be read is not a refusal that cannot be worded: the namer falls back to the id's
 	// tail, which is what a reader of a one-session board needs anyway.
 	const rows = namedRows((await session.roster(cwd).catch(() => undefined)) ?? []);
