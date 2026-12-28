@@ -20,16 +20,7 @@ import { isCardLanding, isContract, isHandoff } from "./contract.ts";
 import { isWaiting, LANES, OWNERLESS_LANES } from "./lane.ts";
 import { CARD_TYPES, PRIORITIES } from "./mark.ts";
 import { isSign } from "./sign.ts";
-import type {
-	Card,
-	CardOwner,
-	CardTransition,
-	CardType,
-	FieldError,
-	Lane,
-	Landing,
-	Priority,
-} from "./types.ts";
+import type { Card, CardOwner, CardTransition, CardType, FieldError, Lane, Landing, Priority } from "./types.ts";
 
 export type { Card, CardNote, CardOwner, CardTransition, FieldError, Landing } from "./types.ts";
 /** The schema version this build writes. A file with another value is refused, never migrated in place. */

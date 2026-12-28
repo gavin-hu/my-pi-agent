@@ -346,9 +346,9 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions)
 					seatStanding: async (dir, holder) =>
 						(await moduleOf<typeof import("./seat-text.ts")>(options.defer.seatLease)).seatStanding(dir, holder),
 					teammateName: async (details) =>
-						(
-							await moduleOf<typeof import("../roster/name.ts")>(options.defer.teammate)
-						).teammateOf(details as Readonly<Record<string, unknown>> | undefined)?.name,
+						(await moduleOf<typeof import("../roster/name.ts")>(options.defer.teammate)).teammateOf(
+							details as Readonly<Record<string, unknown>> | undefined,
+						)?.name,
 					...(options.pid === undefined ? {} : { pid: options.pid }),
 				},
 				ctx,

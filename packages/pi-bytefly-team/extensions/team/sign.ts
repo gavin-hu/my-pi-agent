@@ -48,8 +48,7 @@ export async function signLine(door: Door, ctx: ExtensionCommandContext, parsed:
 		// An approval covers the plan the card names as well as its wording, so it is proved before the
 		// write — the same proof the tool hands in, from the one module that reads it. A spot-check needs
 		// none: the run is the presentation's, and the `done` move proves the plan then.
-		const proof =
-			sign === "approve" ? await moduleOf<typeof import("./card/proof.ts")>(door.defer.proof) : undefined;
+		const proof = sign === "approve" ? await moduleOf<typeof import("./card/proof.ts")>(door.defer.proof) : undefined;
 		const artifact = proof === undefined ? undefined : await proof.provedPlan(door.session, ctx.cwd, store, id);
 		result = await store.mutate(id, signOp(sign, artifact), actor, door.session.now());
 	} catch (error) {

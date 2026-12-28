@@ -106,7 +106,10 @@ function targetOf(specifier: string, fromFile: string, packs: readonly Pack[]): 
 function cyclesIn(repoRoot: string): string[][] {
 	const packagesRoot = join(repoRoot, "packages");
 	const packs = packsUnder(packagesRoot);
-	const files = packs.flatMap((pack) => [...sourceFiles(join(pack.dir, "lib")), ...sourceFiles(join(pack.dir, "extensions"))]);
+	const files = packs.flatMap((pack) => [
+		...sourceFiles(join(pack.dir, "lib")),
+		...sourceFiles(join(pack.dir, "extensions")),
+	]);
 	const known = new Set(files);
 	const edges = new Map<string, string[]>();
 	for (const file of files) {
@@ -182,23 +185,13 @@ describe("import cycles", () => {
 			"packages/pack-a/extensions/p/alpha.ts":
 				'import { beta } from "@gavin-hu/pack-a/extensions/p/beta.ts";\nexport const alpha = () => beta;\n',
 			"packages/pack-a/extensions/p/beta.ts": 'import { alpha } from "./alpha.ts";\nexport const beta = () => alpha;\n',
-			"packages/pack-a/extensions/d/three.ts":
-				'export const three = async () => (await import("./four.ts")).four;\n',
+			"packages/pack-a/extensions/d/three.ts": 'export const three = async () => (await import("./four.ts")).four;\n',
 			"packages/pack-a/extensions/d/four.ts": 'import { three } from "./three.ts";\nexport const four = () => three;\n',
 		});
 		expect(cyclesIn(root)).toEqual([
-			[
-				"packages/pack-a/extensions/d/four.ts",
-				"packages/pack-a/extensions/d/three.ts",
-			],
-			[
-				"packages/pack-a/extensions/p/alpha.ts",
-				"packages/pack-a/extensions/p/beta.ts",
-			],
-			[
-				"packages/pack-a/extensions/x/one.ts",
-				"packages/pack-a/extensions/x/two.ts",
-			],
+			["packages/pack-a/extensions/d/four.ts", "packages/pack-a/extensions/d/three.ts"],
+			["packages/pack-a/extensions/p/alpha.ts", "packages/pack-a/extensions/p/beta.ts"],
+			["packages/pack-a/extensions/x/one.ts", "packages/pack-a/extensions/x/two.ts"],
 			["packages/pack-a/lib/record/a.ts", "packages/pack-a/lib/record/b.ts"],
 		]);
 	});

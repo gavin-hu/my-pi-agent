@@ -84,9 +84,7 @@ export function createPeerOffer(deps: PeerOfferDeps): PeerOffer {
 			}
 			offered = true;
 			const { namePool } = await moduleOf<typeof import("../roster/join.ts")>(session.defer.join);
-			const { takeName, teamPatch } = await moduleOf<typeof import("../roster/name.ts")>(
-				session.defer.teammate,
-			);
+			const { takeName, teamPatch } = await moduleOf<typeof import("../roster/name.ts")>(session.defer.teammate);
 			const pool = await namePool(session, ctx.cwd, me.name);
 			const answer = takeName({ ...pool, ...(me.id === undefined ? {} : { id: me.id }) });
 			if (answer.kind === "refused") return;
@@ -103,9 +101,9 @@ export function createPeerOffer(deps: PeerOfferDeps): PeerOffer {
 				ctx.ui.notify(`Could not join the round: ${joined.error}`, "warning");
 				return;
 			}
-			const joinedName = (
-				await moduleOf<typeof import("../roster/name.ts")>(session.defer.teammate)
-			).teammateOf(joined.record.details)?.name;
+			const joinedName = (await moduleOf<typeof import("../roster/name.ts")>(session.defer.teammate)).teammateOf(
+				joined.record.details,
+			)?.name;
 			session.team.record(stateOfRecord(joined.record, joinedName));
 			await deps.activate?.(ctx).catch(() => undefined);
 			await deps.announce?.(ctx).catch(() => undefined);

@@ -61,9 +61,7 @@ describe("openBoard and openBoardSession repo seam", () => {
 	test("openBoard refuses a fromGit: false seam with the git sentence and spawns no git", async () => {
 		const counting = fakePi();
 		const repo = { root: cwd, key: "e2e", fromGit: false };
-		await expect(openBoard(counting.pi, cwd, { agentDir, repo })).rejects.toThrow(
-			teamNeedsGit(cwd),
-		);
+		await expect(openBoard(counting.pi, cwd, { agentDir, repo })).rejects.toThrow(teamNeedsGit(cwd));
 		expect(counting.calls).toBe(0);
 	});
 

@@ -26,7 +26,14 @@ export type { CardType, Priority } from "./types.ts";
  * closed, so an unclassifiable card is refused a word rather than given one nobody can act
  * on, and short, so two readers classify one card the same way.
  */
-export const CARD_TYPES = ["feature", "bug", "refactor", "docs", "test", "chore"] as const satisfies readonly CardType[];
+export const CARD_TYPES = [
+	"feature",
+	"bug",
+	"refactor",
+	"docs",
+	"test",
+	"chore",
+] as const satisfies readonly CardType[];
 
 /**
  * The type as stored: one of {@link CARD_TYPES}, or the reason it cannot be.

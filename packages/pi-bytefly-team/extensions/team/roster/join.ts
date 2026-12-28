@@ -430,9 +430,9 @@ export function notOnTeam(answer: Membership): string {
  */
 export async function membershipAt(session: JoinSession, ctx: ExtensionContext): Promise<Membership> {
 	// Deferred for the reason `who()` is: a join is the call that needs the host's answer, not a start.
-	const { sessionIdOf } = await moduleOf<
-		typeof import("@gavin-hu/pi-bytefly/lib/record/session/self.ts")
-	>(session.defer.self);
+	const { sessionIdOf } = await moduleOf<typeof import("@gavin-hu/pi-bytefly/lib/record/session/self.ts")>(
+		session.defer.self,
+	);
 	const id = sessionIdOf(ctx);
 	if (id === undefined) return { kind: "unknown", why: "no-session-id" };
 	let roster: RosterSession[] | undefined;

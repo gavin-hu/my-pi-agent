@@ -288,4 +288,3 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 		},
 	};
 }
-

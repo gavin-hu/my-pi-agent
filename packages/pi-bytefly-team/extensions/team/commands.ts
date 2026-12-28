@@ -25,14 +25,7 @@ import { cardRef, type Card } from "./board/card.ts";
 import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { type Deliver } from "./session/client.ts";
 import type { BoardSession } from "./card/session.ts";
-import {
-	type BoardFlag,
-	type Door,
-	HOLD_FLAG,
-	type Line,
-	type WordParse,
-	WHY_FLAG,
-} from "./command-types.ts";
+import { type BoardFlag, type Door, HOLD_FLAG, type Line, type WordParse, WHY_FLAG } from "./command-types.ts";
 import { type BoardDeferred, moduleOf } from "./deferred.ts";
 
 export type { BoardFlag, Door, Line, WordParse } from "./command-types.ts";

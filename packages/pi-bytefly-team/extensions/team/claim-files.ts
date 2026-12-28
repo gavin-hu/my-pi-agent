@@ -33,10 +33,7 @@ interface HeldSession {
  * on a guess. A row another machine wrote is this session's when it names this session's id: a
  * claim is owner-scoped on the bus, and the host only decides whose rows are worth holding.
  */
-export async function heldClaimPaths(
-	session: HeldSession,
-	ctx: ExtensionContext,
-): Promise<string[] | undefined> {
+export async function heldClaimPaths(session: HeldSession, ctx: ExtensionContext): Promise<string[] | undefined> {
 	try {
 		const me = (await session.who(ctx, ctx.cwd)).id;
 		if (me === undefined) return undefined;
