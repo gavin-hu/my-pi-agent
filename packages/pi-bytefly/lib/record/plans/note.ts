@@ -12,7 +12,8 @@
  * Value-only: the caller brings the value.
  */
 
-import { PLAN_SECTIONS, sectionById, type SectionId } from "./sections.ts";
+import { memberOf } from "../../base/value.ts";
+import { PLAN_SECTIONS } from "./sections.ts";
 
 /** Longest quote one note may carry: a selection, clipped, and never a second paragraph. */
 export const MAX_QUOTE_LENGTH = 500;
@@ -100,15 +101,15 @@ export interface PlanNote {
 /** The shape a revision's name may take, as the save route reads one. */
 const REVISION = /^[A-Za-z0-9_-]{1,64}$/;
 
-/** One field's reading: the value the record keeps, or why the field is refused. */
-type FieldRead = { value: unknown } | { why: string };
+/** A rule's answer: the partial record it contributes, or why the field is refused. */
+type NoteRuleRead = Partial<PlanNote> | { why: string };
 
 /** One field of a note, and the one rule that reads it on either surface. */
 interface NoteRule {
 	field: keyof PlanNote;
 	/** Whether a record is well formed with the field left out. */
 	optional?: true;
-	read(value: unknown, surface: NoteSurface): FieldRead;
+	read(fields: Record<string, unknown>, surface: NoteSurface): NoteRuleRead;
 }
 
 /** The sentence a section field is refused with, listing what a plan may say instead. */
@@ -120,52 +121,56 @@ const NOTE_RULES: readonly NoteRule[] = [
 	{
 		// The instant orders a section's notes, and is how a new revision names the note it answers.
 		field: "at",
-		read(value) {
+		read(fields) {
+			const value = fields.at;
 			if (typeof value !== "string" || value.trim() === "") return { why: "must be an ISO instant" };
 			if (Number.isNaN(Date.parse(value))) return { why: `is not an instant: ${value}` };
-			return { value };
+			return { at: value };
 		},
 	},
 	{
 		// A section id, because a signature's digest keys by it and a note nothing can place is a note
 		// nothing can draw.
 		field: "section",
-		read(value, surface) {
+		read(fields, surface) {
+			const value = fields.section;
 			if (typeof value !== "string") return { why: sectionRefusal() };
-			if (surface === "wire") return value === "" ? { why: "must name a section" } : { value };
-			return sectionById(value as SectionId) === undefined ? { why: sectionRefusal() } : { value };
+			if (surface === "wire") return value === "" ? { why: "must name a section" } : { section: value };
+			return PLAN_SECTIONS.some((row) => row.id === value) ? { section: value } : { why: sectionRefusal() };
 		},
 	},
 	{
 		field: "text",
-		read(value, surface) {
+		read(fields, surface) {
+			const value = fields.text;
 			if (typeof value !== "string" || value.trim() === "") return { why: "must say what it says" };
 			if (surface === "wire" && value.length > MAX_NOTE_LENGTH) return { why: `is past ${MAX_NOTE_LENGTH} characters` };
-			return { value };
+			return { text: value };
 		},
 	},
 	{
 		// The words the reader had selected, kept so a card can say what it was about after they moved.
 		field: "quote",
 		optional: true,
-		read(value, surface) {
+		read(fields, surface) {
+			const value = fields.quote;
 			if (typeof value !== "string") return { why: "must name the words the reader saw" };
 			if (value.length > MAX_QUOTE_LENGTH) return { why: `is past ${MAX_QUOTE_LENGTH} characters` };
 			if (value.trim() === "") {
 				// The page posts the list it holds, and a note on a whole section has no quote: an empty
 				// string is that same fact, so the wire drops it and the file refuses to hold it.
-				return surface === "wire" ? { value: undefined } : { why: "must name the words the reader saw" };
+				return surface === "wire" ? {} : { why: "must name the words the reader saw" };
 			}
-			return { value };
+			return { quote: value };
 		},
 	},
 	{
 		// What the reader means by it: the one field an agent reads before it revises anything.
 		field: "intent",
 		optional: true,
-		read(value) {
-			const known = typeof value === "string" && (NOTE_INTENT_IDS as readonly string[]).includes(value);
-			return known ? { value } : { why: `must be one of: ${NOTE_INTENT_IDS.join(", ")}` };
+		read(fields) {
+			const intent = memberOf(NOTE_INTENT_IDS, fields.intent);
+			return intent === undefined ? { why: `must be one of: ${NOTE_INTENT_IDS.join(", ")}` } : { intent };
 		},
 	},
 	{
@@ -173,22 +178,22 @@ const NOTE_RULES: readonly NoteRule[] = [
 		// the composer writes them together, and an older note has neither.
 		field: "scope",
 		optional: true,
-		read(value) {
-			const known = typeof value === "string" && (NOTE_SCOPES as readonly string[]).includes(value);
-			return known ? { value } : { why: `must be one of: ${NOTE_SCOPES.join(", ")}` };
+		read(fields) {
+			const scope = memberOf(NOTE_SCOPES, fields.scope);
+			return scope === undefined ? { why: `must be one of: ${NOTE_SCOPES.join(", ")}` } : { scope };
 		},
 	},
 	{
 		// What became of it: written by `present` when the plan comes back, never by the page.
 		field: "outcome",
 		optional: true,
-		read(value) {
+		read(fields) {
+			const value = fields.outcome;
 			if (typeof value !== "object" || value === null || Array.isArray(value)) return { why: "must be a map" };
 			const held = value as Record<string, unknown>;
-			const state = held.state;
-			if (typeof state !== "string" || !(NOTE_OUTCOMES as readonly string[]).includes(state))
-				return { why: `must name a state: ${NOTE_OUTCOMES.join(", ")}` };
-			const outcome: NoteOutcome = { state: state as NoteOutcomeState };
+			const state = memberOf(NOTE_OUTCOMES, held.state);
+			if (state === undefined) return { why: `must name a state: ${NOTE_OUTCOMES.join(", ")}` };
+			const outcome: NoteOutcome = { state };
 			if (held.rev !== undefined) {
 				if (typeof held.rev !== "string" || !REVISION.test(held.rev))
 					return { why: "must name the revision it came back in" };
@@ -199,15 +204,16 @@ const NOTE_RULES: readonly NoteRule[] = [
 					return { why: "must be a sentence: why it declined, or the words it answered with" };
 				outcome.reason = held.reason;
 			}
-			return { value: outcome };
+			return { outcome };
 		},
 	},
 	{
 		// The reviewer's own toggle, which is not an outcome: a settled note is one they are done with.
 		field: "resolved",
 		optional: true,
-		read(value) {
-			return typeof value === "boolean" ? { value } : { why: "must be true or false" };
+		read(fields) {
+			const value = fields.resolved;
+			return typeof value === "boolean" ? { resolved: value } : { why: "must be true or false" };
 		},
 	},
 	{
@@ -215,9 +221,10 @@ const NOTE_RULES: readonly NoteRule[] = [
 		// key, which is what every note a round carried already says.
 		field: "draft",
 		optional: true,
-		read(value) {
-			if (value === false) return { value: undefined };
-			return value === true ? { value: true } : { why: "must be true" };
+		read(fields) {
+			const value = fields.draft;
+			if (value === false) return {};
+			return value === true ? { draft: true } : { why: "must be true" };
 		},
 	},
 ];
@@ -237,15 +244,18 @@ export function readNote(
 		return { field: "", why: "must be a map" };
 	}
 	const fields = value as Record<string, unknown>;
-	const note: Record<string, unknown> = {};
+	const note: Partial<PlanNote> = {};
 	for (const rule of NOTE_RULES) {
-		const held = fields[rule.field];
-		if (held === undefined && rule.optional === true) continue;
-		const read = rule.read(held, surface);
+		if (fields[rule.field] === undefined && rule.optional === true) continue;
+		const read = rule.read(fields, surface);
 		if ("why" in read) return { field: rule.field, why: read.why };
-		if (read.value !== undefined) note[rule.field] = read.value;
+		Object.assign(note, read);
 	}
-	return { note: note as unknown as PlanNote };
+	const { at, section, text } = note;
+	if (at === undefined || section === undefined || text === undefined) {
+		return { field: "", why: "must carry an instant, a section and text" };
+	}
+	return { note: { ...note, at, section, text } };
 }
 
 /**
