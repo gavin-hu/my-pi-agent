@@ -6,6 +6,8 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { ProjectReadiness, ReadinessAction } from "@gavin-hu/pi-bytefly/lib/base/project.ts";
 import { noticeMessage, retainNewest, type NoticeMessage } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
+import { PROJECT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { ensureDeferredToolSearch } from "@gavin-hu/pi-bytefly/lib/host/tool-search.ts";
 import { readProjectReadiness } from "@gavin-hu/pi-bytefly/lib/record/workflow/readiness.ts";
 import { loadByteflyConfig } from "../footer/price/config.ts";
 import { registerProjectTool } from "./tool.ts";
@@ -44,15 +46,15 @@ export function contextDoorOf(action: ReadinessAction | undefined): string {
 	switch (action) {
 		case "git-init":
 		case "git-commit":
-			return '`project({ action: "git" })`';
+			return `load \`${PROJECT_TOOL}\` with \`tool_search\`, then \`project({ action: "git" })\``;
 		case "git-install":
 			return "ask the user to install git, then restart Pi";
 		case "init-instructions":
 			return "invoke the `init` skill";
 		case "set-check":
-			return '`project({ action: "verify" })`';
+			return `load \`${PROJECT_TOOL}\` with \`tool_search\`, then \`project({ action: "verify" })\``;
 		case "provide-check":
-			return 'ask the user for the check command, then `project({ action: "verify", command })`';
+			return `ask the user for the check command, then load \`${PROJECT_TOOL}\` with \`tool_search\` and call \`project({ action: "verify", command })\``;
 		default:
 			return "";
 	}
@@ -125,6 +127,8 @@ async function readinessOf(
 export function registerProjectReadiness(pi: ExtensionAPI, deps: ProjectReadinessDeps = {}): void {
 	let lastContext: string | undefined;
 	registerProjectTool(pi, deps.gitAvailable === undefined ? {} : { gitAvailable: deps.gitAvailable });
+
+	pi.on("session_start", () => ensureDeferredToolSearch(pi));
 
 	pi.on("session_start", async (_event, ctx) => {
 		lastContext = undefined;
