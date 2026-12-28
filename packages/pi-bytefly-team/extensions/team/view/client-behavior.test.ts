@@ -23,7 +23,8 @@ function call(on: PageHarness, name: string, ...args: unknown[]): unknown {
 	return (fn as (...values: unknown[]) => unknown).apply(on.board, args);
 }
 
-const NOW = Date.now();
+/** A fixed epoch so the suite never reads the wall clock. */
+const NOW = 1_700_000_000_000;
 
 describe("the served board client", () => {
 	test("loads the Works client without the Mails desk, and the desk on demand", () => {
