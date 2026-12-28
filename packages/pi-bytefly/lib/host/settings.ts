@@ -8,7 +8,9 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { SETTINGS_CONTRIBUTION_CHANNEL } from "./events.ts";
+
+/** EventBus channel: `/bytefly` asks every loaded extension for its settings rows. */
+export const SETTINGS_CONTRIBUTION_CHANNEL = "my-pi-agent/settings-contribution";
 
 /** One curated value a row can take. */
 export interface SettingOption {
@@ -60,6 +62,12 @@ export interface SettingRowContribution {
 /** One facet's answer to the settings bus. */
 export interface SettingsContribution {
 	readonly rows: readonly SettingRowContribution[];
+}
+
+/** Payload on {@link SETTINGS_CONTRIBUTION_CHANNEL}: the one door a facet answers through. */
+export interface SettingsContributionEvent {
+	/** Add one facet's settings contribution. */
+	add(contribution: SettingsContribution): void;
 }
 
 /** Ask every loaded extension for its settings rows, synchronously over `pi.events`. */

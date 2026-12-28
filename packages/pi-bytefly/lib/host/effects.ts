@@ -3,7 +3,7 @@
  *
  * Here rather than in `lib/policy.ts` because two different questions are built on it, and only one
  * of them is a policy: `policy.ts` decides *which grant admits a call*, and consults each tool's own
- * action table to do it (`./workflow/actions.ts` holds base's verbs; facets contribute theirs),
+ * action table to do it (`./policy/verbs.ts` holds base's verbs; facets contribute theirs),
  * while a slot's standing records the
  * `grants` a session joined with — a fact the floor must be able to read without loading a rule. A
  * grid that lives beside the admission decision cannot be imported by the bus, which is the whole

@@ -9,7 +9,7 @@
 import type { ExtensionAPI, ToolAnnotations } from "@earendil-works/pi-coding-agent";
 import type { EffectClass } from "../effects.ts";
 import { ROUTE_EXEMPT } from "../routing.ts";
-import { GIT_VERBS, isWorkAction, normalize, VERBS, verbsOf, type Verbs } from "../../record/workflow/actions.ts";
+import { GIT_VERBS, isWorkAction, normalize, VERBS, verbsOf, type Verbs } from "./verbs.ts";
 import {
 	BASH_TOOL,
 	CODE_TOOL,
@@ -31,7 +31,6 @@ import {
 	WORKTREE_TOOL,
 	WRITE_TOOL,
 } from "../tool-names.ts";
-import type { PolicyContribution } from "./contribution.ts";
 
 /**
  * Words that mark a parameter as able to name a place, from a key split on camelCase and
@@ -165,19 +164,6 @@ export const EFFECTS: Readonly<Record<string, Effect>> = {
 /** The table a synchronous call reads: the cached one, or base alone. */
 const tableOrBase = (table: PolicyTable | undefined): PolicyTable =>
 	table ?? { effects: EFFECTS, verbs: VERBS, routeExempt: ROUTE_EXEMPT };
-
-/** Merge contributions over base into one cached table. */
-export function buildPolicyTable(contributions: readonly PolicyContribution[] = []): PolicyTable {
-	const effects: Record<string, Effect> = { ...EFFECTS };
-	const verbs: Verbs<string>[] = [...VERBS];
-	const routeExempt: Record<string, string> = { ...ROUTE_EXEMPT };
-	for (const contribution of contributions) {
-		for (const [tool, effect] of Object.entries(contribution.effects ?? {})) effects[tool] = effect;
-		for (const actionTable of contribution.verbs ?? []) verbs.push(actionTable);
-		Object.assign(routeExempt, contribution.routeExempt);
-	}
-	return { effects, verbs, routeExempt };
-}
 
 /** The class of one tool's default call, or `undefined` for a tool the table does not know. */
 export function classOfTool(toolName: string, table?: PolicyTable): EffectClass | undefined {

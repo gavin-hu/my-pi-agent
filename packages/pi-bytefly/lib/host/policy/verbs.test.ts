@@ -19,7 +19,7 @@ import {
 	isWorkAction,
 	normalize,
 	type Verbs,
-} from "./actions.ts";
+} from "./verbs.ts";
 
 /** Base's own table; facet tables are contributed and tested in their packs. */
 const TABLES: readonly Verbs<string>[] = [GIT_VERBS];

@@ -14,29 +14,16 @@
  * for bytefly's notify capability, `subagent` publishes a finished child run for
  * bytefly's footer roll-up, `worktree` announces the active root that
  * `file-browse` follows, and base policy asks every facet for its policy contribution.
+ *
+ * The policy and settings contribution contracts own their own channel and payload
+ * (`policy/contribution.ts`, `settings.ts`); this module re-exports them so a reader
+ * still finds every cross-extension channel in one place.
  */
 
 import type { ProjectRepo, ReadinessItem } from "../base/project.ts";
-import type { PolicyContribution } from "./policy/contribution.ts";
-import type { SettingsContribution } from "./settings.ts";
 
-/** EventBus channel: base policy asks every loaded extension for its contribution at session start. */
-export const POLICY_CONTRIBUTION_CHANNEL = "my-pi-agent/policy-contribution";
-
-/** Payload on {@link POLICY_CONTRIBUTION_CHANNEL}: the one door a facet answers through. */
-export interface PolicyContributionEvent {
-	/** Add one facet's policy contribution. */
-	add(contribution: PolicyContribution): void;
-}
-
-/** EventBus channel: `/bytefly` asks every loaded extension for its settings rows. */
-export const SETTINGS_CONTRIBUTION_CHANNEL = "my-pi-agent/settings-contribution";
-
-/** Payload on {@link SETTINGS_CONTRIBUTION_CHANNEL}: the one door a facet answers through. */
-export interface SettingsContributionEvent {
-	/** Add one facet's settings contribution. */
-	add(contribution: SettingsContribution): void;
-}
+export { POLICY_CONTRIBUTION_CHANNEL, type PolicyContributionEvent } from "./policy/contribution.ts";
+export { SETTINGS_CONTRIBUTION_CHANNEL, type SettingsContributionEvent } from "./settings.ts";
 
 /** EventBus channel: project readiness asks every loaded extension for its rows. */
 export const READINESS_COLLECT_CHANNEL = "my-pi-agent/readiness-collect";
