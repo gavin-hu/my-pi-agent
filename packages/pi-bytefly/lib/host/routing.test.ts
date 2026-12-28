@@ -98,6 +98,7 @@ describe("routeOf", () => {
 		[["worktree", "list"], WORKTREE_TOOL, "worktree", undefined],
 		[["-C", "dir", "worktree", "list"], WORKTREE_TOOL, "worktree", undefined],
 		[["add", "a.ts"], GIT_TOOL, "add", "add"],
+		[["merge", "main"], GIT_TOOL, "merge", "merge"],
 		[["push", "origin", "feat"], GIT_TOOL, "push", "push"],
 		[["fetch", "upstream", "main"], GIT_TOOL, "fetch", "fetch"],
 		[["log", "-C"], GIT_TOOL, "log", "log"],
@@ -113,7 +114,6 @@ describe("routeOf", () => {
 	}
 
 	const unowned: readonly string[][] = [
-		["merge", "main"],
 		["stash"],
 		["branch"],
 		["branch", "-d", "old"],

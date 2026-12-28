@@ -637,7 +637,7 @@ describe("git structured failure and output", () => {
 		expect(result.isError).toBeUndefined();
 		expect(result.structuredContent).toEqual({
 			action: "status",
-			argv: ["status", "--short", "--branch"],
+			argv: ["status", "--short", "--branch", "--untracked-files=all"],
 			exitCode: 0,
 			output: "M file.ts",
 		});
@@ -649,7 +649,7 @@ describe("git structured failure and output", () => {
 		expect(result.isError).toBe(true);
 		expect(result.structuredContent).toEqual({
 			action: "status",
-			argv: ["status", "--short", "--branch"],
+			argv: ["status", "--short", "--branch", "--untracked-files=all"],
 			exitCode: 128,
 			error: "fatal: not a repository",
 		});

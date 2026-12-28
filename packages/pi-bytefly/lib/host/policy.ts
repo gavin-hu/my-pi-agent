@@ -29,7 +29,7 @@
  * verb that lands elsewhere than its neighbour's, a published flag, a body that leaves — and each is
  * a `Rule` with the sentence it applies.
  *
- * **One call, one tier.** A tool name is not a call: `git` is ten readers and six writers, `memory`
+ * **One call, one tier.** A tool name is not a call: `git` is ten readers and eight writers, `memory`
  * is `list` and `add`. So a mode answers the *call* (`verdict`), and the active-set question
  * (`tierOf`) answers the easiest call a tool can make — which is the only answer that keeps an `ask`
  * tier visible long enough to be asked about.

@@ -139,7 +139,7 @@ export const EFFECTS: Readonly<Record<string, Effect>> = {
 	[READ_DOC_TOOL]: { class: "none" },
 	[CODE_TOOL]: { class: "none" },
 	// A reader whose verbs are told apart: the ten that read are `none`, `fetch` and `push` reach a
-	// remote, and the other four change the tree.
+	// remote, and the other six change the tree.
 	[GIT_TOOL]: { class: "none", byAction: gitVerbClass },
 	[WEB_SEARCH_TOOL]: { class: "none" },
 	[WEB_FETCH_TOOL]: { class: "none" },
