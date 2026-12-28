@@ -17,7 +17,13 @@ import { join } from "node:path";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { busPaths } from "./session/layout.ts";
 import { type ClaimRecord, parseClaimRecord } from "./session/pane.ts";
-import type { BoardSession } from "./card/session.ts";
+import type { SessionName } from "./roster/who.ts";
+
+/** What a claim read needs from the session: who it is and where its bus records sit. */
+interface HeldSession {
+	who(ctx: ExtensionContext, cwd: string): Promise<SessionName>;
+	busDir(cwd: string): Promise<string>;
+}
 
 /**
  * The paths this session holds a claim on, or `undefined` when it cannot say.
@@ -28,7 +34,7 @@ import type { BoardSession } from "./card/session.ts";
  * claim is owner-scoped on the bus, and the host only decides whose rows are worth holding.
  */
 export async function heldClaimPaths(
-	session: Pick<BoardSession, "who" | "busDir">,
+	session: HeldSession,
 	ctx: ExtensionContext,
 ): Promise<string[] | undefined> {
 	try {

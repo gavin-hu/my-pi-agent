@@ -14,6 +14,7 @@ import { membershipAt } from "../roster/join.ts";
 import { stateOfRecord } from "../roster/who.ts";
 import type { Register } from "../session/client.ts";
 import type { TeamWindow } from "./window.ts";
+import { moduleOf } from "../deferred.ts";
 
 /** This session's identity for the own-row filter. */
 export interface OfferMe {
@@ -82,8 +83,10 @@ export function createPeerOffer(deps: PeerOfferDeps): PeerOffer {
 				return;
 			}
 			offered = true;
-			const { namePool } = await session.defer.join.get();
-			const { takeName, teamPatch } = await session.defer.teammate.get();
+			const { namePool } = await moduleOf<typeof import("../roster/join.ts")>(session.defer.join);
+			const { takeName, teamPatch } = await moduleOf<typeof import("../roster/name.ts")>(
+				session.defer.teammate,
+			);
 			const pool = await namePool(session, ctx.cwd, me.name);
 			const answer = takeName({ ...pool, ...(me.id === undefined ? {} : { id: me.id }) });
 			if (answer.kind === "refused") return;
@@ -100,7 +103,9 @@ export function createPeerOffer(deps: PeerOfferDeps): PeerOffer {
 				ctx.ui.notify(`Could not join the round: ${joined.error}`, "warning");
 				return;
 			}
-			const joinedName = (await session.defer.teammate.get()).teammateOf(joined.record.details)?.name;
+			const joinedName = (
+				await moduleOf<typeof import("../roster/name.ts")>(session.defer.teammate)
+			).teammateOf(joined.record.details)?.name;
 			session.team.record(stateOfRecord(joined.record, joinedName));
 			await deps.activate?.(ctx).catch(() => undefined);
 			await deps.announce?.(ctx).catch(() => undefined);

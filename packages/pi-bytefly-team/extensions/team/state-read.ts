@@ -13,7 +13,6 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import type { BoardSession } from "./card/session.ts";
-import type { BoardDeferred } from "./round.ts";
 import type { LeadFacts, LeadRead } from "./lead-context.ts";
 import { refusal } from "./card/answer.ts";
 import type { BoardDetails } from "./card/answer.ts";
@@ -112,7 +111,7 @@ export interface StateReadOptions {
 	 * Taken rather than imported: this module is reached only by the tool's `state` verb, which holds the
 	 * record, and a second `import()` here would be a second deferred site for one module.
 	 */
-	load: BoardDeferred["leadContext"]["get"];
+	load: () => Promise<typeof import("./lead-context.ts")>;
 	/** What the door reads the facts through; absent, the module's own `leadFacts`. */
 	answer?: ReadAnswer;
 }

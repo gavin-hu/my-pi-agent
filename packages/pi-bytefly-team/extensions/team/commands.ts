@@ -25,7 +25,7 @@ import { cardRef, type Card } from "./board/card.ts";
 import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { type Deliver } from "./session/client.ts";
 import type { BoardSession } from "./card/session.ts";
-import type { BoardDeferred } from "./round.ts";
+import { type BoardDeferred, moduleOf } from "./deferred.ts";
 import type { VerifyRun } from "./card/answer.ts";
 import { boardTeamClause } from "./join.ts";
 import type { BoardPage, BoardPageStatus, StaleDrop } from "./page.ts";
@@ -297,7 +297,7 @@ const runOpen: Runner = async (door, ctx) => openPage(door, ctx);
 const runRead = async (door: Door, ctx: ExtensionCommandContext): Promise<void> => {
 	// Through the entry's own record, not a second `import()` here: the tool defers the same module, and
 	// one deferral site per file is the rule that keeps two loads from racing mid-flight.
-	const { runAction } = await door.defer.dispatch.get();
+	const { runAction } = await moduleOf<typeof import("./card/dispatch.ts")>(door.defer.dispatch);
 	const result = await runAction({
 		pi: door.pi,
 		runtime: door.session,
@@ -549,7 +549,12 @@ async function openPage(door: Door, ctx: ExtensionCommandContext): Promise<void>
 	// browser prints it here, and a tab closed by mistake is one command from being opened again. The
 	// team clause rides the same line: a session on no team is told where the door is rather than
 	// carried through it, which is what #1053 took off this door.
-	const clause = await boardTeamClause({ session: door.session, ctx, pi: door.pi, join: await door.defer.join.get() });
+	const clause = await boardTeamClause({
+		session: door.session,
+		ctx,
+		pi: door.pi,
+		join: await moduleOf<typeof import("./roster/join.ts")>(door.defer.join),
+	});
 	say(ctx, {
 		text:
 			started.kind === "attached"
@@ -602,7 +607,7 @@ export function nextRefusal(ask: NextAsk): string | undefined {
 
 /** The cards this session holds, or the answer that says the board could not be read for them. */
 async function heldOrFailure(door: Door, ctx: ExtensionCommandContext): Promise<NextAsk> {
-	const { heldCards } = await door.defer.boardContext.get();
+	const { heldCards } = await moduleOf<typeof import("./board-context.ts")>(door.defer.boardContext);
 	const held = await heldCards(door.session, ctx);
 	return held === undefined ? { unreadable: true } : { held };
 }
