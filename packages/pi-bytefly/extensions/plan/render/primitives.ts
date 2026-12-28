@@ -77,11 +77,6 @@ export const SECTION_PRIMITIVES: Readonly<Record<SectionId, PrimitiveRule>> = {
 	files: { kind: "by-mark", narrow: "inline" },
 };
 
-/** One section's rule by identity, or nothing for an id the table does not hold. */
-export function primitiveForId(id: SectionId): PrimitiveRule | undefined {
-	return SECTION_PRIMITIVES[id];
-}
-
 /** One section's rule, asked with the heading a plan uses, or nothing for a heading it does not hold. */
 export function primitiveFor(title: string): PrimitiveRule | undefined {
 	const id = sectionIdOf(title);

@@ -188,11 +188,3 @@ export const OPEN_PATH_TOOL = "open_path";
  */
 export const WORKTREE_TOOL = "worktree";
 
-/**
- * The tools whose payload is text the model chose, sent to a third party: a request body
- * and a query string. A read-only delegation may grant none of them, and
- * `extensions/subagent/gates.test.ts` asks the read-only allowlist for every name here —
- * so the day `web-access` grows a third tool, this list is where the gate is told, in the
- * same commit that registers it, rather than a sentence in the test remembering to.
- */
-export const EGRESS_TOOLS = [WEB_FETCH_TOOL, WEB_SEARCH_TOOL] as const;

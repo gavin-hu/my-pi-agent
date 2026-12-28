@@ -47,15 +47,6 @@ export async function bindHost(server: Server, host: string, port: number): Prom
 }
 
 /**
- * Bind `server` to `127.0.0.1:port` and resolve the port it actually bound
- * (`0` asks the OS to pick one). Rejects when the bind fails, so a caller that
- * wants a fallback can retry with another port.
- */
-export async function bindLoopback(server: Server, port: number): Promise<number> {
-	return bindHost(server, "127.0.0.1", port);
-}
-
-/**
  * Write one routed response: headers first, then no body for `HEAD`, the file
  * for a `filePath` response, or the buffered body.
  *

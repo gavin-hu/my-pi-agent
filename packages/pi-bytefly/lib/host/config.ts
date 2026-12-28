@@ -135,16 +135,6 @@ export function sameConfigStamp(a: ConfigStamp, b: ConfigStamp): boolean {
 }
 
 /**
- * Merge `value` under `section` in the document at `path`, preserving every
- * other section and top-level key. Creates the file and its directory.
- */
-export function writeConfigSection(path: string, section: string, value: unknown): void {
-	const document = readJson(path) ?? {};
-	document[section] = value;
-	writeConfigFile(path, document);
-}
-
-/**
  * Read the document a per-key edit targets.
  *
  * A malformed document is refused rather than replaced: the edit came from a

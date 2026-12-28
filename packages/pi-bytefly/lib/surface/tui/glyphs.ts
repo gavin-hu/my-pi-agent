@@ -337,12 +337,6 @@ export function chipRows(): 0 | 1 {
  * rebound key is respected. */
 export const EXPAND_KEYBINDING = "app.tools.expand";
 
-/** The bound expand key, in the faint role, or `""` when the binding is unknown. */
-export function expandKey(theme: Theme): string {
-	const key = keyText(EXPAND_KEYBINDING);
-	return key ? paint(theme, "faint", key) : "";
-}
-
 /**
  * Pi's key-hint format: the key faint, its description meta. An unbound key
  * (`""`) yields `""`, so a hint never prints a stray description.
