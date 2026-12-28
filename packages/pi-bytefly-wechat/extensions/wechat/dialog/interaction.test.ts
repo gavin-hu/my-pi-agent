@@ -10,7 +10,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { INTERACTION_OTHER_LABEL } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
-import { createWechatInteractionChannel, type WechatInteractionDeps } from "./interaction.ts";
+import { createWechatInteractionChannel, PROMPT_TIMEOUT_MS, type WechatInteractionDeps } from "./interaction.ts";
 
 const PEER = "alice@im.wechat";
 
@@ -69,6 +69,32 @@ describe("the interaction channel", () => {
 		expect(asked.hasPending()).toBe(false);
 		// The peer's next message is the model's to answer, not a dead prompt's.
 		expect(asked.handleInbound("hello")).toBe(false);
+	});
+
+	test("prompt timeout scopes restore correctly when closed out of order", async () => {
+		const bounds: number[] = [];
+		const { channel: asked } = channel({
+			armTimer: (ms) => {
+				bounds.push(ms);
+				return () => {};
+			},
+		});
+		const outer = asked.setPromptTimeout(1000);
+		const inner = asked.setPromptTimeout(2000);
+		// Closing the outer scope first leaves the inner one in force.
+		outer();
+		bounds.length = 0;
+		const first = asked.request({ kind: "input", title: "Name" });
+		asked.handleInbound("x");
+		await first;
+		expect(bounds).toContain(2000);
+
+		inner();
+		bounds.length = 0;
+		const second = asked.request({ kind: "input", title: "Name" });
+		asked.handleInbound("y");
+		await second;
+		expect(bounds).toContain(PROMPT_TIMEOUT_MS);
 	});
 
 	test("a plan review's exit label arrives as that choice, not as a withdrawal", async () => {

@@ -60,6 +60,22 @@ describe("the admission queue", () => {
 		await queue.settled();
 		expect(queue.pending()).toBe(0);
 	});
+
+	test("tracks reserved ids until the last admission finishes or a drain clears them", async () => {
+		const { queue, release } = harness();
+		queue.reserve(7);
+		queue.enqueue(ITEM);
+		expect(queue.reserved(7)).toBe(true);
+		release();
+		await queue.settled();
+		expect(queue.reserved(7)).toBe(false);
+
+		queue.reserve(9);
+		queue.enqueue(ITEM);
+		expect(queue.reserved(9)).toBe(true);
+		queue.drain();
+		expect(queue.reserved(9)).toBe(false);
+	});
 });
 
 describe("turn budget", () => {

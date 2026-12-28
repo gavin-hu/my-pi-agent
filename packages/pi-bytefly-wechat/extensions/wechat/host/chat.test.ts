@@ -14,7 +14,7 @@ import {
 import { settle } from "../../../fixtures/process.ts";
 import { type ChatTurn, type HostEventName, openChatTurn } from "./chat.ts";
 
-function host() {
+function host(isIdle: () => boolean = () => true) {
 	const handlers = new Map<HostEventName, (payload: unknown) => void>();
 	const sent: unknown[] = [];
 	const aborted: string[] = [];
@@ -48,7 +48,7 @@ function host() {
 			if (sendError) throw sendError;
 			sent.push(content);
 		},
-		isIdle: () => true,
+		isIdle,
 		abortTurn: () => {
 			aborted.push("turn");
 		},
@@ -143,6 +143,17 @@ describe("a chat turn's dialogs", () => {
 		expect(isRemoteTurn({ ui: h.ui })).toBe(false);
 		expect(await h.ask("Go?")).toBe(true);
 		expect(h.terminalCalls).toEqual(["confirm:Go?"]);
+	});
+
+	test("abort releases a prompt waiting for the terminal to go idle", async () => {
+		let idle = false;
+		const h = host(() => idle);
+		const running = h.turn.session.prompt("hello");
+		await settle();
+		expect(h.sent).toEqual([]);
+		h.turn.session.abort();
+		await expect(running).rejects.toThrow("WeChat turn aborted");
+		idle = true;
 	});
 
 	test("dispose restores the dialogs of the turn it abandons", async () => {

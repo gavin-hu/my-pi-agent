@@ -132,13 +132,6 @@ export interface IntakeDeps {
  */
 export function createIntake(deps: IntakeDeps): { handleMessage: (message: WeixinMessage) => void } {
 	const { config, channel, presence, budget, admission, languageOf, notify } = deps;
-	/**
-	 * Ids queued for a turn but not yet durable: their media may still be downloading,
-	 * and the hand-off that records them is the next writer of state. A duplicate the
-	 * server replays inside that window is refused here; the set is cleared whenever
-	 * no admission is pending, so a drained or dropped batch cannot block a replay.
-	 */
-	const inFlight = new Set<number>();
 
 	/** Run a slash action out-of-band and reply to the sender; never starts a turn. */
 	async function runSlashAction(command: SlashCommand, target: MessageTarget, args: string): Promise<void> {
@@ -204,8 +197,7 @@ export function createIntake(deps: IntakeDeps): { handleMessage: (message: Weixi
 		// waiting on its download is remembered in memory until the hand-off writes it.
 		const messageId = message.message_id;
 		const id = typeof messageId === "number" && messageId !== 0 ? messageId : undefined;
-		if (admission.pending() === 0) inFlight.clear();
-		if (id !== undefined && (seenMessage(state, id) || inFlight.has(id))) return;
+		if (id !== undefined && (seenMessage(state, id) || admission.reserved(id))) return;
 
 		let text = rawText;
 		const cap = config.maxInboundChars;
@@ -289,7 +281,7 @@ export function createIntake(deps: IntakeDeps): { handleMessage: (message: Weixi
 		deps.overflow.delete(peer);
 		presence.keepTyping(item.contextToken);
 		presence.armAck(item.contextToken);
-		if (id !== undefined) inFlight.add(id);
+		if (id !== undefined) admission.reserve(id);
 		admission.enqueue(item);
 	}
 

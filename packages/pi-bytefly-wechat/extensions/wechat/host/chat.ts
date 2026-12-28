@@ -70,8 +70,8 @@ export interface HostChatDeps {
 	ui: Record<string, unknown>;
 	/** The channel the chat's dialogs are answered through. */
 	channel: (peer: string) => InteractionChannel;
-	/** Register a host event handler; defaults to nothing, which relays no deltas. */
-	subscribe?: SubscribeHostEvent;
+	/** Register a host event handler; required so a held prompt is always released. */
+	subscribe: SubscribeHostEvent;
 	/** A turn that failed in a way worth showing on the terminal. */
 	notify?: (message: string, kind?: "info" | "warning" | "error") => void;
 }
@@ -127,20 +127,20 @@ export function openChatTurn(peer: string, deps: HostChatDeps): ChatTurn {
 	}
 
 	const unsubscribes = [
-		(deps.subscribe ?? (() => () => {}))("message_update", (payload) => {
+		deps.subscribe("message_update", (payload) => {
 			if (!turn) return;
 			const delta = textDeltaOf(payload);
 			if (delta !== undefined) emit({ type: "message_update", assistantMessageEvent: { type: "text_delta", delta } });
 		}),
-		(deps.subscribe ?? (() => () => {}))("session_compact", () => {
+		deps.subscribe("session_compact", () => {
 			// The chat's context was compacted, so its earlier detail is fuzzy now.
 			if (turn) emit({ type: "compaction_end", aborted: false });
 		}),
-		(deps.subscribe ?? (() => () => {}))("turn_end", (payload) => {
+		deps.subscribe("turn_end", (payload) => {
 			if (!turn) return;
 			lastText = textOfPayload(payload) ?? lastText;
 		}),
-		(deps.subscribe ?? (() => () => {}))("agent_settled", (payload) => {
+		deps.subscribe("agent_settled", (payload) => {
 			const current = turn;
 			if (!current) {
 				// The terminal's run ended: a prompt that was waiting may start now.
