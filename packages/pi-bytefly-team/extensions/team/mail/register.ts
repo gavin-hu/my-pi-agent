@@ -61,8 +61,8 @@ export function registerMail(pi: ExtensionAPI, deps: SessionBusDeps = {}): void 
 
 	registerTools(pi, bus, deps.doors, deps.activate);
 	registerCommands(pi, bus, deps.doors?.afterSend);
-	// `board` and `team` reach the bus only through these channels: their commands cannot call a
-	// tool, and the user's surface for the team is theirs, not this extension's. Joining, leaving,
+	// the round reaches the bus only through these channels: its commands cannot call a tool, and
+	// the user's surface for the team is theirs, not this extension's. Joining, leaving,
 	// sending, the roster, and the claim/release pair are the six doors of it.
 	registerRequests(pi, bus, deps.activate);
 

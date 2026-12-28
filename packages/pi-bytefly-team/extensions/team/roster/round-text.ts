@@ -1,7 +1,7 @@
 /**
  * The lead's rollup, as the lines a reader gets.
  *
- * Two surfaces want the same sentences: `board`'s tool returns them, because the model's
+ * Two surfaces want the same sentences: the `card` tool returns them, because the model's
  * next decision is taken from the counts and the ids, and `team`'s `/team` prints them,
  * because a lead in a terminal should not have to open a browser to see what needs a
  * decision. One text, so the two cannot describe one board differently — and one number,
@@ -260,7 +260,7 @@ export function formatDecisions(round: RoundSummary, refs = Number.POSITIVE_INFI
 /**
  * The history, as a count and — for the cards that lost text — the one list the rollup alone keeps.
  *
- * `done` is a count and never a list: a finished card has surfaces of its own (`board read lane: done`,
+ * `done` is a count and never a list: a finished card has surfaces of its own (`card list` with `lane: done`,
  * the page), so ids are the one thing its line does not need. The dropped-history clause is the
  * opposite case, and the reason this is a body rather than a deletion: a cap on a card's notes is a
  * decision nobody reads where it is kept, so the refs stay and the budget bounds them instead.

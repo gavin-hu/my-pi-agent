@@ -1,7 +1,7 @@
 /**
  * The words a session is named by: its name or its id's tail, and the actor a card op is made as.
  *
- * The shapes are two entries' (`board` prints an owner and a chip, the round prints a member line), so
+ * The shapes are two surfaces' (`card` prints an owner and a chip, the round prints a member line), so
  * what is asserted here is the vocabulary itself: one word per session however many surfaces draw it,
  * the id a card keeps riding beside it, and a register's answer read as the line says it.
  */

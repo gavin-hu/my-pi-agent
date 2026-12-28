@@ -14,7 +14,7 @@
  * `/team` adds to them.
  *
  * No headline: every count it carried is a queue line above it, and once each queue is one bounded
- * line the screen already prints what a reader acts on. `board read round: true` still opens with it.
+ * line the screen already prints what a reader acts on. `card list` with `round: true` still opens with it.
  *
  * One cap, one elision. The print used to hold two numbers — one for the rollup and one for the
  * reclaim verbs — and a reader had to know which part they were in to know what the second `…` line
@@ -230,7 +230,7 @@ export function oneMember(
  * owner the bus has no record of is not: a live session that never joined writes no record either, so
  * the member row states that as a fact instead of offering the verb.
  *
- * The verb the line prints is `board`'s, and it names it: `/team` writes nothing, and a bare
+ * The verb the line prints is `card`'s, and it names it: `/team` writes nothing, and a bare
  * `reclaim` here would send a lead to a tool that no longer has one.
  */
 function stalledLines(cards: readonly Card[], roster: readonly TeammateRow[] | undefined, now: number): string[] {

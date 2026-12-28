@@ -1,5 +1,5 @@
 /**
- * The four card writes one `board` call lands, and the row each one prints.
+ * The four card writes one `card` call lands, and the row each one prints.
  *
  * The four card-write exports (`mutate`, `dropCard`, `reclaimOp`, `holderFact`) are here because
  * they are the ends of the dispatch rather than a second job: `write.ts` held them with one

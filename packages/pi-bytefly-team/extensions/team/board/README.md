@@ -204,7 +204,7 @@ read the same answers.
 ### round.ts
 
 The lead's rollup computed from the cards alone: `RoundGroup`, `RoundSummary` and `buildRound` answer
-what `board read round: true` returns and what the page's Team view draws, so the two cannot disagree.
+what `card list` with `round: true` returns and what the page's Team view draws, so the two cannot disagree.
 The groups overlap on purpose; `UNTOUCHED_MS` states the age behind `untouched`. `gateOf` with `GATES`
 and `DECISION_KINDS` is the one word a queue and the page's rows print, and `DECISION_LABEL_JS` /
 `DECISION_RANK_JS` carry the same bodies to the page. Pure: no I/O and no clock of its own. It must not

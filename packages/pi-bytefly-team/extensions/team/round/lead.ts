@@ -80,7 +80,7 @@ export function createRoundLead(pi: ExtensionAPI, input: RoundLeadDeps): RoundLe
 	 * The seat, loaded on first use: `/board` taking it, or a branch that already says
 	 * `lead` on the session's first turn. The runtime is `import()`ed rather than
 	 * registered with, so a session that never serves a page pays nothing for the mode
-	 * and `board`'s registration graph keeps its size.
+	 * and the entry's registration graph keeps its size.
 	 */
 	let leadRuntime: LeadRuntime | undefined;
 	/**

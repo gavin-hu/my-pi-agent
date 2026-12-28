@@ -1,7 +1,7 @@
 /**
  * The rollup: the lead's view of a board, computed from the cards alone.
  *
- * This is what `board read round: true` returns and what the page's Team tab draws, so
+ * This is what `card list` with `round: true` returns and what the page's Team tab draws, so
  * the two cannot disagree about who holds what. It deliberately reads nothing but
  * the cards: a session's liveness is `team status`'s answer, and the board has
  * to work when `session-bus` is not loaded. `untouched` therefore means what a card can
@@ -17,7 +17,7 @@
  *
  * It also owns the gate each of its three queues is about — the contract, the approval, the
  * spot-check — because a group and the word for it are one fact: the transcript's rows and
- * `board read`'s line ask here for the word they print, rather than deciding it from `planPath`
+ * `card list`'s line ask here for the word they print, rather than deciding it from `planPath`
  * a second time.
  *
  * Pure: no I/O and no clock of its own.
@@ -331,7 +331,7 @@ export function archivableOf<T extends Card = Card>(cards: readonly T[], done: r
  *
  * A card in flight owes at most one: the contract of a `plan` card, that contract's approval, or
  * the spot-check that lets an execution close. {@link gateOf} is the rule that answers which — this is
- * the closed list and the words, so the transcript's row, `board read`'s line and the Team queue cannot
+ * the closed list and the words, so the transcript's row, `card list`'s line and the Team queue cannot
  * spell one state two ways. Here since #1553, because the round groups by it and the board prints it.
  */
 export const GATES = ["contract", "approval", "review"] as const;

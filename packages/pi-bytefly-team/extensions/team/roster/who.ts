@@ -61,7 +61,7 @@ export function stateOfRecord(record: SessionRecord, name: string | undefined): 
 /**
  * Where this session stands on the team, as the one place that keeps it.
  *
- * Two surfaces ask: `board` when it joins on the page or on a claim, and `team` for `/team join`. It is
+ * The round's doors ask: `card` when it joins on the page or on a claim, and `team` for `/team join`. It is
  * a standing rather than a flag because both need to *say* what happened — the page's line names the
  * label and whether mail is listened for — and because the next ask reads more than the last answer: a
  * failure is asked again, and so is a success the bus no longer holds, which is the roster half in

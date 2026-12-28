@@ -2,7 +2,7 @@
  * The workflow's notices: what each transition tells the session that must act on it.
  *
  * One table, one record per row, so a transition's sentence, its audience, its key and the field
- * that settles it have one home. The doors — `board` and `team` — write the card and then hand the
+ * that settles it have one home. The doors — `card` and `team` — write the card and then hand the
  * notice to their transport; nothing else builds workflow mail, and nothing here knows the bus
  * beyond the kind it writes with.
  *

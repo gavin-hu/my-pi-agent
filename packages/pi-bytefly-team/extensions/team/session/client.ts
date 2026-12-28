@@ -164,8 +164,8 @@ export function sendOutcome(sent: {
 /**
  * The one bus seam a door uses: one send, and the sessions the bus lists.
  *
- * `team` asks both halves; `board` takes this for the send and reads a card's peers from
- * `session-roster.ts`, because a board whose bus is not loaded still draws the team. One
+ * `team` asks both halves; `card` takes this for the send and reads a card's peers from
+ * the roster, because a board whose bus is not loaded still draws the team. One
  * injection point either way, so a suite fakes one shape rather than two wrappers over one call,
  * and both methods take any context — a command's as readily as a tool's.
  */
@@ -210,7 +210,7 @@ export interface SessionSendRequest {
 /**
  * How an extension registers its session, whatever kind of context it is holding.
  *
- * Two extensions ask — `board` when a page opens or a card is claimed, `team` for `/team join` —
+ * The round's doors ask — `card` when a page opens or a card is claimed, `team` for `/team join` —
  * and both hold a command or a tool context, so the request is the one transport that works from
  * either.
  */
