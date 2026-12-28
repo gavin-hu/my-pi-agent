@@ -18,10 +18,14 @@
  */
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
-import { type ClientNode, el } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
+import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
 import type { BandLine } from "../doc/contract.ts";
 import type { IslandBlock } from "./web-blocks.ts";
 import type { SectionWatch } from "./web-outline.ts";
+
+/** What `el` has to answer for a frame. Spliced beside it; declared for the checker. */
+type Build = (tag: string, className?: string, text?: string | null) => ClientNode;
+declare const el: Build;
 
 /** The quote a click on a block's control is waiting for: the reader's selection. */
 export interface PendingQuote {

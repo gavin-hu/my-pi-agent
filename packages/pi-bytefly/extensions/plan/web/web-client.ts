@@ -55,7 +55,7 @@ export const REVIEW_MODULE_FILES: Readonly<Record<string, string>> = kitRoutes(K
  * Only the names this page calls or hands on: `typing` is passed as a value into the key table
  * rather than called here, which is exactly the kind of read a call-site scan misses. `chipNode`
  * and `next` stay inside the runtime, where `liveStream` folds through `next` and nothing outside
- * it needs either. The same table spells the import lines and the bindings the page check reads.
+ * it needs either. The table spells the import lines.
  */
 const KIT_IMPORT_TABLE = [
 	{ from: "./kit/base.js", names: ["pageBase"] },
@@ -84,9 +84,6 @@ const KIT_IMPORT_TABLE = [
 const KIT_IMPORTS = KIT_IMPORT_TABLE.map(
 	({ from, names }) => `import { ${[...names].join(", ")} } from "${from}";`,
 ).join("\n");
-
-/** The names the page's client scope receives from the kit imports above. */
-export const KIT_BINDINGS: ReadonlySet<string> = new Set(KIT_IMPORT_TABLE.flatMap(({ names }) => [...names]));
 
 const reviewSource = String.raw`${KIT_IMPORTS}
 
