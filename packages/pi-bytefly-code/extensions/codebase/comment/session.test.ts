@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { Page, PageEnd, PageHolder, PageOutcome, ReviewPart, ReviewSeam } from "../page/types.ts";
+import { createReviewLedger, type ReviewLedger } from "./ledger.ts";
 import { createReviewSession, type ReviewSession } from "./session.ts";
 import type { ReviewComment } from "./types.ts";
 
@@ -75,7 +76,11 @@ async function harness() {
 	return { holder, ctx, pi, retired, releases: () => releases };
 }
 
-function sessionFor(harnessValue: Awaited<ReturnType<typeof harness>>, dir: string): ReviewSession {
+function sessionFor(
+	harnessValue: Awaited<ReturnType<typeof harness>>,
+	dir: string,
+	ledger?: ReviewLedger,
+): ReviewSession {
 	harnessValue.ctx.cwd = dir;
 	return createReviewSession({
 		pi: harnessValue.pi,
@@ -84,6 +89,7 @@ function sessionFor(harnessValue: Awaited<ReturnType<typeof harness>>, dir: stri
 		repo: { fromGit: false },
 		open: () => undefined,
 		now: () => 1,
+		...(ledger === undefined ? {} : { ledger }),
 	});
 }
 
@@ -111,9 +117,10 @@ describe("a review session's scope change", () => {
 		expect(h.holder.review()?.read()?.store.current()?.token).not.toBe(oldToken);
 	});
 
-	test("keeps sent comments and pending sends in the session, and settles the pending ones by id", async () => {
+	test("writes sent comments into the door's ledger so they outlive the page", async () => {
 		const h = await harness();
-		const session = sessionFor(h, dir);
+		const ledger = createReviewLedger();
+		const session = sessionFor(h, dir, ledger);
 		const comment: ReviewComment = {
 			id: "c1",
 			rel: "a.ts",
@@ -125,11 +132,11 @@ describe("a review session's scope change", () => {
 		};
 		session.part().onSent?.([comment], "send-1");
 		expect(session.sent()).toEqual([comment]);
-		expect(session.pendingSends()).toHaveLength(1);
-		expect(session.pendingSends()[0]?.id).toBe("send-1");
+		expect(ledger.pending()).toHaveLength(1);
+		expect(ledger.pending()[0]?.id).toBe("send-1");
 
-		session.settleSends(["send-1"]);
-		expect(session.pendingSends()).toEqual([]);
+		ledger.settle(["send-1"]);
+		expect(ledger.pending()).toEqual([]);
 		expect(session.sent()).toEqual([comment]);
 	});
 

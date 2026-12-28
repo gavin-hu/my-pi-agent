@@ -16,6 +16,7 @@ import type { Launch } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 import { lazy, type Lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import { registerPendingChannel } from "@gavin-hu/pi-bytefly/lib/host/pending-source.ts";
 import { registerReviewCommand } from "../command.ts";
+import { createReviewLedger } from "../comment/ledger.ts";
 import { REVIEW_EXPAND, reviewBurst } from "../comment/report.ts";
 import type { ReviewSession } from "../comment/session.ts";
 import { registerReviewTool } from "../tools.ts";
@@ -69,6 +70,9 @@ export function reviewDoor(pi: ExtensionAPI, deps: CodeReviewDeps = {}, pages: P
 	/** The session the page serves as, set on every `session_start`. */
 	let current: ExtensionContext | undefined;
 	const session: { slot?: Lazy<ReviewSession> } = {};
+	// The handoff the pending drain and the tool read: folded from the branch without loading the
+	// review's heavy modules, so a resumed session reports and settles what a prior build sent.
+	const ledger = createReviewLedger({ append: (type, data) => pi.appendEntry(type, data) });
 
 	/**
 	 * The session's page, loaded on the first call.
@@ -87,6 +91,7 @@ export function reviewDoor(pi: ExtensionAPI, deps: CodeReviewDeps = {}, pages: P
 				pi,
 				ctx: context,
 				page: pages,
+				ledger,
 				...(deps.repo === undefined ? {} : { repo: deps.repo }),
 				...(deps.open === undefined ? {} : { open: deps.open }),
 				...(deps.launch === undefined ? {} : { launch: deps.launch }),
@@ -105,6 +110,12 @@ export function reviewDoor(pi: ExtensionAPI, deps: CodeReviewDeps = {}, pages: P
 	registerReviewTool(pi, ensure);
 	registerReviewCommand(pi, ensure);
 
+	// Tree navigation moves the branch this ledger folds; the page itself follows its mount.
+	pi.on("session_tree", (_event, ctx) => {
+		current = ctx;
+		ledger.rebuild(ctx.sessionManager.getBranch());
+	});
+
 	// The page's dialog says "at its next turn", so this burst never asks for one:
 	// `wake` is absent, and the drain reports it when a turn does start.
 	registerPendingChannel(pi, {
@@ -113,6 +124,7 @@ export function reviewDoor(pi: ExtensionAPI, deps: CodeReviewDeps = {}, pages: P
 		runtime: {
 			load: (ctx) => {
 				current = ctx;
+				ledger.rebuild(ctx.sessionManager.getBranch());
 			},
 			shutdown: async () => {
 				const loaded = session.slot?.peek();
@@ -122,13 +134,9 @@ export function reviewDoor(pi: ExtensionAPI, deps: CodeReviewDeps = {}, pages: P
 			},
 		},
 		pending: () => {
-			const loaded = session.slot?.peek();
-			if (loaded === undefined) return undefined;
-			const sends = loaded.pendingSends();
+			const sends = ledger.pending();
 			return sends.length === 0 ? undefined : reviewBurst([...sends]);
 		},
-		settle: (ids) => {
-			session.slot?.peek()?.settleSends(ids);
-		},
+		settle: (ids) => ledger.settle(ids),
 	});
 }
