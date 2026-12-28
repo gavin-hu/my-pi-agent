@@ -8,7 +8,6 @@
  * `copy.ts`, because a refusal is not formatting.
  */
 
-import { homedir } from "node:os";
 import { isAbsolute, posix, relative, win32 } from "node:path";
 
 /**
@@ -342,21 +341,20 @@ export function sanitizeUntrustedText(raw: string, maxLength: number = MAX_OUTPU
  * so a Windows home (`C:\Users\x`) still matches a forward-slash path and the
  * result reads uniformly in the UI.
  *
- * `home` defaults to the real home directory; pass one explicitly to keep a
- * renderer deterministic (and testable) against an injected home — which is also
- * what the page does, since `homedir` does not exist in a browser.
+ * `home` is the caller's: the floor resolves no directory of its own, so a renderer
+ * is deterministic against an injected home — and the page, which has no `homedir`,
+ * passes the same one.
  */
-export function shortenPath(path: string, home: string = homedir()): string {
+export function shortenPath(path: string, home: string): string {
 	return shortenAgainst(path, home);
 }
 
 /**
  * The home-fed body of {@link shortenPath}.
  *
- * A page has no `homedir` to fall back to, and the host's transpiler would rewrite that import in
- * the spliced source into a namespace the page never defines (`_nodeOs.homedir`). The page passes
- * its own home down, so only this body crosses; it may spell none of `.replace`'s replacement
- * patterns.
+ * The page has no `homedir`, and the host's transpiler would rewrite that import in the spliced
+ * source into a namespace the page never defines (`_nodeOs.homedir`). The page passes its own home
+ * down, so only this body crosses; it may spell none of `.replace`'s replacement patterns.
  */
 function shortenAgainst(path: string, home: string): string {
 	const normalized = path.replace(/\\/g, "/");
@@ -423,8 +421,7 @@ export function placeForms(cwd: string, home: string | undefined): string[] {
 /**
  * {@link shortenAgainst} as the page's bundle receives it.
  *
- * The page hands its own `home` down from the snapshot ({@link BoardView}), so the default on
- * {@link shortenPath} never runs where `homedir` is not defined.
+ * The page hands its own `home` down from the snapshot, so no host directory lookup reaches it.
  */
 export const SHORTEN_PATH_JS = pageSource(shortenAgainst);
 
@@ -441,7 +438,7 @@ export const SHORTEN_PATH_JS = pageSource(shortenAgainst);
  * Nothing resolves: the caller's cwd is already the session's effective one, and a display rule that
  * asked the filesystem would answer differently from the tool that ran with it.
  */
-export function displayPath(path: string, root: string, home?: string): string {
+export function displayPath(path: string, root: string, home: string): string {
 	if (path === "" || !isAbsolute(path)) return path;
 	if (root !== "") {
 		const rel = relative(root, path);

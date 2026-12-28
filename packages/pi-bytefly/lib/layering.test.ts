@@ -40,10 +40,10 @@ const LEDGER: readonly { from: string; to: string }[] = [];
 
 /**
  * What `base` may not import: the Pi host packages and the machine's I/O modules.
- * `node:path`, `node:url` and the home-directory lookup stay: path arithmetic is
- * the floor's own work; a file, a socket or a child process is the machine's.
+ * `node:path` and `node:url` stay: path arithmetic is the floor's own work; a file,
+ * a socket, a child process or the home-directory lookup is the machine's.
  */
-const BASE_FORBIDDEN = /^(?:@earendil-works\/|node:(?:fs|child_process|net|http|https|dgram)$)/;
+const BASE_FORBIDDEN = /^(?:@earendil-works\/|node:(?:fs|child_process|net|http|https|dgram|os)$)/;
 
 /** A specifier on one source line, as the import forms spell it: `from "x"`, `import "x"`, `import("x")`. */
 const SPECIFIER = /(?:\bfrom\s+|\bimport\s*\(\s*|\bimport\s+)["']([^"']+)["']/g;
@@ -246,7 +246,8 @@ describe("lib layering", () => {
 
 	test("the gate flags an upward import, an unlayered target and a base I/O import", () => {
 		const faults = syntheticLib({
-			"base/floor.ts": 'import { readFileSync } from "node:fs";\nimport { x } from "../host/thing.ts";\n',
+			"base/floor.ts":
+				'import { readFileSync } from "node:fs";\nimport { homedir } from "node:os";\nimport { x } from "../host/thing.ts";\n',
 			"host/thing.ts": 'import { card } from "../record/workflow/actions.ts";\n',
 			"host/sloppy.ts": 'import { loose } from "../record/loose.ts";\n',
 			"record/workflow/actions.ts": "export const card = 1;\n",
@@ -256,6 +257,7 @@ describe("lib layering", () => {
 		expect(summary).toEqual(
 			[
 				"base-io:base/floor.ts->node:fs",
+				"base-io:base/floor.ts->node:os",
 				"unlayered:host/sloppy.ts->record/loose.ts",
 				"upward:base/floor.ts->host/thing.ts",
 				"upward:host/thing.ts->record/workflow/actions.ts",

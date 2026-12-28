@@ -9,6 +9,7 @@
  */
 
 import { lstatSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { sanitizeLine, shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { PlanState } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
@@ -91,7 +92,7 @@ export async function indexPlans(
 		// Everything the walk can answer without reading the file; the read adds the rest.
 		const summary: Omit<PlanSummary, "state"> = {
 			path,
-			relativePath: shortenPath(path),
+			relativePath: shortenPath(path, homedir()),
 			title: planTitle(name),
 			modified: info.mtimeMs,
 			bytes: info.size,

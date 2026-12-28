@@ -187,4 +187,3 @@ export const OPEN_PATH_TOOL = "open_path";
  * writers rather than with the readers.
  */
 export const WORKTREE_TOOL = "worktree";
-

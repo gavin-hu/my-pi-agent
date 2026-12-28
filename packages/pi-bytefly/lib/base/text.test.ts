@@ -161,11 +161,11 @@ describe("displayPath", () => {
 	const HOME = posix.join(posix.sep, "home", "bob");
 
 	test("spells a path under the root relative to it", () => {
-		expect(displayPath(posix.join(ROOT, "src", "a.ts"), ROOT)).toBe(posix.join("src", "a.ts"));
+		expect(displayPath(posix.join(ROOT, "src", "a.ts"), ROOT, HOME)).toBe(posix.join("src", "a.ts"));
 	});
 
 	test("answers the root itself as the current directory, not an empty string", () => {
-		expect(displayPath(ROOT, ROOT)).toBe(".");
+		expect(displayPath(ROOT, ROOT, HOME)).toBe(".");
 	});
 
 	test("shortens a path under home when the root does not hold it", () => {
@@ -177,28 +177,28 @@ describe("displayPath", () => {
 	});
 
 	test("does not read a sibling whose name opens the root as inside it", () => {
-		expect(displayPath(`${ROOT}s/a.ts`, ROOT)).toBe(`${ROOT}s/a.ts`);
+		expect(displayPath(`${ROOT}s/a.ts`, ROOT, HOME)).toBe(`${ROOT}s/a.ts`);
 	});
 
 	test("leaves a relative path and an empty one exactly as given", () => {
-		expect(displayPath(posix.join("src", "a.ts"), ROOT)).toBe(posix.join("src", "a.ts"));
-		expect(displayPath("", ROOT)).toBe("");
+		expect(displayPath(posix.join("src", "a.ts"), ROOT, HOME)).toBe(posix.join("src", "a.ts"));
+		expect(displayPath("", ROOT, HOME)).toBe("");
 	});
 });
 
 describe("shortenPath", () => {
 	test("replaces the home prefix only", () => {
 		const home = homedir();
-		expect(shortenPath(join(home, "projects", "x"))).toBe("~/projects/x");
-		expect(shortenPath("/tmp/x")).toBe("/tmp/x");
+		expect(shortenPath(join(home, "projects", "x"), home)).toBe("~/projects/x");
+		expect(shortenPath("/tmp/x", home)).toBe("/tmp/x");
 	});
 
 	test("does not shorten a sibling path sharing the prefix", () => {
 		const home = homedir();
 		const normalize = (value: string): string => value.replace(/\\/g, "/");
 		// A sibling directory whose name merely starts with the home string.
-		expect(shortenPath(`${home}-backup/x`)).toBe(normalize(`${home}-backup/x`));
-		expect(shortenPath(home)).toBe("~");
+		expect(shortenPath(`${home}-backup/x`, home)).toBe(normalize(`${home}-backup/x`));
+		expect(shortenPath(home, home)).toBe("~");
 	});
 
 	test("accepts an explicit home for a deterministic caller", () => {

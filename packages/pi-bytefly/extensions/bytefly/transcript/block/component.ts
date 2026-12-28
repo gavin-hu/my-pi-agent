@@ -35,6 +35,7 @@
  * on the settled strings.
  */
 
+import { homedir } from "node:os";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { displayPath, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
@@ -268,7 +269,7 @@ function respell(line: string, from: string, to: string): string {
  */
 function shortSpelling(options: ToolBlockOptions): string | undefined {
 	if (options.path === undefined || options.cwd === undefined || options.path === "") return undefined;
-	const shown = displayPath(options.path, options.cwd);
+	const shown = displayPath(options.path, options.cwd, homedir());
 	return shown === options.path ? undefined : shown;
 }
 

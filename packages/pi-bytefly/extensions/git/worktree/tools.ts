@@ -9,6 +9,7 @@
  */
 
 import type { ExtensionAPI, Theme } from "@earendil-works/pi-coding-agent";
+import { homedir } from "node:os";
 import { basename, relative } from "node:path";
 import { Type } from "typebox";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
@@ -181,7 +182,7 @@ type ListRow =
 /** The session's own isolation: branch · path, plus `inherited` when borrowed. */
 function activeLine(active: WorktreeActive, width: number, theme: Theme): string {
 	const branch = active.branch === null ? "(detached)" : sanitizeUntrustedLine(active.branch);
-	const where = sanitizeUntrustedLine(shortenPath(active.path));
+	const where = sanitizeUntrustedLine(shortenPath(active.path, homedir()));
 	const inherited = active.borrowed
 		? `${paint(theme, "faint", SEPARATORS.item)}${paint(theme, "meta", "inherited")}`
 		: "";
@@ -265,11 +266,11 @@ function resultLines(
 		return [{ text: paint(theme, "meta", "Nothing to prune.") }];
 	}
 	const removed: WidthLine[] = details.removed.map((path) => ({
-		text: `${check}${paint(theme, "label", sanitizeUntrustedLine(shortenPath(path)))}`,
+		text: `${check}${paint(theme, "label", sanitizeUntrustedLine(shortenPath(path, homedir())))}`,
 		clip: "middle",
 	}));
 	const kept: WidthLine[] = details.kept.map((entry) => ({
-		text: `${paint(theme, "faint", `${GLYPHS.changed} `)}${paint(theme, "meta", sanitizeUntrustedLine(shortenPath(entry)))}`,
+		text: `${paint(theme, "faint", `${GLYPHS.changed} `)}${paint(theme, "meta", sanitizeUntrustedLine(shortenPath(entry, homedir())))}`,
 		clip: "middle",
 	}));
 	const rows = [...removed, ...kept];

@@ -32,6 +32,7 @@
  */
 
 import { readFile, rm } from "node:fs/promises";
+import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { repoKeyFor } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
@@ -497,7 +498,7 @@ export function createStore(
 		create,
 		mutate,
 		skipped,
-		where: () => shortenPath(dir),
+		where: () => shortenPath(dir, homedir()),
 		root: () => root,
 		name: () => basename(root),
 	};

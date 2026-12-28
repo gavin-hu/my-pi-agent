@@ -23,6 +23,7 @@
  * `DockListScreen`'s; this module owns the lanes, the rows and the verbs.
  */
 
+import { homedir } from "node:os";
 import { basename } from "node:path";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { clipText, formatSize, sanitizeLine, shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
@@ -130,7 +131,7 @@ function footprintText(summaries: readonly PlanSummary[], nowMs: number): string
  * `now` is injectable so the age can be asserted.
  */
 export function formatPlanIndex(summaries: readonly PlanSummary[], dir: string, now: number = Date.now()): string {
-	const where = sanitizeLine(shortenPath(dir));
+	const where = sanitizeLine(shortenPath(dir, homedir()));
 	if (summaries.length === 0) return `No plans in ${where} yet. /plan <task> starts one.`;
 	const lines: string[] = [];
 	for (const state of LANES) {

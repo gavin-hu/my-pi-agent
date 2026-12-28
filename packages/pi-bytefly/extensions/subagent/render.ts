@@ -25,6 +25,7 @@
  * whose expand hint leads it, so a narrow clip cannot take the affordance; `format.ts` owns the text.
  */
 
+import { homedir } from "node:os";
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import { getMarkdownTheme, type Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, Container, Markdown, visibleWidth } from "@earendil-works/pi-tui";
@@ -213,7 +214,7 @@ function callText(
 	const title = callHeadline(args, theme);
 	const cwdNote = (cwd?: unknown) => {
 		if (typeof cwd !== "string" || !cwd || cwd === context?.cwd) return "";
-		return paint(theme, "faint", `${SEPARATORS.item}in ${sanitizeLine(shortenPath(cwd))}`);
+		return paint(theme, "faint", `${SEPARATORS.item}in ${sanitizeLine(shortenPath(cwd, homedir()))}`);
 	};
 	// One run: the agent is what the call asked for, and the task rides the result's row.
 	const agentName = sanitizeLine(streamedText(args, "agent") || "…");
@@ -312,7 +313,7 @@ function addExpandedResult(
 		addFaintRow(
 			container,
 			theme,
-			result.logPath ? `Full log: ${sanitizeLine(shortenPath(result.logPath))}` : "Full log unavailable",
+			result.logPath ? `Full log: ${sanitizeLine(shortenPath(result.logPath, homedir()))}` : "Full log unavailable",
 		);
 	}
 

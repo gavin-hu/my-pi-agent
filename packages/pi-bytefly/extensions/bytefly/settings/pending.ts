@@ -10,6 +10,7 @@
  * Value-only: a type, a file label, and formatting over one.
  */
 
+import { homedir } from "node:os";
 import { isAbsolute, relative } from "node:path";
 import { posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import { shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
@@ -44,7 +45,7 @@ export function writeFileLabel(scope: WriteScope, path: string, root: string): s
 		const relativePath = posixPath(relative(root, path));
 		if (relativePath !== "" && !relativePath.startsWith("..") && !isAbsolute(relativePath)) return relativePath;
 	}
-	return shortenPath(path);
+	return shortenPath(path, homedir());
 }
 
 /**

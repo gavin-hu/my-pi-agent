@@ -19,6 +19,7 @@
  */
 
 import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import type { LedgerClose } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import { join } from "node:path";
 import {
@@ -251,7 +252,7 @@ export function createPlanStore(
 			// the two helpers it calls, so it is not one more leaf between the store's types and its writer.
 			const { migrateLegacyStore } = await deferred.planFiles.get();
 			const moved = migrateLegacyStore(dir, join(base, CONFIG_DIR_NAME, "plans"));
-			if (moved > 0) notice = `Moved ${moved} plan${moved === 1 ? "" : "s"} to ${shortenPath(dir)}.`;
+			if (moved > 0) notice = `Moved ${moved} plan${moved === 1 ? "" : "s"} to ${shortenPath(dir, homedir())}.`;
 		}
 		return { dir, root: repo.fromGit ? repo.root : undefined };
 	};
@@ -285,7 +286,7 @@ export function createPlanStore(
 			if (!isContainedPlan(dir, path)) {
 				throw new Error("The plan path is not writable inside the plans directory.");
 			}
-			return { path, relativePath: shortenPath(path), title, content, bytes: nextBytes };
+			return { path, relativePath: shortenPath(path, homedir()), title, content, bytes: nextBytes };
 		}
 
 		const path = resolvePlanArg(dir, input.planPath);
@@ -319,11 +320,13 @@ export function createPlanStore(
 			writeAtomic(path, content);
 			return {
 				path,
-				relativePath: shortenPath(path),
+				relativePath: shortenPath(path, homedir()),
 				title,
 				content,
 				bytes: nextBytes,
-				...(replaced === undefined ? {} : { replaced: { path: replaced, relativePath: shortenPath(replaced) } }),
+				...(replaced === undefined
+					? {}
+					: { replaced: { path: replaced, relativePath: shortenPath(replaced, homedir()) } }),
 				...(carried.dropped === 0 ? {} : { notesDropped: carried.dropped }),
 			};
 		});
@@ -338,7 +341,7 @@ export function createPlanStore(
 			const content = readFileSync(resolved, "utf-8");
 			return {
 				path: resolved,
-				relativePath: shortenPath(resolved),
+				relativePath: shortenPath(resolved, homedir()),
 				content,
 				bytes: Buffer.byteLength(content, "utf-8"),
 			};

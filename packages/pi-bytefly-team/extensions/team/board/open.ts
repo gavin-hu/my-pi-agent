@@ -23,6 +23,7 @@
  * nothing for it and a session that never touches the round loads none of it.
  */
 
+import { homedir } from "node:os";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { presenceDirFor } from "./path.ts";
@@ -38,7 +39,7 @@ export type TeamRepo = StoreRepo;
 
 /** Why the round refuses outside a git repository: one sentence, every door. */
 export function teamNeedsGit(cwd: string): string {
-	return `team requires a git repository: ${shortenPath(cwd)} is not inside one — run \`git init\` there, or open Pi in a git project.`;
+	return `team requires a git repository: ${shortenPath(cwd, homedir())} is not inside one — run \`git init\` there, or open Pi in a git project.`;
 }
 
 /** Why the round refuses a host without a runnable git: install it, then restart Pi. */

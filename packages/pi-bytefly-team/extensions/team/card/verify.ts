@@ -16,6 +16,7 @@
  */
 
 import { realpathSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { type ChildSink, type ChildSlot, createChildSupervisor } from "@gavin-hu/pi-bytefly/lib/host/child.ts";
@@ -403,7 +404,7 @@ const MAX_DIRTY_PATHS = 5;
  * against home and never carrying a second line.
  */
 function treeAt(cwd: string): string {
-	return sanitizeLine(shortenPath(cwd));
+	return sanitizeLine(shortenPath(cwd, homedir()));
 }
 
 /**
