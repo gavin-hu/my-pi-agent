@@ -125,9 +125,7 @@ function summaryOf(details: CodeDetails, args: Partial<CodeArgs> | undefined): {
 				if (files !== undefined) facts.push(`${files} files`);
 				const pending = data?.pendingChanges as Record<string, unknown> | undefined;
 				const pendingCount =
-					(asNumber(pending?.added) ?? 0) +
-					(asNumber(pending?.modified) ?? 0) +
-					(asNumber(pending?.removed) ?? 0);
+					(asNumber(pending?.added) ?? 0) + (asNumber(pending?.modified) ?? 0) + (asNumber(pending?.removed) ?? 0);
 				if (pendingCount > 0) facts.push(`${pendingCount} pending`);
 				if (data?.worktreeMismatch) facts.push("worktree mismatch");
 			}

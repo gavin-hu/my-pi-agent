@@ -11,16 +11,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-	asThemeDocument,
-	distance,
-	hueGap,
-	isHex,
-	ratio,
-	resolve,
-	simulate,
-	type ThemeDocument,
-} from "./theme.ts";
+import { asThemeDocument, distance, hueGap, isHex, ratio, resolve, simulate, type ThemeDocument } from "./theme.ts";
 
 const AA = 4.5;
 const AA_LARGE = 3;
