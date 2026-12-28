@@ -11,7 +11,7 @@
  */
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
-import { plural as pluralImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type {
 	ClientClassList,
 	ClientDocument,
@@ -19,20 +19,18 @@ import type {
 	ClientStyle,
 } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
 import type { IslandComment, IslandData } from "./island.ts";
-import {
-	fileState as fileStateImpl,
-	railNoteText as railNoteTextImpl,
-	splitPath as splitPathImpl,
-	stateWord as stateWordImpl,
-} from "./labels.ts";
+import { fileState, railNoteText } from "./labels.ts";
 
-// Page-scope bindings for spliced bodies: the host's transpiler rewrites imported call sites to
-// namespaces the page never defines, while a local binding stays bare.
-const plural = pluralImpl;
-const fileState = fileStateImpl;
-const railNoteText = railNoteTextImpl;
-const splitPath = splitPathImpl;
-const stateWord = stateWordImpl;
+/** Labels a spliced state rule needs, passed in so its body never reads a module import. */
+export interface StateLabelKit {
+	fileState: typeof fileState;
+}
+
+/** The extra labels and word rule a rail note needs. */
+export interface RailNoteKit extends StateLabelKit {
+	railNoteText: typeof railNoteText;
+	plural: typeof plural;
+}
 
 export interface Anchor {
 	side: "old" | "new";
@@ -291,8 +289,8 @@ export function commentBody(data: ReviewData, id: string): string {
 	return found ? found.body : "";
 }
 
-export function pageStateOf(data: ReviewData, path: string): string {
-	return fileState(path, commentsFor(data, path), reviewedSet(data));
+export function pageStateOf(data: ReviewData, path: string, kit: StateLabelKit): string {
+	return kit.fileState(path, commentsFor(data, path), reviewedSet(data));
 }
 
 /**
@@ -301,13 +299,13 @@ export function pageStateOf(data: ReviewData, path: string): string {
  * The same rule as the server's rail note: the count if there is one, then the state where the
  * count leaves it unsaid. Both cases call `railNoteText` (#817).
  */
-export function railNote(data: ReviewData, path: string): string {
+export function railNote(data: ReviewData, path: string, kit: RailNoteKit): string {
 	const count = commentsFor(data, path).length;
-	const state = pageStateOf(data, path);
-	return railNoteText(state, count, plural);
+	const state = pageStateOf(data, path, kit);
+	return kit.railNoteText(state, count, kit.plural);
 }
 
-export { splitPath, stateWord };
+export { splitPath, stateWord } from "./labels.ts";
 
 /** A comment's opening words, so a head or a button names which one it is. */
 export function excerpt(text: string | null | undefined): string {

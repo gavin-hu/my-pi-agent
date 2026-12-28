@@ -24,7 +24,7 @@
 import { dialogScript, keysDialogScript } from "@gavin-hu/pi-bytefly/lib/surface/page/dialog.ts";
 import { THEME_TOGGLE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { VIEW_STORE_KEY } from "../../shell/views.ts";
-import { browserSource, fillSource } from "../browser-source.ts";
+import { browserSource, composeClient } from "../browser-source.ts";
 import { REVIEW_COMMENTS_JS } from "./client-comments.ts";
 import { REVIEW_COMPOSER_JS } from "./client-composer.ts";
 import { REVIEW_DRAFTS_JS } from "./client-drafts.ts";
@@ -36,24 +36,24 @@ import { REVIEW_REVEAL_JS } from "./client-reveal.ts";
 import { REVIEW_STATE_JS } from "./client-state.ts";
 import { REVIEW_VIEWFILE_JS } from "./client-viewfile.ts";
 
-const reviewSource = fillSource(browserSource("review.js"), [
-	["__KEY_ROWS__", JSON.stringify(REVIEW_KEY_ROWS)],
-	["__BROWSE_HREF__", JSON.stringify(BROWSE_HREF)],
-	["__STATE__", REVIEW_STATE_JS],
-	["__DRAFTS__", REVIEW_DRAFTS_JS],
-	["__COMMENTS__", REVIEW_COMMENTS_JS],
-	["__COMPOSER__", REVIEW_COMPOSER_JS],
-	["__REVEAL__", REVIEW_REVEAL_JS],
-	["__VIEWFILE__", REVIEW_VIEWFILE_JS],
-	["__PLACE__", REVIEW_PLACE_JS],
-	["__FILTER__", REVIEW_FILTER_JS],
-	["__KEYS__", REVIEW_KEYS_CLIENT_JS],
-	["__LIVE__", REVIEW_LIVE_JS],
-	["__VIEW_STORE__", JSON.stringify(VIEW_STORE_KEY)],
-	["__THEME_TOGGLE__", THEME_TOGGLE_JS],
-	["__SEND_DIALOG__", dialogScript({ dialogId: "rv-send-dialog", closeId: "rv-send-close", globalName: "rvSend" })],
-	["__KEYS_DIALOG__", keysDialogScript("keys-open")],
-]);
-
 /** The page's script, as the browser receives it. */
-export const REVIEW_CLIENT_JS = reviewSource;
+export function reviewClientJs(): string {
+	return composeClient(browserSource("review.js"), {
+		__KEY_ROWS__: JSON.stringify(REVIEW_KEY_ROWS),
+		__BROWSE_HREF__: JSON.stringify(BROWSE_HREF),
+		__STATE__: REVIEW_STATE_JS,
+		__DRAFTS__: REVIEW_DRAFTS_JS,
+		__COMMENTS__: REVIEW_COMMENTS_JS,
+		__COMPOSER__: REVIEW_COMPOSER_JS,
+		__REVEAL__: REVIEW_REVEAL_JS,
+		__VIEWFILE__: REVIEW_VIEWFILE_JS,
+		__PLACE__: REVIEW_PLACE_JS,
+		__FILTER__: REVIEW_FILTER_JS,
+		__KEYS__: REVIEW_KEYS_CLIENT_JS,
+		__LIVE__: REVIEW_LIVE_JS,
+		__VIEW_STORE__: JSON.stringify(VIEW_STORE_KEY),
+		__THEME_TOGGLE__: THEME_TOGGLE_JS,
+		__SEND_DIALOG__: dialogScript({ dialogId: "rv-send-dialog", closeId: "rv-send-close", globalName: "rvSend" }),
+		__KEYS_DIALOG__: keysDialogScript("keys-open"),
+	});
+}

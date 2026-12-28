@@ -8,21 +8,18 @@
  */
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
-import { pathRef as pathRefImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { typing as typingImpl } from "@gavin-hu/pi-bytefly/lib/surface/page/client/keys.ts";
-import {
-	keyRoute as keyRouteImpl,
-	peelEscape as peelEscapeImpl,
-} from "@gavin-hu/pi-bytefly/lib/surface/page/note/keys.ts";
-import { keyAction as keyActionImpl, keysFor } from "../../shell/keys.ts";
+import { pathRef } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { typing } from "@gavin-hu/pi-bytefly/lib/surface/page/client/keys.ts";
+import { keyRoute, peelEscape } from "@gavin-hu/pi-bytefly/lib/surface/page/note/keys.ts";
+import { keyAction, keysFor } from "../../shell/keys.ts";
 import { BROWSE, switchHref } from "../../shell/views.ts";
-import { pressView as pressViewImpl } from "./client-filter.ts";
+import { pressView } from "./client-filter.ts";
 import {
-	byId as byIdImpl,
-	nodeList as nodeListImpl,
-	numberedRows as numberedRowsImpl,
-	reviewedSet as reviewedSetImpl,
-	sections as sectionsImpl,
+	byId,
+	nodeList,
+	numberedRows,
+	reviewedSet,
+	sections,
 	type Cursor,
 	type RangeAnchor,
 	type ReviewData,
@@ -31,20 +28,6 @@ import {
 	type ReviewNode,
 	type ReviewWindow,
 } from "./client-state.ts";
-
-// Page-scope bindings for spliced bodies: the host's transpiler rewrites imported call sites to
-// namespaces the page never defines, while a local binding stays bare.
-const byId = byIdImpl;
-const keyAction = keyActionImpl;
-const keyRoute = keyRouteImpl;
-const nodeList = nodeListImpl;
-const numberedRows = numberedRowsImpl;
-const pathRef = pathRefImpl;
-const peelEscape = peelEscapeImpl;
-const pressView = pressViewImpl;
-const reviewedSet = reviewedSetImpl;
-const sections = sectionsImpl;
-const typing = typingImpl;
 
 export interface ReviewKeyRow {
 	key: string;
@@ -103,6 +86,17 @@ export interface KeysDeps {
 	clearFilter(): void;
 	cancelComposer(wrap: ReviewNode): void;
 	toast(message: string): void;
+	byId: typeof byId;
+	keyAction: typeof keyAction;
+	keyRoute: typeof keyRoute;
+	nodeList: typeof nodeList;
+	numberedRows: typeof numberedRows;
+	pathRef: typeof pathRef;
+	peelEscape: typeof peelEscape;
+	pressView: typeof pressView;
+	reviewedSet: typeof reviewedSet;
+	sections: typeof sections;
+	typing: typeof typing;
 }
 
 /** The one lookup: the event's key against the map, chords first, and an unmodified press never reaching a chord. */
@@ -116,12 +110,12 @@ export function actsOnCursor(doc: ReviewDocument, target: ReviewNode | null | un
 	return !!(target.classList && target.classList.contains("bf-diff-line"));
 }
 
-export function copyAll(deps: Pick<KeysDeps, "doc" | "win" | "data" | "toast">): void {
+export function copyAll(deps: Pick<KeysDeps, "doc" | "win" | "data" | "toast" | "pathRef">): void {
 	// The one reference body the bar, a thread and the dialog print, so an old-side line and a span
 	// copy the anchor the page itself would name — never a hand-joined rel:line.
 	const text = (deps.data.comments || [])
 		.map(function (comment) {
-			const ref = pathRefOf(comment);
+			const ref = pathRefOf(deps, comment);
 			return ref + "\n" + comment.body;
 		})
 		.join("\n\n");
@@ -140,12 +134,15 @@ export function copyAll(deps: Pick<KeysDeps, "doc" | "win" | "data" | "toast">):
 	}
 }
 
-function pathRefOf(comment: { rel: string; line: number; endLine?: number; side: string }): string {
-	return pathRef(comment.rel, comment.line, comment.endLine, comment.side === "old" ? "old" : undefined);
+function pathRefOf(
+	deps: Pick<KeysDeps, "pathRef">,
+	comment: { rel: string; line: number; endLine?: number; side: string },
+): string {
+	return deps.pathRef(comment.rel, comment.line, comment.endLine, comment.side === "old" ? "old" : undefined);
 }
 
-export function selectionCopy(deps: Pick<KeysDeps, "doc" | "win" | "toast">): void {
-	const refNode = byId(deps.doc, "rv-selbar-ref");
+export function selectionCopy(deps: Pick<KeysDeps, "doc" | "win" | "toast" | "byId">): void {
+	const refNode = deps.byId(deps.doc, "rv-selbar-ref");
 	const ref = refNode ? (refNode.getAttribute("data-ref") ?? "") : "";
 	const done = function () {
 		deps.toast("Copied " + ref);
@@ -170,7 +167,7 @@ export function gutterClick(deps: KeysDeps, event: ReviewEvent): void {
 	if (!section) return;
 	const path = section.getAttribute("data-path") ?? "";
 	const row = gutter.closest(".bf-diff-line");
-	const index = row ? numberedRows(section).indexOf(row) : -1;
+	const index = row ? deps.numberedRows(section).indexOf(row) : -1;
 	if (index < 0) return;
 	if (event.shiftKey && deps.cursor && deps.cursor.path === path) {
 		deps.anchor = deps.anchor && deps.anchor.path === path ? deps.anchor : { path: path, row: deps.cursor.row };
@@ -203,9 +200,9 @@ export function railClick(deps: KeysDeps, rail: ReviewNode): void {
  * file — and syncViewFile keeps the first on the cursor's line. So the key follows that link: one
  * builder of the address, and both doors land on the same place.
  */
-export function followMode(deps: Pick<KeysDeps, "doc" | "win" | "cursor" | "currentFile">): void {
+export function followMode(deps: Pick<KeysDeps, "doc" | "win" | "cursor" | "currentFile" | "sections">): void {
 	const at = deps.currentFile || (deps.cursor && deps.cursor.path);
-	const found = sections(deps.doc);
+	const found = deps.sections(deps.doc);
 	for (let i = 0; i < found.length; i += 1) {
 		const section = found[i];
 		if (!section) continue;
@@ -217,8 +214,8 @@ export function followMode(deps: Pick<KeysDeps, "doc" | "win" | "cursor" | "curr
 }
 
 export function keydown(deps: KeysDeps, event: ReviewEvent): void {
-	const route = keyRoute(event, {
-		typing: (target) => !!(target && typing(target as { tagName?: string; isContentEditable?: boolean })),
+	const route = deps.keyRoute(event, {
+		typing: (target) => !!(target && deps.typing(target as { tagName?: string; isContentEditable?: boolean })),
 		modalOpen: () => {
 			const send = deps.win.rvSend;
 			return !!(send && send.isOpen());
@@ -231,7 +228,7 @@ export function keydown(deps: KeysDeps, event: ReviewEvent): void {
 	if (route === "escape") {
 		// The kit's dialog script owns Escape while the send dialog is open: its capture listener
 		// closes, restores the opener and stops propagation, so this handler never sees that layer.
-		peelEscape(
+		deps.peelEscape(
 			[
 				() => {
 					// The composer Escape closes is the one the focus is in: with one per line, closing them all
@@ -245,10 +242,10 @@ export function keydown(deps: KeysDeps, event: ReviewEvent): void {
 				},
 				() => {
 					const active = deps.doc.activeElement;
-					const filter = byId(deps.doc, "cb-filter");
+					const filter = deps.byId(deps.doc, "cb-filter");
 					if (!filter || !(active === filter || filter.value !== "")) return false;
 					filter.value = "";
-					pressView(deps.doc, false);
+					deps.pressView(deps.doc, false);
 					deps.filtered();
 					filter.blur();
 					return true;
@@ -271,17 +268,17 @@ export function keydown(deps: KeysDeps, event: ReviewEvent): void {
 	}
 	// The map, and where the switch leads: the one vocabulary this handler reads. A key that is
 	// not in the map is a key the page does not have.
-	const action = keyAction(deps.keyRows, event);
+	const action = deps.keyAction(deps.keyRows, event);
 	if (action === "filter") {
 		event.preventDefault();
-		const filter = byId(deps.doc, "cb-filter");
+		const filter = deps.byId(deps.doc, "cb-filter");
 		if (filter) filter.focus();
 		return;
 	}
 	if (action === "wrap") {
 		// A whole file draws no wrap button — the panel is wrapped and there is no diff to speak for — so
 		// the key has nothing to press there rather than a null to throw through.
-		const wrapToggle = byId(deps.doc, "rv-wrap");
+		const wrapToggle = deps.byId(deps.doc, "rv-wrap");
 		if (wrapToggle) wrapToggle.click();
 		return;
 	}
@@ -336,7 +333,7 @@ export function keydown(deps: KeysDeps, event: ReviewEvent): void {
 	}
 	if (action === "mark-reviewed") {
 		const marked = deps.currentFile || (deps.cursor && deps.cursor.path);
-		if (marked) deps.markReviewed(marked, !reviewedSet(deps.data).has(marked));
+		if (marked) deps.markReviewed(marked, !deps.reviewedSet(deps.data).has(marked));
 		return;
 	}
 	if (action === "whole-file") {
@@ -348,7 +345,7 @@ export function keydown(deps: KeysDeps, event: ReviewEvent): void {
 
 export function wireKeys(deps: KeysDeps): void {
 	const on = function (id: string, type: string, run: (event: ReviewEvent) => void): void {
-		const node = byId(deps.doc, id);
+		const node = deps.byId(deps.doc, id);
 		if (node) node.addEventListener(type, run);
 	};
 	// The rail folds below this page's own width, as the tree does, so the diff keeps the height the
@@ -358,8 +355,8 @@ export function wireKeys(deps: KeysDeps): void {
 	// The page wraps below the fold whatever the button said, so the button speaks for the diff and
 	// not for itself (#814): it starts pressed there, and only the reader's own press crosses over.
 	deps.codeWrap({
-		button: byId(deps.doc, "rv-wrap"),
-		panels: nodeList(deps.doc, ".rv-diff"),
+		button: deps.byId(deps.doc, "rv-wrap"),
+		panels: deps.nodeList(deps.doc, ".rv-diff"),
 		store: {
 			get: function (key) {
 				try {
@@ -379,7 +376,7 @@ export function wireKeys(deps: KeysDeps): void {
 		key: "review-wrap",
 		narrow: narrow,
 	});
-	const filter = byId(deps.doc, "cb-filter");
+	const filter = deps.byId(deps.doc, "cb-filter");
 	if (filter) {
 		filter.addEventListener("input", function () {
 			deps.filtered();
@@ -389,17 +386,17 @@ export function wireKeys(deps: KeysDeps): void {
 			// Inside the field, Escape is the field's: clear both halves and leave the field.
 			event.stopPropagation();
 			filter.value = "";
-			pressView(deps.doc, false);
+			deps.pressView(deps.doc, false);
 			deps.filtered();
 			filter.blur();
 		});
 	}
 	on("cb-filter-mode-all", "click", function () {
-		pressView(deps.doc, false);
+		deps.pressView(deps.doc, false);
 		deps.filtered();
 	});
 	on("cb-filter-mode-commented", "click", function () {
-		pressView(deps.doc, true);
+		deps.pressView(deps.doc, true);
 		deps.filtered();
 	});
 	on("rv-rail-clear", "click", function () {

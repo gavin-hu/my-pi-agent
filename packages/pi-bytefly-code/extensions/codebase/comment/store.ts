@@ -15,80 +15,17 @@
 import { pathRef } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { tokenMatches } from "@gavin-hu/pi-bytefly/lib/surface/http/token.ts";
 import { mintToken as defaultMint } from "@gavin-hu/pi-bytefly/lib/surface/http/token.ts";
-import type { ReviewPreset, ReviewScope } from "../diff/scope.ts";
+import type { Review, ReviewComment, ReviewPageState, ReviewStore, WriteOp } from "./types.ts";
 
-/** One comment a reviewer wrote on a line. */
-export interface ReviewComment {
-	id: string;
-	/** Root-relative path the comment anchors to. */
-	rel: string;
-	/** The line number on `side`: the anchor, and the span's start when it has one. */
-	line: number;
-	/** The last line of the span, on the same side; absent for a comment on one line. */
-	endLine?: number;
-	/** Which side of the diff the number counts: the new file or the old. */
-	side: "new" | "old";
-	/** The comment this one answers, when it is a reply. One level: a reply never answers a reply. */
-	parent?: string;
-	/** Text the reviewer selected, for the thread's head. */
-	quote?: string;
-	/** What the reviewer wrote, one block, already trimmed. */
-	body: string;
-	/** `draft` until the reviewer sends it; `sent` once the session was told. */
-	state: "draft" | "sent";
-	at: number;
-}
-
-/** One page's review. */
-export interface Review {
-	id: string;
-	/** The comparison the comments were written on, fixed for the review's life. */
-	scope: ReviewScope;
-	/** The preset that names it, when one does; a pair a reader typed has none. */
-	preset?: ReviewPreset;
-	comments: ReviewComment[];
-	/** Paths the reviewer marked read. */
-	reviewed: string[];
-	createdAt: number;
-	updatedAt: number;
-	/** When the drafts were last sent. */
-	sentAt?: number;
-	/** The snapshot the page rendered, so a page can say the tree moved since. */
-	rev: string;
-}
-
-/** One session's page, as the router reads it. */
-export interface ReviewPageState {
-	scope: ReviewScope;
-	/** The preset the page was opened by, when it was opened by one. */
-	preset?: ReviewPreset;
-	/** The page's write credential, minted when the page opened. */
-	token: string;
-	review?: Review;
-}
-
-/** A write the page may make. */
-export type WriteOp =
-	| {
-			kind: "comment";
-			rel: string;
-			line: number;
-			side: "new" | "old";
-			quote?: string;
-			/** The span's last line, on the same side: absent for a comment on one line. */
-			endLine?: number;
-			/** The comment this one answers, for the reply a thread reads under its parent. */
-			parent?: string;
-			body: string;
-	  }
-	| { kind: "drop"; id: string }
-	| { kind: "reviewed"; rel: string; reviewed: boolean }
-	| { kind: "send" };
-
-/** What a write answered: the page's id, or the refusal that left the state alone. */
-export type WriteOutcome =
-	| { ok: true; id: string; sent: ReviewComment[]; review: Review }
-	| { ok: false; status: number; message: string };
+export type {
+	Review,
+	ReviewComment,
+	ReviewPageState,
+	ReviewSend,
+	ReviewStore,
+	WriteOp,
+	WriteOutcome,
+} from "./types.ts";
 
 /** Most comments one review holds. */
 export const MAX_COMMENTS = 200;
@@ -107,29 +44,112 @@ export const BAD_TOKEN = "this page's write token is not the one it was opened w
 /** The refusal a page that was closed gets. */
 export const NO_PAGE = "this session has no review page open — run /review first";
 
-export interface ReviewStore {
-	/** The session's page, or undefined when none is open. */
-	current(): ReviewPageState | undefined;
-	/** Start a page for a scope, replacing whatever the session held. */
-	open(scope: ReviewScope, preset?: ReviewPreset): ReviewPageState;
-	/** The page a review id and token name, or undefined when they do not. */
-	resume(id: string, token: string): ReviewPageState | undefined;
-	/**
-	 * Apply one write. A comment names a line, so its `rev` must be the `current` snapshot
-	 * the page rendered — otherwise it is refused and nothing changes. A delete, a mark and
-	 * a send name no line, so they land whatever the tree did since.
-	 */
-	write(token: string, rev: string, current: string, op: WriteOp): WriteOutcome;
-	/**
-	 * Drop the marks naming a file the diff no longer holds, against the paths this diff lists.
-	 *
-	 * Called wherever a snapshot is read: the marks a page prints and the marks a scope-change
-	 * refusal names are then the ones that diff made. Nothing is pruned when the review holds no
-	 * marks, so a session that never marked a file pays a filter over an empty array.
-	 */
-	keep(rels: readonly string[]): void;
-	/** End the page; idempotent. */
-	close(): void;
+/** One write's step: success (with any comments it sent) or the refusal that changes nothing. */
+type WriteStep = { ok: true; sent?: ReviewComment[] } | { ok: false; status: number; message: string };
+
+/** The clock and id mint the per-op write steps share. */
+interface WriteEnv {
+	now: () => number;
+	freshId: (taken: ReadonlySet<string>) => string;
+}
+
+/** Add one comment or reply to the candidate review. */
+function addCommentStep(review: Review, op: Extract<WriteOp, { kind: "comment" }>, env: WriteEnv): WriteStep {
+	if (review.comments.length >= MAX_COMMENTS) {
+		return { ok: false, status: 400, message: `one review holds at most ${MAX_COMMENTS} comments` };
+	}
+	const text = bodyOf(op.body);
+	if ("message" in text) return { ok: false, status: 400, message: text.message };
+	const rel = typeof op.rel === "string" ? op.rel.trim() : "";
+	if (rel === "" || rel.length > MAX_PATH_LENGTH) {
+		return { ok: false, status: 400, message: "a comment names one file in the diff" };
+	}
+	if (!Number.isInteger(op.line) || op.line < 1) {
+		return { ok: false, status: 400, message: "a comment names a line number" };
+	}
+	const side = op.side === "old" ? "old" : "new";
+	if (op.endLine !== undefined && (!Number.isInteger(op.endLine) || op.endLine <= op.line)) {
+		return { ok: false, status: 400, message: "a range ends after the line it starts on" };
+	}
+	if (op.endLine !== undefined && op.parent !== undefined) {
+		return { ok: false, status: 400, message: "a reply answers one line" };
+	}
+	// A reply answers a comment the review holds, on the line it answers: the store is the only
+	// place that has the review's own comments, so the check lives here and nowhere twice.
+	const answering = op.parent === undefined ? [] : review.comments.filter((entry) => entry.id === op.parent);
+	if (op.parent !== undefined && answering.length === 0) {
+		return { ok: false, status: 400, message: "a reply answers a comment on this review" };
+	}
+	if (answering.length > 0) {
+		const answered = answering[0];
+		if (answered.rel !== rel || answered.line !== op.line || answered.side !== side) {
+			return {
+				ok: false,
+				status: 400,
+				message: `a reply answers a comment on its own line — ${pathRef(answered.rel, answered.line, undefined, answered.side)} is not ${pathRef(rel, op.line, undefined, side)}`,
+			};
+		}
+		if (answered.parent !== undefined) {
+			return { ok: false, status: 400, message: "a reply answers a comment, not another reply" };
+		}
+	}
+	const comment: ReviewComment = {
+		id: env.freshId(new Set(review.comments.map((entry) => entry.id))),
+		rel,
+		line: op.line,
+		side,
+		...(op.endLine === undefined ? {} : { endLine: op.endLine }),
+		...(op.parent === undefined ? {} : { parent: op.parent }),
+		...(typeof op.quote === "string" && op.quote.trim() !== ""
+			? { quote: op.quote.trim().slice(0, MAX_QUOTE_LENGTH) }
+			: {}),
+		body: text.body,
+		state: "draft",
+		at: env.now(),
+	};
+	review.comments.push(comment);
+	review.updatedAt = comment.at;
+	return { ok: true };
+}
+
+/** Drop one comment by id. */
+function dropStep(review: Review, op: Extract<WriteOp, { kind: "drop" }>, env: WriteEnv): WriteStep {
+	const index = review.comments.findIndex((entry) => entry.id === op.id);
+	if (index < 0) return { ok: false, status: 404, message: "that comment is not on this review" };
+	review.comments.splice(index, 1);
+	review.updatedAt = env.now();
+	return { ok: true };
+}
+
+/** Mark a file reviewed or unmark it. */
+function reviewedStep(review: Review, op: Extract<WriteOp, { kind: "reviewed" }>, env: WriteEnv): WriteStep {
+	const rel = typeof op.rel === "string" ? op.rel.trim() : "";
+	if (rel === "") return { ok: false, status: 400, message: "a mark names one file in the diff" };
+	const marked = new Set(review.reviewed);
+	if (op.reviewed) marked.add(rel);
+	else marked.delete(rel);
+	review.reviewed = [...marked];
+	review.updatedAt = env.now();
+	return { ok: true };
+}
+
+/** Turn every draft into a sent comment and answer those comments. */
+function sendStep(review: Review, env: WriteEnv): WriteStep {
+	const sent = review.comments.filter((entry) => entry.state === "draft");
+	for (const comment of sent) comment.state = "sent";
+	if (sent.length > 0) {
+		review.sentAt = env.now();
+		review.updatedAt = review.sentAt;
+	}
+	return { ok: true, sent };
+}
+
+/** Apply one operation to the candidate review. */
+function applyWrite(review: Review, op: WriteOp, env: WriteEnv): WriteStep {
+	if (op.kind === "comment") return addCommentStep(review, op, env);
+	if (op.kind === "drop") return dropStep(review, op, env);
+	if (op.kind === "reviewed") return reviewedStep(review, op, env);
+	return sendStep(review, env);
 }
 
 export interface ReviewStoreOptions {
@@ -208,8 +228,8 @@ export function createReviewStore(options: ReviewStoreOptions = {}): ReviewStore
 			if (op.kind === "comment" && rev !== current) return { ok: false, status: 409, message: SNAPSHOT_MOVED };
 
 			// The review this op applies to: the page's, or a candidate the first *accepted*
-			// write adopts. The id is minted by `accept`, so a refusal consumes no id and
-			// leaves the page with none — a page nobody commented on leaves nothing behind.
+			// write adopts. A refusal consumes no id and leaves the page with none — a page
+			// nobody commented on leaves nothing behind.
 			const review: Review = held.review ?? {
 				id: "",
 				scope: held.scope,
@@ -222,98 +242,11 @@ export function createReviewStore(options: ReviewStoreOptions = {}): ReviewStore
 				// write must not clear the banner that says the diff moved under it.
 				rev,
 			};
-
-			/** Adopt the candidate, on the one path where the op was accepted. */
-			const accept = (sent: ReviewComment[] = []): WriteOutcome => {
-				if (held.review === undefined) review.id = freshId(new Set());
-				held.review = review;
-				return { ok: true, id: review.id, sent, review };
-			};
-
-			if (op.kind === "comment") {
-				if (review.comments.length >= MAX_COMMENTS) {
-					return { ok: false, status: 400, message: `one review holds at most ${MAX_COMMENTS} comments` };
-				}
-				const text = bodyOf(op.body);
-				if ("message" in text) return { ok: false, status: 400, message: text.message };
-				const rel = typeof op.rel === "string" ? op.rel.trim() : "";
-				if (rel === "" || rel.length > MAX_PATH_LENGTH) {
-					return { ok: false, status: 400, message: "a comment names one file in the diff" };
-				}
-				if (!Number.isInteger(op.line) || op.line < 1) {
-					return { ok: false, status: 400, message: "a comment names a line number" };
-				}
-				const side = op.side === "old" ? "old" : "new";
-				if (op.endLine !== undefined && (!Number.isInteger(op.endLine) || op.endLine <= op.line)) {
-					return { ok: false, status: 400, message: "a range ends after the line it starts on" };
-				}
-				if (op.endLine !== undefined && op.parent !== undefined) {
-					return { ok: false, status: 400, message: "a reply answers one line" };
-				}
-				// A reply answers a comment the review holds, on the line it answers: the store is the only
-				// place that has the review's own comments, so the check lives here and nowhere twice.
-				const answering = op.parent === undefined ? [] : review.comments.filter((entry) => entry.id === op.parent);
-				if (op.parent !== undefined && answering.length === 0) {
-					return { ok: false, status: 400, message: "a reply answers a comment on this review" };
-				}
-				if (answering.length > 0) {
-					const answered = answering[0];
-					if (answered.rel !== rel || answered.line !== op.line || answered.side !== side) {
-						return {
-							ok: false,
-							status: 400,
-							message: `a reply answers a comment on its own line — ${pathRef(answered.rel, answered.line, undefined, answered.side)} is not ${pathRef(rel, op.line, undefined, side)}`,
-						};
-					}
-					if (answered.parent !== undefined) {
-						return { ok: false, status: 400, message: "a reply answers a comment, not another reply" };
-					}
-				}
-				const comment: ReviewComment = {
-					id: freshId(new Set(review.comments.map((entry) => entry.id))),
-					rel,
-					line: op.line,
-					side,
-					...(op.endLine === undefined ? {} : { endLine: op.endLine }),
-					...(op.parent === undefined ? {} : { parent: op.parent }),
-					...(typeof op.quote === "string" && op.quote.trim() !== ""
-						? { quote: op.quote.trim().slice(0, MAX_QUOTE_LENGTH) }
-						: {}),
-					body: text.body,
-					state: "draft",
-					at: now(),
-				};
-				review.comments.push(comment);
-				review.updatedAt = comment.at;
-				return accept();
-			}
-
-			if (op.kind === "drop") {
-				const index = review.comments.findIndex((entry) => entry.id === op.id);
-				if (index < 0) return { ok: false, status: 404, message: "that comment is not on this review" };
-				review.comments.splice(index, 1);
-				review.updatedAt = now();
-				return accept();
-			}
-
-			if (op.kind === "reviewed") {
-				const rel = typeof op.rel === "string" ? op.rel.trim() : "";
-				if (rel === "") return { ok: false, status: 400, message: "a mark names one file in the diff" };
-				const marked = new Set(review.reviewed);
-				if (op.reviewed) marked.add(rel);
-				else marked.delete(rel);
-				review.reviewed = [...marked];
-				review.updatedAt = now();
-				return accept();
-			}
-
-			const sent = review.comments.filter((entry) => entry.state === "draft");
-			for (const comment of sent) comment.state = "sent";
-			if (sent.length > 0) {
-				review.sentAt = now();
-				review.updatedAt = review.sentAt;
-			}
-			return accept(sent);
+			const applied = applyWrite(review, op, { now, freshId });
+			if (!applied.ok) return applied;
+			if (held.review === undefined) review.id = freshId(new Set());
+			held.review = review;
+			return { ok: true, id: review.id, sent: applied.sent ?? [], review };
 		},
 		close() {
 			page = undefined;

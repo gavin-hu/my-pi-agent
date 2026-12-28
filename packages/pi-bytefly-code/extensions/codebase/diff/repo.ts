@@ -20,18 +20,14 @@ import {
 	type RunGit,
 } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { diffArgs, type DiffMode } from "./modes.ts";
+import type { GitDiffProvider, GitStatus, GitStatusProvider } from "./provider.ts";
 import { type ChangedFile, inMode, parseStatusZ } from "./status.ts";
+import { createTtlMemo } from "../ttl.ts";
 
-export interface GitStatus {
-	/** Checked-out branch, when HEAD is attached. */
-	branch?: string;
-	/** Short object id, when HEAD is detached. */
-	head?: string;
-}
+export type { DiffList, GitDiffProvider, GitStatus, GitStatusProvider } from "./provider.ts";
 
-export type GitStatusProvider = () => Promise<GitStatus | undefined>;
-
-export interface GitStatusOptions {
+/** What both read-only git providers need: repository presence, a cache window, a timeout and a clock. */
+export interface GitReaderOptions {
 	/** Test seam: skip git outside a repository or when a suite says so. */
 	repo?: RepoHint;
 	/** How long a result is reused, in ms (default 2000). */
@@ -42,37 +38,26 @@ export interface GitStatusOptions {
 	now?: () => number;
 }
 
-/**
- * Memoize `read` for `ttlMs`, sharing an in-flight call. `checkedAt` is stamped
- * before the read starts, so a failure is cached for the same window instead of
- * retrying on every page render.
- */
-function ttlMemo<T>(
-	read: () => Promise<T | undefined>,
-	ttlMs: number,
-	now: () => number,
-): () => Promise<T | undefined> {
-	let cached: T | undefined;
-	let checkedAt = 0;
-	let pending: Promise<T | undefined> | undefined;
-	return () => {
-		if (pending) return pending;
-		const t = now();
-		if (checkedAt !== 0 && t - checkedAt < ttlMs) return Promise.resolve(cached);
-		checkedAt = t;
-		pending = read()
-			.catch(() => undefined)
-			.then((next) => {
-				cached = next;
-				return next;
-			})
-			.finally(() => {
-				pending = undefined;
-			});
-		return pending;
+export type GitStatusOptions = GitReaderOptions;
+export type GitDiffOptions = GitReaderOptions;
+
+/** Whether `root` is inside a repository this reader may query. */
+function repoGuard(run: RunGit, root: string, options: GitReaderOptions): () => Promise<boolean> {
+	return async () => {
+		if (options.repo?.fromGit === false || !insideRepository(root)) return false;
+		return (await repoRoot(run, root)) !== undefined;
 	};
 }
 
+/** The one git runner both read-only providers use. */
+function gitRunner(pi: Pick<ExtensionAPI, "exec">, options: GitReaderOptions): RunGit {
+	return createExecRunner(pi, { timeoutMs: options.timeoutMs ?? 4000 });
+}
+
+/** What a cached git read uses: the default cache window and the injected clock. */
+function memoOptions(options: GitReaderOptions): { ttlMs: number; now: () => number } {
+	return { ttlMs: options.ttlMs ?? 2000, now: options.now ?? (() => Date.now()) };
+}
 /**
  * Build a provider for `root` that caches its result for `ttlMs`. It never
  * throws: a non-repository, a failed git call, or a timeout yields `undefined`,
@@ -83,56 +68,19 @@ export function createGitStatus(
 	root: string,
 	options: GitStatusOptions = {},
 ): GitStatusProvider {
-	const runGit = createExecRunner(pi, { timeoutMs: options.timeoutMs ?? 4000 });
+	const runGit = gitRunner(pi, options);
+	const present = repoGuard(runGit, root, options);
 
 	async function read(): Promise<GitStatus | undefined> {
-		if (options.repo?.fromGit === false || !insideRepository(root)) return undefined;
-		if (!(await repoRoot(runGit, root))) return undefined;
+		if (!(await present())) return undefined;
 		const branch = await currentBranch(runGit, root);
 		const head = branch ? undefined : (await revParse(runGit, root, "HEAD"))?.slice(0, 7);
 		if (!branch && !head) return undefined;
 		return { branch, head };
 	}
 
-	return ttlMemo(read, options.ttlMs ?? 2000, options.now ?? (() => Date.now()));
-}
-
-/** One comparison scope's change list. */
-export interface DiffList {
-	/**
-	 * The comparison the numbers were taken in, which is not always the one asked for: with no commit
-	 * yet, `head` falls to the index when anything is staged and to the working tree when nothing is
-	 * (`git diff HEAD` cannot run at all). A page that links to this list opens the comparison it
-	 * names.
-	 */
-	mode: DiffMode;
-	files: ChangedFile[];
-	/** `git diff --stat` output for the scope, or an empty string. */
-	stat: string;
-	/** Added lines in the scope. */
-	insertions: number;
-	/** Removed lines in the scope. */
-	deletions: number;
-}
-
-/**
- * The change list for the browse pages. Like {@link createGitStatus}, it never
- * throws: a non-repository, a failed git call, or a timeout yields `undefined`,
- * and the page omits the change chrome.
- */
-export interface GitDiffProvider {
-	list(mode: DiffMode): Promise<DiffList | undefined>;
-}
-
-export interface GitDiffOptions {
-	/** Test seam: skip git outside a repository or when a suite says so. */
-	repo?: RepoHint;
-	/** How long the status list is reused, in ms (default 2000). */
-	ttlMs?: number;
-	/** Per-call git timeout in ms (default 4000). */
-	timeoutMs?: number;
-	/** Wall-clock seam; defaults to the real clock. */
-	now?: () => number;
+	// A failed git call answers `undefined`, which the memo caches for the window like a value.
+	return createTtlMemo(() => read().catch(() => undefined), memoOptions(options));
 }
 
 interface RepoState {
@@ -155,11 +103,11 @@ export function createGitDiff(
 	root: string,
 	options: GitDiffOptions = {},
 ): GitDiffProvider {
-	const run: RunGit = createExecRunner(pi, { timeoutMs: options.timeoutMs ?? 4000 });
+	const run = gitRunner(pi, options);
+	const present = repoGuard(run, root, options);
 
 	async function read(): Promise<RepoState | undefined> {
-		if (options.repo?.fromGit === false || !insideRepository(root)) return undefined;
-		if (!(await repoRoot(run, root))) return undefined;
+		if (!(await present())) return undefined;
 		// A browse read must not refresh the user's index or leave a lock behind.
 		const status = await run(["--no-optional-locks", "status", "--porcelain=v1", "-z", "--untracked-files=all"], {
 			cwd: root,
@@ -169,7 +117,7 @@ export function createGitDiff(
 	}
 
 	/** The cached repository state, or `undefined` outside a repository. */
-	const state = ttlMemo(read, options.ttlMs ?? 2000, options.now ?? (() => Date.now()));
+	const state = createTtlMemo(() => read().catch(() => undefined), memoOptions(options));
 
 	/**
 	 * The comparison a request is really taken in, one ladder and no second idea about a fresh

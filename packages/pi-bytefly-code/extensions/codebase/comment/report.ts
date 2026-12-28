@@ -9,16 +9,9 @@
 
 import { clipText, pathRef, plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { PendingBurst } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import type { ReviewSend } from "./types.ts";
 
-/** One send's comments, as the notice and the tool read them. */
-export interface ReviewSend {
-	/** The review the comments belong to. */
-	id: string;
-	/** `side` is absent on a record written before it existed, which reads as the new side. */
-	comments: ReadonlyArray<{ rel: string; line: number; endLine?: number; side?: "new" | "old"; body: string }>;
-	/** When the send was written. */
-	at: number;
-}
+export type { ReviewSend } from "./types.ts";
 
 /** Most rows a notice carries before it counts the rest. */
 export const NOTICE_ROWS = 5;

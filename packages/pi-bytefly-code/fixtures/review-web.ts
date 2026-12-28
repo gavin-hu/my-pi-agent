@@ -3,6 +3,41 @@
  * so the typed client rules can be driven without a browser and without touching globals.
  */
 
+import { pathRef, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { typing } from "@gavin-hu/pi-bytefly/lib/surface/page/client/keys.ts";
+import { checkComposerText, clipQuote, submitOnModEnter } from "@gavin-hu/pi-bytefly/lib/surface/page/note/composer.ts";
+import {
+	clearStoredDraft,
+	mintDraftId,
+	readStoredDraft,
+	writeStoredDraft,
+} from "@gavin-hu/pi-bytefly/lib/surface/page/note/draft.ts";
+import { keyRoute, peelEscape } from "@gavin-hu/pi-bytefly/lib/surface/page/note/keys.ts";
+import { keyAction } from "../extensions/codebase/shell/keys.ts";
+import { composerAt, composerSpan } from "../extensions/codebase/view/review/client-drafts.ts";
+import { pressView } from "../extensions/codebase/view/review/client-filter.ts";
+import { readingLine } from "../extensions/codebase/view/review/client-reveal.ts";
+import {
+	byId,
+	commentBody,
+	commentsFor,
+	draftsOf,
+	excerpt,
+	nodeList,
+	numberedRows,
+	pageStateOf,
+	railFor,
+	railNote,
+	reviewedSet,
+	rowAnchor,
+	rowAtCursor,
+	rowFor,
+	rowText,
+	sectionFor,
+	sections,
+	visibleFiles,
+} from "../extensions/codebase/view/review/client-state.ts";
+import { fileState, railNoteText, splitPath, stateWord } from "../extensions/codebase/view/review/labels.ts";
 import type {
 	ReviewClassList,
 	ReviewDocument,
@@ -11,6 +46,49 @@ import type {
 	ReviewStyle,
 	ReviewWindow,
 } from "@gavin-hu/pi-bytefly-code/extensions/codebase/view/review/client-state.ts";
+
+/** The typed helpers an injected deps interface carries, so a case never reaches across modules. */
+export const reviewHelpers = {
+	byId,
+	commentBody,
+	commentsFor,
+	draftsOf,
+	excerpt,
+	nodeList,
+	numberedRows,
+	pageStateOf,
+	railFor,
+	railNote,
+	reviewedSet,
+	rowAnchor,
+	rowAtCursor,
+	rowFor,
+	rowText,
+	sectionFor,
+	sections,
+	visibleFiles,
+	fileState,
+	railNoteText,
+	splitPath,
+	stateWord,
+	plural,
+	pathRef,
+	composerAt,
+	composerSpan,
+	readingLine,
+	pressView,
+	typing,
+	keyAction,
+	keyRoute,
+	peelEscape,
+	checkComposerText,
+	clipQuote,
+	submitOnModEnter,
+	clearStoredDraft,
+	mintDraftId,
+	readStoredDraft,
+	writeStoredDraft,
+};
 
 interface FakeStyle extends ReviewStyle {
 	props: Record<string, string>;

@@ -15,17 +15,7 @@
  */
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
-import {
-	type Anchor,
-	type Cursor,
-	type ReviewDocument,
-	type ReviewWindow,
-	sections as sectionsImpl,
-} from "./client-state.ts";
-
-// Page-scope bindings for spliced bodies: the host's transpiler rewrites imported call sites to
-// namespaces the page never defines, while a local binding stays bare.
-const sections = sectionsImpl;
+import type { Anchor, Cursor, ReviewDocument, ReviewNode, ReviewWindow } from "./client-state.ts";
 
 export interface ViewFileDeps {
 	doc: ReviewDocument;
@@ -60,7 +50,8 @@ export function landWholeLine(deps: ViewFileDeps): void {
  * href the server drew, which is where that file's whole view belongs.
  */
 export function syncViewFile(deps: ViewFileDeps): void {
-	sections(deps.doc).forEach(function (section) {
+	const files = Array.prototype.slice.call(deps.doc.querySelectorAll(".rv-file")) as ReviewNode[];
+	files.forEach(function (section) {
 		const link = section.querySelector(".rv-file__acts a[href*='whole=1']");
 		if (!link) return;
 		const path = section.getAttribute("data-path") ?? "";

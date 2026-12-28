@@ -13,26 +13,26 @@ import { keysDialogScript } from "@gavin-hu/pi-bytefly/lib/surface/page/dialog.t
 import { THEME_TOGGLE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { keysClientJs } from "../../shell/keys.ts";
 import { REVIEW, switchHref, VIEW_STORE_KEY } from "../../shell/views.ts";
-import { browserSource, fillSource } from "../browser-source.ts";
-import { LIVE_CLIENT_JS } from "./live-client.ts";
-import { PALETTE_CLIENT_JS } from "./palette.ts";
-import { TREE_CLIENT_JS } from "./tree.ts";
+import { browserSource, composeClient } from "../browser-source.ts";
+import { liveClientJs } from "./live-client.ts";
+import { paletteClientJs } from "./palette.ts";
+import { treeClientJs } from "./tree.ts";
 
 const VIEW_STORE = JSON.stringify(VIEW_STORE_KEY);
 
-const browseSource = fillSource(browserSource("browse.js"), [
-	["__TREE__", TREE_CLIENT_JS],
-	["__VIEW_STORE__", VIEW_STORE],
-	["__THEME_TOGGLE__", THEME_TOGGLE_JS],
-	["__KEYS_DIALOG__", keysDialogScript("keys-open")],
-	["__KEYS_CLIENT__", keysClientJs("browse")],
-	["__PALETTE__", PALETTE_CLIENT_JS],
-	["__REVIEW_HREF__", JSON.stringify(switchHref(REVIEW))],
-	["__LIVE__", LIVE_CLIENT_JS],
-]);
-
-/** The module the page serves. */
-export const CLIENT_JS = browseSource;
+/** The module the page serves: the browse template with each fragment and page value filled. */
+export function browseClientJs(): string {
+	return composeClient(browserSource("browse.js"), {
+		__TREE__: treeClientJs(),
+		__VIEW_STORE__: VIEW_STORE,
+		__THEME_TOGGLE__: THEME_TOGGLE_JS,
+		__KEYS_DIALOG__: keysDialogScript("keys-open"),
+		__KEYS_CLIENT__: keysClientJs("browse"),
+		__PALETTE__: paletteClientJs(),
+		__REVIEW_HREF__: JSON.stringify(switchHref(REVIEW)),
+		__LIVE__: liveClientJs(),
+	});
+}
 
 /**
  * Where the landing decision lives, and why it is a file rather than a tag.
@@ -42,12 +42,12 @@ export const CLIENT_JS = browseSource;
  * be loaded without `defer`, which blocks the parser at that point — before the document is painted,
  * which is the whole requirement.
  */
-export const LANDING_JS = fillSource(browserSource("browse-landing.js"), [["__VIEW_STORE__", VIEW_STORE]]);
 
-/** The landing script with this page's two facts written into it. */
+/** The landing script with this page's three facts written into it. */
 export function landingScript(hrefs: Readonly<Record<string, string>>, landing: string): string {
-	return fillSource(LANDING_JS, [
-		["__HREFS__", JSON.stringify(hrefs)],
-		["__LANDING__", JSON.stringify(landing)],
-	]);
+	return composeClient(browserSource("browse-landing.js"), {
+		__VIEW_STORE__: VIEW_STORE,
+		__HREFS__: JSON.stringify(hrefs),
+		__LANDING__: JSON.stringify(landing),
+	});
 }

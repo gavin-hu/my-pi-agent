@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createReviewFake, fakeNode } from "../../../../fixtures/review-web.ts";
+import { createReviewFake, fakeNode, reviewHelpers } from "../../../../fixtures/review-web.ts";
 import {
 	byId,
 	commentBody,
@@ -83,14 +83,14 @@ describe("the shared review rules", () => {
 		expect(commentsFor(data, "a.ts")).toHaveLength(2);
 		expect(commentBody(data, "c2")).toBe("sent");
 		expect(commentBody(data, "nope")).toBe("");
-		expect(pageStateOf(data, "a.ts")).toBe("reviewed");
-		expect(pageStateOf(data, "b.ts")).toBe("commented");
-		expect(pageStateOf(data, "c.ts")).toBe("new");
+		expect(pageStateOf(data, "a.ts", reviewHelpers)).toBe("reviewed");
+		expect(pageStateOf(data, "b.ts", reviewHelpers)).toBe("commented");
+		expect(pageStateOf(data, "c.ts", reviewHelpers)).toBe("new");
 		expect(stateWord("reviewed")).toBe("marked reviewed");
 		expect(stateWord("commented")).toBe("no comment");
-		expect(railNote(data, "a.ts")).toBe("2 comments, marked reviewed");
-		expect(railNote(data, "b.ts")).toBe("1 comment");
-		expect(railNote(data, "c.ts")).toBe("no comment");
+		expect(railNote(data, "a.ts", reviewHelpers)).toBe("2 comments, marked reviewed");
+		expect(railNote(data, "b.ts", reviewHelpers)).toBe("1 comment");
+		expect(railNote(data, "c.ts", reviewHelpers)).toBe("no comment");
 	});
 
 	test("split a path, shorten an excerpt, and list only visible rails", () => {

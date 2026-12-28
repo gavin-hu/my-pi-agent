@@ -141,12 +141,6 @@ function switchStrip(input: PageFrameInput, current: View["id"]): Html {
 }
 
 /**
- * Draw the page.
- *
- * One `pageFrame` call, one `appHead` inside it, one `h1`, one footer with the id a client reads, and
- * the two regions the views fill. The switch leads the controls so every page has the same way out.
- */
-/**
  * The landing decision, as the one tag the frame writes for it.
  *
  * Every served page carries `script-src 'self'`, so an inline script never runs — the decision is a
@@ -159,6 +153,12 @@ function landingTag(base: string): Html {
 	return raw(`<script src="${escapeHtml(base)}${LANDING_PATH}"></script>`);
 }
 
+/**
+ * Draw the page.
+ *
+ * One `pageFrame` call, one `appHead` inside it, one `h1`, one footer with the id a client reads, and
+ * the two regions the views fill. The switch leads the controls so every page has the same way out.
+ */
 export function renderPage<Input>(view: PageView<Input>, input: Input, frame: PageFrameInput): Html {
 	const rail = view.rail?.(input);
 	const pane = view.pane(input);
