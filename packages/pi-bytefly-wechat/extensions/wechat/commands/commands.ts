@@ -22,7 +22,7 @@ import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { supportsCustomUI } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 import type { Bridge } from "../bridge.ts";
 import type { WechatClient } from "../transport/client.ts";
-import type { StatusAction } from "../view/status-screen.ts";
+import { type StatusAction, WECHAT_VERBS, type WechatVerb } from "./verbs.ts";
 import type { LoginViewState } from "../view/login-screen.ts";
 import type { LoginOutcome } from "./login.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
@@ -55,11 +55,35 @@ export interface CommandDeps {
 
 /** One `/wechat` verb: the line `/wechat help` shows, and the runner every caller shares. */
 export interface WechatCommand {
-	verb: string;
+	verb: WechatVerb;
 	description: string;
 	/** Run the verb. The control screen's closing actions reuse it. */
 	run(ctx: ExtensionCommandContext, deps: CommandDeps, args: string): Promise<void>;
 }
+
+/** The description and runner of every verb, keyed so a missing verb fails the build. */
+const WECHAT_SPECS: Record<WechatVerb, Omit<WechatCommand, "verb">> = {
+	start: { description: "Start the bridge on this session, bound to the stored account", run: runStart },
+	login: { description: "Log in by QR; a scan stores the account (then /wechat start)", run: runLogin },
+	new: { description: "Start a fresh host session", run: runNew },
+	status: { description: "Open the control screen (a one-line summary outside the TUI)", run: runPanel },
+	stop: { description: "Stop the bridge on this session", run: runStop },
+	cancel: {
+		description: "Withdraw the waiting prompt without stopping the turn",
+		run: runCancel,
+	},
+	history: {
+		description: "Print this conversation's recent messages: /wechat history [n]",
+		run: (ctx, deps, args) => runHistory(ctx, deps, args),
+	},
+	logout: { description: "Clear the stored account and stop the bridge", run: runLogout },
+	help: {
+		description: "List these commands",
+		run: async (ctx) => {
+			ctx.ui.notify(wechatHelp());
+		},
+	},
+};
 
 /**
  * Every `/wechat` verb, in the order `help` and the completions list them. The
@@ -67,36 +91,10 @@ export interface WechatCommand {
  * own description are all derived from this table, so a verb cannot be listed in
  * one place and missed in another.
  */
-export const WECHAT_COMMANDS = [
-	{ verb: "start", description: "Start the bridge on this session, bound to the stored account", run: runStart },
-	{ verb: "login", description: "Log in by QR; a scan stores the account (then /wechat start)", run: runLogin },
-	{ verb: "new", description: "Start a fresh host session", run: runNew },
-	{ verb: "status", description: "Open the control screen (a one-line summary outside the TUI)", run: runPanel },
-	{ verb: "stop", description: "Stop the bridge on this session", run: runStop },
-	{
-		verb: "cancel",
-		description: "Withdraw the waiting prompt without stopping the turn",
-		run: runCancel,
-	},
-	{
-		verb: "history",
-		description: "Print this conversation's recent messages: /wechat history [n]",
-		run: (ctx, deps, args) => runHistory(ctx, deps, args),
-	},
-	{ verb: "logout", description: "Clear the stored account and stop the bridge", run: runLogout },
-	{
-		verb: "help",
-		description: "List these commands",
-		run: async (ctx) => {
-			ctx.ui.notify(wechatHelp());
-		},
-	},
-] as const satisfies readonly WechatCommand[];
-
-export type WechatVerb = (typeof WECHAT_COMMANDS)[number]["verb"];
-
-/** The bare verb names, for lookup and the usage line. */
-export const WECHAT_VERBS: readonly WechatVerb[] = WECHAT_COMMANDS.map((command) => command.verb);
+export const WECHAT_COMMANDS: readonly WechatCommand[] = WECHAT_VERBS.map((verb) => ({
+	verb,
+	...WECHAT_SPECS[verb],
+}));
 
 /** The one-line pointer to every subcommand, used by `help` and a typo. */
 export const WECHAT_USAGE = `/wechat ${WECHAT_VERBS.join(" | ")}`;

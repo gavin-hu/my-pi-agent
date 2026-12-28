@@ -19,15 +19,10 @@ import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { keyValueRow } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
 import { titleRule } from "@gavin-hu/pi-bytefly/lib/surface/tui/rules.ts";
 import { paint, type TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
-import type { WechatVerb } from "../commands/commands.ts";
+import type { StatusAction, WechatVerb } from "../commands/verbs.ts";
 import { refusedValue, type StatusConnection, type StatusView, turnValue } from "../text/status.ts";
 
-/**
- * What the status screen closed with: the verb to run, or `close`. The verb type
- * is the command's own, so a key cannot close the screen with a verb `/wechat`
- * does not register.
- */
-export type StatusAction = "close" | { verb: WechatVerb };
+export type { StatusAction } from "../commands/verbs.ts";
 
 /** What one control-screen key does. */
 type PanelEffect =

@@ -8,6 +8,8 @@ import { stripControlChars } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { sanitizeFileName } from "./path.ts";
 import type { CDNMedia, MediaRef, MessageItem } from "../types.ts";
 
+export { type PeerLanguage, peerLanguage } from "./language.ts";
+
 /**
  * Prepare inbound WeChat text before it becomes a user turn: strip terminal
  * control characters, normalize line endings, and trim. The text is untrusted.
@@ -128,16 +130,6 @@ export function chunkText(text: string, max: number): string[] {
 	}
 	if (rest) chunks.push(rest);
 	return chunks.length > 0 ? chunks : [text];
-}
-
-/** The language a peer is answered in. */
-export type PeerLanguage = "zh" | "en";
-
-const CJK = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
-
-/** The language to answer `text` in: Chinese when it contains CJK characters. */
-export function peerLanguage(text: string): PeerLanguage {
-	return CJK.test(text) ? "zh" : "en";
 }
 
 /** Drop the `@im.wechat` suffix from a peer id for a compact label. */
