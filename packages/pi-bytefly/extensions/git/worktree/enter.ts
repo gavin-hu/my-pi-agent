@@ -6,7 +6,7 @@
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { gitOnPath, revParse } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
+import { currentBranch, gitOnPath, hasCommits, revParse } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { isInside } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import { linkedWorktreeCheckout } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
@@ -17,9 +17,7 @@ import {
 	branchExists,
 	claimLock,
 	commitsAhead,
-	currentBranch,
 	fetchPrRef,
-	hasCommits,
 	isIgnored,
 	liveLockSentence,
 	mergeBase,

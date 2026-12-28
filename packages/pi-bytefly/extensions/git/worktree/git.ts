@@ -9,11 +9,9 @@ import { existsSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import {
 	askGit,
-	currentBranch as sharedCurrentBranch,
 	defaultBranch as sharedDefaultBranch,
 	gitCommonDir,
 	gitDetail,
-	hasCommits as sharedHasCommits,
 	LITERAL_PATHSPECS,
 	NO_TERMINAL_PROMPT,
 	repoRoot as sharedRepoRoot,
@@ -43,16 +41,6 @@ export async function repoRoot(run: RunGit, cwd: string): Promise<string | undef
 	} catch {
 		return undefined;
 	}
-}
-
-/** Whether the repository has at least one commit (a worktree needs a commit to branch from). */
-export async function hasCommits(run: RunGit, repoRoot: string): Promise<boolean> {
-	return sharedHasCommits(run, repoRoot);
-}
-
-/** The branch currently checked out in a worktree. */
-export async function currentBranch(run: RunGit, dir: string): Promise<string | undefined> {
-	return sharedCurrentBranch(run, dir);
 }
 
 /**
