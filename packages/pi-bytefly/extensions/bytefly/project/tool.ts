@@ -103,7 +103,11 @@ async function gitActivation(
 	deps: ProjectToolDeps,
 ): Promise<ProjectDetails> {
 	const workspace = resolveEffectiveCwd(ctx.cwd);
-	const repo = await probeRepo(pi, workspace, deps.gitAvailable === undefined ? {} : { gitAvailable: deps.gitAvailable });
+	const repo = await probeRepo(
+		pi,
+		workspace,
+		deps.gitAvailable === undefined ? {} : { gitAvailable: deps.gitAvailable },
+	);
 	if (repo.kind === "repo") return { action: "git", ok: true, message: "Already a git repository." };
 	if (repo.kind === "no-git") {
 		return {
@@ -200,7 +204,11 @@ async function verifyActivation(
 			error: error instanceof Error ? error.message : String(error),
 		};
 	}
-	const repo = await probeRepo(pi, workspace, deps.gitAvailable === undefined ? {} : { gitAvailable: deps.gitAvailable });
+	const repo = await probeRepo(
+		pi,
+		workspace,
+		deps.gitAvailable === undefined ? {} : { gitAvailable: deps.gitAvailable },
+	);
 	if (repo.kind === "repo" || repo.kind === "unborn") {
 		await excludePiDir(createExecRunner(pi), repo.root ?? workspace).catch(() => false);
 	}

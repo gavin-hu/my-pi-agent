@@ -30,8 +30,7 @@ describe("guardToolCwd", () => {
 	test("blocks subagent cwd paths that leave the worktree, including workflow steps", () => {
 		expect(guardToolCwd("subagent", { agent: "worker", task: "x", cwd: outside }, root)?.block).toBe(true);
 		expect(
-			guardToolCwd("subagent", { steps: [{ id: "one", agent: "worker", task: "x", cwd: "../outside" }] }, root)
-				?.block,
+			guardToolCwd("subagent", { steps: [{ id: "one", agent: "worker", task: "x", cwd: "../outside" }] }, root)?.block,
 		).toBe(true);
 	});
 });
