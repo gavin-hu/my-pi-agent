@@ -19,21 +19,13 @@ export function splitPath(rel: string): { dir: string; name: string } {
 }
 
 /** The state a file wears in the rail and on its head. */
-export function fileState(
-	rel: string,
-	comments: readonly { rel: string }[],
-	reviewed: ReadonlySet<string>,
-): string {
+export function fileState(rel: string, comments: readonly { rel: string }[], reviewed: ReadonlySet<string>): string {
 	if (reviewed.has(rel)) return "reviewed";
 	return comments.some((comment) => comment.rel === rel) ? "commented" : "new";
 }
 
 /** What a row says about itself on its title: the count first, then the state where the count leaves it unsaid. */
-export function railNoteText(
-	state: string,
-	count: number,
-	plural: (count: number, word: string) => string,
-): string {
+export function railNoteText(state: string, count: number, plural: (count: number, word: string) => string): string {
 	if (count === 0) return stateWord(state);
 	const words = plural(count, "comment");
 	return state === "reviewed" ? `${words}, marked reviewed` : words;

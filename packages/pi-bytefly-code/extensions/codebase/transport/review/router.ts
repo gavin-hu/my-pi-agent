@@ -44,13 +44,7 @@ import {
 	type ReviewStore,
 	type WriteOp,
 } from "../../comment/store.ts";
-import {
-	type ReviewPreset,
-	type ReviewScope,
-	sameScope,
-	scopeLabel,
-	wireSide,
-} from "../../diff/scope.ts";
+import { type ReviewPreset, type ReviewScope, sameScope, scopeLabel, wireSide } from "../../diff/scope.ts";
 import { REVIEW_CLIENT_JS } from "../../view/review/client.ts";
 import { renderReviewPage, renderReviewProblem, type ReviewNotice, type WholeBody } from "../../view/review/page.ts";
 import { REVIEW } from "../../shell/views.ts";
