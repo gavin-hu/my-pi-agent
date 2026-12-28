@@ -41,8 +41,8 @@ export interface CodeReviewDeps {
 export interface ReviewSource {
 	/** The session this process loaded already, or nothing. Synchronous, and never a load. */
 	peek(): ReviewSession | undefined;
-	/** The session, loading it if this one never opened a review. */
-	load(): Promise<ReviewSession>;
+	/** The session, loaded only when this process has a session context to give it. */
+	load(): Promise<ReviewSession | undefined>;
 }
 
 /**
@@ -55,7 +55,7 @@ export interface ReviewSource {
 export function attachReviewSeam(pages: PageHolder, source: ReviewSource): void {
 	pages.attachReview({
 		read: () => source.peek()?.part(),
-		ready: async () => (await source.load()).part(),
+		ready: async () => (await source.load())?.part(),
 	});
 }
 
@@ -80,7 +80,7 @@ export function reviewDoor(pi: ExtensionAPI, deps: CodeReviewDeps = {}, pages: P
 	 * `/review`; a shutdown asks `peek` and never starts the load.
 	 */
 	const ensure = async (ctx?: ExtensionContext): Promise<ReviewSession> => {
-		current ??= ctx;
+		if (ctx !== undefined) current = ctx;
 		if (current === undefined) throw new Error("code review needs a running session before it can serve a page");
 		const context = current;
 		session.slot ??= lazy(async () => {
@@ -111,7 +111,10 @@ export function reviewDoor(pi: ExtensionAPI, deps: CodeReviewDeps = {}, pages: P
 
 	// The page's diff's half, installed before either door can mount the address: a `/browse` that
 	// took `/code` first is the reason this is not passed with an `ensure` call.
-	attachReviewSeam(pages, { peek: () => session.slot?.peek(), load: () => ensure() });
+	attachReviewSeam(pages, {
+		peek: () => session.slot?.peek(),
+		load: () => (current === undefined ? Promise.resolve(undefined) : ensure()),
+	});
 
 	registerReviewTool(pi, ensure);
 	registerReviewCommand(pi, ensure);
