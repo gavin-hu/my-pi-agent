@@ -201,16 +201,55 @@ export async function runWorkflowMode(
 				}),
 	});
 
-	/** How many steps failed, by the block's own rule: a failed run, or a fan-out with a failed child. */
-	const failedCount = (): number =>
-		graph.steps.filter(({ spec }) => {
+	/** Whether a step owns a child that has not settled yet: a placeholder must not read as a failure. */
+	const stepRunning = (view: StepView): boolean =>
+		ownedRecords(view, results).some((record) => record.exitCode === -1);
+
+	/**
+	 * The workflow's steps by outcome. Only a step that settled without a failed child is completed;
+	 * skipped and not-reached steps never ran a process, so they cannot wear that numerator.
+	 */
+	const stepCounts = () => {
+		let completed = 0;
+		let failed = 0;
+		let running = 0;
+		let skipped = 0;
+		let notReached = 0;
+		for (const { spec } of graph.steps) {
 			const view = views.get(spec.id);
-			return view !== undefined && stepFailed(view, results);
-		}).length;
+			if (view === undefined) continue;
+			if (view.state === "skipped") {
+				skipped += 1;
+				continue;
+			}
+			if (view.state === "not-reached") {
+				notReached += 1;
+				continue;
+			}
+			if (stepRunning(view)) {
+				running += 1;
+				continue;
+			}
+			if (stepFailed(view, results)) {
+				failed += 1;
+				continue;
+			}
+			completed += 1;
+		}
+		return { completed, failed, running, skipped, notReached };
+	};
 
 	const rollup = (): string => {
 		const steps = graph.steps.length;
-		return `Workflow: ${steps - failedCount()}/${steps} steps · ${results.length} run${results.length === 1 ? "" : "s"}`;
+		const counts = stepCounts();
+		const facts = [
+			...(counts.failed > 0 ? [`${counts.failed} failed`] : []),
+			...(counts.skipped > 0 ? [`${counts.skipped} skipped`] : []),
+			...(counts.notReached > 0 ? [`${counts.notReached} not reached`] : []),
+			...(counts.running > 0 ? [`${counts.running} running`] : []),
+		];
+		const suffix = facts.length === 0 ? "" : ` · ${facts.join(" · ")}`;
+		return `Workflow: ${counts.completed}/${steps} steps${suffix} · ${results.length} run${results.length === 1 ? "" : "s"}`;
 	};
 
 	const emit = (): void => onUpdate?.(textResult(rollup(), details()));
@@ -427,5 +466,5 @@ export async function runWorkflowMode(
 	for (const note of notes) sections.push(note);
 
 	const text = `${rollup()}\n\n${sections.join("\n\n")}`;
-	return failedCount() > 0 ? failedResult(text, details()) : textResult(text, details());
+	return stepCounts().failed > 0 ? failedResult(text, details()) : textResult(text, details());
 }

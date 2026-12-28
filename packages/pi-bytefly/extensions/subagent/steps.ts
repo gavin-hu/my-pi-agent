@@ -336,8 +336,14 @@ function stepRollup(details: SubagentDetails, theme: Theme, now: number): string
 	const verdicts = steps.map((step) => stepStatus(step, results));
 	const failed = steps.filter((_, index) => verdicts[index] === "failed" || verdicts[index] === "aborted").length;
 	const skipped = steps.filter((step) => step.state === "skipped").length;
+	const notReached = steps.filter((step) => step.state === "not-reached").length;
 	const expanded = steps.filter((step) => step.kind === "fanout").length;
 	const running = verdicts.includes("running");
+	// A step that never ran owns no process, so only a settled clean step is completed.
+	const completed = steps.filter((step, index) => {
+		if (step.state === "skipped" || step.state === "not-reached") return false;
+		return verdicts[index] === "success";
+	}).length;
 
 	const mark = running
 		? statusIcon("running", theme, now)
@@ -347,9 +353,10 @@ function stepRollup(details: SubagentDetails, theme: Theme, now: number): string
 	const issues = [
 		...(failed > 0 ? [`${failed} failed`] : []),
 		...(skipped > 0 ? [`${skipped} skipped`] : []),
+		...(notReached > 0 ? [`${notReached} not reached`] : []),
 		...(expanded > 0 ? [`${expanded} expanded`] : []),
 	];
-	let row = `${mark} ${paint(theme, "label", `${steps.length - failed}/${steps.length} steps`)}`;
+	let row = `${mark} ${paint(theme, "label", `${completed}/${steps.length} steps`)}`;
 	if (running) row += paint(theme, "warn", `${SEPARATORS.item}running`);
 	// A clean workflow adds no fact: the fraction is the whole row, and a `0 failed` beside it is one
 	// thing a reader has to un-read before believing the run was fine.
