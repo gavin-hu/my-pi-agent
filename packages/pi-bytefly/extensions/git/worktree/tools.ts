@@ -43,23 +43,25 @@ import {
 } from "./lifecycle.ts";
 import { formatWorktreeStatus, statusMarks, worktreeLabel } from "./status.ts";
 import { getActive, getInactiveOverrides } from "./runtime.ts";
-import { type Handoff, handoffLines } from "./handoff.ts";
+import { handoffLines } from "./handoff.ts";
 import {
 	toWorktreeStructured,
 	WorktreeResult,
 	type WorktreeCancelledDetails,
 	type WorktreeFailureDetails,
 } from "./result.ts";
-import type { WorktreeState } from "./state.ts";
+import {
+	WORKTREE_ACTIONS,
+	type WorktreeAction,
+	type WorktreeActive,
+	type WorktreeDetails,
+	type WorktreeRow,
+} from "./types.ts";
 
 /** The model-facing tool name: `worktree` is the domain and the four lifecycle verbs are its actions. */
 export { WORKTREE_TOOL };
-
-/** The tool's actions, in the order the description offers them. */
-export const WORKTREE_ACTIONS = ["enter", "exit", "list", "prune"] as const;
-
-/** One verb of the `worktree` tool. */
-export type WorktreeAction = (typeof WORKTREE_ACTIONS)[number];
+export { WORKTREE_ACTIONS } from "./types.ts";
+export type { WorktreeAction, WorktreeActive, WorktreeDetails, WorktreeRow } from "./types.ts";
 
 /** The fields each verb of the `worktree` tool reads. */
 export const WORKTREE_FIELDS: Record<WorktreeAction, readonly string[]> = {
@@ -133,37 +135,6 @@ function worktreeRefusal(action: WorktreeAction | "unknown", message: string) {
 	const details: WorktreeFailureDetails = { action, error: message };
 	return failedResult(`Error: ${message}`, details, toWorktreeStructured(details));
 }
-
-/** One managed worktree as the block draws it: the facts, not the sentence the model gets. */
-export interface WorktreeRow {
-	/** The directory's own name: the worktree is known by it everywhere else. */
-	name: string;
-	/** Repository-relative, so a row spends its columns on the branch and the marks. */
-	path: string;
-	branch: string | null;
-	/** What git said about it, from the shared vocabulary: `current`, `dirty (4)`, `merged`. */
-	marks: string[];
-}
-
-/** The session's own isolation, as the `list` action reports it. */
-export interface WorktreeActive {
-	path: string;
-	branch: string | null;
-	borrowed: boolean;
-}
-
-/**
- * What each action hands its renderer.
- *
- * The transcript draws from these rather than from `content`: the text is written for the
- * model (a key/value dump, an instruction to the next session), while a block is the
- * person's line among the others.
- */
-export type WorktreeDetails =
-	| { action: "enter"; state: WorktreeState }
-	| { action: "exit"; state: WorktreeState; removed?: boolean; handoff?: Handoff }
-	| { action: "list"; active: WorktreeActive | null; inactiveOverrides: string[]; managed: WorktreeRow[] }
-	| { action: "prune"; removed: string[]; kept: string[] };
 
 /** Rows drawn collapsed before the rest fold into a hint. */
 const COLLAPSED_ROWS = 5;

@@ -10,7 +10,7 @@ import type { JsonValue } from "@earendil-works/pi-ai";
 import { Type } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import { GIT_ACTIONS } from "@gavin-hu/pi-bytefly/lib/host/policy/verbs.ts";
-import type { GitDetails } from "./tool.ts";
+import type { GitDetails } from "./schema.ts";
 
 /** Structured result returned as `structuredContent`, mirroring `details`. */
 export const GitToolResult = Type.Object({
