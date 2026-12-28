@@ -42,22 +42,22 @@ function row(id: string, over: Partial<RosterSession> = {}): RosterSession {
 	};
 }
 
-function pass(over: Partial<Parameters<typeof runDispatch>[0]> = {}) {
-	return {
-		store: async () => ({ dir, lockDir: () => join(dir, "lock"), perOwner: 1 }),
-		cards: async () => [],
-		roster: async () => [],
-		who: async () => ({ label: "lead" }),
-		now: () => 100_000,
-		roundOf: () => ({ ready: [CARD], unreviewed: [] }),
-		send: async () => true,
-		actingBusy: false,
-		...over,
-	};
-}
-
 describe("the dispatch ledger", () => {
 	let dir = "";
+
+	function pass(over: Partial<Parameters<typeof runDispatch>[0]> = {}) {
+		return {
+			store: async () => ({ dir, lockDir: () => join(dir, "lock"), perOwner: 1 }),
+			cards: async () => [],
+			roster: async () => [],
+			who: async () => ({ label: "lead" }),
+			now: () => 100_000,
+			roundOf: () => ({ ready: [CARD], unreviewed: [] }),
+			send: async () => true,
+			actingBusy: false,
+			...over,
+		};
+	}
 
 	beforeEach(() => {
 		dir = mkdtempSync(join(tmpdir(), "pi-dispatch-"));
@@ -115,7 +115,10 @@ describe("the dispatch ledger", () => {
 	});
 
 	test("retargets a wake whose target is gone and records every tried id", async () => {
-		writeFileSync(dispatchPathOf(dir), JSON.stringify({ v: 1, entries: { "ready:4": { ...VALID_ENTRY, at: 100_000 } } }));
+		writeFileSync(
+			dispatchPathOf(dir),
+			JSON.stringify({ v: 1, entries: { "ready:4": { ...VALID_ENTRY, at: 100_000 } } }),
+		);
 		const sent: Array<{ to: string }> = [];
 		const outcome = await runDispatch(
 			pass({
@@ -212,6 +215,7 @@ describe("the dispatch ledger", () => {
 		let seen: unknown;
 		const outcome = await runDispatch(
 			pass({
+				roundOf: () => ({ ready: [], unreviewed: [] }),
 				roster: async () => [row("s-2")],
 				refileAsk: async (input) => {
 					seen = input;

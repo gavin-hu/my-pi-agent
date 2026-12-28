@@ -305,9 +305,7 @@ export function candidatesOf(
 
 /** The open cards one session holds for `team.wip.perOwner`, in the lanes `ownerRefusal` counts. */
 function openCardsOf(row: RosterSession, facts: CandidateFacts): number {
-	return facts.cards.filter(
-		(card) => card.lane !== "done" && holds(card, { id: row.id, label: row.label }),
-	).length;
+	return facts.cards.filter((card) => card.lane !== "done" && holds(card, { id: row.id, label: row.label })).length;
 }
 
 /** Whether this session still has room for a ready card under `team.wip.perOwner`. */

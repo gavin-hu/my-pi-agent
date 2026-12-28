@@ -17,7 +17,6 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { Actor, SeatStanding } from "../board/contract.ts";
-import { membershipOf } from "../session/membership.ts";
 import type { SessionRecord } from "../session/record.ts";
 import {
 	type PeerRow,
@@ -173,12 +172,16 @@ export async function whoAt(seams: WhoSeams, ctx: ExtensionContext, cwd: string)
 		holder === undefined ? undefined : { id: holder },
 	);
 	const name = await seams.teammateName(mine?.details);
-	const membership = id === undefined ? undefined : membershipOf(roster, { id, pid }, seams.now());
+	// Loaded where it is read: membership's rule is not on the entry's registration path, and a
+	// session that never asks who() pays nothing for it.
+	const member =
+		id !== undefined &&
+		(await import("../session/membership.ts")).membershipOf(roster, { id, pid }, seams.now()).kind === "member";
 	return {
 		...(holder === undefined ? {} : { id: holder }),
 		...(name === undefined ? {} : { name }),
 		...(seat === undefined ? {} : { seat }),
-		...(membership?.kind === "member" ? { member: true as const } : {}),
+		...(member ? { member: true as const } : {}),
 	};
 }
 

@@ -23,6 +23,7 @@ import { refileParkedAsk, type RefileAskInput } from "./role-ask.ts";
 import {
 	type CandidateFacts,
 	type Debt,
+	type DispatchChannel,
 	type DispatchEntry,
 	type DispatchFile,
 	chooseTarget,
@@ -257,9 +258,7 @@ export async function runDispatch(input: DispatchInput): Promise<DispatchOutcome
 					messageId: debt.askId ?? debt.ref,
 					target: target.id,
 					targetLabel: row?.label ?? target.id,
-					...(previous?.channel === "ask" && previous.target !== undefined
-						? { fromTarget: previous.target }
-						: {}),
+					...(previous?.channel === "ask" && previous.target !== undefined ? { fromTarget: previous.target } : {}),
 				}).catch(() => false);
 				if (!moved) {
 					await escalateDebt(debt);

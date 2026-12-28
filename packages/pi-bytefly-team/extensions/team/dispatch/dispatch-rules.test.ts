@@ -86,14 +86,14 @@ describe("entryVerdict", () => {
 	test("retargets a gone, quiet or unarmed target", () => {
 		expect(entryVerdict(wakeEntry("s-1"), readyDebt, facts())).toBe("retarget");
 		expect(
-			entryVerdict(wakeEntry("s-1"), readyDebt, facts({ rows: [row("s-1", { watching: { armed: false, wake: true } })] })),
-		).toBe("retarget");
-		expect(
 			entryVerdict(
 				wakeEntry("s-1"),
 				readyDebt,
-				facts({ rows: [row("s-1", { lastSeen: NOW - 11 * 60_000 })] }),
+				facts({ rows: [row("s-1", { watching: { armed: false, wake: true } })] }),
 			),
+		).toBe("retarget");
+		expect(
+			entryVerdict(wakeEntry("s-1"), readyDebt, facts({ rows: [row("s-1", { lastSeen: NOW - 11 * 60_000 })] })),
 		).toBe("retarget");
 	});
 

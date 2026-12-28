@@ -200,7 +200,11 @@ describe("runCard", () => {
 		const { dir, store } = scratch();
 		const author = { id: "s-core", label: "api-core" };
 		await store.create({ title: "One", paths: [] }, author, NOW);
-		const apply = async (op: Parameters<typeof store.mutate>[1], at: number, actor = author) => {
+		const apply = async (
+			op: Parameters<typeof store.mutate>[1],
+			at: number,
+			actor: Parameters<typeof store.mutate>[2] = author,
+		) => {
 			const written = await store.mutate("1", op, actor, at);
 			if (!written.ok) throw new Error(written.error);
 		};
