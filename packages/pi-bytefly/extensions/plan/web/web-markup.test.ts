@@ -616,8 +616,14 @@ describe("the plan's block controls", () => {
 				outlineList: null,
 				focused: null,
 				blocks: () => [
-					{ start: 0, kind: "heading", lines: ["# Add rate limiting"], text: "Add rate limiting" },
-					{ start: 1, kind: "paragraph", lines: ["Start with the token bucket."], section: "context" },
+					{ start: 0, end: 0, kind: "heading", lines: ["# Add rate limiting"], text: "Add rate limiting" },
+					{
+						start: 1,
+						end: 1,
+						kind: "paragraph",
+						lines: ["Start with the token bucket."],
+						section: "context",
+					},
 				],
 				blockElements: () => [],
 				setActive: () => null,
