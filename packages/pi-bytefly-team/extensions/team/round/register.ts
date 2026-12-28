@@ -25,7 +25,7 @@ import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import type { Claims } from "../card/claims.ts";
 import { type BoardSession, openBoardSession } from "../card/session.ts";
 import { registerCommands } from "../command/board.ts";
-import type { TeamDoors } from "../mail/tools.ts";
+import type { TeamDoors } from "../mail/bus-types.ts";
 import { closedDoors, roundDoors } from "./doors.ts";
 import { createLazyBoardPage } from "../page/lazy.ts";
 import type { BoardPage } from "../page/lifecycle.ts";
@@ -39,8 +39,6 @@ import { createRoundGate } from "./gate.ts";
 import { createRoundLead, outsideGit } from "./lead.ts";
 
 export { MOVING_TOOLS } from "./gate.ts";
-/** The round's one open: the entry hosts the loader so no area needs a second `import()` of it. */
-export { openRound } from "../card/door.ts";
 
 export interface BoardDeps {
 	/** Test seam: a session with a temp agent directory and a fixed clock. */
@@ -72,6 +70,7 @@ export function createDeferred(): BoardDeferred {
 		boardContext: lazy(() => import("../card/context.ts")),
 		claims: lazy(() => import("../card/claims.ts")),
 		dispatch: lazy(() => import("../card/dispatch.ts")),
+		door: lazy(() => import("../card/door.ts")),
 		ended: lazy(() => import("../card/ended.ts")),
 		join: lazy(() => import("../roster/join.ts")),
 		landing: lazy(() => import("../card/landing.ts")),

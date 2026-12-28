@@ -31,6 +31,15 @@ word in the tree, and a second copy of the rule that compares two would be a sec
 | [`sign.ts`](./sign.ts) | The signature's record, who may write one, and which one still speaks. |
 | [`root.ts`](./root.ts) | The round's one root: `TEAM_DIR_NAME`, `TEAM_FILE`, `SEAT_FILE`, `PAGE_FILE`, `DISPATCH_FILE`, `TeamPaths`/`teamPaths`, `teamDirFor`, `roundDirBesidePlans`, `adoptionSources` and its adopt entries. |
 | [`open.ts`](./open.ts) | Opening it, with its `repo` seam: `openTeamStore`, `TeamLocation`, `TeamRepo`, `OpenTeamOptions`, `teamNeedsGit`/`teamNeedsGitOnPath`/`teamGitRefusal`. |
+| [`types.ts`](./types.ts) | The record's shared shapes leaf: `Card` fields, `Actor`, `Contract`, `SignRecord`, `Handoff`, `CardLanding` and the lane/mark unions. |
+| [`verification.ts`](./verification.ts) | The run a sign records: `Verification`, `isVerification`, `optionalText` and `SizeGatesOutcome`, with no execution. |
+| [`links.ts`](./links.ts) | The dependency graph over `BoardIndex`: blockers, dependents, `wouldCycle`, `waitingOn`, `readiedBy`, `normalizeDepends`. |
+| [`round.ts`](./round.ts) | The lead's rollup: `RoundGroup`/`RoundSummary`/`buildRound`, the gate words `gateOf`/`GATES`, and the page's `DECISION_*_JS`. |
+| [`pair.ts`](./pair.ts) | A sign's commit/tree pair: `commitAndTree` in one `git rev-parse`, `treeOfCommit`, `pairRefusal`. |
+| [`id.ts`](./id.ts) | The card-id allocator: `nextCardId`, the counter file `NEXT_ID_FILE` beside the cards. |
+| [`lock.ts`](./lock.ts) | The board write lock: `lockBoard`, `lockPathFor`, `RECORD_LOCK_NAME`, `writerOf` and `LockOptions`. |
+| [`record-write.ts`](./record-write.ts) | The replicated-record write protocol: `RecordFile`, `publishRecord`, `underBoardLock`, proof and restore of the written bytes. |
+| [`write.ts`](./write.ts) | One card file's bytes and publication: `serialize`, `writeCardFile`, `publishCard`, `writeEnded`, `moveCard`, `renameInto`, `removeIfProven`. |
 
 ### card.ts
 
@@ -165,4 +174,86 @@ queue, a card's reason line and the `done` gate cannot read one stale sign two w
 `CURRENT_REVIEW_JS` is the same bodies as the page receives them. It must not drift from
 `card/signs.ts` (the ask and the presentation a person answers) nor `card/lead.ts` (the ladder that
 refuses one): those are above it and say their own sentences.
+
+### types.ts
+
+The record's shared shapes leaf: the `Card` fields, `Actor`, `Contract`, `SignRecord`, `Handoff`,
+`CardLanding` and the lane/mark unions every record and gate module reads. Keeping them here lets the
+record, lane, contract, settings and sign modules depend on the shapes without guarding each other's
+fields in both directions. It must not drift from [`card.ts`](./card.ts), which owns the record's parser
+and caps, nor from [`verification.ts`](./verification.ts), which owns the verification shape.
+
+### verification.ts
+
+The run a sign records: `Verification` is the evidence of one execution of the contract's acceptance
+command, with `isVerification` refusing a record this build could not have written. `optionalText` and
+`SizeGatesOutcome` serve the same record guard. Nothing here executes anything or decides whether a run
+is green: the contract and signs own the gates. It sits at the floor so
+[`contract.ts`](./contract.ts), [`sign.ts`](./sign.ts) and [`card.ts`](./card.ts) do not import each
+other's values.
+
+### links.ts
+
+The dependency graph, answered over an index of the whole board rather than per card: `BoardIndex` and
+`indexOf`, `blockersOf`, `dependentsOf`, `wouldCycle`, `waitingOn`, `readiedBy`, `dependedOn`,
+`normalizeDepends`, `lanesText` and the dependent indexes. A link is one id in the waiting card's own
+file and the reverse edge is never stored. Pure: no I/O, no clock and no state. It must not drift from
+[`card.ts`](./card.ts), which owns the link field and its caps, nor from `card/rules.ts`, whose gates
+read the same answers.
+
+### round.ts
+
+The lead's rollup computed from the cards alone: `RoundGroup`, `RoundSummary` and `buildRound` answer
+what `board read round: true` returns and what the page's Team view draws, so the two cannot disagree.
+The groups overlap on purpose; `UNTOUCHED_MS` states the age behind `untouched`. `gateOf` with `GATES`
+and `DECISION_KINDS` is the one word a queue and the page's rows print, and `DECISION_LABEL_JS` /
+`DECISION_RANK_JS` carry the same bodies to the page. Pure: no I/O and no clock of its own. It must not
+drift from [`sign.ts`](./sign.ts), which answers which sign still speaks, nor from
+`roster/round-text.ts`, which formats the rollup.
+
+### pair.ts
+
+The pair a sign records: `commitAndTree` reads a commit and its tree in one `git rev-parse`, so a ref
+moving between calls cannot produce a contradictory pair; `treeOfCommit` asks git what tree a recorded
+commit names and `pairRefusal` refuses a pair whose halves do not name each other. It owns no process,
+output or bound. It must not drift from [`verification.ts`](./verification.ts), whose `Verification`
+holds the pair, nor from `card/proof.ts`, which runs the landing checks.
+
+### id.ts
+
+The card-id allocator: `nextCardId` reads the highest card file in the pile and the `NEXT_ID_FILE`
+counter (`./path.ts`'s name, re-exported here), then advances it; no state lives in memory. It is reached
+with `import()` from `create`, so a board that never adds a card pays nothing for the counter's reader.
+It must not drift from [`card.ts`](./card.ts), which owns the id's spelling, nor from
+[`path.ts`](./path.ts), which names the counter beside the cards.
+
+### lock.ts
+
+One board's write lock: the file a mutation holds across the read of the board, the check it makes
+against that read, and the write that follows. The unit is the board, not the card, because the rules
+ask about other cards; `create` and reads take none. The exclusive create is the decision, a dead
+holder is taken over rather than waited on, and takeover/release remove through `removeIfProven` so a
+rival's fresh file is not unlinked. `writerOf` names the holder, `lockPathFor` keys the lock per
+repository outside the shared store, and `lockBoard` is the one entry point. It must not drift from
+[`write.ts`](./write.ts) for `removeIfProven` nor from `card/session.ts`, which calls it before its
+suite seam.
+
+### record-write.ts
+
+The replicated-record write protocol shared by the seat's lease and the retired names: `publishRecord`
+under `underBoardLock` takes the board lock, runs a write against the record, renames the new bytes into
+place and reads them back to prove the bytes that landed are the bytes this call wrote. `RecordFile`
+carries the directory, lock directory and `afterWrite` seam; `LockResult` and `PublishResult` are its
+answers. It must not drift from [`lock.ts`](./lock.ts), which it enters through, nor from
+[`write.ts`](./write.ts), whose `renameInto` publishes the bytes.
+
+### write.ts
+
+One card file's bytes and the ways one is published: `serialize` and `writeCardFile` build and write the
+temp, `publishCard` hard-links a create or renames an update over the old file, `writeEnded` writes a
+drop's tombstone, `moveCard` renames an archive unchanged, and `sweepTemps`/`renameInto` handle temp
+sweeps and publication. `removeIfProven` is the one-instant removal window for a lock's takeover or a
+card's drop. What it does not know is whether a write may happen: that is `card/door.ts`'s. It must not
+drift from [`pile.ts`](./pile.ts), which reads the same files, nor from [`path.ts`](./path.ts), which
+names them.
 

@@ -7,8 +7,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { MAX_TITLE } from "./board/card.ts";
-import { createInput } from "./card/input.ts";
+import { MAX_TITLE } from "../board/card.ts";
+import { createInput } from "./input.ts";
 
 describe("createInput", () => {
 	test("normalizes every field the store takes", () => {
