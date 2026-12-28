@@ -9,7 +9,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { raw } from "../../base/html.ts";
-import { keysButton, keysSheet } from "./atoms.ts";
+import { keysButton } from "./atoms.ts";
+import { keysSheet } from "./controls.ts";
 import { dialog, dialogScript, keysDialogScript } from "./dialog.ts";
 
 /** The board's palette wiring: a dialog a reader opens from the bar's prompt line. */

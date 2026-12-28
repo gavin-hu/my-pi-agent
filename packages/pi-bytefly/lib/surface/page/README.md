@@ -150,7 +150,7 @@ These names are one agreement between a page, its client, and tests:
 | `html[data-theme]` — the active palette key (`cool`, `cool-light`, `warm`, `warm-light`, …) | `THEME_JS` / `THEME_TOGGLE_JS` |
 | `html[data-light-palette]` / `html[data-dark-palette]` — the slot palette keys | `THEME_JS` |
 | `pi-web-theme` in `localStorage` — the reader's `light` or `dark` appearance choice | `WEB_THEME_STORAGE_KEY` |
-| `#keys-dialog` (native `<dialog>`, hidden) and `#keys-close` | `keysSheet` (`atoms.ts`) / `dialog()` (`dialog.ts`) |
+| `#keys-dialog` (native `<dialog>`, hidden) and `#keys-close` | `keysSheet` (`controls.ts`) / `dialog()` (`dialog.ts`) |
 | `#keys-open` | `keysButton` (`atoms.ts`) |
 | `<dialog class="bf-dialog" hidden aria-labelledby>` wrapping `.bf-dialog__panel[tabindex="-1"]` | `dialog()` (`dialog.ts`) |
 | `html[data-modality]` — `keyboard` or `pointer` | `INPUT_MODALITY_JS` (`modality.ts`) / `MODALITY_ATTR` (`../web/reset.ts`) |

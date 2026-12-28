@@ -10,7 +10,7 @@
  * `/` and `t` are this page's own. There is no key that changes a card: the page reads.
  */
 
-import type { KeyHint } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import type { KeyHint } from "@gavin-hu/pi-bytefly/lib/surface/page/controls.ts";
 import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
 import { raw, type Html } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
 import { dialog } from "@gavin-hu/pi-bytefly/lib/surface/page/dialog.ts";

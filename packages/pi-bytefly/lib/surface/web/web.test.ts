@@ -7,7 +7,8 @@
 import { describe, expect, test } from "bun:test";
 import { WEB_RESET_CSS } from "./reset.ts";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
-import { appHead, button, chip, docHead, keysSheet } from "../page/atoms.ts";
+import { appHead, button, chip, docHead } from "../page/atoms.ts";
+import { keysSheet } from "../page/controls.ts";
 import { markIcon, TAB_TITLE_JS, tabTitle, themeToggle } from "../page/atoms.ts";
 import { dialogScript, keysDialogScript } from "../page/dialog.ts";
 import {

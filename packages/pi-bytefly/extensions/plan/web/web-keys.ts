@@ -22,7 +22,7 @@
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 import type { KeyGateDeps, KeyRoute } from "@gavin-hu/pi-bytefly/lib/surface/page/note/keys.ts";
 import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
-import type { KeyHint } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import type { KeyHint } from "@gavin-hu/pi-bytefly/lib/surface/page/controls.ts";
 import type { ReviewRole } from "../types.ts";
 
 /** What a key may do: one callback per action the page owns. */

@@ -16,7 +16,7 @@
 
 import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
 import { raw, type Html } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
-import { type MenuItem, menu } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import { type MenuItem, menu } from "@gavin-hu/pi-bytefly/lib/surface/page/controls.ts";
 import { presetTitle, REVIEW_PRESETS, scopeLabel, type ReviewPreset, type ReviewScope } from "../../diff/scope.ts";
 import { presetHref } from "../../transport/review/links.ts";
 
