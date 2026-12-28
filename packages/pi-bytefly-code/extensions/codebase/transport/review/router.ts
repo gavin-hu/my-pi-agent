@@ -36,13 +36,7 @@ import type { ReviewSnapshot } from "../../diff/read.ts";
 import type { ReviewCurrent } from "./current.ts";
 import { scopeRefusal, scopeWork } from "../../diff/scope-work.ts";
 import { NO_PAGE, SNAPSHOT_MOVED, type ReviewComment, type ReviewStore, type WriteOp } from "../../comment/store.ts";
-import { NO_BASE } from "../../diff/read.ts";
 import {
-	MAX_BASE_LENGTH,
-	NO_COMPARISON,
-	parsePreset,
-	parseSide,
-	resolveComparison,
 	type ReviewPreset,
 	type ReviewScope,
 	sameScope,
@@ -52,6 +46,7 @@ import {
 import { REVIEW_CLIENT_JS } from "../../view/review/client.ts";
 import { renderReviewPage, renderReviewProblem, type ReviewNotice, type WholeBody } from "../../view/review/page.ts";
 import { REVIEW } from "../../shell/views.ts";
+import { resolveOpening } from "./opening.ts";
 
 /** The page's script, beside the shared theme. */
 export const CLIENT_JS_PATH = REVIEW.client;
@@ -263,48 +258,6 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 	});
 
 	/**
-	 * The comparison an address names: a preset's word, or the two sides it spells.
-	 *
-	 * An address naming neither opens the default, so `/code/review/new` still works, and a
-	 * word this page does not know is refused rather than silently opening something else.
-	 */
-	const requestedScope = async (
-		search: URLSearchParams,
-	): Promise<{ scope: ReviewScope; preset?: ReviewPreset } | { reason: string }> => {
-		const word = search.get("scope");
-		const preset = parsePreset(word);
-		if (word !== null && preset === undefined) return { reason: `"${word}" is not a comparison this page offers` };
-		for (const ref of [search.get("from"), search.get("to")]) {
-			if (ref !== null && ref.length > MAX_BASE_LENGTH)
-				return { reason: `a side is ${ref.length} characters; the longest accepted is ${MAX_BASE_LENGTH}` };
-		}
-		const from = parseSide(search.get("from"));
-		const to = parseSide(search.get("to"));
-		let defaultRef: string | undefined;
-		if (preset !== undefined || from === undefined) {
-			const answered = await current.reader().baseRef();
-			if (answered.kind === "failed") return { reason: answered.message };
-			defaultRef = answered.ref;
-		}
-		// The same rule the session's own open runs, so the address and the command cannot ask for two
-		// different comparisons: a bare address is the whole change, a pair is honoured as typed (#1640).
-		const asked = resolveComparison(
-			{
-				...(preset === undefined ? {} : { preset }),
-				...(from === undefined ? {} : { from }),
-				...(to === undefined ? {} : { to }),
-			},
-			defaultRef,
-		);
-		if (asked.kind === "no-base") return { reason: NO_BASE };
-		if (asked.kind === "compares-nothing") return { reason: NO_COMPARISON };
-		return {
-			scope: asked.scope,
-			...(asked.preset === undefined ? {} : { preset: asked.preset }),
-		};
-	};
-
-	/**
 	 * The pane's whole-file body: the selected file's text on the side the address asked for.
 	 *
 	 * Absent when the comparison does not list the file, or when the tree side would leave the checkout
@@ -438,11 +391,15 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 		}
 		if (method === "POST") return { result: jsonError(404, "That route does not exist.") };
 
-		const asked = await requestedScope(search);
 		// A focused view is a view: it names a file to draw — and the mode to draw it in — and never
 		// changes the comparison.
 		if (pathname === "/" || pathname === "/new" || pathname === "/new/" || pathname === "/index.html") {
-			if ("reason" in asked) return { result: problem(400, "No comparison to show", asked.reason) };
+			const asked = await resolveOpening(current, {
+				scope: search.get("scope"),
+				from: search.get("from"),
+				to: search.get("to"),
+			});
+			if (asked.kind === "refused") return { result: problem(400, "No comparison to show", asked.reason) };
 			const mode = pageMode(search, asked.scope);
 			if ("reason" in mode) return { result: problem(400, "No such side", mode.reason) };
 			return { result: await pageFor(asked, mode) };
