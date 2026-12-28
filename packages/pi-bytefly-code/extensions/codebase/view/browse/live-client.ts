@@ -9,4 +9,7 @@
 
 import { browserSource } from "../browser-source.ts";
 
-export const LIVE_CLIENT_JS = browserSource("browse-live.js");
+/** The live status fragment, read on demand. */
+export function liveClientJs(): string {
+	return browserSource("browse-live.js");
+}

@@ -8,6 +8,7 @@
 import type { Dirent } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
+import { createTtlMemo } from "../ttl.ts";
 
 /** Directory names the quick-open index never walks. */
 export const INDEX_IGNORED_DIRS = new Set([".git", "node_modules"]);
@@ -78,24 +79,8 @@ export interface FileIndexOptions {
 
 /** A cached `buildFileIndex` for `root`; concurrent calls share one walk. */
 export function createFileIndex(root: string, limit: number, options: FileIndexOptions = {}): FileIndexProvider {
-	const ttlMs = options.ttlMs ?? 10_000;
-	const now = options.now ?? (() => Date.now());
-	let cached: FileIndex | undefined;
-	let checkedAt = 0;
-	let pending: Promise<FileIndex> | undefined;
-	return async () => {
-		const time = now();
-		if (cached && time - checkedAt < ttlMs) return cached;
-		if (pending) return pending;
-		pending = buildFileIndex(root, limit)
-			.then((index) => {
-				cached = index;
-				checkedAt = now();
-				return index;
-			})
-			.finally(() => {
-				pending = undefined;
-			});
-		return pending;
-	};
+	return createTtlMemo(() => buildFileIndex(root, limit), {
+		ttlMs: options.ttlMs ?? 10_000,
+		...(options.now === undefined ? {} : { now: options.now }),
+	});
 }

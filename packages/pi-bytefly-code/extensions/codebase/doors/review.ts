@@ -16,11 +16,11 @@ import type { Launch } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 import { lazy, type Lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import { registerPendingChannel } from "@gavin-hu/pi-bytefly/lib/host/pending-source.ts";
 import { registerReviewCommand } from "../command.ts";
-import { REVIEW_EXPAND, reviewBurst, type ReviewSend } from "../comment/report.ts";
+import { REVIEW_EXPAND, reviewBurst } from "../comment/report.ts";
 import type { ReviewSession } from "../comment/session.ts";
 import { registerReviewTool } from "../tools.ts";
 import type { PageHolder } from "../page/types.ts";
-import { createPageHolder } from "./holder.ts";
+import { createPageHolder } from "../page/holder.ts";
 
 export interface CodeReviewDeps {
 	/** Test seam: skip git readers outside a repository or when a suite says so. */
@@ -68,8 +68,6 @@ export function attachReviewSeam(pages: PageHolder, source: ReviewSource): void 
 export function reviewDoor(pi: ExtensionAPI, deps: CodeReviewDeps = {}, pages: PageHolder = createPageHolder()): void {
 	/** The session the page serves as, set on every `session_start`. */
 	let current: ExtensionContext | undefined;
-	/** The comments waiting for a turn to be read in. */
-	const sends: ReviewSend[] = [];
 	const session: { slot?: Lazy<ReviewSession> } = {};
 
 	/**
@@ -92,18 +90,6 @@ export function reviewDoor(pi: ExtensionAPI, deps: CodeReviewDeps = {}, pages: P
 				...(deps.repo === undefined ? {} : { repo: deps.repo }),
 				...(deps.open === undefined ? {} : { open: deps.open }),
 				...(deps.launch === undefined ? {} : { launch: deps.launch }),
-				onSent: (comments, id) => {
-					sends.push({
-						id,
-						comments: comments.map((comment) => ({
-							rel: comment.rel,
-							line: comment.line,
-							side: comment.side,
-							body: comment.body,
-						})),
-						at: Date.now(),
-					});
-				},
 			});
 		});
 		return session.slot.get();
@@ -135,12 +121,14 @@ export function reviewDoor(pi: ExtensionAPI, deps: CodeReviewDeps = {}, pages: P
 				await loaded?.close();
 			},
 		},
-		pending: () => (sends.length === 0 ? undefined : reviewBurst([...sends])),
+		pending: () => {
+			const loaded = session.slot?.peek();
+			if (loaded === undefined) return undefined;
+			const sends = loaded.pendingSends();
+			return sends.length === 0 ? undefined : reviewBurst([...sends]);
+		},
 		settle: (ids) => {
-			for (const id of ids) {
-				const index = sends.findIndex((send) => send.id === id);
-				if (index >= 0) sends.splice(index, 1);
-			}
+			session.slot?.peek()?.settleSends(ids);
 		},
 	});
 }

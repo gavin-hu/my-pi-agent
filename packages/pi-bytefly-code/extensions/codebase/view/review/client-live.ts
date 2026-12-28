@@ -20,11 +20,7 @@
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 import type { LiveBadge } from "@gavin-hu/pi-bytefly/lib/surface/page/client/status.ts";
 import type { LiveState } from "@gavin-hu/pi-bytefly/lib/surface/stream/client.ts";
-import { nodeList as nodeListImpl, type ReviewComment, type ReviewDocument, type ReviewEvent } from "./client-state.ts";
-
-// Page-scope binding for spliced bodies: the host's transpiler rewrites imported call sites to
-// namespaces the page never defines, while a local binding stays bare.
-const nodeList = nodeListImpl;
+import type { ReviewComment, ReviewDocument, ReviewEvent } from "./client-state.ts";
 
 export interface ReviewFrame {
 	comments?: ReviewComment[];
@@ -94,7 +90,7 @@ export function liveApply(deps: LiveDeps, review: ReviewFrame): void {
 
 /** A composer is open on this page: the reader is typing, and a repaint would close it. */
 export function liveTyping(deps: Pick<LiveDeps, "doc">): boolean {
-	return nodeList(deps.doc, ".rv-compose").length > 0;
+	return deps.doc.querySelectorAll(".rv-compose").length > 0;
 }
 
 /**

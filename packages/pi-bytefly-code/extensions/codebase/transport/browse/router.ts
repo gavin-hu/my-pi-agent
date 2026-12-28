@@ -20,7 +20,7 @@ import {
 	type ServeResponse,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import { PAGE_CSS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
-import { CLIENT_JS } from "../../view/browse/client.ts";
+import { browseClientJs } from "../../view/browse/client.ts";
 import { BROWSE_CSS, BROWSE_NOJS_CSS, BROWSE_NOJS_CSS_PATH } from "../../view/browse/styles.ts";
 import type { LivePage } from "../../shell/chrome.ts";
 import { BROWSE } from "../../shell/views.ts";
@@ -357,7 +357,7 @@ export async function handleRequest(
 	const { pathname, search } = parsed;
 
 	try {
-		if (pathname === BROWSE.client) return scriptResponse(CLIENT_JS);
+		if (pathname === BROWSE.client) return scriptResponse(browseClientJs());
 		if (pathname === PAGE_CSS_PATH) return cssResponse(BROWSE_CSS);
 		if (pathname === BROWSE_NOJS_CSS_PATH) return cssResponse(BROWSE_NOJS_CSS);
 		if (pathname === "/api/tree") return await treeApi(ctx, search.get("path") ?? "");

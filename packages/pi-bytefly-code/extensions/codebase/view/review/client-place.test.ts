@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createReviewFake, fakeNode } from "../../../../fixtures/review-web.ts";
+import { createReviewFake, fakeNode, reviewHelpers } from "../../../../fixtures/review-web.ts";
 import {
 	barClearance,
 	clearSelection,
@@ -58,6 +58,7 @@ function placeDeps(
 		observers: [] as Array<{ handler: () => void; observed: ReviewNode[]; disconnected: number }>,
 	};
 	const deps: PlaceDeps = {
+		...reviewHelpers,
 		doc: fake.doc,
 		win: fake.win,
 		data,

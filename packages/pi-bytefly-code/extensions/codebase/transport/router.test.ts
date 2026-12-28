@@ -12,6 +12,7 @@ import type { LoopbackRequest } from "@gavin-hu/pi-bytefly/lib/surface/http/inde
 import { PAGE_CSS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { REVIEW } from "../shell/views.ts";
 import { createPageHandler, EVENTS_PATH } from "./router.ts";
+import { REVIEW_WRITE_PATHS } from "./review/router.ts";
 
 /** A request as a route sees it; the host is the loopback one unless a case says otherwise. */
 function asked(method: string, url: string, host = "127.0.0.1:4780"): LoopbackRequest {
@@ -133,10 +134,11 @@ describe("the page's handler", () => {
 
 	test("gives the diff its four writes by name, under the page's own /api", async () => {
 		const { handler, seen } = page();
-		for (const route of ["/api/comment", "/api/drop", "/api/reviewed", "/api/send"]) {
+		expect(REVIEW_WRITE_PATHS).toEqual(["/api/comment", "/api/drop", "/api/reviewed", "/api/send"]);
+		for (const route of REVIEW_WRITE_PATHS) {
 			await handler(asked("POST", route));
 		}
-		expect(seen.review).toEqual(["/api/comment", "/api/drop", "/api/reviewed", "/api/send"]);
+		expect(seen.review).toEqual([...REVIEW_WRITE_PATHS]);
 		// The tree's own API is the tree's.
 		await handler(asked("GET", "/api/tree"));
 		expect(seen.tree).toEqual(["/api/tree"]);

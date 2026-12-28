@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { Page, PageEnd, PageHolder, PageOutcome, ReviewPart, ReviewSeam } from "../page/types.ts";
 import { createReviewSession, type ReviewSession } from "./session.ts";
+import type { ReviewComment } from "./types.ts";
 
 async function harness() {
 	let seam: ReviewSeam | undefined;
@@ -108,6 +109,28 @@ describe("a review session's scope change", () => {
 		expect(h.releases()).toBe(0);
 		expect(h.retired).toEqual([oldToken]);
 		expect(h.holder.review()?.read()?.store.current()?.token).not.toBe(oldToken);
+	});
+
+	test("keeps sent comments and pending sends in the session, and settles the pending ones by id", async () => {
+		const h = await harness();
+		const session = sessionFor(h, dir);
+		const comment: ReviewComment = {
+			id: "c1",
+			rel: "a.ts",
+			line: 1,
+			side: "new",
+			body: "note",
+			state: "sent",
+			at: 1,
+		};
+		session.part().onSent?.([comment], "send-1");
+		expect(session.sent()).toEqual([comment]);
+		expect(session.pendingSends()).toHaveLength(1);
+		expect(session.pendingSends()[0]?.id).toBe("send-1");
+
+		session.settleSends(["send-1"]);
+		expect(session.pendingSends()).toEqual([]);
+		expect(session.sent()).toEqual([comment]);
 	});
 
 	test("refuses a scope change while the review holds a mark", async () => {

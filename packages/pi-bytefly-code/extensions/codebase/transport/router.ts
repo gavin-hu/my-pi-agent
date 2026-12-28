@@ -21,26 +21,19 @@ import {
 	type LoopbackRequest,
 	parseRequestUrl,
 	scriptResponse,
-	type ServeResponse,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import { THEME_JS, THEME_JS_PATH, THEME_TOGGLE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { CODEBASE, LANDING_PATH, REVIEW, switchHref, THEME_TOGGLE_PATH, VIEWS } from "../shell/views.ts";
+import type { BrowseRoute } from "../page/types.ts";
 import { landingScript } from "../view/browse/client.ts";
 import { CODEBASE_KIT_ROUTES } from "../view/kit.ts";
 import { kitModuleSource } from "@gavin-hu/pi-bytefly/lib/surface/page/kit.ts";
+import { REVIEW_WRITE_PATHS } from "./review/router.ts";
+
+export type { BrowseRoute } from "../page/types.ts";
 
 /** Where the page's one stream hangs: both views follow it, and a subscriber's key says which. */
 export const EVENTS_PATH = "/events";
-
-/** The diff's write routes: named here because their namespace is the page's, not the view's. */
-const REVIEW_WRITES: readonly string[] = ["/api/comment", "/api/drop", "/api/reviewed", "/api/send"];
-
-/** The tree's request router, with the mount's prefix already stripped by `serve`. */
-export type BrowseRoute = (
-	method: string,
-	url: string,
-	headers: Record<string, string | string[] | undefined>,
-) => Promise<ServeResponse>;
 
 /** What the page's handler needs of it. */
 export interface PageRoutingDeps {
@@ -57,7 +50,7 @@ function ownsReview(pathname: string): boolean {
 	const namespace = `/${REVIEW.path}`;
 	if (pathname === namespace || pathname.startsWith(`${namespace}/`)) return true;
 	if (pathname === REVIEW.client) return true;
-	return REVIEW_WRITES.some((route) => pathname === route);
+	return REVIEW_WRITE_PATHS.some((route) => pathname === route);
 }
 
 /**

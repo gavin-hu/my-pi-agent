@@ -6,8 +6,11 @@
  */
 
 import { CODEBASE_NARROW_PX } from "../../shell/views.ts";
-import { browserSource, fillSource } from "../browser-source.ts";
+import { browserSource, composeClient } from "../browser-source.ts";
 
-export const TREE_CLIENT_JS = fillSource(browserSource("browse-tree.js"), [
-	["__NARROW_PX__", String(CODEBASE_NARROW_PX)],
-]);
+/** The tree fragment with the page's narrow width filled. */
+export function treeClientJs(): string {
+	return composeClient(browserSource("browse-tree.js"), {
+		__NARROW_PX__: String(CODEBASE_NARROW_PX),
+	});
+}

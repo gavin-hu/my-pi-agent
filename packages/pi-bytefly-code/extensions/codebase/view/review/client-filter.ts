@@ -9,37 +9,23 @@
  */
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
-import { readingLine as readingLineImpl } from "./client-reveal.ts";
+import { readingLine } from "./client-reveal.ts";
 import {
-	byId as byIdImpl,
-	commentsFor as commentsForImpl,
-	nodeList as nodeListImpl,
-	numberedRows as numberedRowsImpl,
-	reviewedSet as reviewedSetImpl,
-	rowAnchor as rowAnchorImpl,
-	sectionFor as sectionForImpl,
-	sections as sectionsImpl,
-	splitPath as splitPathImpl,
-	visibleFiles as visibleFilesImpl,
+	byId,
+	commentsFor,
+	nodeList,
+	numberedRows,
+	reviewedSet,
+	rowAnchor,
+	sectionFor,
+	sections,
+	splitPath,
+	visibleFiles,
 	type Cursor,
 	type ReviewData,
 	type ReviewDocument,
 	type ReviewNode,
 } from "./client-state.ts";
-
-// Page-scope bindings for spliced bodies: the host's transpiler rewrites imported call sites to
-// namespaces the page never defines, while a local binding stays bare.
-const byId = byIdImpl;
-const commentsFor = commentsForImpl;
-const nodeList = nodeListImpl;
-const numberedRows = numberedRowsImpl;
-const readingLine = readingLineImpl;
-const reviewedSet = reviewedSetImpl;
-const rowAnchor = rowAnchorImpl;
-const sectionFor = sectionForImpl;
-const sections = sectionsImpl;
-const splitPath = splitPathImpl;
-const visibleFiles = visibleFilesImpl;
 
 export interface FilterDeps {
 	doc: ReviewDocument;
@@ -49,26 +35,38 @@ export interface FilterDeps {
 	cursorRow(): ReviewNode | null;
 	placeCursor(path: string, row: number, extend: boolean, place?: boolean): void;
 	toast(message: string): void;
+	byId: typeof byId;
+	commentsFor: typeof commentsFor;
+	nodeList: typeof nodeList;
+	numberedRows: typeof numberedRows;
+	readingLine: typeof readingLine;
+	reviewedSet: typeof reviewedSet;
+	rowAnchor: typeof rowAnchor;
+	sectionFor: typeof sectionFor;
+	sections: typeof sections;
+	splitPath: typeof splitPath;
+	visibleFiles: typeof visibleFiles;
 }
 
 /** The rail rows the current filter shows, and what the filter is. */
-export function visibleState(deps: Pick<FilterDeps, "doc" | "data">): {
+export function visibleState(deps: Pick<FilterDeps, "doc" | "data" | "byId" | "commentsFor" | "nodeList">): {
 	text: string;
 	only: boolean;
 	shown: number;
 	total: number;
 } {
-	const text = (byId(deps.doc, "cb-filter")?.value ?? "").trim().toLowerCase();
-	const only = byId(deps.doc, "cb-filter-mode-commented")?.getAttribute("aria-pressed") === "true";
+	const text = (deps.byId(deps.doc, "cb-filter")?.value ?? "").trim().toLowerCase();
+	const only = deps.byId(deps.doc, "cb-filter-mode-commented")?.getAttribute("aria-pressed") === "true";
 	let shown = 0;
-	nodeList(deps.doc, ".cb-rail-row").forEach(function (row) {
+	const rows = deps.nodeList(deps.doc, ".cb-rail-row");
+	rows.forEach(function (row) {
 		const path = row.getAttribute("data-path") ?? "";
 		let match = text === "" || path.toLowerCase().indexOf(text) >= 0;
-		if (only) match = match && commentsFor(deps.data, path).length > 0;
+		if (only) match = match && deps.commentsFor(deps.data, path).length > 0;
 		row.hidden = !match;
 		if (match) shown += 1;
 	});
-	return { text: text, only: only, shown: shown, total: nodeList(deps.doc, ".cb-rail-row").length };
+	return { text: text, only: only, shown: shown, total: rows.length };
 }
 
 /**
@@ -77,23 +75,23 @@ export function visibleState(deps: Pick<FilterDeps, "doc" | "data">): {
  * where the page repaints state; the filter does not, because it changes what is shown while this
  * counts the whole review.
  */
-export function paintProgress(deps: Pick<FilterDeps, "doc" | "data">): void {
-	const progress = byId(deps.doc, "cb-progress");
+export function paintProgress(deps: Pick<FilterDeps, "doc" | "data" | "byId" | "reviewedSet">): void {
+	const progress = deps.byId(deps.doc, "cb-progress");
 	if (!progress) return;
-	progress.textContent = reviewedSet(deps.data).size + " of " + deps.data.files + " reviewed";
+	progress.textContent = deps.reviewedSet(deps.data).size + " of " + deps.data.files + " reviewed";
 }
 
 /**
  * Narrowing is the rail's business: the rows hide, the diff keeps every section, and the
  * rail and the pane both say what the narrower index leaves out.
  */
-export function filtered(deps: Pick<FilterDeps, "doc" | "data">): void {
+export function filtered(deps: Pick<FilterDeps, "doc" | "data" | "byId" | "commentsFor" | "nodeList">): void {
 	const state = visibleState(deps);
 	// The count speaks for the scope, the note for the rail: a focused page draws one row of a
 	// two-file scope, and both numbers are then true of something the reader can see.
-	const count = byId(deps.doc, "cb-count");
+	const count = deps.byId(deps.doc, "cb-count");
 	if (count) count.textContent = state.shown + " of " + deps.data.files + " files";
-	const empty = byId(deps.doc, "rv-rail-empty");
+	const empty = deps.byId(deps.doc, "rv-rail-empty");
 	if (empty) {
 		const none = (deps.data.comments || []).length === 0;
 		// A focused page draws one file of a larger scope, so the rail can be empty for a reason no filter
@@ -111,14 +109,14 @@ export function filtered(deps: Pick<FilterDeps, "doc" | "data">): void {
 							? "No comments in this file — clear Commented to see it"
 							: "";
 		empty.hidden = message === "";
-		const emptyText = byId(deps.doc, "rv-rail-empty-text");
+		const emptyText = deps.byId(deps.doc, "rv-rail-empty-text");
 		if (emptyText) emptyText.textContent = message;
 	}
-	const note = byId(deps.doc, "rv-filter-note");
+	const note = deps.byId(deps.doc, "rv-filter-note");
 	if (note) {
 		const active = state.text !== "" || state.only;
 		note.hidden = !active;
-		const noteText = byId(deps.doc, "rv-filter-note-text");
+		const noteText = deps.byId(deps.doc, "rv-filter-note-text");
 		if (noteText) {
 			noteText.textContent =
 				"Showing " +
@@ -133,8 +131,8 @@ export function filtered(deps: Pick<FilterDeps, "doc" | "data">): void {
 }
 
 /** Clear both halves of the filter, then put the cursor back where it was typed. */
-export function clearFilter(deps: Pick<FilterDeps, "doc" | "data">): void {
-	const filter = byId(deps.doc, "cb-filter");
+export function clearFilter(deps: Pick<FilterDeps, "doc" | "data" | "byId" | "commentsFor" | "nodeList">): void {
+	const filter = deps.byId(deps.doc, "cb-filter");
 	if (filter) filter.value = "";
 	pressView(deps.doc, false);
 	filtered(deps);
@@ -143,15 +141,15 @@ export function clearFilter(deps: Pick<FilterDeps, "doc" | "data">): void {
 
 /** The rail's narrowing is one fact with two halves, so one press pair owns both segments. */
 export function pressView(doc: ReviewDocument, only: boolean): void {
-	byId(doc, "cb-filter-mode-all")?.setAttribute("aria-pressed", String(!only));
-	byId(doc, "cb-filter-mode-commented")?.setAttribute("aria-pressed", String(only));
+	doc.getElementById("cb-filter-mode-all")?.setAttribute("aria-pressed", String(!only));
+	doc.getElementById("cb-filter-mode-commented")?.setAttribute("aria-pressed", String(only));
 }
 
 /** The visible files' hunk heads, in the order the page draws them — the same universe a move crosses. */
-export function hunks(deps: Pick<FilterDeps, "doc">): ReviewNode[] {
+export function hunks(deps: Pick<FilterDeps, "doc" | "sectionFor" | "visibleFiles">): ReviewNode[] {
 	const out: ReviewNode[] = [];
-	visibleFiles(deps.doc).forEach(function (path) {
-		const section = sectionFor(deps.doc, path);
+	deps.visibleFiles(deps.doc).forEach(function (path) {
+		const section = deps.sectionFor(deps.doc, path);
 		if (!section) return;
 		const heads = section.querySelectorAll(".bf-diff-line--hunk");
 		for (let index = 0; index < heads.length; index++) {
@@ -163,11 +161,11 @@ export function hunks(deps: Pick<FilterDeps, "doc">): ReviewNode[] {
 }
 
 /** The row a hunk lands on: its first changed line, else its first numbered row. */
-export function hunkRow(head: ReviewNode): ReviewNode | null {
+export function hunkRow(head: ReviewNode, readAnchor: FilterDeps["rowAnchor"]): ReviewNode | null {
 	let first: ReviewNode | null = null;
 	let node = head.nextElementSibling;
 	while (node && !(node.classList && node.classList.contains("bf-diff-line--hunk"))) {
-		if (node.classList && node.classList.contains("bf-diff-line") && rowAnchor(node)) {
+		if (node.classList && node.classList.contains("bf-diff-line") && readAnchor(node)) {
 			if (!first) first = node;
 			if (node.classList.contains("bf-diff-line--add") || node.classList.contains("bf-diff-line--del")) return node;
 		}
@@ -193,10 +191,10 @@ export function hunkIndex(deps: FilterDeps, heads: ReviewNode[]): number {
 		}
 		return at;
 	}
-	const main = byId(deps.doc, "rv-main");
-	const section = sectionFor(deps.doc, deps.currentFile ?? "") || sections(deps.doc)[0] || null;
+	const main = deps.byId(deps.doc, "rv-main");
+	const section = deps.sectionFor(deps.doc, deps.currentFile ?? "") || deps.sections(deps.doc)[0] || null;
 	if (!main || !section) return heads.length - 1;
-	const line = readingLine(main, section);
+	const line = deps.readingLine(main, section);
 	let above = -1;
 	for (index = 0; index < heads.length; index++) {
 		const head = heads[index];
@@ -217,27 +215,27 @@ export function moveHunk(deps: FilterDeps, step: number, inFile: boolean): void 
 	if (heads.length === 0) return;
 	const path = (deps.cursor && deps.cursor.path) || deps.currentFile || "";
 	if (inFile) {
-		const section = sectionFor(deps.doc, path);
+		const section = deps.sectionFor(deps.doc, path);
 		heads = heads.filter(function (head) {
 			return head.closest(".rv-file") === section;
 		});
 		if (heads.length === 0) {
-			deps.toast("No changes in " + splitPath(path).name);
+			deps.toast("No changes in " + deps.splitPath(path).name);
 			return;
 		}
 	}
 	const target = hunkIndex(deps, heads) + step;
 	if (target < 0 || target >= heads.length) {
-		deps.toast(inFile ? "No more changes in " + splitPath(path).name : "No more changes");
+		deps.toast(inFile ? "No more changes in " + deps.splitPath(path).name : "No more changes");
 		return;
 	}
 	const head = heads[target];
 	if (!head) return;
-	const row = hunkRow(head);
+	const row = hunkRow(head, deps.rowAnchor);
 	if (!row) return;
 	const home = row.closest(".rv-file");
 	if (!home) return;
-	const index = numberedRows(home).indexOf(row);
+	const index = deps.numberedRows(home).indexOf(row);
 	if (index < 0) return;
 	deps.placeCursor(home.getAttribute("data-path") ?? "", index, false, true);
 }

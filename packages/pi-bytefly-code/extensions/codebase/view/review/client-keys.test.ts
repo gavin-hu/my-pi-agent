@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createReviewFake, fakeNode } from "../../../../fixtures/review-web.ts";
+import { createReviewFake, fakeNode, reviewHelpers } from "../../../../fixtures/review-web.ts";
 import {
 	actsOnCursor,
 	copyAll,
@@ -26,6 +26,7 @@ function keysDeps(fake: ReturnType<typeof createReviewFake>, data: ReviewData, o
 		wrap: [] as Array<{ key: string; narrow: MediaQuery | null; button: ReviewNode | null }>,
 	};
 	const deps: KeysDeps = {
+		...reviewHelpers,
 		doc: fake.doc,
 		win: fake.win,
 		data,

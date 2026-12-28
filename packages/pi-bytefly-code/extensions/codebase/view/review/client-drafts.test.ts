@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createReviewFake, fakeNode, reviewDiffRow } from "../../../../fixtures/review-web.ts";
+import { createReviewFake, fakeNode, reviewDiffRow, reviewHelpers } from "../../../../fixtures/review-web.ts";
 import {
 	cancelComposer,
 	closeComposer,
@@ -38,6 +38,7 @@ function draftsDeps(fake: ReturnType<typeof createReviewFake>, data: ReviewData,
 		unplaceableDrafts: [] as UnplaceableDraft[],
 	};
 	const deps: DraftsDeps = {
+		...reviewHelpers,
 		doc: fake.doc,
 		win: fake.win,
 		data,

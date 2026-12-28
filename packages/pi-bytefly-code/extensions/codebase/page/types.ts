@@ -1,18 +1,19 @@
 /**
  * The page contract both doors, the comments, and the page lifecycle share.
  *
- * Types only: the page and holder live above, and each concrete piece imports its own module.
- * Keeping the shapes here lets every caller depend on the contract without importing another.
+ * Types only, and leaf imports only: the base kit, the comparison vocabulary, the page's config,
+ * and the other leaf type modules (`comment/types.ts`, `diff/model.ts`, `diff/provider.ts`). The
+ * page, the holder, and every concrete piece import these shapes without importing an
+ * implementation module.
  */
 
 import type { ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
-import type { MountSource } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
-import type { ReviewComment, ReviewStore } from "../comment/store.ts";
+import type { MountSource, ServeResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { ReviewComment, ReviewPageState, ReviewStore } from "../comment/types.ts";
 import type { ServeConfig } from "../config/browse.ts";
-import type { GitDiffProvider, GitStatusProvider } from "../diff/repo.ts";
-import type { ReviewScope } from "../diff/scope.ts";
-import type { ReviewCurrent } from "../transport/review/current.ts";
-import type { BrowseRoute } from "../transport/router.ts";
+import type { ReviewReader, SnapshotOutcome } from "../diff/model.ts";
+import type { GitDiffProvider, GitStatusProvider } from "../diff/provider.ts";
+import type { ReviewPreset, ReviewScope } from "../diff/scope.ts";
 
 /** The readers a root has, swapped together when the page follows the session to another one. */
 export interface PageReaders {
@@ -41,6 +42,37 @@ export interface ReviewSeam {
 	/** Create the part if this session can, for a page that was mounted without one. */
 	ready(): Promise<ReviewPart | undefined>;
 }
+
+/** The review as one request reads it: the root, its reader, and its page. */
+export interface ReviewCurrent {
+	/** The checkout this request reads, and the repository's name. */
+	place(): { root: string; repo: string };
+	/** The reader for the root this request reads — rebuilt when the root moved. */
+	reader(): ReviewReader;
+	/** The session's page, or undefined when no review is open. */
+	page(): ReviewPageState | undefined;
+	/** One page's snapshot, or the sentence a scope with no answer owes. */
+	snapshotOf(page: ReviewPageState): Promise<SnapshotOutcome>;
+	/**
+	 * Drop the marks naming a file this page's diff no longer holds.
+	 *
+	 * The reader is the authority on what a path names now, so the prune lives here rather than in
+	 * each refusal: a read that fails prunes nothing, which leaves the caller's answer exactly as it
+	 * was before the marks could be checked.
+	 */
+	pruneMarks(page: ReviewPageState): Promise<void>;
+	/** The open page's snapshot, or the sentence a session with no page owes. */
+	snapshot(): Promise<SnapshotOutcome>;
+	/** Mint the page for a scope — and the preset that names it, when one does. */
+	openPage(scope: ReviewScope, preset?: ReviewPreset): Promise<ReviewPageState>;
+}
+
+/** The tree's request router, with the mount's prefix already stripped by `serve`. */
+export type BrowseRoute = (
+	method: string,
+	url: string,
+	headers: Record<string, string | string[] | undefined>,
+) => Promise<ServeResponse>;
 
 /** The diff's half as the page exposes it to a door: the session's store and reader plus its hooks. */
 export interface PageReview extends Pick<ReviewPart, "store" | "current"> {

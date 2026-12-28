@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { createReviewFake, fakeNode, reviewDiffRow, type FakeNode } from "../../../../fixtures/review-web.ts";
+import {
+	createReviewFake,
+	fakeNode,
+	reviewDiffRow,
+	reviewHelpers,
+	type FakeNode,
+} from "../../../../fixtures/review-web.ts";
 import {
 	closeSend,
 	commentOnSelection,
@@ -36,6 +42,7 @@ function composerDeps(
 		stored: 0,
 	};
 	const deps: ComposerDeps = {
+		...reviewHelpers,
 		doc: fake.doc,
 		win: fake.win,
 		data,

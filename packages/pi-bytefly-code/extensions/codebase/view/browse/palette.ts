@@ -7,4 +7,7 @@
 
 import { browserSource } from "../browser-source.ts";
 
-export const PALETTE_CLIENT_JS = browserSource("browse-palette.js");
+/** The quick-open palette fragment, read on demand. */
+export function paletteClientJs(): string {
+	return browserSource("browse-palette.js");
+}
