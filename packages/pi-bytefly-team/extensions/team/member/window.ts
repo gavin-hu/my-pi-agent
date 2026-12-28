@@ -119,6 +119,7 @@ export function openTeamWindow(pi: ExtensionAPI, options: TeamWindowOptions): Te
 					teammateName: async (details) =>
 						(await options.defer.teammate.get()).teammateOf(details as Readonly<Record<string, unknown>> | undefined)
 							?.name,
+					now: options.now ?? Date.now,
 				},
 				ctx,
 				cwd,

@@ -274,13 +274,20 @@ export function reviewGate(
 	}
 	if (holds(card, actor)) return { error: `${heldBy(card, ownerLabel)} ${holderRefusal("review")}` };
 	const wrongSigner = penRefusal(actor, effectiveAuthority(authority, card.contract));
-	// The office that answers: the keyboard, the seat spending a lead board's pen, or an independent
-	// session with an id answering a plain review. An actor with only a label cannot claim it.
+	// The office that answers: the keyboard, the seat spending a lead board's pen, or a team-member
+	// session answering a plain review. Membership is the round's fact: an unjoined pane has no
+	// standing to sign work no bus gave it.
 	let office: "person" | "lead" | "reviewer";
 	if (isPerson(actor)) office = "person";
 	else if (wrongSigner === undefined) office = "lead";
-	else if (actor.id !== undefined && !holds(card, actor)) office = "reviewer";
-	else return { error: wrongSigner ?? `the pen is the person's; this session is ${actor.label}.` };
+	else if (actor.id !== undefined && !holds(card, actor)) {
+		if (actor.member !== true) {
+			return {
+				error: `${actor.label} is not on the round: an independent reviewer answers only as a team member — join with \`/team join\`, or have the pen sign.`,
+			};
+		}
+		office = "reviewer";
+	} else return { error: wrongSigner ?? `the pen is the person's; this session is ${actor.label}.` };
 	// The note rides the sign, and the card keeps it or refuses it without asking anything else — so
 	// it is asked here, last: after the refusals that mean the card cannot be signed at all, and
 	// before the command a review runs, which a note the card cannot hold would only waste.
@@ -294,9 +301,9 @@ export function reviewGate(
 /**
  * Record the spot-check of finished work: the pen's or an independent reviewer's, and never the holder's.
  *
- * The run is the one a session presented, held by {@link evidenceFor} rather than trusted — this door
- * starts no process, because the person signing did not make the run and cannot vouch for one it did
- * not see.
+ * A person or the seat answers the run a session presented; an independent reviewer brings its own run,
+ * already made in the presented tree and handed in as `rawVerified`, so its sign records evidence the
+ * signer itself produced. The door never starts a process here.
  */
 export function review(
 	card: Card,
@@ -305,6 +312,7 @@ export function review(
 	text?: unknown,
 	ownerLabel?: string,
 	authority: BoardAuthority = "person",
+	rawVerified?: unknown,
 ): Prepared {
 	// `reviewGate` is asked again under the lock: a door cannot record a sign it skipped.
 	const gate = reviewGate(card, actor, text, ownerLabel, authority);
@@ -331,9 +339,16 @@ export function review(
 	// of the card's own shape ever unstamps a sign (card #1078).
 	const repeat = signed;
 	// A repeat writes no stamp, so it reads no run: the presentation it answered was consumed by that
-	// sign. Everything else is a stamp, and a stamp needs the run the presentation carried — which the
-	// request gate above has already refused to do without.
-	const evidence = repeat ? {} : evidenceFor(card, card.contract?.request?.verified);
+	// sign. Everything else is a stamp, and a stamp needs the run it vouches for: the presented run for
+	// the person or the seat, the reviewer's own run for the reviewer office.
+	const evidence = repeat
+		? {}
+		: evidenceFor(
+				card,
+				gate.authority === "reviewer" ? rawVerified : card.contract?.request?.verified,
+				gate.authority,
+				card.contract?.request?.verified,
+			);
 	if ("error" in evidence) return { error: evidence.error };
 	if (repeat && !noted.wrote) {
 		return { changed: false, fields: null, ...(owes ? { notice: "review" as const } : {}) };
@@ -371,16 +386,51 @@ export function review(
  * whole rule exists to prevent — a reviewer's green standing over wording the card has since
  * changed.
  */
-function evidenceFor(card: Card, raw: unknown): { verified?: Verification } | { error: string } {
+function evidenceFor(
+	card: Card,
+	raw: unknown,
+	office: "person" | "lead" | "reviewer" = "person",
+	presented?: unknown,
+): { verified?: Verification } | { error: string } {
+	const named = card.contract?.verify;
+	if (office === "reviewer") {
+		if (raw === undefined) {
+			const cmd = named ?? "the contract's verify";
+			return {
+				error: `${cardRef(card.id)}'s independent reviewer must run \`${cmd}\` itself: \`card sign ${card.id} root <path>\` runs it in the presented tree.`,
+			};
+		}
+		if (!isVerification(raw)) {
+			return { error: `${cardRef(card.id)}'s reviewer run is not a command, an exit, and a moment.` };
+		}
+		if (named === undefined) {
+			return { error: `${cardRef(card.id)}'s contract names no command, so there is no run to record.` };
+		}
+		if (named !== raw.cmd) {
+			return { error: `${cardRef(card.id)}'s contract names \`${named}\`, not \`${raw.cmd}\`; review the card again.` };
+		}
+		if (raw.exit !== 0) return { error: failedSpotCheck(card, raw.cmd, raw.exit) };
+		if (isVerification(presented)) {
+			if (presented.sha !== undefined && raw.sha !== presented.sha) {
+				return {
+					error: `${cardRef(card.id)}'s reviewer run is not the tree the card presented: run \`card sign ${card.id} root <path>\` in the presented tree.`,
+				};
+			}
+			if (presented.tree !== undefined && raw.tree !== presented.tree) {
+				return {
+					error: `${cardRef(card.id)}'s reviewer run is not the tree the card presented: run \`card sign ${card.id} root <path>\` in the presented tree.`,
+				};
+			}
+		}
+		return { verified: raw };
+	}
 	if (raw === undefined) {
 		// Fail closed where a command is named: the card asked for a run, and a sign without one is
 		// the belief this gate replaced.
-		const named = card.contract?.verify;
 		if (named !== undefined) return { error: unverifiedSpotCheck(card, named) };
 		return {};
 	}
 	if (!isVerification(raw)) return { error: `${cardRef(card.id)}'s run is not a command, an exit, and a moment.` };
-	const named = card.contract?.verify;
 	if (named === undefined) {
 		return { error: `${cardRef(card.id)}'s contract names no command, so there is no run to record.` };
 	}

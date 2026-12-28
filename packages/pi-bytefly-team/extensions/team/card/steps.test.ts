@@ -16,7 +16,7 @@ const NOW = 10_000;
 const LEAD: Actor = { id: "s-lead", label: "gavin" };
 const SEAT: Actor = { id: "s-seat", label: "seat", seat: "held" };
 const CORE: Actor = { id: "s-core", label: "api-core" };
-const OTHER: Actor = { id: "s-other", label: "api-other" };
+const OTHER: Actor = { id: "s-other", label: "api-other", member: true };
 const THIRD: Actor = { id: "s-third", label: "api-third" };
 const FOURTH: Actor = { id: "s-fourth", label: "api-fourth" };
 const PERSON = personActor();
@@ -464,8 +464,25 @@ describe("forward requirements", () => {
 		expect(refusal(applyOp(asked, { kind: "review" }, CORE, NOW + 6, boardOf(asked), CONFIG))).toContain(
 			"is spot-checked by somebody who does not hold it",
 		);
-		// An independent session with an id answers a plain review as reviewer on either pen setting.
-		const asReviewer = accepted(applyOp(asked, { kind: "review", text: "ok" }, OTHER, NOW + 6, boardOf(asked), CONFIG));
+		// An independent member answers a plain review as reviewer with its own fresh run.
+		expect(refusal(applyOp(asked, { kind: "review", text: "ok" }, OTHER, NOW + 6, boardOf(asked), CONFIG))).toContain(
+			"must run `bun run check` itself",
+		);
+		expect(
+			refusal(
+				applyOp(
+					asked,
+					{ kind: "review", text: "ok", verified: { ...VERIFIED, sha: "def5678" } },
+					OTHER,
+					NOW + 6,
+					boardOf(asked),
+					CONFIG,
+				),
+			),
+		).toContain("not the tree the card presented");
+		const asReviewer = accepted(
+			applyOp(asked, { kind: "review", text: "ok", verified: VERIFIED }, OTHER, NOW + 6, boardOf(asked), CONFIG),
+		);
 		expect(asReviewer.review).toMatchObject({ by: "api-other", authority: "reviewer", verified: VERIFIED });
 		expect(asReviewer.contract?.request).toBeUndefined();
 		const second = approved();

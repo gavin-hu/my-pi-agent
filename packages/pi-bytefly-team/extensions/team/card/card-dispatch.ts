@@ -31,6 +31,7 @@ import { refusal } from "./answer.ts";
 import { type CallResult, type CallSeams, deliverFor, type Opened, openCall } from "./call.ts";
 import { handCard } from "./hand.ts";
 import type { CardArgs } from "./params.ts";
+import { reviewGate } from "./lead.ts";
 import { claimNext } from "./row.ts";
 import { claimTreeNote, worktreePremise, worktreeRequiredRefusal } from "./worktree.ts";
 import type { BoardSession } from "./session.ts";
@@ -537,8 +538,23 @@ async function signCard(call: CardCall, raw: string): Promise<CallResult> {
 	const card = await call.store.read(raw);
 	if (card === undefined) return refusal(call.action, call.me, `${cardRef(raw)} does not exist.`);
 	const sign = signWord(card);
+	const authority = effectiveAuthority(call.store.config().authority, card.contract);
 	// An approval covers the plan as well as its wording, so the proof is taken here as `present` takes it.
 	const artifact = sign === "approve" ? (await call.proofOf(raw)).artifact : undefined;
+	// An independent reviewer signs its own run, not the holder's presentation: ask the gate first, run
+	// only if it will answer as reviewer, and hand the evidence to the state machine under its lock.
+	let verified: unknown;
+	let ran = false;
+	if (sign === "review") {
+		const gate = reviewGate(card, call.me, args.note, call.ownerLabel, authority);
+		if (!("error" in gate) && gate.authority === "reviewer") {
+			const evidence = await call.verifiedFor(call.store, raw, args.root, "reviewer");
+			if (evidence !== undefined && "error" in evidence) return refusal(call.action, call.me, evidence.error);
+			verified = evidence?.verified;
+			ran = verified !== undefined;
+		}
+	}
+	const at = ran ? call.runtime.now() : call.now;
 	const written = await call.write(
 		sign === "approve"
 			? {
@@ -549,6 +565,7 @@ async function signCard(call: CardCall, raw: string): Promise<CallResult> {
 			: {
 					kind: "review",
 					...(args.note === undefined ? {} : { text: args.note }),
+					...(verified === undefined ? {} : { verified }),
 				},
 		// A sign owes its owner the message, by the same body the keyboard's door sends it: a tool that
 		// signed in silence would be a gate nobody heard open.
@@ -565,7 +582,7 @@ async function signCard(call: CardCall, raw: string): Promise<CallResult> {
 					actor: call.me,
 					ctx: call.ctx,
 					deliver: deliverFor(call.pi, call.deps),
-					at: call.now,
+					at,
 					by: signMark(call.me).by,
 					audience: {
 						roster: () => call.runtime.roster(call.ctx.cwd),
@@ -575,6 +592,7 @@ async function signCard(call: CardCall, raw: string): Promise<CallResult> {
 				return { ...(settled.card === undefined ? {} : { card: settled.card }), line: settled.line };
 			},
 		},
+		at,
 	);
 	// The gate this call answered, as `present` reports the one it asked: the todo nudge tells a sign from
 	// an ask, and a lane change from either.

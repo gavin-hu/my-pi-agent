@@ -17,6 +17,7 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { Actor, SeatStanding } from "../board/contract.ts";
+import { membershipOf } from "../session/membership.ts";
 import type { SessionRecord } from "../session/record.ts";
 import {
 	type PeerRow,
@@ -90,6 +91,8 @@ export interface SessionName {
 	name?: string;
 	/** Which seat this session holds, the one fact a card gate reads: absent for a peer. */
 	seat?: SeatStanding;
+	/** Whether this session is a member of the round on the bus, not a solo board or an unjoined pane. */
+	member?: true;
 }
 
 /**
@@ -117,6 +120,7 @@ export function actorOf(who: SessionName): Actor {
 		...(who.id === undefined ? {} : { id: who.id }),
 		label: wordOf(who),
 		...(who.seat === undefined ? {} : { seat: who.seat }),
+		...(who.member === undefined ? {} : { member: who.member }),
 	};
 }
 
@@ -139,6 +143,8 @@ export interface WhoSeams {
 	seatStanding(dir: string, holder: { id: string } | undefined): Promise<SeatStanding | undefined>;
 	/** The team's name for a row's `details`, when the row carries one. */
 	teammateName(details: unknown): string | undefined | Promise<string | undefined>;
+	/** The clock the roster's liveness and membership are judged by. */
+	now: () => number;
 	/** This process, so a suite can drive a `/new`; the product supplies nothing. */
 	pid?: number;
 }
@@ -167,10 +173,12 @@ export async function whoAt(seams: WhoSeams, ctx: ExtensionContext, cwd: string)
 		holder === undefined ? undefined : { id: holder },
 	);
 	const name = await seams.teammateName(mine?.details);
+	const membership = id === undefined ? undefined : membershipOf(roster, { id, pid }, seams.now());
 	return {
 		...(holder === undefined ? {} : { id: holder }),
 		...(name === undefined ? {} : { name }),
 		...(seat === undefined ? {} : { seat }),
+		...(membership?.kind === "member" ? { member: true as const } : {}),
 	};
 }
 

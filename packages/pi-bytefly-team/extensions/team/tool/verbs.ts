@@ -121,7 +121,7 @@ export const CARD_VERBS: Verbs<CardAction> = {
 			"records the approved plan file (after `plan` action `present`) and the card's four promises, and drops any approval",
 		present:
 			"asks the signature its lane owes — the contract's approval in `plan` (the plan is reviewed by `plan` action `present`), the run past `execute`",
-		sign: "writes the signature its gate owes, as the pen allows",
+		sign: "writes the signature its gate owes, as the pen allows; an independent team reviewer runs the contract's verify itself (name `root` for its tree) and signs that run",
 		resign: "drops the spot-check a moved trunk outgrew, keeping contract and approval",
 		close: "ends a card in `execute`, recording the merge the caller names",
 		hand: "offers it to a peer, who claims it; the card stays nobody's",
@@ -141,7 +141,7 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		note: ["id", "note"],
 		contract: ["id", "path", "goal", "acceptance", "scopeOut", "verify", "authority", "deps", "tests", "paths"],
 		present: ["id", "note", "root"],
-		sign: ["id", "note"],
+		sign: ["id", "note", "root"],
 		resign: ["id"],
 		close: ["id", "instruction", "landed"],
 		hand: ["id", "to", "note"],

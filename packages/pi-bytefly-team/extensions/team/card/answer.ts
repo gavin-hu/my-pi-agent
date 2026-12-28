@@ -100,12 +100,12 @@ export type CardOp =
 	 */
 	| ({ kind: "approve"; text?: unknown; artifact?: ArtifactProof } & HolderLabel)
 	/**
-	 * Sign the spot-check a session presented, in `execute`: the person's or an independent reviewer's,
-	 * never the card's holder. `text` is noted with the sign, and the run it records is the
-	 * presentation's — this op carries none, because a sign vouches for a run somebody made rather than
-	 * for one it might make.
+	 * Sign the spot-check a session presented, in `execute`: the person's, the seat's, or an independent
+	 * team member reviewer's, never the card's holder. `text` is noted with the sign. The person or seat
+	 * signs the presented run; an independent reviewer hands in `verified`, its own fresh run in the
+	 * presented tree.
 	 */
-	| ({ kind: "review"; text?: unknown } & HolderLabel)
+	| ({ kind: "review"; text?: unknown; verified?: unknown } & HolderLabel)
 	/**
 	 * Drop the spot-check a moved trunk outgrew, and keep everything else: the re-sign in one write.
 	 *
