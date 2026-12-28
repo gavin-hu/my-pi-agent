@@ -24,6 +24,7 @@ import { registerCodeTool } from "./code/tool.ts";
 import { registerReadTool } from "./file-read/tool.ts";
 import fileOpen from "./file-open/index.ts";
 import { registerGitTool } from "./git/tool.ts";
+import { createWorktreeRuntime } from "./git/worktree/runtime.ts";
 import { registerTools as registerWorktreeTools } from "./git/worktree/tools.ts";
 import { registerTools as registerGoalTools } from "./goal/tools.ts";
 import type { GoalRuntime } from "./goal/runtime.ts";
@@ -123,7 +124,7 @@ function captureTools(): CapturedTool[] {
 	registerJobTools(pi, {} as unknown as JobsRuntime);
 	registerMemoryTools(pi, {} as unknown as MemoryRuntime);
 	registerGitTool(pi);
-	registerWorktreeTools(pi);
+	registerWorktreeTools(pi, createWorktreeRuntime(pi));
 	registerCodeTool(pi);
 	registerReadTool(pi);
 	fileOpen(pi);

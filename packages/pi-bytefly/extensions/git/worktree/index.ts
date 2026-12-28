@@ -41,32 +41,15 @@ import { registerCommands } from "./commands.ts";
 import { type BuiltinFactory, registerRootTools } from "./root-tools.ts";
 import type { WorktreeState } from "./state.ts";
 import { registerTools } from "./tools.ts";
-import {
-	ENV_BRANCH,
-	ENV_MAIN,
-	ENV_ROOT,
-	applyWorktreeEnv,
-	clearConfigCache,
-	configFor,
-	getActive,
-	getInactiveOverrides,
-	getRoot,
-	getSkipOverrides,
-	noteUnverifiableCommand,
-	publishWorktree,
-	resetDiagnostics,
-	resetGitignoreOffer,
-	setActive,
-	setBaseCwd,
-	setInactiveOverrides,
-	setStatus,
-} from "./runtime.ts";
+import { createWorktreeRuntime, ENV_BRANCH, ENV_MAIN, ENV_ROOT, type WorktreeRuntime } from "./runtime.ts";
 
 export interface WorktreeRegistration {
 	/** File Pi records as the extension entry, for inactive-override reporting. */
 	entryPath: string;
 	/** Test seam: override the host built-in factories used by `root-tools.ts`. */
 	createBuiltin?: BuiltinFactory;
+	/** Test seam: inspect the per-registration runtime instead of creating one inside. */
+	runtime?: WorktreeRuntime;
 }
 
 /** Prompt section describing the active worktree, shown while the session is isolated. */
@@ -79,9 +62,17 @@ export function formatWorktreeSection(state: WorktreeState): string {
 	);
 }
 
-export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }: WorktreeRegistration): void {
+export function registerWorktree(
+	pi: ExtensionAPI,
+	{ entryPath, createBuiltin, runtime: injectedRuntime }: WorktreeRegistration,
+): void {
 	if (!isExtensionAreaEnabled("worktree", "git")) return;
-	registerRootTools(pi, { getRoot, getSkipOverrides }, { createBuiltin });
+	const runtime = injectedRuntime ?? createWorktreeRuntime(pi);
+	registerRootTools(
+		pi,
+		{ getRoot: () => runtime.getRoot(), getSkipOverrides: () => runtime.getSkipOverrides() },
+		{ createBuiltin },
+	);
 	/** The close seam, loaded with the first shutdown that has a lock to release. */
 	let teardown: Teardown | undefined;
 	const teardownOf = async (): Promise<Teardown> =>
@@ -100,11 +91,11 @@ export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }:
 		// it, and a module moved under this process fails here instead of in a tool call.
 		const { assertDeferredPresent } = await import("@gavin-hu/pi-bytefly/lib/host/lazy.ts");
 		assertDeferredPresent(import.meta.url, ["index.ts", "commands.ts", "registry.ts"]);
-		setBaseCwd(ctx.cwd);
-		setActive(null);
-		clearConfigCache();
-		resetDiagnostics();
-		resetGitignoreOffer();
+		runtime.setBaseCwd(ctx.cwd);
+		runtime.setActive(null);
+		runtime.clearConfigCache();
+		runtime.resetDiagnostics();
+		runtime.resetGitignoreOffer();
 
 		// A child `pi` process (subagent) inherits an active worktree. Bind to
 		// it without creating, locking, or persisting anything; the parent owns
@@ -113,7 +104,7 @@ export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }:
 		const envRoot = event.reason === "startup" ? process.env[ENV_ROOT] : undefined;
 		if (envRoot) {
 			const borrowedPath = realPathOfNearest(envRoot);
-			if (existsSync(borrowedPath) && (await repoRoot(pi, borrowedPath))) {
+			if (existsSync(borrowedPath) && (await repoRoot(runtime.runGit, borrowedPath))) {
 				const borrowedMain = process.env[ENV_MAIN] ? realPathOfNearest(process.env[ENV_MAIN]) : borrowedPath;
 				const borrowed: WorktreeState = {
 					active: true,
@@ -125,9 +116,9 @@ export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }:
 					baseRefMode: "head",
 					createdByUs: false,
 				};
-				setActive(borrowed);
-				setStatus(ctx, `${GLYPHS.worktree} ${worktreeLabel(borrowed)} (inherited)`);
-				publishWorktree(pi, borrowed);
+				runtime.setActive(borrowed);
+				runtime.setStatus(ctx, `${GLYPHS.worktree} ${worktreeLabel(borrowed)} (inherited)`);
+				runtime.publishWorktree(borrowed);
 				ctx.ui.notify(`Using parent worktree ${borrowed.path}`, "info");
 			} else {
 				delete process.env[ENV_ROOT];
@@ -136,11 +127,11 @@ export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }:
 			}
 		}
 
-		await reconcileWorktree(pi, ctx);
-		if (!getActive()) setStatus(ctx, undefined);
+		await reconcileWorktree(runtime, ctx);
+		if (!runtime.getActive()) runtime.setStatus(ctx, undefined);
 
-		setInactiveOverrides(findInactiveOverrides(pi, entryPath));
-		const inactive = getInactiveOverrides();
+		runtime.setInactiveOverrides(findInactiveOverrides(pi, entryPath));
+		const inactive = runtime.getInactiveOverrides();
 		if (inactive.length > 0) {
 			ctx.ui.notify(
 				`Worktree isolation is not active for: ${inactive.join(", ")}. Those tools keep their default behavior; set skipOverrides or remove the conflicting extension.`,
@@ -148,12 +139,12 @@ export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }:
 			);
 		}
 
-		if (event.reason === "startup" && !getActive()) {
+		if (event.reason === "startup" && !runtime.getActive()) {
 			const flag = pi.getFlag("worktree");
 			if (typeof flag === "string" && flag.trim()) {
 				const name = flag.trim() === "true" ? undefined : flag.trim();
 				try {
-					const { state } = await enterWorktree(pi, ctx, { name });
+					const { state } = await enterWorktree(runtime, ctx, { name });
 					ctx.ui.notify(enteredWorktree(state), "info");
 				} catch (error) {
 					if (isWorktreeCancelled(error)) {
@@ -174,41 +165,41 @@ export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }:
 			// bounded window before reconciling, so two incarnations never race one lock (#1201).
 			await (await teardownOf()).reclaim("worktree");
 			const { reconcileOwnLocks } = await import("./locks.ts");
-			const reconciled = await reconcileOwnLocks(pi, ctx);
+			const reconciled = await reconcileOwnLocks(runtime, ctx);
 			if (reconciled !== undefined) ctx.ui.notify(reconciled, "info");
 		}
 
 		// Keep the process environment in step with the restored binding: a peer
 		// extension or a child process reads PI_WORKTREE_* (lib/env.ts), and this
 		// session may have replaced one that exported a different root.
-		applyWorktreeEnv(getActive());
+		runtime.applyWorktreeEnv(runtime.getActive());
 	});
 
 	pi.on("session_tree", async (_event, ctx) => {
-		await reconcileSessionTree(pi, ctx);
+		await reconcileSessionTree(runtime, ctx);
 	});
 
 	pi.on("session_shutdown", (_event, ctx) => {
 		// Release our lock but never remove the worktree on shutdown; cleanup is
 		// an explicit exit or `/worktree prune`. The unlock runs behind the deadline, so a
 		// git exec that never answers cannot hold `/reload` (#1201).
-		const state = getActive();
+		const state = runtime.getActive();
 		if (state && !state.borrowed && state.lockReason) {
 			void teardownOf()
 				.then((seam) =>
-					seam.close("worktree", () => unlockWorktree(pi, state.repoRoot, state.path), {
+					seam.close("worktree", () => unlockWorktree(runtime.runGit, state.repoRoot, state.path), {
 						notify: (line) => ctx.ui.notify(line, "warning"),
 					}),
 				)
 				.catch(() => {});
 		}
 		// Do not leave this session's root exported for the next one in this process.
-		applyWorktreeEnv(null);
-		setStatus(ctx, undefined);
+		runtime.applyWorktreeEnv(null);
+		runtime.setStatus(ctx, undefined);
 	});
 
 	pi.on("before_agent_start", (event) => {
-		const state = getActive();
+		const state = runtime.getActive();
 		if (!state) return;
 		event.systemPromptOptions.cwd = state.path;
 		event.systemPromptOptions.sections = {
@@ -218,15 +209,15 @@ export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }:
 	});
 
 	pi.on("tool_call", (event) => {
-		const state = getActive();
+		const state = runtime.getActive();
 		if (!state) return;
-		const config = configFor(state.repoRoot);
+		const config = runtime.configFor(state.repoRoot);
 		if (event.toolName === "bash") {
 			const command = (event.input as { command?: string }).command ?? "";
 			const block = analyzeBashCommand(command, state.path, config);
 			// A command the guard lets through unverified is the one gap the transcript
 			// cannot show, so count it for `/worktree` instead of losing it.
-			if (!block && isUnverifiable(command)) noteUnverifiableCommand();
+			if (!block && isUnverifiable(command)) runtime.noteUnverifiableCommand();
 			return block;
 		}
 		// The Windows shell has no re-rooting and no guard, so it is refused rather
@@ -239,6 +230,6 @@ export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }:
 
 	// --- model surface -----------------------------------------------------
 
-	registerTools(pi);
-	registerCommands(pi);
+	registerTools(pi, runtime);
+	registerCommands(pi, runtime);
 }

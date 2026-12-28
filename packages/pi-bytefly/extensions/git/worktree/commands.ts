@@ -25,6 +25,7 @@ import {
 	pruneWorktrees,
 	worktreeSnapshot,
 } from "./lifecycle.ts";
+import type { WorktreeRuntime } from "./runtime.ts";
 import type { WorktreeAction } from "./screen.ts";
 import { withRailsSuppressed } from "@gavin-hu/pi-bytefly/lib/host/rails.ts";
 import { dockSlot } from "@gavin-hu/pi-bytefly/lib/surface/tui/dock.ts";
@@ -72,29 +73,29 @@ async function reportLifecycle(ctx: ExtensionContext, verb: string, run: () => P
 	}
 }
 
-async function runEnter(pi: ExtensionAPI, ctx: ExtensionContext, name: string | undefined): Promise<void> {
+async function runEnter(runtime: WorktreeRuntime, ctx: ExtensionContext, name: string | undefined): Promise<void> {
 	if (await refuseInMode(ctx)) return;
 	// The path on its own line: a command's answer is read without a tool result beside it,
 	// and "which directory am I in now" is the question entering answers.
 	await reportLifecycle(ctx, "Enter", async () => {
-		const { state } = await enterWorktree(pi, ctx, { name });
+		const { state } = await enterWorktree(runtime, ctx, { name });
 		return `${enteredWorktree(state)}\n${state.path}`;
 	});
 }
 
-async function runExit(pi: ExtensionAPI, ctx: ExtensionContext): Promise<void> {
+async function runExit(runtime: WorktreeRuntime, ctx: ExtensionContext): Promise<void> {
 	if (await refuseInMode(ctx)) return;
-	await reportLifecycle(ctx, "Exit", async () => (await exitWorktree(pi, ctx, {})).output);
+	await reportLifecycle(ctx, "Exit", async () => (await exitWorktree(runtime, ctx, {})).output);
 }
 
-async function runPrune(pi: ExtensionAPI, ctx: ExtensionContext): Promise<void> {
+async function runPrune(runtime: WorktreeRuntime, ctx: ExtensionContext): Promise<void> {
 	if (await refuseInMode(ctx)) return;
-	ctx.ui.notify(await pruneWorktrees(pi, ctx), "info");
+	ctx.ui.notify(await pruneWorktrees(runtime, ctx), "info");
 }
 
 /** The bare command: the list screen in a terminal, the status text elsewhere. */
-async function showWorktrees(pi: ExtensionAPI, ctx: ExtensionContext): Promise<void> {
-	const snapshot = await worktreeSnapshot(pi, ctx);
+async function showWorktrees(runtime: WorktreeRuntime, ctx: ExtensionContext): Promise<void> {
+	const snapshot = await worktreeSnapshot(runtime, ctx);
 	if (ctx.mode !== "tui") {
 		ctx.ui.notify(formatWorktreeStatus(snapshot), "info");
 		return;
@@ -104,26 +105,26 @@ async function showWorktrees(pi: ExtensionAPI, ctx: ExtensionContext): Promise<v
 	// inside a mounted screen. Prune runs in place, so its verb stays on the screen.
 	const { WorktreeListComponent } = await import("./screen.ts");
 	const { modeOf } = await import("@gavin-hu/pi-bytefly/lib/host/mode-state.ts");
-	const action = await withRailsSuppressed(pi, () =>
+	const action = await withRailsSuppressed(runtime.pi, () =>
 		ctx.ui.custom<WorktreeAction | undefined>((tui, theme, _keybindings, done) => {
 			return new WorktreeListComponent({
 				snapshot,
 				theme,
 				requestRender: () => tui.requestRender(),
 				onDone: (next) => done(next),
-				reload: () => worktreeSnapshot(pi, ctx),
-				prune: () => pruneWorktrees(pi, ctx),
+				reload: () => worktreeSnapshot(runtime, ctx),
+				prune: () => pruneWorktrees(runtime, ctx),
 				mode: modeOf(ctx.sessionManager.getBranch()),
 				viewportRowsSource: () => dockSlot(tui.terminal?.rows),
 			});
 		}),
 	);
 	if (!action) return;
-	if (action.kind === "exit") await runExit(pi, ctx);
-	else await runEnter(pi, ctx, action.name);
+	if (action.kind === "exit") await runExit(runtime, ctx);
+	else await runEnter(runtime, ctx, action.name);
 }
 
-export function registerCommands(pi: ExtensionAPI): void {
+export function registerCommands(pi: ExtensionAPI, runtime: WorktreeRuntime): void {
 	pi.registerCommand("worktree", {
 		description: "Manage git worktrees: the worktree screen, or enter, exit, and prune",
 		getArgumentCompletions: (prefix) => {
@@ -136,7 +137,7 @@ export function registerCommands(pi: ExtensionAPI): void {
 			const [sub = "", ...rest] = args.trim().split(/\s+/).filter(Boolean);
 
 			if (sub === "") {
-				await showWorktrees(pi, ctx);
+				await showWorktrees(runtime, ctx);
 				return;
 			}
 			// Only `enter` takes an argument. Anything else is a typo, and a typo that
@@ -149,13 +150,13 @@ export function registerCommands(pi: ExtensionAPI): void {
 
 			switch (sub) {
 				case "enter":
-					await runEnter(pi, ctx, rest[0]);
+					await runEnter(runtime, ctx, rest[0]);
 					return;
 				case "exit":
-					await runExit(pi, ctx);
+					await runExit(runtime, ctx);
 					return;
 				case "prune":
-					await runPrune(pi, ctx);
+					await runPrune(runtime, ctx);
 					return;
 				default:
 					ctx.ui.notify(`Unknown worktree subcommand "${sub}".\n${USAGE}`, "error");

@@ -11,16 +11,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { adoptedState, linkedWorktreeAt } from "./adopt.ts";
 import { checkCheckout, claimLock, liveLockSentence, unlockWorktree } from "./git.ts";
-import {
-	applyWorktreeEnv,
-	clearConfigCache,
-	getActive,
-	lockSelfFor,
-	publishWorktree,
-	setActive,
-	setBaseCwd,
-	setStatus,
-} from "./runtime.ts";
+import type { WorktreeRuntime } from "./runtime.ts";
 import { loadState, persistState, type WorktreeState } from "./state.ts";
 import { refusalMessage, worktreeLabel } from "./status.ts";
 
@@ -29,20 +20,24 @@ function appendTo(pi: ExtensionAPI): (customType: string, data?: unknown) => voi
 }
 
 /** Restore the binding recorded on the branch, or adopt a linked worktree when it records nothing. */
-export async function reconcileWorktree(pi: ExtensionAPI, ctx: ExtensionContext): Promise<WorktreeState | null> {
-	if (getActive()) return getActive();
+export async function reconcileWorktree(
+	runtime: WorktreeRuntime,
+	ctx: ExtensionContext,
+): Promise<WorktreeState | null> {
+	const { pi, runGit } = runtime;
+	if (runtime.getActive()) return runtime.getActive();
 	const recorded = loadState(ctx);
 
 	if (recorded?.active) {
-		const check = await checkCheckout(pi, recorded.path, recorded.repoRoot);
+		const check = await checkCheckout(runGit, recorded.path, recorded.repoRoot);
 		if (check.ok) {
 			// A restored binding is a tree this session is about to work in, so it holds the lock
 			// or it says it does not: a `/resume` used to re-bind a worktree whose lock named the
 			// process that had died, and a peer's prune read that as stale and could sweep it.
-			const claim = await claimLock(pi, recorded.repoRoot, recorded.path, lockSelfFor(ctx));
+			const claim = await claimLock(runGit, recorded.repoRoot, recorded.path, runtime.lockSelfFor(ctx));
 			if (claim.status === "refused") {
 				persistState(appendTo(pi), { ...recorded, active: false });
-				setStatus(ctx, undefined);
+				runtime.setStatus(ctx, undefined);
 				ctx.ui.notify(
 					`${liveLockSentence(recorded.path, claim.held)} Its recorded binding was cleared and the session continues in ${ctx.cwd}.`,
 					"warning",
@@ -50,9 +45,9 @@ export async function reconcileWorktree(pi: ExtensionAPI, ctx: ExtensionContext)
 				return null;
 			}
 			const restored: WorktreeState = { ...recorded, lockReason: claim.reason };
-			setActive(restored);
-			setStatus(ctx, `${GLYPHS.worktree} ${worktreeLabel(recorded)}`);
-			publishWorktree(pi, restored);
+			runtime.setActive(restored);
+			runtime.setStatus(ctx, `${GLYPHS.worktree} ${worktreeLabel(recorded)}`);
+			runtime.publishWorktree(restored);
 			ctx.ui.notify(`Restored worktree ${worktreeLabel(recorded)}`, "info");
 			if (claim.status === "unheld") {
 				ctx.ui.notify(
@@ -67,7 +62,7 @@ export async function reconcileWorktree(pi: ExtensionAPI, ctx: ExtensionContext)
 		if (check.reason !== "unverified") {
 			persistState(appendTo(pi), { ...recorded, active: false });
 		}
-		setStatus(ctx, undefined);
+		runtime.setStatus(ctx, undefined);
 		ctx.ui.notify(refusalMessage(check, recorded.path, ctx.cwd), "warning");
 		return null;
 	}
@@ -76,9 +71,9 @@ export async function reconcileWorktree(pi: ExtensionAPI, ctx: ExtensionContext)
 	// binding. Adopt it only when the branch records nothing at all: an explicit exit writes
 	// `active: false`, and a reload of that branch must stay unbound rather than snap back.
 	if (recorded === undefined) {
-		const linked = await linkedWorktreeAt(pi, ctx.cwd);
+		const linked = await linkedWorktreeAt(pi, ctx.cwd, runGit);
 		if (linked !== undefined) {
-			const claim = await claimLock(pi, linked.repoRoot, linked.path, lockSelfFor(ctx));
+			const claim = await claimLock(runGit, linked.repoRoot, linked.path, runtime.lockSelfFor(ctx));
 			if (claim.status === "refused") {
 				ctx.ui.notify(
 					`${liveLockSentence(linked.path, claim.held)} This session continues in ${ctx.cwd} without isolation.`,
@@ -87,10 +82,10 @@ export async function reconcileWorktree(pi: ExtensionAPI, ctx: ExtensionContext)
 				return null;
 			}
 			const adopted = adoptedState(linked, claim.reason);
-			setActive(adopted);
+			runtime.setActive(adopted);
 			persistState(appendTo(pi), adopted);
-			setStatus(ctx, `${GLYPHS.worktree} ${worktreeLabel(adopted)}`);
-			publishWorktree(pi, adopted);
+			runtime.setStatus(ctx, `${GLYPHS.worktree} ${worktreeLabel(adopted)}`);
+			runtime.publishWorktree(adopted);
 			if (claim.status === "unheld") {
 				ctx.ui.notify(
 					"Could not lock the worktree; a peer's prune may remove it while this session works here.",
@@ -101,27 +96,27 @@ export async function reconcileWorktree(pi: ExtensionAPI, ctx: ExtensionContext)
 		}
 	}
 
-	if (!getActive()) setStatus(ctx, undefined);
+	if (!runtime.getActive()) runtime.setStatus(ctx, undefined);
 	return null;
 }
 
 /** Rebuild the worktree binding after a `/tree` hop, releasing the old owned lock first. */
-export async function reconcileSessionTree(pi: ExtensionAPI, ctx: ExtensionContext): Promise<void> {
-	const current = getActive();
+export async function reconcileSessionTree(runtime: WorktreeRuntime, ctx: ExtensionContext): Promise<void> {
+	const current = runtime.getActive();
 	// A child process inherits the parent's worktree and never owns its lifecycle; a tree hop in
 	// the parent must not be mirrored into the borrowed session.
 	if (current?.borrowed) return;
 
 	if (current) {
-		if (current.lockReason) await unlockWorktree(pi, current.repoRoot, current.path);
-		setActive(null);
+		if (current.lockReason) await unlockWorktree(runtime.runGit, current.repoRoot, current.path);
+		runtime.setActive(null);
 	}
-	clearConfigCache();
-	setBaseCwd(ctx.cwd);
+	runtime.clearConfigCache();
+	runtime.setBaseCwd(ctx.cwd);
 
-	const state = await reconcileWorktree(pi, ctx);
-	applyWorktreeEnv(state);
-	publishWorktree(pi, state);
-	if (state) setStatus(ctx, `${GLYPHS.worktree} ${worktreeLabel(state)}`);
-	else setStatus(ctx, undefined);
+	const state = await reconcileWorktree(runtime, ctx);
+	runtime.applyWorktreeEnv(state);
+	runtime.publishWorktree(state);
+	if (state) runtime.setStatus(ctx, `${GLYPHS.worktree} ${worktreeLabel(state)}`);
+	else runtime.setStatus(ctx, undefined);
 }

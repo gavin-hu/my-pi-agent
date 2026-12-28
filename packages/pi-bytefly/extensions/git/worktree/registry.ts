@@ -14,6 +14,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type ExtensionAPI, getAgentDir } from "@earendil-works/pi-coding-agent";
+import type { RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { writeJsonFile } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
@@ -216,7 +217,7 @@ export interface StatusOptions {
  * two places a path is resolved — so this does not walk the ancestors again.
  */
 export async function statusOf(
-	pi: ExtensionAPI,
+	run: RunGit,
 	entry: ManagedWorktree,
 	options: StatusOptions = {},
 ): Promise<CheckoutStatus> {
@@ -241,7 +242,7 @@ export async function statusOf(
 
 	if (!existsSync(path)) return base;
 
-	const dirty = await statusEntries(pi, path);
+	const dirty = await statusEntries(run, path);
 	const baseRef = options.baseRef;
 	// A status git refused is not a clean checkout: the row says the changes are unread, because
 	// "clean" is a claim about files nobody looked at.
@@ -256,14 +257,14 @@ export async function statusOf(
 	// the base, so `ahead` reports 0 for each and cannot tell them apart. This can.
 	const since = options.record?.base.commit;
 	if (since) {
-		const made = await commitsAhead(pi, path, since);
+		const made = await commitsAhead(run, path, since);
 		if (made !== undefined) base.commits = made;
 	}
 	if (baseRef) {
 		// A count git refused is not zero work: leave the numbers at their defaults and make
 		// no `merged` claim from a reading that never came back.
-		const ahead = await commitsAhead(pi, path, baseRef);
-		const behind = await commitsBehind(pi, path, baseRef);
+		const ahead = await commitsAhead(run, path, baseRef);
+		const behind = await commitsBehind(run, path, baseRef);
 		if (ahead !== undefined && behind !== undefined) {
 			base.ahead = ahead;
 			base.behind = behind;

@@ -11,7 +11,7 @@
 import { basename } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { linkedWorktreeCheckout } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
-import { createExecRunner, hasGitPointerFile, headSha, repoStateFor } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
+import { createExecRunner, hasGitPointerFile, headSha, repoStateFor, type RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 import { mergeBase } from "./git.ts";
 import type { WorktreeState } from "./state.ts";
@@ -33,7 +33,11 @@ export interface LinkedWorktree {
  * no `.git/worktrees/<name>` store (a submodule, a separate git dir) answers no tree: only a real
  * linked worktree binds the session.
  */
-export async function linkedWorktreeAt(pi: ExtensionAPI, cwd: string): Promise<LinkedWorktree | undefined> {
+export async function linkedWorktreeAt(
+	pi: ExtensionAPI,
+	cwd: string,
+	run: RunGit = createExecRunner(pi),
+): Promise<LinkedWorktree | undefined> {
 	if (!hasGitPointerFile(cwd)) return undefined;
 	const state = await repoStateFor(pi, cwd);
 	if (state.kind !== "repo" || state.inWorktree !== true || state.root === undefined) return undefined;
@@ -42,8 +46,8 @@ export async function linkedWorktreeAt(pi: ExtensionAPI, cwd: string): Promise<L
 	if (main === undefined) return undefined;
 	const repoRoot = realPathOfNearest(main);
 	if (repoRoot === path) return undefined;
-	const mainHead = await headSha(createExecRunner(pi), repoRoot);
-	const baseCommit = mainHead === undefined ? undefined : await mergeBase(pi, path, mainHead);
+	const mainHead = await headSha(run, repoRoot);
+	const baseCommit = mainHead === undefined ? undefined : await mergeBase(run, path, mainHead);
 	return {
 		path,
 		repoRoot,

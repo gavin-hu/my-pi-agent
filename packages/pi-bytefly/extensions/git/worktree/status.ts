@@ -9,14 +9,14 @@
  */
 
 import { basename } from "node:path";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { mapConcurrent } from "@gavin-hu/pi-bytefly/lib/base/pool.ts";
-import { createExecRunner, defaultBranch } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
+import { defaultBranch } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { loadConfig } from "./config.ts";
 import { gapLines, type IsolationGap, isolationGaps } from "./gaps.ts";
 import { type CheckoutRefusal, listManagedWorktrees, type ManagedWorktree, repoRoot } from "./git.ts";
 import { reconcileRegistry, statusOf, type CheckoutStatus, registryFileFor } from "./registry.ts";
-import { configFor, getActive, getInactiveOverrides, getUnverifiableCommands } from "./runtime.ts";
+import type { WorktreeRuntime } from "./runtime.ts";
 import type { WorktreeState } from "./state.ts";
 
 export function worktreeLabel(state: WorktreeState): string {
@@ -143,33 +143,33 @@ export interface WorktreeSnapshot {
 }
 
 /** Read the session's worktree status once, for either surface to render. */
-export async function worktreeSnapshot(pi: ExtensionAPI, ctx: ExtensionContext): Promise<WorktreeSnapshot> {
-	const active = getActive();
+export async function worktreeSnapshot(runtime: WorktreeRuntime, ctx: ExtensionContext): Promise<WorktreeSnapshot> {
+	const active = runtime.getActive();
 	// A gap the user cannot see is a gap they cannot weigh, so they are computed for
 	// every read rather than cached from session start.
 	const gaps = active
 		? isolationGaps({
 				platform: process.platform,
-				activeTools: pi.getActiveTools(),
-				config: configFor(active.repoRoot),
-				unverifiableCommands: getUnverifiableCommands(),
+				activeTools: runtime.pi.getActiveTools(),
+				config: runtime.configFor(active.repoRoot),
+				unverifiableCommands: runtime.getUnverifiableCommands(),
 			})
 		: [];
 
 	const managed: ManagedRow[] = [];
 	let baseBranch: string | undefined;
-	const root = active?.repoRoot ?? (await repoRoot(pi, ctx.cwd));
+	const root = active?.repoRoot ?? (await repoRoot(runtime.runGit, ctx.cwd));
 	if (root) {
 		const config = loadConfig(root);
-		const entries = await listManagedWorktrees(pi, root, config);
-		const { registry } = reconcileRegistry(await registryFileFor(pi, root), root, entries, { persist: false });
-		baseBranch = await defaultBranch(createExecRunner(pi), root);
+		const entries = await listManagedWorktrees(runtime.runGit, root, config);
+		const { registry } = reconcileRegistry(await registryFileFor(runtime.pi, root), root, entries, { persist: false });
+		baseBranch = await defaultBranch(runtime.runGit, root);
 		const baseRef = baseBranch ? `origin/${baseBranch}` : undefined;
 		// Keyed by the canonical path the registry stores, so a row's record is one
 		// lookup instead of a scan of every record.
 		const records = new Map(registry.worktrees.map((record) => [record.path, record]));
 		const row = async (entry: ManagedWorktree): Promise<ManagedRow> => {
-			return { entry, status: await statusOf(pi, entry, { baseRef, record: records.get(entry.path) }) };
+			return { entry, status: await statusOf(runtime.runGit, entry, { baseRef, record: records.get(entry.path) }) };
 		};
 		// Each row is up to four git reads; four at a time keeps the list in the order
 		// git reports while overlapping the waits. Per-call env overrides are scoped to
@@ -177,7 +177,7 @@ export async function worktreeSnapshot(pi: ExtensionAPI, ctx: ExtensionContext):
 		managed.push(...(await mapConcurrent(entries, 4, row)));
 	}
 
-	return { active, gaps, inactiveOverrides: getInactiveOverrides(), managed, baseBranch };
+	return { active, gaps, inactiveOverrides: runtime.getInactiveOverrides(), managed, baseBranch };
 }
 
 /** Human-readable status: current worktree, override conflicts, gaps, managed worktrees. */
@@ -210,6 +210,6 @@ export function formatWorktreeStatus(snapshot: WorktreeSnapshot): string {
 }
 
 /** Read the status and render it: what the `list` action and a headless `/worktree` print. */
-export async function worktreeStatus(pi: ExtensionAPI, ctx: ExtensionContext): Promise<string> {
-	return formatWorktreeStatus(await worktreeSnapshot(pi, ctx));
+export async function worktreeStatus(runtime: WorktreeRuntime, ctx: ExtensionContext): Promise<string> {
+	return formatWorktreeStatus(await worktreeSnapshot(runtime, ctx));
 }

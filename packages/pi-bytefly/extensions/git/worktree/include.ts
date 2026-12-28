@@ -9,7 +9,7 @@
 
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, symlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 
 function escapeRegExp(char: string): string {
 	return char.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -108,7 +108,7 @@ export function isIncluded(relPath: string, patterns: string[]): boolean {
  * file. Returns the copied repo-relative paths.
  */
 export async function copyIncludes(
-	pi: ExtensionAPI,
+	run: RunGit,
 	repoRoot: string,
 	worktreeDir: string,
 	patterns: string[],
@@ -116,9 +116,7 @@ export async function copyIncludes(
 ): Promise<string[]> {
 	if (patterns.length === 0) return [];
 
-	const listed = await pi.exec("git", ["ls-files", "--others", "--ignored", "--exclude-standard", "-z"], {
-		cwd: repoRoot,
-	});
+	const listed = await run(["ls-files", "--others", "--ignored", "--exclude-standard", "-z"], { cwd: repoRoot });
 	if (listed.code !== 0) return [];
 
 	const excluded = excludePrefix?.replace(/\/+$/, "");

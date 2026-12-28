@@ -4,6 +4,7 @@ import type { ExtensionAPI, Theme } from "@earendil-works/pi-coding-agent";
 import { Text, visibleWidth } from "@earendil-works/pi-tui";
 import type { WorktreeCancelledDetails } from "./result.ts";
 import type { WorktreeState } from "./state.ts";
+import { createWorktreeRuntime } from "./runtime.ts";
 import { registerTools, type WorktreeDetails } from "./tools.ts";
 
 type RenderDetails = WorktreeDetails | WorktreeCancelledDetails;
@@ -39,7 +40,7 @@ function renderWorktree(
 			render = (tool as { renderResult?: RenderResult }).renderResult;
 		},
 	} as unknown as ExtensionAPI;
-	registerTools(pi);
+	registerTools(pi, createWorktreeRuntime(pi));
 	if (render === undefined) throw new Error("worktree tool did not register a renderer");
 	const component = render(
 		{ content: [{ type: "text", text: options.text ?? "" }], details },
