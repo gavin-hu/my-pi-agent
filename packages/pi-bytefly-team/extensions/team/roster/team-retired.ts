@@ -18,14 +18,11 @@
  * Value-only, and no state: the clock and the paths are the caller's.
  */
 
-import { randomBytes } from "node:crypto";
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { hasErrorCode, messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import { ensurePrivateDir, FILE_MODE } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { labelKey } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import { asTeamNames, TEAM_VERSION, teamFile, type TeamNames } from "./retirement.ts";
-import { type BoardLock, lockBoard } from "../board/lock.ts";
-import { renameInto } from "../board/write.ts";
+import { publishRecord, type RecordFile, underBoardLock } from "../board/record-write.ts";
 
 /** What a read found: no record at all, one this build understands, or one it cannot use. */
 export type TeamNamesRead =
@@ -36,22 +33,10 @@ export type TeamNamesRead =
 /** What a write did, or why it wrote nothing. */
 export type TeamNamesWrite = { ok: true; names: TeamNames } | { ok: false; error: string };
 
-/** What every verb needs: the board's directory, its lock's directory, and the clock. */
-export interface TeamFile {
-	/** The board's directory, where the record lies. */
-	dir: string;
-	/** The board lock's directory: this machine's, never the store a sync client replicates. */
-	lockDir: string;
+/** What every verb needs: the record file's protocol, plus the clock the verb acts at. */
+export interface TeamFile extends RecordFile {
 	/** The moment the verb acts at, as epoch milliseconds. */
 	now: number;
-	/**
-	 * A suite's seam: runs after the record is renamed into place and before it is read back.
-	 *
-	 * That instant is the one a local lock cannot order — the window a sync client delivers the other
-	 * machine's copy in — so a case stands here and writes the rival it means to lose to. The product
-	 * supplies nothing.
-	 */
-	afterWrite?: (path: string) => Promise<void>;
 }
 
 /** The retired names one board holds, or why it cannot be read. A missing file is an empty set. */
@@ -103,44 +88,39 @@ async function underLock(
 	file: TeamFile,
 	run: (current: TeamNames) => TeamNamesWrite | Promise<TeamNamesWrite>,
 ): Promise<TeamNamesWrite> {
-	ensurePrivateDir(file.dir);
-	let lock: BoardLock | undefined;
-	try {
-		lock = await lockBoard(file.lockDir);
-	} catch (error) {
-		return { ok: false, error: `the team's names could not be locked (${messageOf(error)}).` };
-	}
-	if (lock === undefined)
-		return { ok: false, error: "the team's names are being written by another session; ask again." };
-	try {
+	const locked = await underBoardLock(file, async () => {
 		const read = await readNames(file.dir);
-		if (read.kind === "unreadable") {
-			return { ok: false, error: `the team's names cannot be read (${read.why}), so this build changes nothing.` };
-		}
-		return await run(read.kind === "names" ? read.names : { v: TEAM_VERSION, retired: {} });
-	} finally {
-		await lock.release();
+		if (read.kind === "unreadable") return { kind: "unreadable" as const, why: read.why };
+		const current = read.kind === "names" ? read.names : { v: TEAM_VERSION, retired: {} };
+		return { kind: "ready" as const, value: await run(current) };
+	});
+	if (locked.kind === "busy")
+		return { ok: false, error: "the team's names are being written by another session; ask again." };
+	if (locked.kind === "failed")
+		return { ok: false, error: `the team's names could not be locked (${locked.why}).` };
+	if (locked.value.kind === "unreadable") {
+		return {
+			ok: false,
+			error: `the team's names cannot be read (${locked.value.why}), so this build changes nothing.`,
+		};
 	}
+	return locked.value.value;
 }
 
 /** Publish one record, then prove it is the record that landed. */
 async function writeNames(file: TeamFile, names: TeamNames): Promise<TeamNamesWrite> {
 	const target = teamFile(file.dir);
-	const temp = `${target}.tmp-${process.pid}-${randomBytes(4).toString("hex")}`;
 	const text = `${JSON.stringify(names, null, "\t")}\n`;
-	try {
-		await writeFile(temp, text, { mode: FILE_MODE });
-		await renameInto(temp, target);
-		if (file.afterWrite !== undefined) await file.afterWrite(target);
-	} catch (error) {
-		await rm(temp, { force: true });
-		return { ok: false, error: `the team's names could not be written (${messageOf(error)}).` };
+	const outcome = await publishRecord(target, text, {
+		...(file.afterWrite === undefined ? {} : { afterWrite: file.afterWrite }),
+	});
+	if (outcome.kind === "written") return { ok: true, names };
+	if (outcome.kind === "conflict") {
+		return {
+			ok: false,
+			error:
+				"another session wrote the team's names in the same instant, so this write was refused rather than forced over it — read it again.",
+		};
 	}
-	const landed = await readFile(target, "utf-8").catch(() => undefined);
-	if (landed === text) return { ok: true, names };
-	return {
-		ok: false,
-		error:
-			"another session wrote the team's names in the same instant, so this write was refused rather than forced over it — read it again.",
-	};
+	return { ok: false, error: `the team's names could not be written (${outcome.why}).` };
 }

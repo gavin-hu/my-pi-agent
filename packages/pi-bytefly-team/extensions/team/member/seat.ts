@@ -14,16 +14,14 @@
  * {@link SeatNamer}, so this module states the record and the door states where names come from.
  */
 
-import { randomBytes } from "node:crypto";
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { hasErrorCode, messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import { ensurePrivateDir, FILE_MODE } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import type { SeatStanding } from "../board/contract.ts";
 import { sameWho } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import { SEAT_FILE } from "../board/root.ts";
-import { type BoardLock, lockBoard } from "../board/lock.ts";
-import { removeIfProven, renameInto } from "../board/write.ts";
+import { publishRecord, type RecordFile, underBoardLock } from "../board/record-write.ts";
+import { removeIfProven } from "../board/write.ts";
 
 export { SEAT_FILE };
 
@@ -128,23 +126,10 @@ export type SeatWrite =
 	  }
 	| { ok: false; refusal: SeatRefusal };
 
-/** What every verb needs: the board's directory, its lock's directory, and the clock. */
-export interface SeatFile {
-	/** The board's directory, where the record lies. */
-	dir: string;
-	/** The board lock's directory: this machine's, never the store a sync client replicates. */
-	lockDir: string;
+/** What every verb needs: the record file's protocol, plus the clock the verb acts at. */
+export interface SeatFile extends RecordFile {
 	/** The moment the verb acts at, as epoch milliseconds. */
 	now: number;
-	/**
-	 * A suite's seam: runs after the record is renamed into place and before it is read back — and, for
-	 * a drop, after the drop has read its copy and before that copy is taken aside.
-	 *
-	 * That instant is the one a local lock cannot order — the window a sync client delivers the
-	 * other machine's copy in — so a case stands here and writes the rival it means to lose to.
-	 * The product supplies nothing.
-	 */
-	afterWrite?: (path: string) => Promise<void>;
 }
 
 /**
@@ -355,19 +340,10 @@ export async function dropSeat(file: SeatFile & { holder: SeatHolder }): Promise
  * answers `busy`, the same reason a rival's rename does.
  */
 async function underLock(file: SeatFile, run: (current: SeatRead) => Promise<SeatWrite>): Promise<SeatWrite> {
-	ensurePrivateDir(file.dir);
-	let lock: BoardLock | undefined;
-	try {
-		lock = await lockBoard(file.lockDir);
-	} catch (error) {
-		return { ok: false, refusal: { kind: "failed", why: messageOf(error) } };
-	}
-	if (lock === undefined) return { ok: false, refusal: { kind: "busy" } };
-	try {
-		return await run(await readSeat(file.dir));
-	} finally {
-		await lock.release();
-	}
+	const locked = await underBoardLock(file, async () => await run(await readSeat(file.dir)));
+	if (locked.kind === "busy") return { ok: false, refusal: { kind: "busy" } };
+	if (locked.kind === "failed") return { ok: false, refusal: { kind: "failed", why: locked.why } };
+	return locked.value;
 }
 
 /**
@@ -379,18 +355,13 @@ async function underLock(file: SeatFile, run: (current: SeatRead) => Promise<Sea
  */
 async function writeSeat(file: SeatFile, lease: SeatLease): Promise<SeatRefusal | undefined> {
 	const target = join(file.dir, SEAT_FILE);
-	const temp = `${target}.tmp-${process.pid}-${randomBytes(4).toString("hex")}`;
 	const text = `${JSON.stringify(lease, null, "\t")}\n`;
-	try {
-		await writeFile(temp, text, { mode: FILE_MODE });
-		await renameInto(temp, target);
-	} catch (error) {
-		await rm(temp, { force: true });
-		return { kind: "failed", why: messageOf(error) };
-	}
-	await file.afterWrite?.(target);
-	const landed = await readFile(target, "utf-8").catch(() => undefined);
-	return landed === text ? undefined : { kind: "busy" };
+	const outcome = await publishRecord(target, text, {
+		...(file.afterWrite === undefined ? {} : { afterWrite: file.afterWrite }),
+	});
+	if (outcome.kind === "written") return undefined;
+	if (outcome.kind === "conflict") return { kind: "busy" };
+	return { kind: "failed", why: outcome.why };
 }
 
 /**
