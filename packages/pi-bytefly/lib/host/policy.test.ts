@@ -6,7 +6,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ToolAnnotations } from "@earendil-works/pi-coding-agent";
-import { isReadAction, type Verbs } from "../record/workflow/actions.ts";
+import { isReadAction, type Verbs } from "./policy/verbs.ts";
 import {
 	EFFECTS,
 	buildPolicyTable,

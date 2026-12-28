@@ -17,6 +17,7 @@ import {
 	callLine,
 	detailsOrLine,
 	reuseLines,
+	textRows as sharedTextRows,
 	toolDetails,
 	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
@@ -38,10 +39,9 @@ import {
 } from "./schema.ts";
 import { ACTION_FIELDS, type MemoryDetails, type MemoryNote, type MemoryScope } from "./types.ts";
 
-/** One row per line of a multi-line string, split before the width kit clips it. */
+/** The shared row splitter, with each line sanitized before it is drawn. */
 function textRows(text: string, fold: "clip" | "wrap"): WidthLine[] {
-	if (text === "") return [];
-	return text.split("\n").map((line) => ({ text: sanitizeLine(line), fold }));
+	return sharedTextRows(text, fold).map((row) => ({ text: sanitizeLine(row.text), fold }));
 }
 
 export const TOOL_NAME = MEMORY_TOOL;

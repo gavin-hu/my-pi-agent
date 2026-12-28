@@ -8,10 +8,13 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { POLICY_CONTRIBUTION_CHANNEL } from "../events.ts";
-import type { Effect } from "./effect-table.ts";
+import { ROUTE_EXEMPT } from "../routing.ts";
+import { EFFECTS, type Effect, type PolicyTable } from "./effect-table.ts";
 import type { Rule } from "./mode-stack.ts";
-import type { Verbs } from "./verbs.ts";
+import { VERBS, type Verbs } from "./verbs.ts";
+
+/** EventBus channel: base policy asks every loaded extension for its contribution at session start. */
+export const POLICY_CONTRIBUTION_CHANNEL = "my-pi-agent/policy-contribution";
 
 /** One facet's answer to the policy bus: any subset of the policy surfaces it owns. */
 export interface PolicyContribution {
@@ -23,6 +26,25 @@ export interface PolicyContribution {
 	readonly planRules?: readonly Rule[];
 	/** Routing exemptions this facet states, keyed by tool name. */
 	readonly routeExempt?: Readonly<Record<string, string>>;
+}
+
+/** Payload on {@link POLICY_CONTRIBUTION_CHANNEL}: the one door a facet answers through. */
+export interface PolicyContributionEvent {
+	/** Add one facet's policy contribution. */
+	add(contribution: PolicyContribution): void;
+}
+
+/** Merge contributions over base into one cached table. */
+export function buildPolicyTable(contributions: readonly PolicyContribution[] = []): PolicyTable {
+	const effects: Record<string, Effect> = { ...EFFECTS };
+	const verbs: Verbs<string>[] = [...VERBS];
+	const routeExempt: Record<string, string> = { ...ROUTE_EXEMPT };
+	for (const contribution of contributions) {
+		for (const [tool, effect] of Object.entries(contribution.effects ?? {})) effects[tool] = effect;
+		for (const actionTable of contribution.verbs ?? []) verbs.push(actionTable);
+		Object.assign(routeExempt, contribution.routeExempt);
+	}
+	return { effects, verbs, routeExempt };
 }
 
 /** Ask every loaded extension for its policy contribution, synchronously over `pi.events`. */

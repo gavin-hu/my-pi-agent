@@ -41,18 +41,18 @@ import {
 	toolDetails,
 	type ToolCallText,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
-import { contractSentence, promiseFieldRefusal } from "./doc/contract.ts";
-import { PLAN_WRITE_INPUTS } from "./doc/verbs.ts";
-import { NOTE_OUTCOMES } from "./doc/notes.ts";
-import { MAX_STEPS } from "./doc/projections.ts";
-import { PLAN_ACTIONS, PLAN_FIELDS, PLAN_TOOL, type PlanAction, type PlanRuntime } from "./runtime.ts";
-import { createPlanPolicy, hiddenToolError } from "./policy.ts";
-import { PlanToolResult, toPlanStructured } from "./result.ts";
-import { planRefusal } from "./tools/refusal.ts";
-import type { PlanDetails } from "./types.ts";
-import { createLazyPlanWebReview, NO_SERVER_DEPS } from "./web/web-lazy.ts";
+import { contractSentence, promiseFieldRefusal } from "../doc/contract.ts";
+import { PLAN_WRITE_INPUTS } from "../doc/verbs.ts";
+import { NOTE_OUTCOMES } from "../doc/notes.ts";
+import { MAX_STEPS } from "../doc/projections.ts";
+import { PLAN_ACTIONS, PLAN_FIELDS, PLAN_TOOL, type PlanAction, type PlanRuntime } from "../runtime.ts";
+import { createPlanPolicy, hiddenToolError } from "../policy.ts";
+import { PlanToolResult, toPlanStructured } from "../result.ts";
+import { planRefusal } from "./refusal.ts";
+import type { PlanDetails } from "../types.ts";
+import { createLazyPlanWebReview, NO_SERVER_DEPS } from "../web/web-lazy.ts";
 
-import type { PlanWebReview } from "./web.ts";
+import type { PlanWebReview } from "../web/server.ts";
 
 export const PlanParams = Type.Object({
 	action: StringEnum(PLAN_ACTIONS, {
@@ -121,10 +121,10 @@ function withStructured<Details extends PlanDetails>(
 	return { ...result, structuredContent };
 }
 
-type EnterModule = typeof import("./tools/enter.ts");
-type WriteModule = typeof import("./tools/write.ts");
-type PresentModule = typeof import("./tools/present.ts");
-type ExitModule = typeof import("./tools/exit.ts");
+type EnterModule = typeof import("./enter.ts");
+type WriteModule = typeof import("./write.ts");
+type PresentModule = typeof import("./present.ts");
+type ExitModule = typeof import("./exit.ts");
 
 /** One action module as the guarded load hands it back: the module, or why it is not here. */
 export type Loaded<Module> = { ok: true; module: Module } | { ok: false; why: string };
@@ -142,10 +142,10 @@ export type PlanActionLoader = (action: PlanAction) => Promise<unknown>;
 
 /** One thunk per verb, so each spec catches its own rejection and the other three still land. */
 const ACTION_MODULES = {
-	enter: () => import("./tools/enter.ts"),
-	write: () => import("./tools/write.ts"),
-	present: () => import("./tools/present.ts"),
-	exit: () => import("./tools/exit.ts"),
+	enter: () => import("./enter.ts"),
+	write: () => import("./write.ts"),
+	present: () => import("./present.ts"),
+	exit: () => import("./exit.ts"),
 } as const;
 
 /** Load one action's module, turning a rejection into the reason its refusal names. */

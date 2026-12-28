@@ -13,6 +13,7 @@ import {
 	reuseCallText,
 	reuseLines,
 	streamingCallText,
+	textRows,
 	toolCallTitle,
 	toolDetails,
 	type WidthLine,
@@ -24,12 +25,6 @@ import { UNAVAILABLE_TEXT, formatAnswerText, optionSummary, questionHeaders, una
 import { askViaDialogs, type QuestionUI } from "./dialogs.ts";
 import { QuestionParams, QuestionResult, normalizeQuestions, type QuestionArgs } from "./schema.ts";
 import type { AskResult } from "./types.ts";
-
-/** One row per line of a multi-line string, split before the width kit clips it. */
-function textRows(text: string, fold: "clip" | "wrap"): WidthLine[] {
-	if (text === "") return [];
-	return text.split("\n").map((line) => ({ text: line, fold }));
-}
 
 export const TOOL_NAME = QUESTION_TOOL;
 

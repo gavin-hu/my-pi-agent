@@ -22,7 +22,7 @@ import {
 	reuseLines,
 	syncElapsedTimer,
 	TailResult,
-	type WidthLine,
+	textRows,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
@@ -57,12 +57,6 @@ function refusal(rawAction: unknown, message: string) {
 
 /** Collapsed transcript rows before the result is truncated. */
 const RESULT_ROWS = 8;
-
-/** One row per line of a multi-line string, split before the width kit wraps it. */
-function textRows(text: string): WidthLine[] {
-	if (text === "") return [];
-	return text.split("\n").map((line) => ({ text: line, fold: "wrap" }));
-}
 
 const GUIDELINES = [
 	routeRule(JOB_TOOL),
@@ -243,7 +237,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 				]);
 			}
 			const outcome = detailsOrLine(theme, result, options.expanded, toolDetails<JobDetails>(result.details));
-			if ("line" in outcome) return reuseLines(context.lastComponent, textRows(outcome.line));
+			if ("line" in outcome) return reuseLines(context.lastComponent, textRows(outcome.line, "wrap"));
 			const details = outcome.details;
 
 			if (details.action === "logs" && details.logs !== undefined) {
@@ -312,7 +306,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 				return reuseLines(context.lastComponent, [{ text: line, clip: "middle" }]);
 			}
 
-			return reuseLines(context.lastComponent, textRows(rejectionLine(theme, result, options.expanded)));
+			return reuseLines(context.lastComponent, textRows(rejectionLine(theme, result, options.expanded), "wrap"));
 		},
 	});
 }

@@ -6,7 +6,7 @@
  * question from the other side — has the file moved since this session last announced it — which is why
  * the two live together: one module owns what the review knows about the file it is reviewing.
  *
- * Splitting them out of `web.ts` is what leaves that module the session and its sockets, so a change to
+ * Splitting them out of `web/server.ts` is what leaves that module the session and its sockets, so a change to
  * the note record, the refusal wording or the poll has one file to land in.
  */
 
@@ -15,7 +15,7 @@ import { NoteRefused, withDraftNote } from "../plan-note.ts";
 import { readPlanDocument } from "../doc/projections.ts";
 import { pageRevision, reviewText } from "../doc/digest.ts";
 import { PlanMovedError, PlanTooLargeError, type PlanStore, type StoredPlan } from "../plans.ts";
-import type { SaveResult } from "./web-router.ts";
+import type { SaveResult } from "./route.ts";
 
 /** What a write path reads: the store, and the anchor a save is validated against. */
 export interface WriteDeps {

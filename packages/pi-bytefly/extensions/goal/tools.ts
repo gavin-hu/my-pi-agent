@@ -15,8 +15,8 @@ import {
 	callLine,
 	detailsOrLine,
 	reuseLines,
+	textRows,
 	toolDetails,
-	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
@@ -27,12 +27,6 @@ import { recordGoal } from "./record.ts";
 import { openTodoCount } from "./open-todos.ts";
 import { GoalHeader } from "./tui.ts";
 import type { Goal, GoalAction, GoalDetails } from "./types.ts";
-
-/** One row per line of a multi-line string, split before the width kit clips it. */
-function textRows(text: string): WidthLine[] {
-	if (text === "") return [];
-	return text.split("\n").map((line) => ({ text: line }));
-}
 
 export const TOOL_NAME = GOAL_TOOL;
 

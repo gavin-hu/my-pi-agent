@@ -16,7 +16,7 @@ import { PLAN_FIELDS, PLAN_WRITE_INPUTS } from "./verbs.ts";
 import { planModeContext } from "../index.ts";
 import { composePlan } from "../plan-compose.ts";
 import { readPlanDocument } from "./projections.ts";
-import { DESCRIPTION } from "../tools.ts";
+import { DESCRIPTION } from "../tools/register.ts";
 import { enteredText } from "../tools/enter.ts";
 import { PLAN_ACTIONS } from "../runtime.ts";
 

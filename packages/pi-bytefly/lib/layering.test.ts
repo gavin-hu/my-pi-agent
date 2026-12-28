@@ -6,9 +6,9 @@
  * `record/session` < `record/store` < `record/{goal,todo,plans}` < `record/workflow`
  * < `surface`. `base` is the floor and imports no Pi package and no host I/O module.
  *
- * One upward import exists in the tree and is declared in the ledger below; the
- * suite fails when a second appears and when a ledger entry goes stale, the
- * same both-ways shape the tool rubric's gap ledger uses.
+ * No upward import exists in the tree; the ledger below stays empty and the suite
+ * still fails when one appears and when a ledger entry goes stale, the same
+ * both-ways shape the tool rubric's gap ledger uses.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -35,10 +35,8 @@ const RUNGS: readonly { prefix: string; rank: number }[] = [
 	{ prefix: "surface/", rank: 7 },
 ];
 
-/** The one upward import the tree carries today, pinned both ways. */
-const LEDGER: readonly { from: string; to: string }[] = [
-	{ from: "host/policy/effect-table.ts", to: "record/workflow/actions.ts" },
-];
+/** The upward imports the tree carries today, pinned both ways: none. */
+const LEDGER: readonly { from: string; to: string }[] = [];
 
 /**
  * What `base` may not import: the Pi host packages and the machine's I/O modules.

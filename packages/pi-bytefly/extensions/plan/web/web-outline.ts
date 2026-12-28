@@ -16,7 +16,7 @@
  */
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
+import { documentOf, type ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
 import type { NotesTally } from "./web-band.ts";
 import { type PageWords, type ProofCounts, type ReviewPageData } from "./web-payload.ts";
 import type { ReviewRole } from "../types.ts";
@@ -266,7 +266,7 @@ export function watchSections(
  */
 export function paintReadingSection(label: string): void {
 	// A page that has none — a node suite driving the pass — has nothing to paint, rather than a fault.
-	const doc = (globalThis as unknown as { document?: { getElementById(id: string): ClientNode | null } }).document;
+	const doc = documentOf<{ getElementById(id: string): ClientNode | null } | undefined>();
 	const where = doc === undefined ? null : doc.getElementById("reading-section");
 	if (!where) return;
 	where.textContent = label === "" ? "" : `\u00a7 ${label}`;
@@ -296,14 +296,10 @@ export function renderFacts(
 	entries: readonly OutlineEntry[],
 	proof?: ProofCounts,
 ): void {
-	const doc = (
-		globalThis as unknown as {
-			document: {
-				getElementById(id: string): ClientNode | null;
-				querySelectorAll(selector: string): ArrayLike<ClientNode>;
-			};
-		}
-	).document;
+	const doc = documentOf<{
+		getElementById(id: string): ClientNode | null;
+		querySelectorAll(selector: string): ArrayLike<ClientNode>;
+	}>();
 	// The island's own count, painted as it stands: the server read the plan's promise once, so the
 	// first HTML paint and this one cannot disagree. An island from a build before the field leaves the
 	// server's text alone rather than recomputing it here.

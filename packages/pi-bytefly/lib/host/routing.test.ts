@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { GIT_ACTIONS, GIT_VERBS } from "../record/workflow/actions.ts";
+import { GIT_ACTIONS, GIT_VERBS } from "./policy/verbs.ts";
 import {
 	CODEGRAPH_SHELL_VERBS,
 	GIT_SHELL_EXCEPTIONS,

@@ -51,7 +51,7 @@ import {
 import { registerPlansCommand } from "./plans-command.ts";
 import { createPlanPolicy, PLAN_REFUSAL_PREFIX, planAskSubject } from "./policy.ts";
 import { createPlanRuntime } from "./runtime.ts";
-import { registerTools } from "./tools.ts";
+import { registerTools } from "./tools/register.ts";
 import { branchTodos, unmarkedSteps } from "./todos.ts";
 import { createLazyPlanWebReview } from "./web/web-lazy.ts";
 

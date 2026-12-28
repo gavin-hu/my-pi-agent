@@ -10,7 +10,7 @@
  */
 
 import { jsonError, jsonResponse, type ServeResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
-import type { RouteRequest, ReviewRoute } from "./web-router.ts";
+import type { RouteRequest, ReviewRoute } from "./route.ts";
 
 export const OWNER_ROUTES: readonly ReviewRoute[] = [
 	{

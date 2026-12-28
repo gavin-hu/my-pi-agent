@@ -20,6 +20,7 @@ import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import {
 	rejectionLine,
 	streamingCallText,
+	textRows,
 	toolCallTitle,
 	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
@@ -78,12 +79,6 @@ export function formatReadCall(
 	if (typeof maxChars === "number") options.push(`max ${formatTokens(maxChars)}`);
 	if (options.length > 0) text += paint(theme, "faint", ` (${options.join(", ")})`);
 	return streamingCallText(theme, text, complete);
-}
-
-/** One row per line of a multi-line string, split before the width kit clips it. */
-function textRows(text: string): WidthLine[] {
-	if (text === "") return [];
-	return text.split("\n").map((line) => ({ text: line }));
 }
 
 /**

@@ -12,7 +12,6 @@
  * Value-only: the caller brings the value.
  */
 
-import type { PlanNote } from "./ledger.ts";
 import { PLAN_SECTIONS, sectionById, type SectionId } from "./sections.ts";
 
 /** Longest quote one note may carry: a selection, clipped, and never a second paragraph. */
@@ -61,6 +60,41 @@ export interface NoteOutcome {
 	rev?: string;
 	/** The agent's sentence about the note: why it declined, or the words it answered with. */
 	reason?: string;
+}
+
+/**
+ * One note a person filed against a section of the plan.
+ *
+ * A note names a section and quotes the words it is about, so it survives every rewrite the plan can
+ * take: a section's id outlives its heading, and a line number and a promise row do not. The quote is
+ * what the reader was looking at, kept so a card can say what it was about after the words changed;
+ * where it is *drawn* is derived on every read (`extensions/plan/doc/notes.ts`) and never stored, so a rewrite can
+ * never leave a placement behind that nothing can check.
+ */
+export interface PlanNote {
+	/** ISO instant the note was made: what orders a section's notes, and the page's to stamp. */
+	at: string;
+	/** The section it is filed under, as `PLAN_SECTIONS` names it — the key a signature uses too. */
+	section: string;
+	/** The words the reader had selected, when they had any. */
+	quote?: string;
+	text: string;
+	/** What the reader means by it: an argument, a direction with a scope, or a question. */
+	intent?: NoteIntent;
+	/** For a refine: how far the direction reaches. */
+	scope?: NoteScope;
+	/** What became of it, as the revision that answered it left it; written by `present`. */
+	outcome?: NoteOutcome;
+	resolved?: boolean;
+	/**
+	 * True while the note is the reader's draft: written, and not yet sent in a round.
+	 *
+	 * A draft is a record rather than one tab's memory, so the surface that wrote it and the other
+	 * surface reading the same plan both see it, a reload restores it, and leaving refuses while one
+	 * exists. Absent means sent — which is what every note written before this field holds, so an
+	 * older ledger reads exactly as it did.
+	 */
+	draft?: true;
 }
 
 /** The shape a revision's name may take, as the save route reads one. */

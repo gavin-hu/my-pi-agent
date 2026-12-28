@@ -51,10 +51,19 @@ interface RuntimeDocument {
  * `text` is set as `textContent`, never parsed: a card title and a plan's prose are both
  * model- or user-written, and the one property that cannot execute is the one to use.
  */
+/**
+ * The page's document, or a test's stand-in, as the slice the caller reads.
+ *
+ * Reached through `globalThis` because this project compiles without a DOM lib, and typed by the
+ * caller because a fragment may read only a few members of it. One cast here keeps every caller
+ * free of one.
+ */
+export function documentOf<T>(): T {
+	return (globalThis as unknown as { document: T }).document;
+}
+
 export function el(tag: string, className?: string, text?: string | null): ClientNode {
-	// Reached through `globalThis` and cast here, because this project compiles without a
-	// DOM lib; the cast names what the page guarantees — it is a browser, and it has one.
-	const node = (globalThis as unknown as { document: RuntimeDocument }).document.createElement(tag);
+	const node = documentOf<RuntimeDocument>().createElement(tag);
 	if (className) node.className = className;
 	if (text !== undefined && text !== null) node.textContent = String(text);
 	return node;

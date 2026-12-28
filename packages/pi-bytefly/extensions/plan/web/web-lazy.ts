@@ -3,8 +3,8 @@
  *
  * The browser review owns the served-page kit, the web kit, and the plan page; none of it
  * is needed to register `/plan` or the plan tools. `index.ts`, `commands.ts`, and
- * `tools.ts` therefore share this proxy over `lib/lazy`: the first review loads
- * `web.ts` once, and `closeAll` on shutdown only closes a review that was already
+ * `tools/register.ts` therefore share this proxy over `lib/lazy`: the first review loads
+ * `server.ts` once, and `closeAll` on shutdown only closes a review that was already
  * opened, so a session that never reviewed a plan imports none of the server.
  *
  * The synchronous reads (`current`, `parkedFor`) answer from what is already loaded, which is the
@@ -18,10 +18,10 @@
 
 import { lazy, lazySeam } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import type { PlanStore } from "../plans.ts";
-import type { PlanWebReview, PlanWebReviewDeps } from "../web.ts";
+import type { PlanWebReview, PlanWebReviewDeps } from "./server.ts";
 
 /** The review module, as the proxy loads it. */
-export type PlanWebModule = typeof import("../web.ts");
+export type PlanWebModule = typeof import("./server.ts");
 
 /** How the proxy reaches the review module; production uses the dynamic import. */
 export type PlanWebLoader = () => Promise<PlanWebModule>;
@@ -40,7 +40,7 @@ export const NO_SERVER_DEPS: PlanWebReviewDeps = {
 export function createLazyPlanWebReview(
 	store: PlanStore,
 	deps: PlanWebReviewDeps,
-	load: PlanWebLoader = () => import("../web.ts"),
+	load: PlanWebLoader = () => import("./server.ts"),
 ): PlanWebReview {
 	const review = lazy(async () => (await load()).createPlanWebReview(store, deps));
 	return lazySeam(review, {

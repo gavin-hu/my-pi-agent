@@ -10,7 +10,7 @@ import { Type } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import type { Handoff } from "./handoff.ts";
 import type { WorktreeState } from "./state.ts";
-import type { WorktreeAction, WorktreeActive, WorktreeDetails, WorktreeRow } from "./tools.ts";
+import type { WorktreeAction, WorktreeActive, WorktreeDetails, WorktreeRow } from "./types.ts";
 
 const WorktreeStateResult = Type.Object({
 	active: Type.Boolean(),

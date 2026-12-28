@@ -38,7 +38,7 @@ import {
 import { askReviewSurface } from "./surface-choice.ts";
 import { PlanViewComponent, type PlanViewAction } from "./render/tui.ts";
 import { reviewModel, type ReviewModel } from "./review/model.ts";
-import { PlanReviewResult, PlanReviewSession, PlanStart, PlanWebReview } from "./web.ts";
+import { PlanReviewResult, PlanReviewSession, PlanStart, PlanWebReview } from "./web/server.ts";
 
 /** A choice from the review screen, with the refinement the screen carried, if any. */
 interface PlanReviewChoice {

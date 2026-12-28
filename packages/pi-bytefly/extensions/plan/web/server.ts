@@ -26,17 +26,17 @@ import { type ArmTimer, defaultInterval, type RepeatTimer } from "@gavin-hu/pi-b
 import type { InteractionLanguage } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 import { createTeardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
 import type { PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
-import { PlanStore, StoredPlan } from "./plans.ts";
-import { pageRevision, SectionDigest } from "./doc/digest.ts";
-import { ReviewFrame } from "./types.ts";
-import type { ApprovalEffects } from "./types.ts";
-import { revisionReader } from "./web/history/revisions.ts";
-import { islandBuilder } from "./web/history/island.ts";
-import { handleReviewRequest, type ReviewContext, type SaveResult } from "./web/web-router.ts";
-import { frameText } from "./web/web-payload.ts";
-import { PLAN_POLL_MS, landDraft, landNotes, planWatch, refreshPlan } from "./web/web-write.ts";
+import { PlanStore, StoredPlan } from "../plans.ts";
+import { pageRevision, SectionDigest } from "../doc/digest.ts";
+import { ReviewFrame } from "../types.ts";
+import type { ApprovalEffects } from "../types.ts";
+import { revisionReader } from "./history/revisions.ts";
+import { islandBuilder } from "./history/island.ts";
+import { handleReviewRequest, type ReviewContext, type SaveResult } from "./web-router.ts";
+import { frameText } from "./web-payload.ts";
+import { PLAN_POLL_MS, landDraft, landNotes, planWatch, refreshPlan } from "./web-write.ts";
 import { createStreams } from "@gavin-hu/pi-bytefly/lib/surface/stream/server.ts";
-import { createTokens } from "./web/web-tokens.ts";
+import { createTokens } from "./web-tokens.ts";
 
 // The leaf, not a kit barrel: plan's entry budget counts static module evaluations, and the
 // registry is one module — a barrel over the shared directories would put every one of them in

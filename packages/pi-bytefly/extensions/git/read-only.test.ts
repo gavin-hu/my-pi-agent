@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ENV_GIT_READ_ONLY } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
-import { GIT_ACTIONS, GIT_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { GIT_ACTIONS, GIT_VERBS } from "@gavin-hu/pi-bytefly/lib/host/policy/verbs.ts";
 import { gitReadOnlyRefusal } from "./tool.ts";
 
 describe("read-only git for delegated children", () => {

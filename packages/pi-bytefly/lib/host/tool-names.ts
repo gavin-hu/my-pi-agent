@@ -106,7 +106,7 @@ export const TOOL_SEARCH_TOOL = "tool_search";
  * policies admit it — the round's envelope beside `team` and `card`, and plan mode, which admits the ten
  * readers only — so the name lives here rather than in the extension alone.
  *
- * The verbs are not here: they are `GIT_VERBS` in `lib/record/workflow/actions.ts`, because the prompt,
+ * The verbs are not here: they are `GIT_VERBS` in `lib/host/policy/verbs.ts`, because the prompt,
  * the effect table and plan mode's judge all read them.
  */
 export const GIT_TOOL = "git";

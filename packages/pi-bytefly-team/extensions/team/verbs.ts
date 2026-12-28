@@ -1,15 +1,15 @@
 /**
  * The round's two action tables: `card` and `team`.
  *
- * They moved out of base's `lib/record/workflow/actions.ts` into the pack that owns the tools. Base
+ * They live in this pack, which owns the tools; base's own `git` table is in `lib/host/policy/verbs.ts` and its generic helpers are shared from there. Base
  * keeps the generic verb-table shape and `git`'s own table; this pack contributes these tables to
  * base policy so the tree-work question can judge their calls.
  */
 
-import { GIT_VERBS, normalize, type Verbs } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { GIT_VERBS, normalize, type Verbs } from "@gavin-hu/pi-bytefly/lib/host/policy/verbs.ts";
 import { CARD_TOOL, TEAM_TOOL } from "./names.ts";
 
-export { normalize, verbHelp, type Verbs } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+export { normalize, verbHelp, type Verbs } from "@gavin-hu/pi-bytefly/lib/host/policy/verbs.ts";
 
 /**
  * The `card` tool's verbs: the collection first, then one card by the id every later verb names.

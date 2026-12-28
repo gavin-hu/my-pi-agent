@@ -1,10 +1,10 @@
 /**
  * A colour as channels, as contrast, as hue, as OKLab, and as a colour-blind reader sees it.
  *
- * The floor of the tree: strings in, numbers out, no Pi and no I/O. Three callers measure with it — the
- * web kit derives its tokens from the theme's colours (`surface/web/tokens.ts`), the palette suites ask
- * whether two roles can be told apart at all, and a gate holds that answer for both appearances — so the
- * definitions live once instead of beside each caller.
+ * The floor of the tree: strings in, numbers out, no Pi and no I/O. The palette law measures with
+ * this arithmetic (`palette.test.ts` for the shipped themes, the team pack's face suite for its
+ * page colours), so the definitions live once instead of beside each caller. The web palette itself
+ * is read from the themes' `web-*` vars by `surface/web/tokens.ts`, not derived here.
  *
  * The two colour-vision matrices are Machado, Oliveira and Fernandes (2009) at severity 1.0, applied in
  * linear RGB where the model is defined. A simulation is not a promise about any one reader; it is the

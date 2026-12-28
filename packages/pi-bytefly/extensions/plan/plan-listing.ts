@@ -11,11 +11,42 @@
 import { lstatSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { sanitizeLine, shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import type { PlanState } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import type { PlanStateRead } from "@gavin-hu/pi-bytefly/lib/record/plans/plan-file.ts";
 import { isContainedPlan, isPlanFileName } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
 import { extractChecks, extractPlanSteps, unprovenClaimTexts } from "./doc/projections.ts";
 import { scanDoc } from "./doc/scan.ts";
-import type { PlanSummary } from "./plans.ts";
+
+/** One row of the plan index: enough to choose a plan without opening it. */
+export interface PlanSummary {
+	/** Absolute path. */
+	path: string;
+	/** How the path is shown to the user: `~`-shortened, since plans live outside the project. */
+	relativePath: string;
+	/** The plan's `# title`, or a title derived from the file name. */
+	title: string;
+	/** File modification time, ms since the epoch. */
+	modified: number;
+	bytes: number;
+	/** Steps done and total, or undefined for a file the store would not have written. */
+	steps?: { done: number; total: number };
+	/**
+	 * What the landing answered, for a closed plan: the merge, the claims left unproven in their own
+	 * words, and how many the plan holds.
+	 */
+	close?: { merge?: string; unproven: number; checks: number; unprovenClaims: string[] };
+	/** True when the file is over {@link MAX_PLAN_BYTES} and was listed without a read. */
+	oversize?: boolean;
+	/**
+	 * The state its own record puts it in, which is the lane `/plans` draws it under.
+	 *
+	 * Every row has one: a file too large to read, and one that throws while being read, are
+	 * `unrecorded` — the store cannot act on a record it never got.
+	 */
+	state: PlanState;
+	/** For `unrecorded` only: the line that says why no approval can cover this file. */
+	record?: { line: number; message: string };
+}
 
 /** Timestamp prefix the plan store adds to file names. */
 const PLAN_STAMP = /^\d{4}-\d{2}-\d{2}-\d{4}-/;

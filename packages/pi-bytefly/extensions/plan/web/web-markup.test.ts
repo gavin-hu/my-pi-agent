@@ -18,7 +18,7 @@ import { VIEW_NOTES, reviewNote as viewNote } from "./web-note.ts";
 import { renderFacts, WEB_OUTLINE_JS } from "./web-outline.ts";
 import { renderReviewPage, type ReviewPageData } from "./web-page.ts";
 import { WEB_PLAN_JS, type PlanRenderDeps } from "./web-plan.ts";
-import { REVIEW_CLIENT_JS } from "./web-client.ts";
+import { KIT_BINDINGS, REVIEW_CLIENT_JS } from "./web-client.ts";
 
 /** Where a rail part starts in the page, which is the whole of what its order is. */
 const at = (html: string, part: string): number => {
@@ -763,7 +763,7 @@ function importedReferences(node: ts.Node, imports: ReadonlySet<string>): string
 	return [...found];
 }
 
-test("no spliced client body reads a runtime import binding", () => {
+test("no spliced client body reads a runtime import binding the kit does not provide", () => {
 	const violations: string[] = [];
 	for (const file of clientModules(import.meta.dir)) {
 		const source = ts.createSourceFile(
@@ -781,8 +781,9 @@ test("no spliced client body reads a runtime import binding", () => {
 				violations.push(`${file}: spliced ${name} is not a local function`);
 				continue;
 			}
-			for (const imported of importedReferences(body, imports))
-				violations.push(`${file}: ${name} reads imported ${imported}`);
+			for (const imported of importedReferences(body, imports)) {
+				if (!KIT_BINDINGS.has(imported)) violations.push(`${file}: ${name} reads imported ${imported}`);
+			}
 		}
 	}
 	expect(violations).toEqual([]);

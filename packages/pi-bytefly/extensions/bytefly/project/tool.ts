@@ -28,8 +28,8 @@ import {
 	callLine,
 	detailsOrLine,
 	reuseLines,
+	textRows,
 	toolDetails,
-	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 
@@ -90,11 +90,6 @@ function projectResult(details: ProjectDetails) {
 	return details.error === undefined
 		? textResult(text, details, structuredContent)
 		: failedResult(text, details, structuredContent);
-}
-
-function textRows(text: string): WidthLine[] {
-	if (text === "") return [];
-	return text.split("\n").map((line) => ({ text: line }));
 }
 
 async function gitActivation(

@@ -15,12 +15,11 @@ import { basename } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { isRemoteTurn } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
-import type { PlanDeleteOutcome } from "./plan-index.ts";
 import type { PlanViewAction } from "./render/tui.ts";
 import type { StoredPlan } from "./plans.ts";
 import type { SweepScope } from "./prune.ts";
 import type { PlanRuntime } from "./runtime.ts";
-import type { PlanStart, PlanWebReview } from "./web.ts";
+import type { PlanStart, PlanWebReview } from "./web/server.ts";
 
 /** What a verb is handed: the extension's runtime, the browser seam, and this turn's context. */
 export interface StoreDoor {
@@ -38,6 +37,9 @@ export interface StoreDoor {
  * because a question whose only honest answer is `n` is noise.
  */
 export type SweepAnswer = { question: string; run: () => Promise<string> } | { report: string };
+
+/** What removing one plan did: how many files it took, or why it refused. */
+export type PlanDeleteOutcome = { removed: number } | { refused: string };
 
 /** Open one plan's read-only page; a remote turn has no browser, so it names the file instead. */
 export async function viewPlan(door: StoreDoor, plan: StoredPlan): Promise<void> {

@@ -5,7 +5,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { buildPolicyTable, effectOf, isWork } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
-import { isPresentedRun, isReadAction, isWorkAction } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { isPresentedRun, isReadAction, isWorkAction } from "@gavin-hu/pi-bytefly/lib/host/policy/verbs.ts";
 import { TEAM_POLICY } from "./contribution.ts";
 import { CARD_TOOL, TEAM_TOOL } from "./names.ts";
 import { CARD_ACTIONS, CARD_VERBS, TEAM_ACTIONS, TEAM_VERBS } from "./verbs.ts";

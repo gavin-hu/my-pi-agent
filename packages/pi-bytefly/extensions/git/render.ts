@@ -29,7 +29,7 @@ import {
 	toolDetails,
 	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
-import type { GitArgs, GitDetails } from "./tool.ts";
+import type { GitArgs, GitDetails } from "./schema.ts";
 
 /** Output rows shown before the rest fold behind the expand hint. */
 const COLLAPSED_OUTPUT_ROWS = 12;

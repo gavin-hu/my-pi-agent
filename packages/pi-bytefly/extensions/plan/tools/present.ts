@@ -30,7 +30,7 @@ import { extractPlanSteps, judgedClaimTexts, MAX_STEPS, planStepSummary, setStep
 import { overCap, setsGoal } from "../format.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
 import type { PlanDetails, PresentDetails } from "../types.ts";
-import type { PlanWebReview } from "../web.ts";
+import type { PlanWebReview } from "../web/server.ts";
 import { planRefusal } from "./refusal.ts";
 import { completedSteps, seededCount } from "./todo-seed.ts";
 

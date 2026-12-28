@@ -26,7 +26,7 @@ import {
 	pinReadOnlyDelegation,
 	stack,
 } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
-import { GIT_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { GIT_VERBS } from "@gavin-hu/pi-bytefly/lib/host/policy/verbs.ts";
 import {
 	GIT_TOOL,
 	MEMORY_TOOL,
