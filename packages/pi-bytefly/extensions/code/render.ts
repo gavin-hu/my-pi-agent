@@ -11,6 +11,7 @@ import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
 import { sanitizeUntrustedLine, sanitizeUntrustedText } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { asNumber } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
 import { expandHint, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { elapsedSuffix, syncElapsedTimer } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool-clock.ts";
@@ -78,10 +79,6 @@ export function renderCodeCall(
 	);
 }
 
-function countOf(value: unknown): number | undefined {
-	return typeof value === "number" && Number.isFinite(value) ? value : undefined;
-}
-
 function lengthOf(value: unknown): number | undefined {
 	return Array.isArray(value) ? value.length : undefined;
 }
@@ -116,7 +113,7 @@ function summaryOf(details: CodeDetails, args: Partial<CodeArgs> | undefined): {
 			break;
 		}
 		case "cycles": {
-			const count = countOf(data?.count) ?? lengthOf(data?.cycles);
+			const count = asNumber(data?.count) ?? lengthOf(data?.cycles);
 			facts.push(`${count ?? 0} cycle groups`);
 			break;
 		}
@@ -124,11 +121,13 @@ function summaryOf(details: CodeDetails, args: Partial<CodeArgs> | undefined): {
 			if (data?.initialized === false) {
 				facts.push("not initialized");
 			} else {
-				const files = countOf(data?.fileCount);
+				const files = asNumber(data?.fileCount);
 				if (files !== undefined) facts.push(`${files} files`);
 				const pending = data?.pendingChanges as Record<string, unknown> | undefined;
 				const pendingCount =
-					(countOf(pending?.added) ?? 0) + (countOf(pending?.modified) ?? 0) + (countOf(pending?.removed) ?? 0);
+					(asNumber(pending?.added) ?? 0) +
+					(asNumber(pending?.modified) ?? 0) +
+					(asNumber(pending?.removed) ?? 0);
 				if (pendingCount > 0) facts.push(`${pendingCount} pending`);
 				if (data?.worktreeMismatch) facts.push("worktree mismatch");
 			}
@@ -136,12 +135,12 @@ function summaryOf(details: CodeDetails, args: Partial<CodeArgs> | undefined): {
 		}
 		case "callers":
 		case "callees": {
-			const total = countOf(data?.total);
+			const total = asNumber(data?.total);
 			if (total !== undefined) facts.push(`${total} ${details.action}`);
 			break;
 		}
 		case "impact": {
-			const count = countOf(data?.nodeCount);
+			const count = asNumber(data?.nodeCount);
 			if (count !== undefined) facts.push(`${count} affected`);
 			break;
 		}
