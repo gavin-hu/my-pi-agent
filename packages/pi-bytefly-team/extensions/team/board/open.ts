@@ -28,7 +28,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { presenceDirFor } from "./path.ts";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
-import { gitOnPath } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
+import { gitOnPath } from "@gavin-hu/pi-bytefly/lib/host/git/probe.ts";
 import { adoptStoreDir } from "@gavin-hu/pi-bytefly/lib/record/store/adopt.ts";
 import { repoIdFor, repoKeyFor, storeIdOf } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 import { adoptPreGitStore, type StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";

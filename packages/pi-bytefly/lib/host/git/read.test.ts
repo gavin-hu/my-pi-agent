@@ -11,7 +11,8 @@ import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { gitOnPath, hasGitPointerFile, insideRepository, repoRoot, repoState, repoStateFor } from "./read.ts";
+import { gitOnPath, hasGitPointerFile, insideRepository } from "./probe.ts";
+import { repoRoot, repoState, repoStateFor } from "./read.ts";
 import type { RunGit } from "./runner.ts";
 
 describe("insideRepository", () => {
