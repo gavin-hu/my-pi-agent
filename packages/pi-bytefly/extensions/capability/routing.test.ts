@@ -200,6 +200,8 @@ describe("tool_result route nudge", () => {
 		expect(worktree?.content?.[0]?.text).toBe(`ok\n\n${matchOf("git worktree list")}`);
 		const staged = harness().result(bashEvent("git add a.ts"));
 		expect(staged?.content?.[0]?.text).toBe(`ok\n\n${matchOf("git add a.ts")}`);
+		const merged = harness().result(bashEvent("git merge main"));
+		expect(merged?.content?.[0]?.text).toBe(`ok\n\n${matchOf("git merge main")}`);
 		const failedGit = harness().result(
 			bashEvent("git log", { isError: true, content: [{ type: "text", text: "fatal: bad revision" }] }),
 		);
@@ -210,7 +212,6 @@ describe("tool_result route nudge", () => {
 		for (const command of [
 			"git branch",
 			"git branch -d old",
-			"git merge main",
 			'echo "git status"',
 			"codegraph init",
 			"codegraph sync",

@@ -25,6 +25,24 @@ describe("git structuredContent", () => {
 		});
 	});
 
+	test("mirrors the recovery hint when one was reported", () => {
+		expect(
+			toGitStructured({
+				action: "push",
+				argv: ["push", "origin", "main:main"],
+				exitCode: 1,
+				error: "stale info",
+				hint: "read the remote sha again",
+			}),
+		).toEqual({
+			action: "push",
+			argv: ["push", "origin", "main:main"],
+			exitCode: 1,
+			error: "stale info",
+			hint: "read the remote sha again",
+		});
+	});
+
 	test("carries the moved ref only when one was reported", () => {
 		expect(
 			toGitStructured({

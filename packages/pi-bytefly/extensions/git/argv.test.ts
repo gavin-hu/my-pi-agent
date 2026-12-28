@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { gitArgv, type GitArgs } from "./tool.ts";
+import { gitArgv, MAX_PATHS, type GitArgs } from "./tool.ts";
 
 const DIFF_FLAGS = ["--no-textconv", "--no-ext-diff", "--no-color"];
 
@@ -57,8 +57,15 @@ describe("git read verbs", () => {
 	});
 
 	test("status", () => {
-		expect(gitArgv({ action: "status" })).toEqual(["status", "--short", "--branch"]);
-		expect(gitArgv({ action: "status", path: "a.ts" })).toEqual(["status", "--short", "--branch", "--", "a.ts"]);
+		expect(gitArgv({ action: "status" })).toEqual(["status", "--short", "--branch", "--untracked-files=all"]);
+		expect(gitArgv({ action: "status", path: "a.ts" })).toEqual([
+			"status",
+			"--short",
+			"--branch",
+			"--untracked-files=all",
+			"--",
+			"a.ts",
+		]);
 	});
 
 	test("ls-tree", () => {
@@ -131,9 +138,15 @@ describe("git write path guards", () => {
 		}
 	});
 
-	test("refuses an empty paths list", () => {
-		expect(() => gitArgv({ action: "commit", message: "msg", paths: [] })).toThrow("needs the `paths` it writes");
-		expect(() => gitArgv({ action: "commit", message: "msg" })).toThrow("needs the `paths` it writes");
+	test("commits the staged index when paths is omitted or empty", () => {
+		expect(gitArgv({ action: "commit", message: "msg" })).toEqual(["commit", "-m", "msg"]);
+		expect(gitArgv({ action: "commit", message: "msg", paths: [] })).toEqual(["commit", "-m", "msg"]);
+	});
+
+	test("carries more than twenty paths: the payload bound is not a commit-size rule", () => {
+		const paths = Array.from({ length: 25 }, (_, index) => `src/f${index}.ts`);
+		expect(MAX_PATHS).toBeGreaterThanOrEqual(100);
+		expect(gitArgv({ action: "commit", message: "msg", paths })).toEqual(["commit", "-m", "msg", "--", ...paths]);
 	});
 });
 
@@ -165,15 +178,10 @@ describe("git commit", () => {
 		]);
 	});
 
-	test("adds --amend and never puts expected in argv", () => {
-		expect(gitArgv({ action: "commit", message: "msg", paths: ["a.ts"], amend: true, expected: "abc1234" })).toEqual([
-			"commit",
-			"--amend",
-			"-m",
-			"msg",
-			"--",
-			"a.ts",
-		]);
+	test("adds --amend and never puts expectedHead in argv", () => {
+		expect(
+			gitArgv({ action: "commit", message: "msg", paths: ["a.ts"], amend: true, expectedHead: "abc1234" }),
+		).toEqual(["commit", "--amend", "-m", "msg", "--", "a.ts"]);
 	});
 
 	test("refuses a missing or blank message", () => {
@@ -220,11 +228,40 @@ describe("git restore", () => {
 	});
 });
 
+describe("git merge", () => {
+	test("merges a ref without opening an editor", () => {
+		expect(gitArgv({ action: "merge", ref: "main" })).toEqual(["merge", "--no-edit", "main"]);
+		expect(gitArgv({ action: "merge", ref: "main", noFf: true, message: " merge main " })).toEqual([
+			"merge",
+			"--no-ff",
+			"-m",
+			"merge main",
+			"main",
+		]);
+	});
+
+	test("aborts a conflicted merge and refuses operands alongside abort", () => {
+		expect(gitArgv({ action: "merge", abort: true })).toEqual(["merge", "--abort"]);
+		expect(() => gitArgv({ action: "merge", ref: "main", abort: true })).toThrow("takes no `ref`");
+		expect(() => gitArgv({ action: "merge", abort: true, noFf: true })).toThrow("takes no `ref`");
+	});
+
+	test("requires a ref and refuses a leading dash", () => {
+		expect(() => gitArgv({ action: "merge" })).toThrow("needs a revision");
+		expect(() => gitArgv({ action: "merge", ref: "-x" })).toThrow('does not start with "-"');
+	});
+});
+
 describe("git branch, switch, fetch and push", () => {
 	test("switch and branch name their revisions", () => {
 		expect(gitArgv({ action: "switch", ref: "feature" })).toEqual(["switch", "feature"]);
 		expect(gitArgv({ action: "branch", ref: "feature" })).toEqual(["branch", "feature"]);
 		expect(gitArgv({ action: "branch", ref: "feature", other: "main" })).toEqual(["branch", "feature", "main"]);
+	});
+
+	test("deletes a branch safely and refuses a start point with delete", () => {
+		expect(gitArgv({ action: "branch", ref: "old", delete: true })).toEqual(["branch", "-d", "old"]);
+		expect(() => gitArgv({ action: "branch", ref: "old", other: "main", delete: true })).toThrow("takes no `other`");
 	});
 
 	test("fetch and push default to origin and honour a named remote", () => {
@@ -237,25 +274,27 @@ describe("git branch, switch, fetch and push", () => {
 			"main",
 		]);
 		expect(gitArgv({ action: "push", ref: "feature/x" })).toEqual(["push", "origin", "feature/x:feature/x"]);
+		expect(gitArgv({ action: "push" }, { branch: "feature/x" })).toEqual(["push", "origin", "feature/x:feature/x"]);
 		expect(gitArgv({ action: "push", ref: "feature/x", remote: "fork" })).toEqual([
 			"push",
 			"fork",
 			"feature/x:feature/x",
 		]);
-		expect(gitArgv({ action: "push", ref: "feature/x", expected: "abc1234" })).toEqual([
+		expect(gitArgv({ action: "push", ref: "feature/x", expectedRemote: "abc1234" })).toEqual([
 			"push",
 			"--force-with-lease=feature/x:abc1234",
 			"origin",
 			"feature/x:feature/x",
 		]);
-		expect(gitArgv({ action: "push", ref: "feature/x", remote: "fork", expected: "abc1234" })).toEqual([
+		expect(gitArgv({ action: "push", ref: "feature/x", remote: "fork", expectedRemote: "abc1234" })).toEqual([
 			"push",
 			"--force-with-lease=feature/x:abc1234",
 			"fork",
 			"feature/x:feature/x",
 		]);
+		expect(() => gitArgv({ action: "push", ref: "feature/x", expectedRemote: "origin/main" })).toThrow("hex");
 		expect(() => gitArgv({ action: "push", ref: "feature:main" })).toThrow("not a refspec");
-		expect(() => gitArgv({ action: "push" })).toThrow("needs a revision");
+		expect(() => gitArgv({ action: "push" })).toThrow("needs a `ref` when HEAD is detached");
 	});
 
 	test("refuses a remote name that could be an option or a refspec", () => {

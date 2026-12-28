@@ -31,7 +31,7 @@ report's State paragraph, because the list rests on it.
 |---|---|
 | `git` tool `status`, and `diff` with `stat` | Work in flight, and whose it is |
 | `git` tool `log` with `ref: <last-tag>..HEAD` | What has landed unreleased, if the project tags |
-| `worktree` tool `list`; `git branch --no-merged` in `bash` (the `git` tool creates branches, it does not list them) | An isolated tree left behind, a branch never merged |
+| `worktree` tool `list`; `git branch --no-merged` in `bash` (the `git` tool creates and deletes branches, it does not list them) | An isolated tree left behind, a branch never merged |
 | The changelog's unreleased section (`[Unreleased]` under Keep a Changelog) | Whether a landed change is recorded, and whether the window is empty |
 | The roadmap, issue tracker, or `TODO` docs | The project's stated priorities, and which are already done |
 | The board's open cards | The project's stated work, and what is in flight or waiting on a decision |

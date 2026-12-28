@@ -1,5 +1,5 @@
 /**
- * The `git commit --amend` guard: `expected` names the commit the caller read, abbreviated as a
+ * The `git commit --amend` guard: `expectedHead` names the commit the caller read, abbreviated as a
  * commit output or badge spells it, and the amend is refused when the tip moved or the sha cannot
  * resolve.
  */
@@ -68,17 +68,18 @@ afterEach(() => {
 const CURRENT = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const MOVED = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 
-describe("git commit amend expected", () => {
+describe("git commit amend expectedHead", () => {
 	test("resolves an abbreviated sha and amends when it names HEAD", async () => {
 		const { tool, calls } = gitPi([
 			{ stdout: `${CURRENT}\n` },
 			{ stdout: `${CURRENT}\n` },
 			{ stdout: "" },
+			{ stdout: "" },
 			{ stdout: `${MOVED}\n` },
 		]);
 		const result = await tool.execute(
 			"call",
-			{ action: "commit", message: "fix", paths: ["a.ts"], amend: true, expected: CURRENT.slice(0, 7) },
+			{ action: "commit", message: "fix", paths: ["a.ts"], amend: true, expectedHead: CURRENT.slice(0, 7) },
 			undefined,
 			undefined,
 			ctx,
@@ -88,6 +89,7 @@ describe("git commit amend expected", () => {
 		expect(calls.map((args) => args.join(" "))).toEqual([
 			"rev-parse --verify --quiet HEAD",
 			`rev-parse --verify --quiet ${CURRENT.slice(0, 7)}`,
+			"add -- a.ts",
 			"commit --amend -m fix -- a.ts",
 			"rev-parse --verify --quiet HEAD",
 		]);
@@ -97,7 +99,7 @@ describe("git commit amend expected", () => {
 		const { tool, calls } = gitPi([{ stdout: `${CURRENT}\n` }, { stdout: `${MOVED}\n` }]);
 		const result = await tool.execute(
 			"call",
-			{ action: "commit", message: "fix", paths: ["a.ts"], amend: true, expected: MOVED.slice(0, 7) },
+			{ action: "commit", message: "fix", paths: ["a.ts"], amend: true, expectedHead: MOVED.slice(0, 7) },
 			undefined,
 			undefined,
 			ctx,
@@ -112,13 +114,13 @@ describe("git commit amend expected", () => {
 		const { tool, calls } = gitPi([]);
 		const result = await tool.execute(
 			"call",
-			{ action: "commit", message: "fix", paths: ["a.ts"], amend: true, expected: "HEAD" },
+			{ action: "commit", message: "fix", paths: ["a.ts"], amend: true, expectedHead: "HEAD" },
 			undefined,
 			undefined,
 			ctx,
 		);
 		expect(result.isError).toBe(true);
-		expect(result.structuredContent?.error).toContain("needs `expected` to be the commit sha it read");
+		expect(result.structuredContent?.error).toContain("needs `expectedHead` to be the commit sha it read");
 		expect(calls).toEqual([]);
 	});
 
@@ -126,13 +128,13 @@ describe("git commit amend expected", () => {
 		const unresolved = gitPi([{ stdout: `${CURRENT}\n` }, { code: 128, stderr: "fatal: Needed a single revision\n" }]);
 		const first = await unresolved.tool.execute(
 			"call",
-			{ action: "commit", message: "fix", paths: ["a.ts"], amend: true, expected: "deadbeef" },
+			{ action: "commit", message: "fix", paths: ["a.ts"], amend: true, expectedHead: "deadbeef" },
 			undefined,
 			undefined,
 			ctx,
 		);
 		expect(first.isError).toBe(true);
-		expect(first.structuredContent?.error).toContain("cannot resolve `expected` deadbeef");
+		expect(first.structuredContent?.error).toContain("cannot resolve `expectedHead` deadbeef");
 
 		const missing = gitPi([]);
 		const second = await missing.tool.execute(
@@ -143,7 +145,7 @@ describe("git commit amend expected", () => {
 			ctx,
 		);
 		expect(second.isError).toBe(true);
-		expect(second.structuredContent?.error).toContain("needs the `expected` sha it read");
+		expect(second.structuredContent?.error).toContain("needs the `expectedHead` sha it read");
 		expect(missing.calls).toEqual([]);
 	});
 });

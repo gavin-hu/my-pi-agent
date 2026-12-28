@@ -25,8 +25,21 @@ function draw(details: GitDetails, expanded = false): readonly string[] {
 describe("git call line grammar", () => {
 	test("names the value operands a call typed", () => {
 		expect(
-			gitCallSubject({ action: "commit", message: "fix", paths: ["a.ts"], expected: "abc1234", amend: true }),
-		).toBe('commit "fix" a.ts expected abc1234 amend');
+			gitCallSubject({
+				action: "commit",
+				message: "fix",
+				paths: ["a.ts"],
+				expectedHead: "abc1234",
+				amend: true,
+			}),
+		).toBe('commit "fix" a.ts expectedHead abc1234 amend');
+		expect(gitCallSubject({ action: "push", ref: "main", expectedRemote: "def5678" })).toBe(
+			"push main expectedRemote def5678",
+		);
+		expect(gitCallSubject({ action: "merge", message: "land", ref: "main", noFf: true })).toBe(
+			'merge "land" main noFf',
+		);
+		expect(gitCallSubject({ action: "branch", ref: "old", delete: true })).toBe("branch old delete");
 		expect(gitCallSubject({ action: "log", ref: "main", path: "src", limit: 5, stat: true })).toBe(
 			"log main src limit 5 stat",
 		);
@@ -44,7 +57,12 @@ describe("git call line grammar", () => {
 	});
 
 	test("sanitizes the new operands", () => {
-		const line = gitCallSubject({ action: "commit", message: "m", paths: ["a.ts"], expected: "abc1234\nnext" });
+		const line = gitCallSubject({
+			action: "commit",
+			message: "m",
+			paths: ["a.ts"],
+			expectedHead: "abc1234\nnext",
+		});
 		expect(line).not.toContain("\n");
 	});
 });
