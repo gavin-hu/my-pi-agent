@@ -14,7 +14,7 @@
  */
 
 import { type ExtensionAPI, VERSION } from "@earendil-works/pi-coding-agent";
-import { piReleaseNotice } from "./format.ts";
+import { hostPatchFallbackNotice, piReleaseNotice } from "./format.ts";
 import { paintLatest, type UpdateSource } from "./state.ts";
 import { suppressPiReleaseNotice, type ReleaseNoticeShim } from "./suppress.ts";
 import type { PiRelease, ReleaseNoticePrototype } from "./types.ts";
@@ -40,6 +40,7 @@ export function registerPiRelease(pi: ExtensionAPI, latest: UpdateSource, deps: 
 	// Pi checks once per process, but a reload re-registers this surface: a second
 	// notice in the same load would be a duplicate, not news.
 	let announced = false;
+	let warned = false;
 
 	const record = (release: PiRelease): void => {
 		if (!live) return;
@@ -54,6 +55,10 @@ export function registerPiRelease(pi: ExtensionAPI, latest: UpdateSource, deps: 
 		if (ctx.mode !== "tui") return;
 		live = true;
 		shim ??= suppressPiReleaseNotice(record, deps.prototype);
+		if (!shim.supported && !warned) {
+			warned = true;
+			pi.sendMessage(hostPatchFallbackNotice("release notice", "showNewVersionNotification"));
+		}
 	});
 
 	pi.on("session_shutdown", () => {

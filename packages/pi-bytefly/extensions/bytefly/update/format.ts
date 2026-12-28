@@ -133,6 +133,28 @@ export function piReleaseNotice(release: PiRelease, current: string): NoticeMess
 	});
 }
 
+/**
+ * The one warning a session posts when a host update hook is gone and bytefly left Pi's own notice in place.
+ *
+ * `surface` is the surface that fell back (`package updates` or `release notice`) and `method` the
+ * host method the patch could not find. The wording states the fallback so nobody reads Pi's untouched
+ * block as a bytefly rendering bug.
+ */
+export function hostPatchFallbackNotice(surface: string, method: string): NoticeMessage {
+	return noticeMessage({
+		content: `bytefly left Pi's own ${surface} notice in place: the host no longer has ${method}(). Update bytefly if this persists.`,
+		details: {
+			source: "bytefly",
+			title: "host update hook changed",
+			severity: "warn",
+			items: [
+				{ label: surface, detail: `${method} is missing` },
+				{ label: "fallback", detail: `Pi's own ${surface} notice stays in place` },
+			],
+		},
+	});
+}
+
 /** The single notice a session posts when Pi reports package updates. */
 export function updateNotice(updates: readonly PackageUpdate[], current: string, ownLatest?: string): NoticeMessage {
 	const own = updates.find(isOwnRelease);

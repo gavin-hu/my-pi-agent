@@ -113,6 +113,7 @@ describe("suppressPiPackageUpdates", () => {
 			},
 		} as unknown as PackageManagerPrototype;
 		const suppression = suppressPiPackageUpdates(proto);
+		expect(suppression.supported).toBe(true);
 		expect(await proto.checkForAvailableUpdates({} as never)).toEqual([]);
 		expect(await suppression.check({ manager: "m1" } as never)).toEqual([
 			{ ...UPDATE, scope: "project", source: "m1" },
@@ -126,6 +127,7 @@ describe("suppressPiPackageUpdates", () => {
 	test("an absent method gives an inert suppression whose check answers an empty list", async () => {
 		const proto = {} as unknown as PackageManagerPrototype;
 		const suppression = suppressPiPackageUpdates(proto);
+		expect(suppression.supported).toBe(false);
 		expect(await suppression.check({} as never)).toEqual([]);
 		suppression.restore();
 	});
@@ -141,6 +143,7 @@ describe("suppressPiReleaseNotice", () => {
 		} as unknown as ReleaseNoticePrototype;
 		const handed: PiRelease[] = [];
 		const shim = suppressPiReleaseNotice((release) => handed.push(release), proto);
+		expect(shim.supported).toBe(true);
 		proto.showNewVersionNotification({ version: "9.8.7" });
 		expect(handed).toEqual([{ version: "9.8.7" }]);
 		expect(seen).toEqual([]);
@@ -167,6 +170,7 @@ describe("suppressPiReleaseNotice", () => {
 	test("a host without the method is left untouched", () => {
 		const proto = {} as ReleaseNoticePrototype;
 		const shim = suppressPiReleaseNotice(() => {}, proto);
+		expect(shim.supported).toBe(false);
 		expect(Object.keys(proto)).toEqual([]);
 		shim.restore();
 	});
@@ -233,5 +237,25 @@ describe("registerPiRelease", () => {
 		proto.showNewVersionNotification({ version: "9.8.7" });
 		expect(releases).toEqual([]);
 		expect(h.messages).toHaveLength(1);
+	});
+
+	test("a tui session with a missing host method posts one fallback notice", async () => {
+		const proto = {} as ReleaseNoticePrototype;
+		const h = harness("tui", proto);
+		await h.emit("session_start", h.ctx);
+		expect(h.messages).toHaveLength(1);
+		const notice = h.messages[0] as { details: { title: string; severity?: string; items?: unknown[] } };
+		expect(notice.details.title).toBe("host update hook changed");
+		expect(notice.details.severity).toBe("warn");
+		expect(notice.details.items).toHaveLength(2);
+		await h.emit("session_start", h.ctx);
+		expect(h.messages).toHaveLength(1);
+		await h.emit("session_shutdown", h.ctx);
+	});
+
+	test("a non-tui session with a missing host method posts no fallback notice", async () => {
+		const h = harness("rpc", {} as ReleaseNoticePrototype);
+		await h.emit("session_start", h.ctx);
+		expect(h.messages).toEqual([]);
 	});
 });

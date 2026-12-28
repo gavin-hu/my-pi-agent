@@ -26,7 +26,7 @@ import {
 	type UpdateCacheEntry,
 } from "./cache.ts";
 import { fetchAvailableUpdates, fetchLatestVersion } from "./check.ts";
-import { isOwnRelease, updateNotice } from "./format.ts";
+import { hostPatchFallbackNotice, isOwnRelease, updateNotice } from "./format.ts";
 import { paintLatest, type UpdateSource } from "./state.ts";
 import type { UpdateSuppression } from "./suppress.ts";
 import type { PackageUpdate, PackageUpdateCheck } from "./types.ts";
@@ -94,6 +94,7 @@ export function registerUpdate(pi: ExtensionAPI, updates: UpdateSource, deps: Up
 	// A session is announced at most once per load, even if `session_start` fires
 	// again after a resume or a session replacement.
 	let announced = false;
+	let warned = false;
 	let generation = 0;
 	let suppression: UpdateSuppression | undefined;
 	const fallbackCheck: PackageUpdateCheck = (manager) => manager.checkForAvailableUpdates();
@@ -182,6 +183,10 @@ export function registerUpdate(pi: ExtensionAPI, updates: UpdateSource, deps: Up
 		// Only the TUI installs the host shim and posts a notice.
 		if (ctx.mode !== "tui") return;
 		suppression ??= await suppress();
+		if (!suppression.supported && !warned) {
+			warned = true;
+			pi.sendMessage(hostPatchFallbackNotice("package updates", "checkForAvailableUpdates"));
+		}
 		const cached = cache.read();
 		const key = keyFor(ctx);
 		if (offline()) {
