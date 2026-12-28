@@ -1,34 +1,27 @@
 /**
  * Session-bus lifecycle and operations: one started session, the record it keeps, and what it
  * answers. Reading never joins; the watch itself — queue and reported set — is `mail-watch.ts`.
+ *
+ * This module owns the started session's state and lifecycle: start and stop, registration and
+ * leaving, the writer's heartbeat, the prune and the watch. The call surface over that state is
+ * composed in `bus-operations.ts`, and the ordinary send is loaded on its call from `send.ts`.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { HostIdentity } from "../session/hosts.ts";
 import { messageId, type ShownAsk } from "../inbox/mail.ts";
 import { type RosterSeams, type RosterState, recordFacts, rosterStateOf, SESSION_TTL_MS } from "../session/roster.ts";
-import { peerRowOf } from "../roster/who.ts";
 import { isPidAlive, startTokenOf } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import { defaultInterval } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import type { SessionBus, SessionBusOptions, Unregistration } from "./api.ts";
-import type { MailDoors } from "./mail-doors.ts";
+import { type BusLifecycle, createBusOperations } from "./bus-operations.ts";
 import { createMailWatch, recordWatch, storedWatchMode, type WatchingState } from "./mail-watch.ts";
 import { continues, mintRecord, type PaneFacts } from "./own-record.ts";
-import {
-	lapsedOwners,
-	lapseNotice,
-	MAX_LIMIT,
-	NOT_ON_BUS,
-	resolveRecipients,
-	settleSend,
-	type ReadCursor,
-	shortId,
-	unaskedReply,
-} from "./protocol.ts";
+import { MAX_LIMIT, NOT_ON_BUS, type ReadCursor, lapsedOwners, lapseNotice, shortId } from "./protocol.ts";
 import type { RecordWriter } from "./record.ts";
 import { labelOf } from "../roster/name.ts";
-import { type BusStore, recordTypes, releaseClaimed } from "./store.ts";
-import type { InboxPeek, LapsedClaims, SessionRecord, SessionStatus } from "./types.ts";
+import type { BusStore } from "./store.ts";
+import type { InboxPeek, LapsedClaims, SessionRecord } from "./types.ts";
 
 export type { SessionBus, SessionBusOptions };
 
@@ -109,27 +102,6 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		interval,
 		watchMs,
 	});
-	/**
-	 * The bus as a reader sees it — `team status`, and the board's snapshot.
-	 *
-	 * The module loads with the read that needs it: registration pays nothing for rows nobody has
-	 * asked for, which is the rule the registration graph is held to.
-	 */
-	async function readStatus(
-		me: { id: string; label: string; onBus: boolean },
-		liveOnly: boolean,
-	): Promise<SessionStatus> {
-		const { createStatusReader } = await import("./status.ts");
-		return createStatusReader({
-			store: () => store,
-			record: () => record,
-			stateOf,
-			now,
-			watching: () => mailWatch.state(),
-			degraded: () => degraded,
-			recordTypes,
-		}).read(me, liveOnly);
-	}
 
 	const ensureStarted = async (context: ExtensionContext): Promise<void> => {
 		if (starting) return starting;
@@ -309,36 +281,6 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		return store;
 	}
 
-	/** The four mail doors, loaded at the first call that needs one: a failure is not kept. */
-	let doorLoad: Promise<MailDoors> | undefined;
-	const mailDoors = (): Promise<MailDoors> =>
-		(doorLoad ??= import("./mail-doors.ts")
-			.then(({ createMailDoors }) =>
-				createMailDoors(
-					{
-						store: () => store,
-						record: () => record,
-						self: () => self,
-						member,
-						stateOf,
-						pageFor,
-						remember,
-						shownFor,
-						rememberAsks: (id: string, asks: ShownAsk[]) => {
-							shown = { id, asks };
-						},
-						refresh: () => mailWatch.refresh(),
-						markReported: (ids: readonly string[]) => mailWatch.markReported(ids),
-						remove: () => import("./remove.ts"),
-					},
-					MAX_LIMIT,
-				),
-			)
-			.catch((error: unknown) => {
-				doorLoad = undefined;
-				throw error;
-			}));
-
 	// A leave: the row, its claims and the watch that would speak for it all go — while the start and its
 	// store stay, so the next join re-adds the same id (a card is owned by it) rather than minting a
 	// stranger's. A beat whose row a peer's prune took ends it the same way, so this is a named function.
@@ -371,225 +313,108 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		return { removed: true as const, record: mine, released };
 	}
 
-	return {
-		async start(context) {
-			await ensureStarted(context);
-		},
+	async function start(context: ExtensionContext): Promise<void> {
+		await ensureStarted(context);
+	}
 
-		async stop(event) {
-			stopHeartbeat?.();
-			stopHeartbeat = undefined;
-			mailWatch.stop();
-			const mine = record;
-			// No edge may be admitted while the row is going, and a write still queued when a removal
-			// starts would re-create it: the writer closes first, so its chain drains before the file goes.
-			// A membership ends with its writer, and the next join makes another.
-			await writer?.close();
-			if (store && mine && !continues(event?.reason)) {
-				// A quit ends the pane and a `/resume` or a `/fork` hands it to another session, so the row it
-				// held — and the claims, and the card worked under them — are not the next one's to keep. A
-				// `/reload` and a `/new` write nothing: the pane goes on serving the same row.
-				await store.releaseAll(mine.id).catch(() => {});
-				await store.removeSession(mine.id).catch(() => {});
-			}
-			starting = undefined;
-			writer = undefined;
-			store = undefined;
-			record = undefined;
-			self = undefined;
-			degraded = [];
-		},
+	async function stop(event?: Parameters<SessionBus["stop"]>[0]): Promise<void> {
+		stopHeartbeat?.();
+		stopHeartbeat = undefined;
+		mailWatch.stop();
+		const mine = record;
+		// No edge may be admitted while the row is going, and a write still queued when a removal
+		// starts would re-create it: the writer closes first, so its chain drains before the file goes.
+		// A membership ends with its writer, and the next join makes another.
+		await writer?.close();
+		if (store && mine && !continues(event?.reason)) {
+			// A quit ends the pane and a `/resume` or a `/fork` hands it to another session, so the row it
+			// held — and the claims, and the card worked under them — are not the next one's to keep. A
+			// `/reload` and a `/new` write nothing: the pane goes on serving the same row.
+			await store.releaseAll(mine.id).catch(() => {});
+			await store.removeSession(mine.id).catch(() => {});
+		}
+		starting = undefined;
+		writer = undefined;
+		store = undefined;
+		record = undefined;
+		self = undefined;
+		degraded = [];
+	}
 
-		// Join, and listen as one act: the answers are the row this pane owns and the watch it wrote,
-		// because a door reports what happened rather than choosing a word (#1098).
-		async register(input) {
-			await ensureReady();
-			if (!store || !self) throw new Error("session bus is not started.");
-			// The prune that leaves a name free and its row gone at the same moment rides the join, the way
-			// it rode the fetch that used to refuse an unjoined session: a peer that died must free the
-			// paths it held by the time the next session asks for one.
-			await prune();
-			// A pane with no row mints one here — this door is the only join — and takes over the row a
-			// dead process left under the same id: its age, name and state, so a dead owner's id comes back.
-			const prior = await store.session(self.id);
-			const target =
-				record ?? mintRecord(self, prior === undefined ? undefined : { record: prior, state: stateOf(prior) });
-			// The block is merged and measured before anything is written, so a refusal is a record that
-			// never changed — and before the join, so a caller that sent a block past the limit is not put
-			// on the bus on its way to being told.
-			// Deferred: a block is merged on the first register, and the entry pays nothing for it at load.
-			const { withDetails } =
-				input.details === undefined ? { withDetails: undefined } : await import("../session/details.ts");
-			const merged =
-				input.details === undefined || withDetails === undefined
-					? undefined
-					: withDetails(target.details, input.details);
-			if (merged !== undefined && !merged.ok) throw new Error(merged.error);
-			// Applied before the watch's save, so one write carries both: a row that wrote the details and
-			// failed to write the watch would be a session on the bus no peer can wake. The record's own
-			// word follows the block, because a name and the bus's label for a session are one word since
-			// #1099 — and the module that owns a key answers it, so the bus interprets nothing.
-			if (merged !== undefined) {
-				target.details = merged.details;
-				const label = labelOf(target);
-				target.label = label;
-			}
-			// The row exists from here, and it is this pane's: this write mints it, and the watch follows in
-			// the next one — a watch write that fails is repaired by the next beat, which writes it whole.
-			record = target;
-			if (writer === undefined) {
-				writer = await newWriter();
-				await writer.adopt();
-			}
-			target.lastSeen = now();
-			await store.writeSession(target);
-			await applyWatch(target, input.listen === false ? { stop: true } : { wake: input.wake });
-			if (identity) await store.writeHost(identity, now());
-			armHeartbeat();
-			return target;
-		},
-		// The page's door onto the mode, not a join: a session with no row is refused, not minted.
-		async watchMode(mode) {
-			if (!record) throw new Error(NOT_ON_BUS);
-			return await applyWatch(record, mode === "off" ? { stop: true } : { wake: mode === "wake" });
-		},
-		inboxDepth: () => mailWatch.size(),
-		wantsWake: () => mailWatch.wantsWake(),
-		turnStart: () => writer?.writeTurn(now()) ?? Promise.resolve(),
-		turnSettled: () => writer?.writeTurn(undefined) ?? Promise.resolve(),
-		poll: () => mailWatch.poll(),
-		pending: () => mailWatch.pending(),
-		markReported: (ids) => mailWatch.markReported(ids),
-		set onWake(callback: (() => void) | undefined) {
-			mailWatch.onWake = callback;
-		},
+	// Join, and listen as one act: the answers are the row this pane owns and the watch it wrote,
+	// because a door reports what happened rather than choosing a word (#1098).
+	async function register(input: Parameters<SessionBus["register"]>[0]): Promise<SessionRecord> {
+		await ensureReady();
+		if (!store || !self) throw new Error("session bus is not started.");
+		// The prune that leaves a name free and its row gone at the same moment rides the join, the way
+		// it rode the fetch that used to refuse an unjoined session: a peer that died must free the
+		// paths it held by the time the next session asks for one.
+		await prune();
+		// A pane with no row mints one here — this door is the only join — and takes over the row a
+		// dead process left under the same id: its age, name and state, so a dead owner's id comes back.
+		const prior = await store.session(self.id);
+		const target =
+			record ?? mintRecord(self, prior === undefined ? undefined : { record: prior, state: stateOf(prior) });
+		// The block is merged and measured before anything is written, so a refusal is a record that
+		// never changed — and before the join, so a caller that sent a block past the limit is not put
+		// on the bus on its way to being told.
+		// Deferred: a block is merged on the first register, and the entry pays nothing for it at load.
+		const { withDetails } =
+			input.details === undefined ? { withDetails: undefined } : await import("../session/details.ts");
+		const merged =
+			input.details === undefined || withDetails === undefined ? undefined : withDetails(target.details, input.details);
+		if (merged !== undefined && !merged.ok) throw new Error(merged.error);
+		// Applied before the watch's save, so one write carries both: a row that wrote the details and
+		// failed to write the watch would be a session on the bus no peer can wake. The record's own
+		// word follows the block, because a name and the bus's label for a session are one word since
+		// #1099 — and the module that owns a key answers it, so the bus interprets nothing.
+		if (merged !== undefined) {
+			target.details = merged.details;
+			const label = labelOf(target);
+			target.label = label;
+		}
+		// The row exists from here, and it is this pane's: this write mints it, and the watch follows in
+		// the next one — a watch write that fails is repaired by the next beat, which writes it whole.
+		record = target;
+		if (writer === undefined) {
+			writer = await newWriter();
+			await writer.adopt();
+		}
+		target.lastSeen = now();
+		await store.writeSession(target);
+		await applyWatch(target, input.listen === false ? { stop: true } : { wake: input.wake });
+		if (identity) await store.writeHost(identity, now());
+		armHeartbeat();
+		return target;
+	}
 
-		unregister,
-
-		async status() {
-			if (!store || !self) throw new Error("session bus is not started.");
-			// A reader does not join: it prunes and reads, and is not listed by looking.
-			await prune();
-			return readStatus(me(), false);
+	const lifecycle: BusLifecycle = { start, stop, register, unregister };
+	return createBusOperations(
+		{
+			store: () => store,
+			record: () => record,
+			self: () => self,
+			host: () => host,
+			rosterSeams: seams,
+			now,
+			member,
+			storedPaths,
+			stateOf,
+			prune,
+			applyWatch,
+			me,
+			requireStore,
+			writer: () => writer,
+			watch: mailWatch,
+			degraded: () => degraded,
+			remember,
+			pageFor,
+			shownFor,
+			rememberAsks: (id, asks) => {
+				shown = { id, asks };
+			},
+			remove: () => import("./remove.ts"),
 		},
-
-		async snapshot() {
-			if (!store || !self) throw new Error("session bus is not started.");
-			return readStatus(me(), true);
-		},
-
-		// The four mail doors are bodies over `mail-doors.ts`: they read the store, the row and the watch
-		// through the seams below, so what is left here is the load and the call.
-		async peek() {
-			return (await mailDoors()).peek();
-		},
-
-		async discard(ids) {
-			return (await mailDoors()).discard(ids);
-		},
-		/**
-		 * Release a claim by its stored path.
-		 *
-		 * No normalization: a claim is stored relative to the repo root of the
-		 * session that took it, and resolving it again against a cwd below that root
-		 * would rewrite the target (`src/api` becomes `src/src/api`). The path comes
-		 * from the store and `releaseOne` still refuses a claim owned by someone
-		 * else, so this cannot touch a peer's claim.
-		 */
-		async releaseStored(path) {
-			if (!store || !record) throw new Error("session bus is not started.");
-			return store.release(path, record.id);
-		},
-
-		async send(input) {
-			const me = await member();
-			if (!store) throw new Error("session bus is not started.");
-			// The send's own words are the protocol's: settled in one place, so the refusals keep their
-			// order and their sentences whatever door the send came through.
-			const settled = settleSend(input);
-			if ("error" in settled) throw new Error(settled.error);
-			const { text, kind, key, replyTo, about } = settled.fields;
-			// A reply is answered by the mail it answers, so that question is asked of the replier's own
-			// inbox, read without consuming it: a refused send leaves every cursor where it was.
-			if (replyTo !== undefined) {
-				const mine = await store.peek(me.id, { limit: MAX_LIMIT });
-				const refused = unaskedReply(mine.mail, replyTo, shownFor(me.id));
-				if (refused !== undefined) throw new Error(refused);
-			}
-			// Role words resolve before name lookup, never falling back to a session with that label.
-			const { roleAddressOf } = await import("../role/role-address.ts");
-			const address = roleAddressOf(input.to);
-			if (address === undefined && settled.fields.reason !== undefined) {
-				throw new Error("`reason` is only for a send addressed to `person`.");
-			}
-			if (address !== undefined) {
-				let paths: string[] | undefined;
-				if (input.paths !== undefined) paths = await storedPaths(me, input.paths);
-				return (await import("./roles-send.ts")).sendRole({
-					address,
-					store,
-					sender: { id: me.id, label: me.label },
-					fields: { kind, text, key, replyTo, about, ...(paths === undefined ? {} : { paths }) },
-					...(settled.fields.reason === undefined ? {} : { reason: settled.fields.reason }),
-					stateOf,
-					now,
-					...(input.exclude === undefined ? {} : { exclude: input.exclude }),
-				});
-			}
-			// Which records mail reaches is `resolveRecipients`'s rule, over rows carrying their own
-			// state: the gone exclusion and the sender's own record are read there, once, rather than
-			// pre-filtered here and read again beside the wording.
-			const at = now();
-			const rows = (await store.sessions()).map((session) => peerRowOf(recordFacts(session, host), at, seams));
-			const resolved = resolveRecipients(rows, input.to, me.id);
-			if ("error" in resolved) throw new Error(resolved.error);
-			let paths: string[] | undefined;
-			if (input.paths !== undefined) paths = await storedPaths(me, input.paths);
-			const id = messageId(now());
-			// One file per inbox, so the peers written before a failure keep the message: the store
-			// answers with both lists and the caller decides what a partial delivery means.
-			const { delivered, failed } = await store.writeTo(resolved.recipients, {
-				id,
-				from: me.id,
-				fromLabel: me.label,
-				kind,
-				text,
-				...(key === undefined ? {} : { key }),
-				...(replyTo === undefined ? {} : { replyTo }),
-				...(about === undefined ? {} : { about }),
-				...(paths ? { paths } : {}),
-				at: now(),
-			});
-			return { delivered, failed, messageId: id };
-		},
-
-		async withdraw(id) {
-			return (await mailDoors()).withdraw(id);
-		},
-		/** Remove a record whose process is gone, and nobody else's: `remove.ts` holds the rule. */
-		async removeRecord(id) {
-			if (!store || !record) throw new Error("session bus is not started.");
-			const { removeRecordOf } = await import("./remove.ts");
-			return removeRecordOf({ store, self: record, stateOf: (session) => stateOf(session) }, id);
-		},
-
-		async read(limit, after, before) {
-			return (await mailDoors()).read(limit, after, before);
-		},
-
-		/** The cursor the page this caller printed ended on, so a later cursor it cannot use continues there. */
-		rememberPage(cursor) {
-			remember(cursor);
-		},
-
-		async claim(rawPaths) {
-			const me = await member();
-			return requireStore().claimAll(await storedPaths(me, rawPaths), me.id, me.label, now());
-		},
-
-		async release(rawPaths) {
-			const me = await member();
-			return releaseClaimed(await storedPaths(me, rawPaths), (path) => requireStore().release(path, me.id));
-		},
-	};
+		lifecycle,
+	);
 }
