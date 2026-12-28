@@ -1,13 +1,15 @@
 /**
  * Model-facing registration for the `todo` tool.
  *
- * The tool is a whole-list replacement: the model sends the complete list, and
- * the previous list is discarded. An empty list clears. The tool's own semantic
- * validation (one `in_progress` item, `activeForm`, duplicates, length) comes
- * back as an error result carrying the unchanged list, so the model can retry
- * without corrupting state. Argument-level failures the host rejects before
- * `execute` (an unknown `status`, a wrong type) surface the host's message
- * instead; the list is unchanged either way.
+ * `action` defaults to `replace`: the model sends the complete list, and the
+ * previous list is discarded (an empty list clears). `add` appends rows and
+ * `update` replaces the rows with the same content, so routine progress does
+ * not resend the whole list. The tool's own semantic validation (one
+ * `in_progress` item, `activeForm`, duplicates, length) comes back as an error
+ * result carrying the unchanged list, so the model can retry without corrupting
+ * state. Argument-level failures the host rejects before `execute` (an unknown
+ * `status`, a wrong type) surface the host's message instead; the list is
+ * unchanged either way.
  */
 
 import type { JsonValue } from "@earendil-works/pi-ai";
@@ -24,10 +26,11 @@ import {
 	toolDetails,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { itemKey } from "@gavin-hu/pi-bytefly/lib/record/todo/item.ts";
 import { formatCallText, formatTodoText, todoGlyph, todoLabel, type TodoRailInput } from "./format.ts";
 import { preservePlanSteps } from "./preserve.ts";
 import type { TodoRuntime } from "./runtime.ts";
-import { TodoParams, TodoResult, type TodoArgs } from "./schema.ts";
+import { TODO_ACTIONS, TODO_FIELDS, TodoParams, TodoResult, type TodoAction, type TodoArgs } from "./schema.ts";
 import { TodoResult as TodoResultView } from "./render.ts";
 import type { Todo, TodoDetails } from "./types.ts";
 
@@ -73,11 +76,14 @@ export function registerTools(pi: ExtensionAPI, runtime: TodoRuntime): void {
 	pi.registerTool({
 		name: TOOL_NAME,
 		label: "Todo",
-		description: "Record and update the task list for the current work. At most one item may be `in_progress`.",
+		description:
+			"Record and update the task list for the current work. At most one item may be `in_progress`. " +
+			"`action` defaults to `replace` (send the complete list); `add` appends rows and `update` replaces the rows with the same `content`.",
 		promptSnippet: "Track a multi-step task list.",
 		promptGuidelines: [
 			"Use todo for multi-step work so the user can see progress, and update it as you go, not only at the end.",
 			"Mark a finished item completed and promote the next item to in_progress in the same call, so the list never lags the work.",
+			'When the list already exists, send only the changed rows with `action: "update"`, append new rows with `action: "add"`, and use the default `replace` only for a whole-list rewrite or `[]` to clear.',
 		],
 		parameters: TodoParams,
 		outputSchema: TodoResult,
@@ -88,24 +94,86 @@ export function registerTools(pi: ExtensionAPI, runtime: TodoRuntime): void {
 			// The parser is needed when a call arrives, never on the start path, so an entry
 			// does not pay a module for it.
 			const { readList, refusalText } = await import("@gavin-hu/pi-bytefly/lib/record/todo/read.ts");
-			const todosArg = (params as Partial<TodoArgs> | undefined)?.todos;
-			const action = Array.isArray(todosArg) && todosArg.length === 0 ? "clear" : "write";
+			const args = (params ?? {}) as Partial<TodoArgs>;
+			const previous = runtime.getTodos();
+			const rawAction = args.action;
+			const action = rawAction === undefined ? "replace" : TODO_ACTIONS.find((candidate) => candidate === rawAction);
+			if (action === undefined) {
+				return await todoResult(previous, "write", `action must be one of ${TODO_ACTIONS.join(", ")}.`);
+			}
+			const { strayField } = await import("@gavin-hu/pi-bytefly/lib/host/stray-fields.ts");
+			const stray = strayField(action, args as unknown as Record<string, unknown>, TODO_FIELDS);
+			if (stray !== undefined) return await todoResult(previous, "write", stray);
+			const todosArg = args.todos;
 			// The argument is required even though a replayed branch may carry no list: a call
 			// with none is a refusal to report, never a clear.
 			if (!Array.isArray(todosArg)) {
-				return await todoResult(runtime.getTodos(), action, refusalText({ reason: "not-a-list" }));
+				return await todoResult(previous, "write", refusalText({ reason: "not-a-list" }));
 			}
-			const read = readList(todosArg);
-			if (!read.ok) return await todoResult(runtime.getTodos(), action, refusalText(read.refusal));
-			const items = preservePlanSteps(read.items, runtime.getTodos());
-			runtime.setTodos(items, ctx);
-			return await todoResult(items, action);
+			const resultAction = action === "replace" && todosArg.length === 0 ? "clear" : "write";
+			// Drop any programmatic marker before validation: the input schema omits `planStep`,
+			// and the stored marker is carried below by content.
+			const input = todosArg.map((item) => {
+				const row = (item ?? {}) as Record<string, unknown>;
+				return {
+					content: row.content,
+					status: row.status,
+					...(row.activeForm === undefined ? {} : { activeForm: row.activeForm }),
+				};
+			});
+			const read = readList(input);
+			if (!read.ok) return await todoResult(previous, resultAction, refusalText(read.refusal));
+			const incoming = read.items;
+			if (action === "replace") {
+				const items = preservePlanSteps(incoming, previous);
+				runtime.setTodos(items, ctx);
+				return await todoResult(items, resultAction);
+			}
+			if (action === "add") {
+				const known = new Set(previous.map((todo) => itemKey(todo.content)));
+				const duplicate = incoming.find((todo) => known.has(itemKey(todo.content)));
+				if (duplicate !== undefined) {
+					return await todoResult(
+						previous,
+						"write",
+						`Todo "${duplicate.content}" is already on the list; use action update to change it.`,
+					);
+				}
+				const checked = readList([...previous, ...incoming]);
+				if (!checked.ok) return await todoResult(previous, "write", refusalText(checked.refusal));
+				runtime.setTodos(checked.items, ctx);
+				return await todoResult(checked.items, "write");
+			}
+			const byContent = new Map(previous.map((todo) => [itemKey(todo.content), todo]));
+			const missing = incoming.find((todo) => !byContent.has(itemKey(todo.content)));
+			if (missing !== undefined) {
+				return await todoResult(
+					previous,
+					"write",
+					`No todo has the content "${missing.content}"; use action replace to send the whole list, or action add to append it.`,
+				);
+			}
+			const incomingByContent = new Map(incoming.map((todo) => [itemKey(todo.content), todo]));
+			const merged = previous.map((todo) => {
+				const next = incomingByContent.get(itemKey(todo.content));
+				if (next === undefined) return todo;
+				const plain: Todo = { content: next.content, status: next.status };
+				if (next.activeForm !== undefined) plain.activeForm = next.activeForm;
+				return todo.planStep === undefined ? plain : { ...plain, planStep: todo.planStep };
+			});
+			const checked = readList(merged);
+			if (!checked.ok) return await todoResult(previous, "write", refusalText(checked.refusal));
+			runtime.setTodos(checked.items, ctx);
+			return await todoResult(checked.items, "write");
 		},
 
 		renderCall(args, theme, context) {
 			const todos = args.todos as Todo[] | undefined;
+			const action: TodoAction = args.action === "add" || args.action === "update" ? args.action : "replace";
 			const subject =
-				context.argsComplete === false && (!Array.isArray(todos) || todos.length === 0) ? "" : formatCallText(todos);
+				context.argsComplete === false && (!Array.isArray(todos) || todos.length === 0)
+					? ""
+					: formatCallText(todos, action);
 			return callLine(theme, context.lastComponent, TOOL_NAME, subject, "end", context.argsComplete);
 		},
 

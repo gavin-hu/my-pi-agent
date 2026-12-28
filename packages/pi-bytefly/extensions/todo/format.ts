@@ -10,6 +10,7 @@ import { listRow } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
 import { paint, type TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { labelOf } from "@gavin-hu/pi-bytefly/lib/record/todo/item.ts";
 import { currentItem, progressOf } from "@gavin-hu/pi-bytefly/lib/record/todo/list.ts";
+import type { TodoAction } from "./schema.ts";
 import type { Todo, TodoStatus } from "./types.ts";
 
 /** One indented item line, clipped to `width`. */
@@ -106,11 +107,14 @@ export function formatTodoText(todos: Todo[]): string {
  * The renderer owns the styled `todo ` title and the streaming marker, so this
  * returns only the complete body. Progress is the summary; the result rail lists
  * the items (active work first), so the call line does not repeat the current item.
- * A missing or empty list is the clear signal; a call still streaming that much
- * draws no subject at all.
+ * A missing or empty list on `replace` is the clear signal; an incremental action
+ * counts the rows it sends instead of drawing progress over a partial list.
  */
-export function formatCallText(todos: Todo[] | undefined): string {
-	if (todos === undefined || todos.length === 0) return `${ARROW} clear list`;
+export function formatCallText(todos: Todo[] | undefined, action: TodoAction = "replace"): string {
+	const count = todos?.length ?? 0;
+	if (action === "add") return `${ARROW} add ${count}`;
+	if (action === "update") return `${ARROW} update ${count}`;
+	if (todos === undefined || count === 0) return `${ARROW} clear list`;
 	return `${ARROW} ${progressCount(todos)}`;
 }
 
