@@ -11,7 +11,7 @@ import { JOB_FIELDS, JobParams } from "./job/schema.ts";
 import { MemoryParams } from "./memory/schema.ts";
 import { ACTION_FIELDS } from "./memory/types.ts";
 import { PLAN_FIELDS } from "./plan/doc/verbs.ts";
-import { PlanParams } from "./plan/tools.ts";
+import { PlanParams } from "./plan/tools/register.ts";
 import { GitParams } from "./git/tool.ts";
 import { GIT_VERBS } from "../lib/host/policy/verbs.ts";
 import { WORKTREE_FIELDS, WorktreeParams } from "./git/worktree/tools.ts";

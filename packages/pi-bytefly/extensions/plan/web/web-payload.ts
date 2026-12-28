@@ -2,7 +2,7 @@
  * The review page's island: every fact the browser renders, built from one read of the
  * plan.
  *
- * The page's markup is `web-page.ts` and its lifetime is `web.ts`; this module is the
+ * The page's markup is `web-page.ts` and its lifetime is `web/server.ts`; this module is the
  * data between them, so a fact the page grows — a per-block change mark, a count, a
  * flag — is added here and in one client module rather than inside the server's start
  * closure. Everything below is pure: the plan text, the baseline, and who is asking come

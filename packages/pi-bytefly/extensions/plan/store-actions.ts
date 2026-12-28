@@ -19,7 +19,7 @@ import type { PlanViewAction } from "./render/tui.ts";
 import type { StoredPlan } from "./plans.ts";
 import type { SweepScope } from "./prune.ts";
 import type { PlanRuntime } from "./runtime.ts";
-import type { PlanStart, PlanWebReview } from "./web.ts";
+import type { PlanStart, PlanWebReview } from "./web/server.ts";
 
 /** What a verb is handed: the extension's runtime, the browser seam, and this turn's context. */
 export interface StoreDoor {

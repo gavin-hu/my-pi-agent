@@ -26,7 +26,7 @@ import { planModeContext } from "./index.ts";
 import { composePlan, stampApproval, stampClose } from "./plan-compose.ts";
 import { readPlanDocument } from "./doc/projections.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
-import { DESCRIPTION, PlanParams } from "./tools.ts";
+import { DESCRIPTION, PlanParams } from "./tools/register.ts";
 
 /**
  * Every section the table names, with a body a compose accepts, in the table's order. The optional

@@ -4,7 +4,7 @@
  * A request is validated (method, `Host`, origin, token, and — on a route that
  * reads a body — that the body is JSON), matched to a route in the table, and
  * answered with a plain {@link ServeResponse}, so every route can be tested
- * without a socket. The `/events` route is a marker: the node server in `web.ts` keeps
+ * without a socket. The `/events` route is a marker: the node server in `web/server.ts` keeps
  * that response open as a Server-Sent Events stream.
  *
  * The token is a per-session secret carried in the page URL: it names the caller's

@@ -15,7 +15,7 @@ import { SHAPE_RULES, shapeFaults } from "./shape.ts";
 import { planSkeleton, sectionTitle } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 import { readPlanDocument } from "./projections.ts";
 import { composePlan } from "../plan-compose.ts";
-import { DESCRIPTION } from "../tools.ts";
+import { DESCRIPTION } from "../tools/register.ts";
 
 /** A body every case below edits: the eight sections, with the files named on the surface. */
 const BODY = [

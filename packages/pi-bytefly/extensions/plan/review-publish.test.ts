@@ -10,7 +10,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { PlanReviewSession, PlanWebReview } from "./web.ts";
+import type { PlanReviewSession, PlanWebReview } from "./web/server.ts";
 import { type BrowserReviewOptions, reviewPlan, runBrowserReview } from "./review.ts";
 import type { ReviewSurface } from "./render/dialog.ts";
 

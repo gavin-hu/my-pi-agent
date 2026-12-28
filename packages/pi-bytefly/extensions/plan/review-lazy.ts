@@ -13,7 +13,7 @@
 
 import type { BrowserReviewRun, ReviewDecision, ReviewPlanOptions } from "./review.ts";
 import type { StoredPlan } from "./plans.ts";
-import type { PlanReviewSession, PlanWebReview } from "./web.ts";
+import type { PlanReviewSession, PlanWebReview } from "./web/server.ts";
 
 /** The review module, as the loader returns it. */
 export type ReviewModule = typeof import("./review.ts");

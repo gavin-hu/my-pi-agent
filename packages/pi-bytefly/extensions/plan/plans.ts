@@ -15,7 +15,7 @@
  *
  * Plans are outside the project, so they are never untracked files and never appear in a rewind
  * snapshot. A store an older version kept under `<repo>/.pi/plans` is moved in once, and nothing is
- * deleted before its plans have arrived. Paths and bytes only; tool wiring lives in `tools.ts`.
+ * deleted before its plans have arrived. Paths and bytes only; tool wiring lives in `tools/register.ts`.
  */
 
 import { existsSync, readFileSync } from "node:fs";

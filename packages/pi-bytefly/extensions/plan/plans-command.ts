@@ -20,7 +20,7 @@ import type { PlanIndexComponent } from "./plan-index.ts";
 import type { PlanSummary } from "./plans.ts";
 import type { PlanRuntime } from "./runtime.ts";
 import type { StoreDoor } from "./store-actions.ts";
-import type { PlanWebReview } from "./web.ts";
+import type { PlanWebReview } from "./web/server.ts";
 import { askViewSurface } from "./surface-choice.ts";
 import { createLazyPlanWebReview, NO_SERVER_DEPS } from "./web/web-lazy.ts";
 

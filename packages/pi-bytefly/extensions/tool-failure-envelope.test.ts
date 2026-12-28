@@ -23,7 +23,7 @@ import type { GoalRuntime } from "./goal/runtime.ts";
 import { registerTools as registerMemoryTools } from "./memory/tools.ts";
 import type { MemoryRuntime } from "./memory/runtime.ts";
 import { registerTools as registerJobTools } from "./job/tools.ts";
-import { registerTools as registerPlanTools } from "./plan/tools.ts";
+import { registerTools as registerPlanTools } from "./plan/tools/register.ts";
 import type { PlanRuntime } from "./plan/runtime.ts";
 import type { JobsRuntime } from "./job/types.ts";
 import { registerTools as registerQuestionTools } from "./question/tools.ts";
