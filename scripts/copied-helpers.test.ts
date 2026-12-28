@@ -3,9 +3,9 @@
  *
  * The rule lives in `packages/pi-bytefly/lib/README.md`: "A helper that exists here must be imported,
  * not redefined." A name alone cannot measure it — several extensions have their own `clip` or
- * `repoRoot` with a different body — so the gate compares the name and the normalized body together.
- * Only an exact copy trips it; a deliberate wrapper around the lib function keeps its own body and
- * passes.
+ * `repoRoot` with a different body — so the gate compares the normalized body, reporting both the
+ * same-named and the renamed copy. A deliberate wrapper around the lib function keeps its own body
+ * and passes.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -52,10 +52,12 @@ function extensionRoots(repoRoot: string): string[] {
 		.sort();
 }
 
-/** The normalized body of one top-level function declaration, or undefined when it has none. */
+/** The normalized signature and body of one top-level function declaration, or undefined when it has none. */
 function bodyOf(node: ts.FunctionDeclaration, sourceFile: ts.SourceFile, printer: ts.Printer): string | undefined {
 	if (node.body === undefined || node.name === undefined) return undefined;
-	return printer.printNode(ts.EmitHint.Unspecified, node.body, sourceFile);
+	const async = node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.AsyncKeyword) ? "async " : "";
+	const type = node.type === undefined ? "" : printer.printNode(ts.EmitHint.Unspecified, node.type, sourceFile);
+	return `${async}${type}\0${printer.printNode(ts.EmitHint.Unspecified, node.body, sourceFile)}`;
 }
 
 /** Top-level function declarations of one file, as name → normalized body. */
@@ -89,20 +91,30 @@ function exportedFunctionsOf(file: string): Map<string, string> {
 	return found;
 }
 
-/** Every copied helper in any pack's extension tree against base `lib/`. */
+/** Every copied helper in any pack's extension tree against base `lib/`, by name or by body alone. */
 function copiedHelpersIn(repoRoot: string): string[] {
-	const lib = new Map<string, string>();
+	const lib = new Map<string, { rel: string; name: string }>();
+	const libBodies = new Map<string, { rel: string; name: string }>();
 	for (const file of sourceFiles(join(repoRoot, "packages", "pi-bytefly", "lib"))) {
 		const rel = relative(repoRoot, file).split(sep).join("/");
-		for (const [name, body] of exportedFunctionsOf(file)) lib.set(`${name}\0${body}`, rel);
+		for (const [name, body] of exportedFunctionsOf(file)) {
+			const home = { rel, name };
+			lib.set(`${name}\0${body}`, home);
+			if (!libBodies.has(body)) libBodies.set(body, home);
+		}
 	}
 	const faults: string[] = [];
 	for (const pack of extensionRoots(repoRoot)) {
 		for (const file of sourceFiles(join(pack, "extensions"))) {
 			const rel = relative(repoRoot, file).split(sep).join("/");
 			for (const [name, body] of functionsOf(file)) {
-				const home = lib.get(`${name}\0${body}`);
-				if (home !== undefined) faults.push(`${rel} copies ${home}:${name}`);
+				const same = lib.get(`${name}\0${body}`);
+				if (same !== undefined) {
+					faults.push(`${rel} copies ${same.rel}:${same.name}`);
+					continue;
+				}
+				const renamed = libBodies.get(body);
+				if (renamed !== undefined) faults.push(`${rel} copies ${renamed.rel}:${renamed.name} as ${name}`);
 			}
 		}
 	}
@@ -122,11 +134,11 @@ function syntheticRoot(files: Record<string, string>): string {
 }
 
 describe("copied helpers", () => {
-	test("no extension function in any pack copies a base lib export's name and body", () => {
+	test("no extension function in any pack copies a base lib export's body by name or rename", () => {
 		expect(copiedHelpersIn(REPO)).toEqual([]);
 	});
 
-	test("flags an exact copy in base or a facet and accepts a same-named helper with a different body", () => {
+	test("flags an exact or renamed copy in base or a facet and accepts a same-named helper with a different body", () => {
 		const root = syntheticRoot({
 			"packages/pi-bytefly/package.json": JSON.stringify({ name: "@gavin-hu/pi-bytefly" }),
 			"packages/pi-bytefly/lib/text.ts": "export function clip(text: string): string { return text.slice(0, 10); }\n",
@@ -134,6 +146,8 @@ describe("copied helpers", () => {
 				"export function clip(text: string): string {\n\treturn text.slice(0, 10);\n}\n",
 			"packages/pi-bytefly/extensions/b/other.ts":
 				"export function clip(text: string): string { return text.slice(0, 20); }\n",
+			"packages/pi-bytefly/extensions/c/renamed.ts":
+				"function sliceIt(text: string): string {\n\treturn text.slice(0, 10);\n}\n",
 			"packages/pi-bytefly-team/package.json": JSON.stringify({ name: "@gavin-hu/pi-bytefly-team" }),
 			"packages/pi-bytefly-team/extensions/team/copy.ts":
 				"export function clip(text: string): string {\n\treturn text.slice(0, 10);\n}\n",
@@ -141,6 +155,7 @@ describe("copied helpers", () => {
 		expect(copiedHelpersIn(root)).toEqual([
 			"packages/pi-bytefly-team/extensions/team/copy.ts copies packages/pi-bytefly/lib/text.ts:clip",
 			"packages/pi-bytefly/extensions/a/copy.ts copies packages/pi-bytefly/lib/text.ts:clip",
+			"packages/pi-bytefly/extensions/c/renamed.ts copies packages/pi-bytefly/lib/text.ts:clip as sliceIt",
 		]);
 	});
 });
