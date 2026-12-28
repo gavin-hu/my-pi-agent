@@ -22,7 +22,7 @@ type RenderResult = (
 ) => { render(width: number): string[] };
 
 type GoalTool = {
-	execute: (...args: unknown[]) => Promise<{ isError?: boolean; structuredContent?: unknown }>;
+	execute: (...args: unknown[]) => Promise<{ isError?: boolean; details?: unknown; structuredContent?: unknown }>;
 	renderResult?: RenderResult;
 };
 
@@ -107,10 +107,56 @@ describe("goal completion write", () => {
 		expect(result.structuredContent).toEqual({
 			goal: { objective: "ship the parser", status: "done" },
 			action: "done",
+			openTodos: 0,
 		});
 		expect(current()).toEqual({ objective: "ship the parser", status: "done" });
 		expect(appended).toEqual([
 			{ customType: "goal", data: { goal: { objective: "ship the parser", status: "done" } } },
 		]);
+	});
+
+	test("reports the open todo count as data when the goal finishes", async () => {
+		const { tool } = runtimeWith({ objective: "ship the parser", status: "active" });
+		const branch = [
+			{
+				type: "message",
+				message: {
+					role: "toolResult",
+					toolName: "todo",
+					details: {
+						action: "write",
+						todos: [
+							{ content: "One", status: "pending" },
+							{ content: "Two", status: "completed" },
+						],
+					},
+				},
+			},
+		];
+		const ctx = { sessionManager: { getBranch: () => branch } } as unknown as ExtensionContext;
+		const result = await tool.execute(
+			"call",
+			{ objective: "ship the parser", status: "done" },
+			undefined,
+			undefined,
+			ctx,
+		);
+		expect(result.isError).toBeUndefined();
+		expect(result.details).toMatchObject({ action: "done", openTodos: 1 });
+		expect(result.structuredContent).toMatchObject({ openTodos: 1 });
+	});
+
+	test("names a refused malformed write as set, not clear", async () => {
+		const { tool, current } = runtimeWith({ objective: "ship the parser", status: "active" });
+		const result = await tool.execute("call", { status: "done" });
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toMatchObject({
+			goal: { objective: "ship the parser", status: "active" },
+			action: "done",
+		});
+		const malformed = await tool.execute("call", { status: "active" });
+		expect(malformed.isError).toBe(true);
+		expect(malformed.structuredContent).toMatchObject({ action: "set" });
+		expect(current()).toEqual({ objective: "ship the parser", status: "active" });
 	});
 });

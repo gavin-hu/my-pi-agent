@@ -26,6 +26,8 @@ export interface GoalDetails {
 	/** The goal after the call, or `null` when it was cleared. */
 	goal: Goal | null;
 	action: GoalAction;
+	/** Open todo items when a successful `done` closed the goal. */
+	openTodos?: number;
 	/** Model-readable validation message when the call was rejected. */
 	error?: string;
 }

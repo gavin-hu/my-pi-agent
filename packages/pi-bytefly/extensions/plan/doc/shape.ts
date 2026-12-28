@@ -221,10 +221,10 @@ function outcomeProblems(body: string): ShapeFault[] {
  *
  * No further grammar: a contract is prose a reviewer judges, and the only fault a parser can find is a
  * paragraph that reads as a contract and holds nothing to compare. A table is refused for the same
- * reason every projection is a list — no reader sees a row.
+ * reason every projection is a list — no reader sees a row. Both readers enforce the row, so a plan
+ * cannot reach the person with a gap the writer could have fixed in the same refusal.
  */
-function contractsProblems(body: string, reader: ShapeReader): ShapeFault[] {
-	if (reader === "write") return [];
+function contractsProblems(body: string): ShapeFault[] {
 	const contracts = sectionBodyOf(body, "contracts");
 	if (contracts === undefined) return [];
 	if (!holdsStructure(contracts)) {
@@ -233,9 +233,8 @@ function contractsProblems(body: string, reader: ShapeReader): ShapeFault[] {
 	return tableProblem(body, "contracts");
 }
 
-/** `## Risks` is presentation-only on write; the review still reports a prose body that states no risk. */
-function risksProblems(body: string, reader: ShapeReader): ShapeFault[] {
-	if (reader === "write") return [];
+/** `## Risks`: both readers report a prose body that states no risk. */
+function risksProblems(body: string): ShapeFault[] {
 	const risks = sectionBodyOf(body, "risks");
 	if (risks === undefined) return [];
 	if (!holdsStructure(risks)) return [fault("risks", "states no risk: a bullet each, or `— none: why`")];
@@ -245,13 +244,11 @@ function risksProblems(body: string, reader: ShapeReader): ShapeFault[] {
 /**
  * `## Context`'s surface sketches and `— files:` marks.
  *
- * The surface grammar is structural for both readers: a caption, its single `wireframe` or `text`
- * fence, and a closed fence, refused on `write` and shown as a gap on a hand edit. The soft checks
- * — a drawing that marks nothing, a surface no Verification claim names — belong to the review's
- * gap rows alone, so a write accepts a sketch whose wording a person still wants to tighten.
+ * Both readers enforce the same grammar and advisories: a caption, its single `wireframe` or `text`
+ * fence, a closed fence, a drawing that marks something, and a surface named by a Verification claim,
+ * so the writer fixes them in the one refusal rather than the person finding a gap at review.
  */
-function contextProblems(body: string, reader: ShapeReader): ShapeFault[] {
-	if (reader === "write") return [];
+function contextProblems(body: string): ShapeFault[] {
 	const context = sectionBodyOf(body, "context");
 	if (context === undefined) return [];
 	const scanned = surfaceBlocks(context);
@@ -276,10 +273,11 @@ function contextProblems(body: string, reader: ShapeReader): ShapeFault[] {
 
 /** `## Steps` owes a step on the write path, and no table on either: a stored plan's list is the writer's. */
 function stepsProblems(body: string, reader: ShapeReader): ShapeFault[] {
-	if (reader !== "write") return tableProblem(body, "steps");
+	const table = tableProblem(body, "steps");
+	if (reader !== "write") return table;
 	return extractPlanSteps(body).length === 0
-		? [fault("steps", "holds no step: one outcome per top-level item, nested bullets for detail")]
-		: [];
+		? [fault("steps", "holds no step: one outcome per top-level item, nested bullets for detail"), ...table]
+		: table;
 }
 
 /** The three sections a reader parses as items must hold bullets, because no projection reads a row. */
@@ -301,8 +299,7 @@ function tableProblem(body: string, id: SectionId): ShapeFault[] {
  * a refine or a hand edit keeps its own words, so the comparison below is the only place the two
  * spellings meet. Silent when only one of them says anything, which is the ordinary case.
  */
-function fileChangesProblems(body: string, reader: ShapeReader): ShapeFault[] {
-	if (reader === "write") return [];
+function fileChangesProblems(body: string): ShapeFault[] {
 	const problems: ShapeFault[] = [];
 	const files = sectionBodyOf(body, "files");
 	const items = files === undefined ? [] : itemsOf(files);

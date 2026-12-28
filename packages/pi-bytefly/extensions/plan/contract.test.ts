@@ -238,12 +238,11 @@ describe("the rules a section's own shape earns", () => {
 		expect(refusal(`${unmarked}\n\n## Files\n\n- ~ \`src/fetch.ts\`\n`)).toBe("");
 	});
 
-	test("accepts a prose `## Risks` body and a declared none", () => {
-		expect(
-			refusal(
-				bodyWithout("none").replace("- A bucket per host could leak — guard: the suite shows it", "Nothing much."),
-			),
-		).toBe("");
+	test("refuses a prose `## Risks` body and accepts a declared none", () => {
+		const prose = refusal(
+			bodyWithout("none").replace("- A bucket per host could leak — guard: the suite shows it", "Nothing much."),
+		);
+		expect(prose).toContain("states no risk");
 		expect(
 			refusal(
 				bodyWithout("none").replace(

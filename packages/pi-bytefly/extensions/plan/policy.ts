@@ -29,10 +29,12 @@ import {
 import { GIT_VERBS } from "@gavin-hu/pi-bytefly/lib/host/policy/verbs.ts";
 import {
 	GIT_TOOL,
+	GOAL_TOOL,
 	MEMORY_TOOL,
 	OPEN_PATH_TOOL,
 	PLAN_TOOL,
 	SUBAGENT_TOOL,
+	TODO_TOOL,
 	WEB_FETCH_TOOL,
 	WEB_SEARCH_TOOL,
 } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
@@ -106,6 +108,10 @@ export function planMode(extraRules: readonly Rule[] = []): Mode {
 			// asking before showing a person a file they are reading is the one ask this mode would waste.
 			{ tool: OPEN_PATH_TOOL, tier: "allow", clause: "opens a file for the human to read." },
 			{ tool: MEMORY_TOOL, actions: ["list"], tier: "allow", clause: "`memory` `list` reads the notes." },
+			// Approval owns both trackers: it seeds the todo list and sets the goal when the plan is
+			// signed, so a planning turn cannot disagree with the plan it is writing.
+			{ tool: TODO_TOOL, tier: "deny", clause: "approval seeds the todo list; leave it alone while planning." },
+			{ tool: GOAL_TOOL, tier: "deny", clause: "approval sets the session goal; leave it alone while planning." },
 			{ tool: SUBAGENT_TOOL, tier: "allow", clause: SUBAGENT_CLAUSE, when: readOnlyDelegation },
 			{
 				tool: WEB_SEARCH_TOOL,

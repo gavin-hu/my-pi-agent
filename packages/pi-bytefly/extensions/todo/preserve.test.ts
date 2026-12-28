@@ -10,19 +10,19 @@ describe("preservePlanSteps", () => {
 		]);
 	});
 
-	test("keeps an explicit marker and ignores rows that did not come from a plan", () => {
-		const marker = { path: "/plans/a.md", step: 1 };
+	test("ignores an incoming marker and keeps the stored one", () => {
+		const stored = { path: "/plans/a.md", step: 1 };
 		const explicit = { path: "/plans/b.md", step: 3 };
 		expect(
 			preservePlanSteps(
 				[
 					{ content: "One", status: "pending", planStep: explicit },
-					{ content: "Mine", status: "pending" },
+					{ content: "Mine", status: "pending", planStep: explicit },
 				],
-				[{ content: "One", status: "pending", planStep: marker }],
+				[{ content: "One", status: "pending", planStep: stored }],
 			),
 		).toEqual([
-			{ content: "One", status: "pending", planStep: explicit },
+			{ content: "One", status: "pending", planStep: stored },
 			{ content: "Mine", status: "pending" },
 		]);
 	});

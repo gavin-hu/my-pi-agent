@@ -42,6 +42,7 @@ export const GoalResult = Type.Object({
 		Type.Null(),
 	]),
 	action: StringEnum(GOAL_ACTIONS),
+	openTodos: Type.Optional(Type.Integer()),
 	error: Type.Optional(Type.String()),
 });
 

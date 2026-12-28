@@ -33,7 +33,8 @@ export const TOOL_NAME = GOAL_TOOL;
 /** Best-effort action of a rejected call, for the error result's details. */
 function attemptedAction(args: Partial<GoalArgs>): GoalAction {
 	if (args.status === "done") return "done";
-	if (typeof args.objective !== "string" || args.objective.trim() === "") return "clear";
+	if (typeof args.objective !== "string") return "set";
+	if (args.objective.trim() === "") return "clear";
 	return "set";
 }
 
@@ -48,6 +49,7 @@ function toStructuredContent(details: GoalDetails): Record<string, JsonValue> {
 		goal: details.goal === null ? null : { objective: details.goal.objective, status: details.goal.status },
 		action: details.action,
 	};
+	if (details.openTodos !== undefined) content.openTodos = details.openTodos;
 	if (details.error !== undefined) content.error = details.error;
 	return content;
 }
@@ -58,11 +60,10 @@ function toStructuredContent(details: GoalDetails): Record<string, JsonValue> {
  */
 function goalResult(details: GoalDetails, options: { error?: string; openTodos?: number } = {}) {
 	const { error, openTodos = 0 } = options;
-	const text = error === undefined ? formatGoalText(details.goal, openTodos) : `Error: ${error}`;
-	const structuredContent = toStructuredContent(details);
-	return error === undefined
-		? textResult(text, details, structuredContent)
-		: failedResult(text, details, structuredContent);
+	const full: GoalDetails = options.openTodos === undefined ? details : { ...details, openTodos: options.openTodos };
+	const text = error === undefined ? formatGoalText(full.goal, openTodos) : `Error: ${error}`;
+	const structuredContent = toStructuredContent(full);
+	return error === undefined ? textResult(text, full, structuredContent) : failedResult(text, full, structuredContent);
 }
 
 export function registerTools(pi: ExtensionAPI, runtime: GoalRuntime): void {
@@ -98,8 +99,8 @@ export function registerTools(pi: ExtensionAPI, runtime: GoalRuntime): void {
 				}
 				recordGoal(pi, runtime, goal, ctx);
 				const action = goal.status === "done" ? "done" : "set";
-				const openTodos = action === "done" && ctx ? await openTodoCount(ctx.sessionManager.getBranch()) : 0;
-				return goalResult({ goal, action }, { openTodos });
+				const openTodos = action === "done" && ctx ? await openTodoCount(ctx.sessionManager.getBranch()) : undefined;
+				return goalResult({ goal, action }, openTodos === undefined ? {} : { openTodos });
 			} catch (error) {
 				const message = error instanceof Error ? error.message : String(error);
 				return goalResult({ goal: previous, action: attemptedAction(args), error: message }, { error: message });
