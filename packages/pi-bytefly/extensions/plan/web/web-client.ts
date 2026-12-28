@@ -21,14 +21,8 @@
  * saved back to the server.
  */
 
-import { INLINE_MODULE_JS } from "@gavin-hu/pi-bytefly/lib/base/markdown/inline.ts";
-import { BASE_MODULE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/client/base.ts";
-import { RUNTIME_MODULE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/client-script.ts";
 import { MARKDOWN_VIEW_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/markdown-view.ts";
-import { MARKDOWN_SHAPE_MODULE_JS } from "@gavin-hu/pi-bytefly/lib/surface/web/markdown.ts";
-import { NOTE_COMPOSER_MODULE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/note/composer.ts";
-import { NOTE_DRAFT_MODULE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/note/draft.ts";
-import { NOTE_KEYS_MODULE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/note/keys.ts";
+import { kitRoutes } from "@gavin-hu/pi-bytefly/lib/surface/page/kit.ts";
 import { WEB_BAND_JS } from "./web-band.ts";
 import { WEB_BLOCKS_JS } from "./web-blocks.ts";
 import { WEB_BOOT_JS } from "./web-boot.ts";
@@ -52,70 +46,36 @@ import { WEB_VIEWS_JS } from "./web-views.ts";
 /** The prefix the kit is served under, beside the page's own script. */
 export const KIT_JS_PREFIX = "/kit/";
 
-/**
- * The kit this page imports, by the path it is served at.
- *
- * A module page has an import graph, so the kit's bodies are no longer spliced into the page's
- * closure: the router answers these four paths beside the page's own script, and the page names
- * them with a relative specifier, which is why the base a page was served under does not enter
- * into it. The table lives here rather than in a module of its own because a start pays every
- * static import of an entry, and because these are the imports two
- * lines below. `shape.js` is the document's vocabulary — the lib module it is built from is
- * `lib/surface/web/markdown.ts`, and this page reaches it statically because a served string cannot
- * import a TypeScript one.
- */
-export const REVIEW_MODULE_FILES: Readonly<Record<string, string>> = {
-	[`${KIT_JS_PREFIX}base.js`]: BASE_MODULE_JS,
-	[`${KIT_JS_PREFIX}runtime.js`]: RUNTIME_MODULE_JS,
-	[`${KIT_JS_PREFIX}inline.js`]: INLINE_MODULE_JS,
-	[`${KIT_JS_PREFIX}shape.js`]: MARKDOWN_SHAPE_MODULE_JS,
-	[`${KIT_JS_PREFIX}note/draft.js`]: NOTE_DRAFT_MODULE_JS,
-	[`${KIT_JS_PREFIX}note/composer.js`]: NOTE_COMPOSER_MODULE_JS,
-	[`${KIT_JS_PREFIX}note/keys.js`]: NOTE_KEYS_MODULE_JS,
-};
+/** The kit this page imports, by the path it is served at, from the shared kit manifest. */
+export const REVIEW_MODULE_FILES: Readonly<Record<string, string>> = kitRoutes(KIT_JS_PREFIX);
 
 /**
- * The kit the page's own module imports, as the served file spells it.
+ * The kit the page's own module imports, by module path and name.
  *
  * Only the names this page calls or hands on: `typing` is passed as a value into the key table
  * rather than called here, which is exactly the kind of read a call-site scan misses. `chipNode`
  * and `next` stay inside the runtime, where `liveStream` folds through `next` and nothing outside
- * it needs either.
+ * it needs either. The same table spells the import lines and the bindings the page check reads.
  */
-const KIT_IMPORTS = [
-	'import { pageBase } from "./kit/base.js";',
-	'import { documentOf, el, framesOf, liveBind, paintLive, paintLiveState, paintStatus, postJson, liveStream, typing } from "./kit/runtime.js";',
-	'import { renderInline } from "./kit/inline.js";',
-	'import { shape } from "./kit/shape.js";',
-	'import { checkComposerText, clipQuote, submitOnModEnter } from "./kit/note/composer.js";',
-	'import { clearStoredDraft, readStoredDraft, writeStoredDraft } from "./kit/note/draft.js";',
-	'import { keyRoute, peelEscape } from "./kit/note/keys.js";',
-].join("\n");
+const KIT_IMPORT_TABLE = [
+	{ from: "./kit/base.js", names: ["pageBase"] },
+	{
+		from: "./kit/runtime.js",
+		names: ["documentOf", "el", "framesOf", "liveBind", "paintLive", "paintLiveState", "paintStatus", "postJson", "liveStream", "typing"],
+	},
+	{ from: "./kit/inline.js", names: ["renderInline"] },
+	{ from: "./kit/shape.js", names: ["shape"] },
+	{ from: "./kit/note/composer.js", names: ["checkComposerText", "clipQuote", "submitOnModEnter"] },
+	{ from: "./kit/note/draft.js", names: ["clearStoredDraft", "readStoredDraft", "writeStoredDraft"] },
+	{ from: "./kit/note/keys.js", names: ["keyRoute", "peelEscape"] },
+] as const;
+
+const KIT_IMPORTS = KIT_IMPORT_TABLE.map(
+	({ from, names }) => `import { ${[...names].join(", ")} } from "${from}";`,
+).join("\n");
 
 /** The names the page's client scope receives from the kit imports above. */
-export const KIT_BINDINGS: ReadonlySet<string> = new Set([
-	"pageBase",
-	"documentOf",
-	"el",
-	"framesOf",
-	"liveBind",
-	"paintLive",
-	"paintLiveState",
-	"paintStatus",
-	"postJson",
-	"liveStream",
-	"typing",
-	"renderInline",
-	"shape",
-	"checkComposerText",
-	"clipQuote",
-	"submitOnModEnter",
-	"clearStoredDraft",
-	"readStoredDraft",
-	"writeStoredDraft",
-	"keyRoute",
-	"peelEscape",
-]);
+export const KIT_BINDINGS: ReadonlySet<string> = new Set(KIT_IMPORT_TABLE.flatMap(({ names }) => [...names]));
 
 const reviewSource = String.raw`${KIT_IMPORTS}
 

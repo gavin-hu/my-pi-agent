@@ -13,39 +13,14 @@
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
+import type { PlanBlock } from "../blocks.ts";
+import type { PageBlock } from "./web-payload.ts";
 
-/** The island's view of one block, as far as navigation needs it. */
-export interface IslandBlock {
-	start: number;
-	kind?: string;
-	/** The block's source lines, for the rail control's accessible name. */
-	lines?: readonly string[];
-	/** A heading's own text, when the block is one. */
-	text?: string;
-	/** The section a note on this block is filed under: the heading above it, as the ledger keys it. */
-	section?: string;
-	/** How the block's section is drawn, when it is a required section. */
-	primitive?: string;
-	/** The cells a single-line block already spells: a claim and its proof, a mark and its path. */
-	rowCells?: readonly string[];
-	/** The head this row opens, when it is the first of a file group: the mark, its word and its count. */
-	group?: { mark: string; label: string; count: number };
-	/**
-	 * The blocks this one replaced, as the last review drew them.
-	 *
-	 * Whole blocks, because the page renders them with the same markdown half that draws the plan: a
-	 * fragment of HTML here would be a second renderer and the one thing this page never parses.
-	 */
-	before?: readonly OldBlock[];
-}
+/** The island's view of one block, shared with the server payload that builds it. */
+export type IslandBlock = PageBlock;
 
-/** One block the previous review showed: the shape `renderBlock` already takes. */
-export interface OldBlock {
-	start: number;
-	end: number;
-	kind: string;
-	lines: readonly string[];
-}
+/** One block the previous review showed: the same model the server sends as `before`. */
+export type OldBlock = PlanBlock;
 
 /**
  * The rendered blocks.
