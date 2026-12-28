@@ -10,13 +10,15 @@ import { TOOL_NAME } from "./schema.ts";
 
 export const CODEBASE_POLICY: PolicyContribution = {
 	effects: {
-		[TOOL_NAME]: { class: "record" },
+		// `session` in the effect vocabulary: a review, its comments and its page live in this
+		// session's store and its loopback page; no agent-directory record or working tree is written.
+		[TOOL_NAME]: { class: "session" },
 	},
 	planRules: [
 		{
 			tool: TOOL_NAME,
 			tier: "deny",
-			clause: "`code_review` runs a review command in a worktree.",
+			clause: "`code_review` serves a review page that writes only this session's state.",
 		},
 	],
 	routeExempt: {

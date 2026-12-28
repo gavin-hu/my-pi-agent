@@ -1,5 +1,5 @@
 /**
- * The code pack's policy contribution: `code_review`'s record effect, plan-mode deny rule and route
+ * The code pack's policy contribution: `code_review`'s session effect, plan-mode deny rule and route
  * exemption, asserted through base's public policy contribution contract.
  */
 
@@ -11,9 +11,9 @@ import { TOOL_NAME } from "./schema.ts";
 const TABLE = buildPolicyTable([CODEBASE_POLICY]);
 
 describe("the codebase policy contribution", () => {
-	test("contributes code_review's record effect, plan deny rule and route exemption", () => {
+	test("contributes code_review's session effect, plan deny rule and route exemption", () => {
 		expect(effectOf(TOOL_NAME)).toBeUndefined();
-		expect(effectOf(TOOL_NAME, undefined, TABLE)).toBe("record");
+		expect(effectOf(TOOL_NAME, undefined, TABLE)).toBe("session");
 		expect((CODEBASE_POLICY.routeExempt?.[TOOL_NAME] ?? "").trim()).not.toBe("");
 	});
 
@@ -22,7 +22,7 @@ describe("the codebase policy contribution", () => {
 			{
 				tool: TOOL_NAME,
 				tier: "deny",
-				clause: "`code_review` runs a review command in a worktree.",
+				clause: "`code_review` serves a review page that writes only this session's state.",
 			},
 		]);
 	});

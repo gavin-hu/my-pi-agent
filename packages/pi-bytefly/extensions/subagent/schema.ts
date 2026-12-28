@@ -125,10 +125,25 @@ const WorkflowStep = Type.Object({
 
 const WorkflowBudget = Type.Object(
 	{
-		runs: Type.Optional(Type.Integer({ minimum: 1, maximum: MAX_RUN_BUDGET, description: "Most runs" })),
-		input: Type.Optional(Type.Integer({ minimum: 1000, maximum: MAX_INPUT_BUDGET, description: "Most input tokens" })),
+		runs: Type.Optional(
+			Type.Integer({
+				minimum: 1,
+				maximum: MAX_RUN_BUDGET,
+				description: "Most runs; extra fan-out items past it are not dispatched and reported",
+			}),
+		),
+		input: Type.Optional(
+			Type.Integer({
+				minimum: 1000,
+				maximum: MAX_INPUT_BUDGET,
+				description: "Most non-cached input tokens (usage.input), checked between waves",
+			}),
+		),
 	},
-	{ description: "Caps a `steps` workflow's runs and input tokens; an omitted field uses the built-in default." },
+	{
+		description:
+			"Caps a `steps` workflow's runs (before each spawn) and non-cached input tokens (between waves); an omitted field uses the built-in default.",
+	},
 );
 
 export const SubagentParams = Type.Object({

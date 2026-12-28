@@ -131,8 +131,9 @@ export function registerReviewTool(pi: Pick<ExtensionAPI, "registerTool">, ensur
 	pi.registerTool({
 		name: TOOL_NAME,
 		label: "Code review",
-		description: "Serve a comparison as a review page a person can comment on line by line, then read what they sent.",
-		promptSnippet: "Serve a diff as a review page, and read the comments a reviewer sent.",
+		description:
+			"Serve a comparison on this session's loopback page for line comments, read what the reviewer sent, and close it; drafts block close and the page lives only in this session.",
+		promptSnippet: "Open a diff for line-by-line browser comments, and read the reviewer's notes.",
 		promptGuidelines: [
 			"Use code_review open when the user wants a branch or uncommitted change reviewed in a browser.",
 			"Use code_review comments when a notice said review comments were sent, before changing code for them.",

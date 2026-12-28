@@ -53,8 +53,10 @@ result. For `reviewer`, give the diff or plan and the project's rules, ask for e
   array from a parent; `{previous}`, `{id.field}` and `{item}` wire the data.
 - Ask a step whose reply feeds `when`, `items` or `{id.field}` for a bare JSON object, nothing
   else.
-- Set `budget` (`runs`, `input`) on a workflow before a fan-out can outrun one turn; a step
-  request past a cap is refused rather than truncated.
+- Set `budget` (`runs`, `input`) on a workflow before a fan-out can outrun one turn. `runs`
+  caps spawns before each one (extra fan-out items are noted, not started); `input` counts
+  non-cached input tokens (`usage.input`) and is checked between waves, so a live wave finishes
+  before later steps are skipped.
 - Use `readOnly: true` for any child that only investigates. It has the workspace readers,
   `read_doc`, the read-only `code` tool and git's reading verbs, with no shell or network.
 - `agentScope: "user"` is the default; use `"both"` or `"project"` only after reviewing a
