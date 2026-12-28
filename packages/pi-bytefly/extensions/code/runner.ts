@@ -24,6 +24,8 @@ export interface RunCodeOptions {
 	timeoutMs?: number;
 	maxBuffer?: number;
 	signal?: AbortSignal;
+	/** Extra environment for this spawn, overlaid after the telemetry-off defaults. */
+	env?: Readonly<Record<string, string>>;
 }
 
 export type RunCode = (args: string[], options: RunCodeOptions) => Promise<CodeResult>;
@@ -65,8 +67,9 @@ export function createCodeRunner(pi: Pick<ExtensionAPI, "exec">): RunCode {
 	return async (args, options) => {
 		const saved: Array<[string, string | undefined]> = [];
 		let pending: ReturnType<ExtensionAPI["exec"]>;
+		const overlay: Record<string, string> = { ...CODE_RUNNER_ENV, ...(options.env ?? {}) };
 		try {
-			for (const [key, value] of Object.entries(CODE_RUNNER_ENV)) {
+			for (const [key, value] of Object.entries(overlay)) {
 				saved.push([key, process.env[key]]);
 				process.env[key] = value;
 			}

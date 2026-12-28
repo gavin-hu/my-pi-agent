@@ -9,15 +9,17 @@
  * read-only delegated children. Work per root is serialized so parallel queries never
  * race CodeGraph's writer lock.
  *
- * Writes stay inside `.codegraph/` (`init --yes --local-only`), never tracked source;
- * every spawn runs through the injected runner, whose environment disables telemetry.
+ * Writes stay inside the checkout-local CodeGraph index directory (`init --yes
+ * --local-only`), never tracked source; init suppresses the CLI's noninteractive watch
+ * fallback so it cannot install git hooks, and every spawn runs through the injected
+ * runner, whose environment disables telemetry.
  */
 
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import type { CodeConfig } from "./config.ts";
 import type { CodeMaintenance } from "./schema.ts";
 import type { CodeResult, RunCode } from "./runner.ts";
-import { hasIndexAt, indexPath, inspectWorkspace } from "./workspace.ts";
+import { checkoutRootOf, hasIndexAt, indexPath, inspectWorkspace } from "./workspace.ts";
 import type { CodeAction } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 
 /** Minimum gap between automatic syncs for a root unless a write marks it dirty. */
@@ -31,6 +33,16 @@ export const SYNC_TIMEOUT_MS = 60_000;
 
 /** Combined stdout/stderr limit for a maintenance spawn. */
 const MAINTENANCE_MAX_BUFFER = 256_000;
+
+/**
+ * Init-only environment: CodeGraph's noninteractive watch fallback would install git hooks
+ * on watch-disabled hosts (WSL2 /mnt, CODEGRAPH_NO_WATCH=1). Clearing NO_WATCH and asking
+ * the CLI to treat watching as enabled suppresses that fallback for this one spawn only.
+ */
+export const CODE_INIT_ENV: Readonly<Record<string, string>> = {
+	CODEGRAPH_NO_WATCH: "0",
+	CODEGRAPH_FORCE_WATCH: "1",
+};
 
 export interface PrepareRequest {
 	/** Session cwd; the manager resolves the effective root from it. */
@@ -127,32 +139,34 @@ export function createCodeManager(deps: CodeManagerDeps): CodeManager {
 	): Promise<PrepareOutcome> => {
 		const workspace = inspectWorkspace(request.cwd);
 		const hasIndex = workspace.indexRoot !== undefined;
+		const initRoot = checkoutRootOf(workspace.queryRoot);
+		const syncRoot = workspace.indexRoot ?? root;
 		if (request.planMode || request.readOnly) {
-			if (!hasIndex) return { ok: false, error: skipRefusal(request, root) };
+			if (!hasIndex) return { ok: false, error: skipRefusal(request, initRoot) };
 			return { ok: true, root };
 		}
 
 		if (!hasIndex) {
 			if (request.config.autoIndex === "off") {
-				return { ok: false, error: missingIndexRefusal(root, 'code.autoIndex is "off" in bytefly.json') };
+				return { ok: false, error: missingIndexRefusal(initRoot, 'code.autoIndex is "off" in bytefly.json') };
 			}
 			if (request.config.autoIndex === "ask") {
 				const prior = decisions.get(root);
 				if (prior === "declined") {
-					return { ok: false, error: missingIndexRefusal(root, "the index was declined for this session") };
+					return { ok: false, error: missingIndexRefusal(initRoot, "the index was declined for this session") };
 				}
 				if (prior !== "allowed") {
 					if (!request.hasUI || request.confirm === undefined) {
 						return {
 							ok: false,
-							error: missingIndexRefusal(root, "no interactive UI is available to confirm an index build"),
+							error: missingIndexRefusal(initRoot, "no interactive UI is available to confirm an index build"),
 						};
 					}
 					let allowed = false;
 					try {
 						allowed = await request.confirm(
 							"Build a CodeGraph index?",
-							`No CodeGraph index exists in ${root}. Build a local .codegraph/ index here? ` +
+							`No CodeGraph index exists in ${initRoot}. Build a local CodeGraph index here? ` +
 								"It is ignored by git, keeps source on this machine, and is refreshed automatically before later queries.",
 						);
 					} catch {
@@ -160,29 +174,30 @@ export function createCodeManager(deps: CodeManagerDeps): CodeManager {
 					}
 					decisions.set(root, allowed ? "allowed" : "declined");
 					if (!allowed) {
-						return { ok: false, error: missingIndexRefusal(root, "the index build was declined") };
+						return { ok: false, error: missingIndexRefusal(initRoot, "the index build was declined") };
 					}
 				}
 			}
-			const argv = ["init", "--yes", "--local-only", root];
+			const argv = ["init", "--yes", "--local-only", initRoot];
 			const ran = await runSafely(deps.run, argv, {
-				cwd: root,
+				cwd: initRoot,
 				timeoutMs: INIT_TIMEOUT_MS,
 				maxBuffer: MAINTENANCE_MAX_BUFFER,
+				env: CODE_INIT_ENV,
 				...(request.signal === undefined ? {} : { signal: request.signal }),
 			});
 			if (!ran.ok || ran.result.code !== 0) {
 				const detail = ran.ok ? failureDetail(ran.result) : ran.error;
 				return {
 					ok: false,
-					error: `CodeGraph init failed in ${root}: ${detail}`,
+					error: `CodeGraph init failed in ${initRoot}: ${detail}`,
 					maintenance: { indexed: false, warning: detail },
 				};
 			}
-			if (!hasIndexAt(root)) {
+			if (!hasIndexAt(initRoot)) {
 				return {
 					ok: false,
-					error: `CodeGraph init exited cleanly but ${indexPath(root)} was not created.`,
+					error: `CodeGraph init exited cleanly but ${indexPath(initRoot)} was not created.`,
 					maintenance: { indexed: false },
 				};
 			}
@@ -196,8 +211,8 @@ export function createCodeManager(deps: CodeManagerDeps): CodeManager {
 			const last = lastSync.get(root);
 			const stale = dirty.has(root) || last === undefined || current - last >= SYNC_INTERVAL_MS;
 			if (stale) {
-				const ran = await runSafely(deps.run, ["sync", "-q", root], {
-					cwd: root,
+				const ran = await runSafely(deps.run, ["sync", "-q", syncRoot], {
+					cwd: syncRoot,
 					timeoutMs: SYNC_TIMEOUT_MS,
 					maxBuffer: MAINTENANCE_MAX_BUFFER,
 					...(request.signal === undefined ? {} : { signal: request.signal }),
