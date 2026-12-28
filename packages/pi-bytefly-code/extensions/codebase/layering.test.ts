@@ -187,7 +187,9 @@ function syntheticCodebase(files: Record<string, string>, outside: Record<string
 
 describe("codebase layering", () => {
 	test("names no directory by exclusion or residue", () => {
-		const offenders = directories(CODEBASE_ROOT).filter((dir) => dir.split("/").some((segment) => BANNED.includes(segment)));
+		const offenders = directories(CODEBASE_ROOT).filter((dir) =>
+			dir.split("/").some((segment) => BANNED.includes(segment)),
+		);
 		expect(offenders).toEqual([]);
 	});
 
@@ -224,12 +226,7 @@ describe("codebase layering", () => {
 		);
 		const summary = faults.map((fault) => `${fault.kind}:${fault.from}`).sort();
 		expect(summary).toEqual(
-			[
-				"outside:view/thing.ts",
-				"unlayered:tree/thing.ts",
-				"upward:schema.ts",
-				"upward:tree/thing.ts",
-			].sort(),
+			["outside:view/thing.ts", "unlayered:tree/thing.ts", "upward:schema.ts", "upward:tree/thing.ts"].sort(),
 		);
 	});
 });

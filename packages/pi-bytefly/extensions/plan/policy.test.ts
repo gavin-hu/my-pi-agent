@@ -49,7 +49,11 @@ const FACET_CONTRIBUTIONS: readonly PolicyContribution[] = [
 		},
 		verbs: [CARD_TABLE, TEAM_TABLE],
 		planRules: [
-			{ tool: "code_review", tier: "deny", clause: "`code_review` serves a review page that writes only this session's state." },
+			{
+				tool: "code_review",
+				tier: "deny",
+				clause: "`code_review` serves a review page that writes only this session's state.",
+			},
 		],
 	},
 ];

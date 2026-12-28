@@ -143,7 +143,10 @@ describe("the review door's branch ledger", () => {
 		expect(read.isError).not.toBe(true);
 		expect(read.details?.list?.map((comment) => comment.rel)).toEqual(["a.ts"]);
 
-		branch = [...branch, { type: "custom", customType: CODE_REVIEW_ENTRY, data: { kind: "settle", ids: ["review-1"] } }];
+		branch = [
+			...branch,
+			{ type: "custom", customType: CODE_REVIEW_ENTRY, data: { kind: "settle", ids: ["review-1"] } },
+		];
 		door.settle(["review-1"]);
 		expect(door.appended().at(-1)).toEqual({
 			customType: CODE_REVIEW_ENTRY,
