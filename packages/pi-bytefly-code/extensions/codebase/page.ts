@@ -268,6 +268,9 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 						}
 						await options.page.release();
 					},
+					retire(token) {
+						streams.end("closed", { key: REVIEW.id, token });
+					},
 				};
 			},
 			get git() {

@@ -52,6 +52,16 @@ export function heldReview(part: ReviewPart): ReviewSeam {
 	return { read: () => part, ready: async () => part };
 }
 
+/** The diff's half as the page exposes it to a door: the session's store and reader plus its hooks. */
+export interface PageReview extends Pick<ReviewPart, "store" | "current"> {
+	scope(): ReviewScope | undefined;
+	snapshot(): ReturnType<ReviewCurrent["snapshot"]>;
+	/** Release the shared page; a door's stop path. */
+	close(): Promise<void>;
+	/** End the review streams opened with `token`, leaving the page and its tree streams alive. */
+	retire(token: string): void;
+}
+
 /** A running page. */
 export interface Page extends PageReaders {
 	/** The address to open: the tree's door, or the diff's comparison when one is open. */
@@ -62,13 +72,7 @@ export interface Page extends PageReaders {
 	origin: string;
 	readonly root: string;
 	/** The diff, when this page serves one. */
-	review?: {
-		store: ReviewStore;
-		current: ReviewCurrent;
-		scope(): ReviewScope | undefined;
-		snapshot(): ReturnType<ReviewCurrent["snapshot"]>;
-		close(): Promise<void>;
-	};
+	review?: PageReview;
 	/**
 	 * Serve `root` from the same address instead, and tell every open page: the tree reloads onto
 	 * it, and the diff's next read follows. Throws when `root` cannot be resolved.
