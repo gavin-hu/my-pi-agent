@@ -13,8 +13,9 @@
  */
 
 import { stat } from "node:fs/promises";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { isInside, posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import { effectiveRealCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import type { RepoHint } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import type { Launch } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
@@ -32,6 +33,8 @@ export interface FileBrowserDeps {
 	open?: (url: string) => void;
 	/** Drive the launcher to a failure, so a case sees the notice (tests). */
 	launch?: Launch;
+	/** Override the git readers a re-root rebuilds (tests). */
+	readers?: (root: string) => Promise<RootReaders>;
 }
 
 interface RunningServer {
@@ -63,6 +66,8 @@ export function browseDoor(
 	pages: PageHolder = createPageHolder(),
 ): PageHolder {
 	let running: RunningServer | undefined;
+	/** Bumped by every follow; an older async re-root that lands late sees it lost. */
+	let followGeneration = 0;
 	/** The session this page serves as; the mount lands on its one server. */
 	let sessionId = "";
 
@@ -158,6 +163,7 @@ export function browseDoor(
 
 	/** The page's read-only git readers for one root; a re-root rebuilds them. */
 	const readersFor = async (root: string): Promise<RootReaders> => {
+		if (deps.readers !== undefined) return deps.readers(root);
 		const { createGitDiff, createGitStatus } = await import("../diff/repo.ts");
 		const repo = deps.repo === undefined ? {} : { repo: deps.repo };
 		return {
@@ -186,21 +192,29 @@ export function browseDoor(
 
 	/** The asynchronous half of a follow: resolve the root the page should serve now. */
 	const reRoot = async (current: RunningServer, nextBase: string): Promise<void> => {
-		const { isInside } = await import("@gavin-hu/pi-bytefly/lib/base/path.ts");
-		const { relativePath } = await import("../tree/paths.ts");
+		const generation = ++followGeneration;
 		const inside = isInside(current.base, current.server.root);
-		const rel = inside ? relativePath(current.base, current.server.root) : "";
-		const candidate = rel ? join(nextBase, ...rel.split("/")) : nextBase;
-		const info = await stat(candidate).catch(() => undefined);
-		const nextRoot = info?.isDirectory() ? candidate : nextBase;
+		const rel = inside ? posixPath(relative(current.base, current.server.root)) : "";
+		let nextRoot = nextBase;
+		if (rel !== "") {
+			const candidate = join(nextBase, ...rel.split("/"));
+			const info = await stat(candidate).catch(() => undefined);
+			if (info?.isDirectory()) nextRoot = candidate;
+		}
+		const latest = (): boolean => generation === followGeneration && running === current;
+		if (!latest()) return;
 		try {
-			current.server.reroot(nextRoot, await readersFor(nextRoot));
+			const readers = await readersFor(nextRoot);
+			if (!latest()) return;
+			current.server.reroot(nextRoot, readers);
 		} catch (error) {
-			current.ctx.ui.notify(`browse: ${error instanceof Error ? error.message : String(error)}`, "error");
+			if (latest()) current.ctx.ui.notify(`browse: ${error instanceof Error ? error.message : String(error)}`, "error");
 			return;
 		}
 		current.base = nextBase;
-		current.ctx.ui.notify(`browse: followed to ${current.server.root} at ${await doorAddress(current.server)}`, "info");
+		const address = await doorAddress(current.server);
+		if (!latest()) return;
+		current.ctx.ui.notify(`browse: followed to ${current.server.root} at ${address}`, "info");
 	};
 
 	/** Open the page's server; the server, git, HTTP, and browser modules live here. */
