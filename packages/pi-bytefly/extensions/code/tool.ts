@@ -358,20 +358,22 @@ function refused(
 
 function planModeAt(ctx: ExtensionContext): boolean {
 	const session = ctx.sessionManager as { getBranch?: () => unknown } | undefined;
-	if (session === undefined || typeof session.getBranch !== "function") return false;
+	if (session === undefined || typeof session.getBranch !== "function") return true;
 	try {
 		const branch = session.getBranch();
-		return Array.isArray(branch) && isPlanModeEnabled(branch as readonly unknown[]);
+		if (!Array.isArray(branch)) return true;
+		return isPlanModeEnabled(branch as readonly unknown[]);
 	} catch {
-		return false;
+		return true;
 	}
 }
 
 const CODE_DESCRIPTION =
 	"Code intelligence without a shell: query the local CodeGraph index for symbols, source, call paths, " +
 	"impact and affected tests. Actions: explore, node, search, files, callers, callees, impact, " +
-	"implementations, affected, cycles, status. Read-only; the extension manages a checkout-local " +
-	"CodeGraph index through the bytefly.json code section.";
+	"implementations, affected, cycles, status. Queries never edit source; the extension may build or " +
+	"sync the checkout-local `.codegraph/` cache when `code.autoIndex`/`code.autoSync` and the current mode " +
+	"allow it, and `status` never changes the index.";
 
 const CODE_SNIPPET = "Query the local CodeGraph index for symbols, call paths, impact and affected tests.";
 
