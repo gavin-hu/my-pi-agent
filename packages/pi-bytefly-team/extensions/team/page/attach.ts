@@ -1,0 +1,73 @@
+/**
+ * The page another session serves, and how this session watches it.
+ *
+ * A note beside the cards names the page on the port; only a page that answers is one to attach
+ * to. This module owns the watched pointer and the three doors over it: finding a live note,
+ * attaching to it, reporting it, and dropping a note that stopped answering.
+ */
+
+import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { BoardStore } from "../card/door.ts";
+import { clearPointer, type PagePointer, type ProbeFetch, probePage, readPointer, urlOf } from "../card/page-pointer.ts";
+import type { BoardPageStatus, PageStart, StaleDrop } from "./types.ts";
+
+/** The watched pointer and its doors. */
+export interface PageAttachment {
+	/** The pointer for a page that answers, or undefined when it does not. */
+	existing(store: BoardStore): Promise<PagePointer | undefined>;
+	/** Watch a page this session attached to, telling the opener its address. */
+	attach(pointer: PagePointer, store: BoardStore, openPage: (url: string) => void): PageStart;
+	/** What the page status answers for a watched page. */
+	status(): Promise<BoardPageStatus>;
+	/** Drop the watched note if it no longer answers. */
+	dropStale(ctx: ExtensionContext, dirOf: (ctx: ExtensionContext) => Promise<string>): Promise<StaleDrop>;
+}
+
+export function createPageAttachment(probe?: ProbeFetch): PageAttachment {
+	/** The page another session serves, when this session opened that one instead. */
+	let attachedTo: PagePointer | undefined;
+
+	return {
+		async existing(store) {
+			// Somebody may already serve this repository: a note beside the cards says so, and
+			// only the page answering it is one to attach to.
+			const existing = await readPointer(store.dir);
+			if (existing !== undefined && (await probePage(existing, probe))) return existing;
+			attachedTo = undefined;
+			return undefined;
+		},
+
+		attach(pointer, store, openPage) {
+			attachedTo = pointer;
+			openPage(urlOf(pointer));
+			return {
+				kind: "attached",
+				port: pointer.port,
+				url: urlOf(pointer),
+				repo: store.name(),
+				where: store.where(),
+			};
+		},
+
+		async status() {
+			if (attachedTo === undefined) return { running: false };
+			const answers = await probePage(attachedTo, probe);
+			return {
+				running: false,
+				attached: true,
+				...(answers ? {} : { stale: true }),
+				port: attachedTo.port,
+				url: urlOf(attachedTo),
+			};
+		},
+
+		async dropStale(ctx, dirOf) {
+			const pointer = attachedTo;
+			if (pointer === undefined) return "gone";
+			if (await probePage(pointer, probe)) return "live";
+			const dropped = await clearPointer(await dirOf(ctx), pointer.token);
+			attachedTo = undefined;
+			return dropped ? "dropped" : "gone";
+		},
+	};
+}

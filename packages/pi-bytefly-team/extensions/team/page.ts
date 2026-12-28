@@ -4,154 +4,46 @@
  * `session_shutdown`.
  *
  * Only the lifecycle lives here — the state machine, the prefix it holds, the note that
- * names it, and the three closes. The session's port belongs to `serve`, so nothing here
- * picks one. What the page *reads* is `snapshot.ts`, and it writes nothing: how a request
- * reaches the snapshot is `transport/`, the router knows nothing of the page's markup, and
- * this is still the one place they meet.
+ * names it, and the three closes. The session's port belongs to `page/serve.ts`, the page
+ * watched elsewhere belongs to `page/attach.ts`, and the public shapes live in
+ * `page/types.ts`. What the page *reads* is `snapshot.ts`, and it writes nothing: how a
+ * request reaches the snapshot is `transport/`, the router knows nothing of the page's markup,
+ * and this is still the one place they meet.
  *
  * All state lives in this closure, not at module scope: Pi loads each extension with an
  * isolated module cache, so a module variable would be one copy per extension.
  */
 
-import { join } from "node:path";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { type Launch, openPageFor } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import { type MountSource, mintToken } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
-import type { IdleReason } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { createTeardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
-import type { ArmTimer, RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
-import {
-	BOARD_BASE,
-	clearPointer,
-	type PagePointer,
-	type ProbeFetch,
-	probePage,
-	readPointer,
-	settlePointer,
-	urlOf,
-} from "./card/page-pointer.ts";
-import { PAGE_FILE } from "./board/root.ts";
-import { type BoardStore } from "./card/door.ts";
+import { openPageFor } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
+import { mintToken } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { IdleReason } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
+import type { BoardStore } from "./card/door.ts";
+import { type PagePointer, clearPointer } from "./card/page-pointer.ts";
 import type { BoardSession } from "./card/session.ts";
-import { CARDS_DIR_NAME } from "./board/path.ts";
-import { createSnapshot, stampBus } from "./snapshot.ts";
-import type { BoardDeferred } from "./deferred.ts";
-import { type BoardServer, createBoardServer } from "./transport/server.ts";
-import { BOARD_CLIENT_JS, BOARD_DESK_JS } from "./view/client.ts";
-import { type PageView, renderBoardPage } from "./view/page.ts";
-import { BOARD_CSS } from "./view/styles.ts";
+import { createPageAttachment } from "./page/attach.ts";
+import { type ServedPage, serveBoardPage } from "./page/serve.ts";
+import {
+	type BoardPage,
+	type BoardPageDeps,
+	type BoardPageStatus,
+	IDLE_FIRST_MS,
+	IDLE_STOP_MS,
+	type PageStart,
+	type StaleDrop,
+} from "./page/types.ts";
+import type { PageView } from "./view/page.ts";
 
-/**
- * How long the page waits for a tab after the last one leaves.
- *
- * Long enough to survive closing the tab to run a command and coming back, short
- * enough that an abandoned page does not answer a port for the rest of the session.
- * `/board` starts it again on the same port.
- */
-export const IDLE_STOP_MS = 60_000;
-
-/**
- * How long a page may stand with no tab ever attached.
- *
- * `/board` opens a browser, and a browser that does not open (a swallowed failure, a
- * terminal on a machine with no default browser) would otherwise leave the port bound for
- * the rest of the session. Two minutes is long enough for a person to finish reading the
- * transcript and click the link `/board` printed.
- */
-export const IDLE_FIRST_MS = 120_000;
-
-/** What the page's own status answers. */
-export interface BoardPageStatus {
-	running: boolean;
-	/** True when this session opened somebody else's page instead of serving one. */
-	attached?: boolean;
-	/**
-	 * True when that page no longer answers: the note is there, the process behind it is
-	 * not, and `/board close` may drop it.
-	 */
-	stale?: boolean;
-	port?: number;
-	url?: string;
-	/** The repository's name, so `status` says which board the page is. */
-	repo?: string;
-	where?: string;
-	/** How many tabs are attached, while this session serves the page. */
-	watchers?: number;
-}
-
-/**
- * What `/board` got when it asked for the page.
- *
- * A result rather than a boolean, because the two ways a start can end are told apart by
- * what the command says next — and because *this session is watching somebody else's
- * page* is a third answer a `running: false` could not express.
- */
-export type PageStart =
-	| { kind: "served"; port: number; url: string; repo: string; where: string }
-	| { kind: "attached"; port: number; url: string; repo: string; where: string }
-	| { kind: "failed"; reason: string };
-
-/** Test seams and the one place a caller may redirect the browser. */
-export interface BoardPageDeps {
-	/**
-	 * The entry's record of deferred modules.
-	 *
-	 * Required, so a leaf below never keeps a fallback `import()` of a module the record already loads
-	 * (#1208); a suite builds one through `packages/pi-bytefly-team/fixtures/board.ts`.
-	 */
-	defer: BoardDeferred;
-	/** Record the tab the page asked for, instead of launching one (tests). */
-	open?: (url: string) => void;
-	/** Drive the launcher to a failure, so a case sees the notice (tests). */
-	launch?: Launch;
-	/** Where the prefix comes from: the session's server, or a suite's own. */
-	mount: MountSource;
-	/** The Pi session this page serves as, so the prefix lands on its socket. */
-	session: () => string;
-	interval?: RepeatTimer;
-	/** Grace after the last tab leaves; defaults to {@link IDLE_STOP_MS}. */
-	idleMs?: number;
-	/** Grace for a page no tab ever attached to; defaults to {@link IDLE_FIRST_MS}. */
-	firstIdleMs?: number;
-	/**
-	 * The one-shot seam the idle grace is armed on, so a test fires the grace instead of
-	 * waiting a real minute for it. Product default when absent.
-	 */
-	timer?: ArmTimer;
-	/** Whether a page another session left a note about is answering; a test drives it. */
-	probe?: ProbeFetch;
-}
-
-/**
- * What `/board close` got when it went to drop a note nobody answers.
- *
- * An answer rather than a boolean, because the two ways it can end without dropping anything
- * are said differently: a page that came back is somebody's to close, and a note that is
- * already gone is nothing left to do — calling that one "answering" is how a stale note
- * survived the `/board close` that had just proved it dead. `gone` is also "this session
- * watches nothing", which `/board close` never reaches: `stale` is what sends it here.
- */
-export type StaleDrop = "dropped" | "live" | "gone";
-
-/** The page as `/board` and `session_shutdown` drive it. */
-export interface BoardPage {
-	start: (ctx: ExtensionContext, view?: PageView) => Promise<PageStart>;
-	/** Give the prefix back; the session's server closes with its last mount. */
-	stop: () => Promise<boolean>;
-	/** What the page's `status` answers: served here, watched, watched and dead, or absent. */
-	status: () => Promise<BoardPageStatus>;
-	/** Drop the note of a page that has stopped answering; `live` when it answers again. */
-	dropStale: (ctx: ExtensionContext) => Promise<StaleDrop>;
-	closeAll: () => Promise<void>;
-}
+export { IDLE_FIRST_MS, IDLE_STOP_MS };
+export type { BoardPage, BoardPageDeps, BoardPageStatus, PageStart, StaleDrop };
 
 export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): BoardPage {
-	let running: { server: BoardServer; store: BoardStore; token: string } | undefined;
+	let running: ServedPage | undefined;
 	/** The close seam: a socket stops behind the deadline, and the note leaves either way. */
 	const teardown = createTeardown();
-	/** The page another session serves, when this session opened that one instead. */
-	let attachedTo: PagePointer | undefined;
+	const attachment = createPageAttachment(deps.probe);
 	const storeOf = async (ctx: ExtensionContext): Promise<BoardStore> => runtime.store(ctx.cwd);
 
 	/**
@@ -209,7 +101,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 			return describe(running);
 		}
 		/** One refusal for every way a start can fail, named by what failed. */
-		const failed = (error: unknown): PageStart => {
+		const failed = (error: unknown): { kind: "failed"; reason: string } => {
 			const reason = error instanceof Error ? error.message : String(error);
 			ctx.ui.notify(`board: the page did not start (${reason})`, "error");
 			return { kind: "failed", reason };
@@ -227,131 +119,41 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		// session serves it and a closed tab costs no role. The seat is a lease `/lead take` writes, and the
 		// page reads it with the cards rather than wearing it.
 		/** Watch the page another session serves: its note is the URL. */
-		const attach = async (pointer: PagePointer): Promise<PageStart> => {
-			attachedTo = pointer;
-			openPage(urlOf(pointer));
-			return {
-				kind: "attached",
-				port: pointer.port,
-				url: urlOf(pointer),
-				repo: store.name(),
-				where: store.where(),
-			};
-		};
-		// Somebody may already serve this repository: a note beside the cards says so, and
-		// only the page answering it is one to attach to.
-		const existing = await readPointer(store.dir);
-		if (existing !== undefined && (await probePage(existing, deps.probe))) return await attach(existing);
-		attachedTo = undefined;
-		const now = () => runtime.now();
-		// Minted here rather than by the server: the note this session leaves has to carry it,
-		// and that is what a second session reads to attach instead of serving its own page.
-		const token = mintToken();
-		/** Whether this page has already said it cannot read the board. */
-		let blind = false;
-		// A frame the page cannot build is a dropped frame, not a crash: the ticker asks again
-		// in a second. Said once, because a failure that persists would otherwise become one
-		// notice per tick — and unsaid, a page that stopped following the board looks frozen.
-		const warnBlind = (error: unknown): void => {
-			if (blind) return;
-			blind = true;
-			ctx.ui.notify(`board: the page cannot read the board (${messageOf(error)}) — it will keep trying`, "warning");
-		};
+		const attach = (pointer: PagePointer): PageStart => attachment.attach(pointer, store, openPage);
 		try {
-			// One snapshot for this page's life: the watch pushes on every event, so the pile it holds is
-			// read again only when `cards/` moved, and the cache goes with the page. A teammate's name is on
-			// its record since #1099, so the frame reads no directory for one.
-			// The seat's two functions come off one module resolved here rather than lazily per frame: the
-			// seam was `import()`ed once per read, and a page's ticker asks it once a second for its life.
-			const seatLease = await deps.defer.seatLease.get();
-			// Who is reading, resolved through the served bus row rather than the transcript id: after
-			// `/new` the lease names the stable row, and the page compares this against its holder.
-			const who = await runtime.who(ctx, ctx.cwd).catch(() => undefined);
-			const self = who?.id ?? (deps.session() || undefined);
-			const snapshot = createSnapshot({
+			const existing = await attachment.existing(store);
+			if (existing !== undefined) return attach(existing);
+			// Minted here rather than by the server: the note this session leaves has to carry it,
+			// and that is what a second session reads to attach instead of serving its own page.
+			const token = mintToken();
+			/** Whether this page has already said it cannot read the board. */
+			let blind = false;
+			// A frame the page cannot build is a dropped frame, not a crash: the ticker asks again
+			// in a second. Said once, because a failure that persists would otherwise become one
+			// notice per tick — and unsaid, a page that stopped following the board looks frozen.
+			const warnBlind = (error: unknown): void => {
+				if (blind) return;
+				blind = true;
+				ctx.ui.notify(`board: the page cannot read the board (${messageOf(error)}) — it will keep trying`, "warning");
+			};
+			const outcome = await serveBoardPage({
+				runtime,
+				deps,
+				ctx,
 				store,
-				// The page's own session: what the band titles itself by, and the asks it draws are this
-				// session's inbox. Handed in once, at the mount, so no frame asks who is reading.
-				...(self === undefined ? {} : { self }),
-				now,
-				bus: () => runtime.bus(ctx.cwd),
-				host: () => runtime.host(),
-				planDir: () => runtime.planDir(ctx.cwd),
-				readSeat: seatLease.readSeat,
-				seatPlaceOf: seatLease.seatPlaceOf,
-				namedRows: async (rows) => (await deps.defer.teammate.get()).namedRows(rows),
-			});
-			const started = await createBoardServer({
-				mount: deps.mount,
-				session: deps.session(),
 				token,
-				// One watched pile: a card is a file here, and the archive, the roster, and the plan
-				// stats are the sweep's — the page draws cards, so the cards' directory is the news.
-				dirs: [join(store.dir, CARDS_DIR_NAME)],
-				// The bus is the frame's other half and no watch announces it, so the tick asks its
-				// cheap question: the mailbox walk happens only when a stamp moved.
-				stamp: () => runtime.busDir(ctx.cwd).then(stampBus),
-				...(deps.interval === undefined ? {} : { interval: deps.interval }),
-				...(deps.timer === undefined ? {} : { timer: deps.timer }),
 				onError: warnBlind,
-				idleMs: deps.idleMs ?? IDLE_STOP_MS,
-				firstIdleMs: deps.firstIdleMs ?? IDLE_FIRST_MS,
+				fail: failed,
+				onRunning: (page) => {
+					running = page;
+				},
+				onClose: closeRunning,
 				onIdle: (reason) => void stopIdle(ctx, reason),
-				page: async (view, snapshot) =>
-					renderBoardPage(
-						{ view, base: BOARD_BASE, repo: store.name(), root: store.root(), where: store.where() },
-						snapshot,
-					),
-				script: BOARD_CLIENT_JS,
-				css: BOARD_CSS,
-				deskScript: BOARD_DESK_JS,
-				view: () => snapshot.view(),
 			});
-			if (started.kind === "refused") {
-				ctx.ui.notify(`board: the page did not start (${started.reason})`, "error");
-				return { kind: "failed", reason: started.reason };
-			}
-			const server = started.server;
-			// The mount exists from here, and `running` is the only handle the three closes take: a
-			// throw between the mount and the note — `settlePointer` writes beside the cards — would
-			// otherwise leave /board mounted, its port bound and its ticker pushing for the rest of
-			// the session, with every later `/board` refused as already served.
-			const page = { server, store, token };
-			running = page;
-			// The note: written last, on the port the server actually bound, and only if no other session
-			// got there first: the loser of that race attaches to the page that won rather than serving a
-			// second page nobody can find. A note that answers nobody is taken over, so a page that died
-			// between its note and its server does not hold the port forever, and a note this build cannot
-			// read is named rather than blamed on a session that does not exist.
-			const note: PagePointer = { port: server.port, token, startedAt: runtime.now() };
-			const outcome = await settlePointer(store.dir, note, deps.probe);
-			if (outcome.kind === "attached") {
-				// This session serves nothing after all: the close is the one every door uses, and its
-				// note clear is a no-op for a note this call never wrote.
-				await closeRunning();
-				return await attach(outcome.pointer);
-			}
-			if (outcome.kind === "written" && outcome.took !== undefined) {
-				const dead = outcome.took;
-				ctx.ui.notify(
-					`board: a page on :${dead.port} does not answer — open ${urlOf(dead)} · took its note over`,
-					"info",
-				);
-			}
-			if (outcome.kind !== "written") {
-				await closeRunning();
-				const path = join(store.dir, PAGE_FILE);
-				const reason =
-					outcome.kind === "stale"
-						? `${path} names a page on :${outcome.pointer.port}, and nothing answers — remove it to serve this board`
-						: outcome.kind === "busy"
-							? `${path} kept changing hands — run /board again`
-							: `${path} is there and cannot be read — remove it to serve this board`;
-				ctx.ui.notify(`board: the page did not start (${reason})`, "error");
-				return { kind: "failed", reason };
-			}
-			openPage(server.url);
-			return describe(page);
+			if (outcome.kind === "attached") return attach(outcome.pointer);
+			if (outcome.kind === "failed") return outcome;
+			openPage(outcome.page.server.url);
+			return describe(outcome.page);
 		} catch (error) {
 			// Nothing to close when the store or the mount failed; the page itself when the note did,
 			// so the prefix is free and the page is nobody's for the next `/board`.
@@ -371,7 +173,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		);
 	};
 
-	const describe = (state: { server: BoardServer; store: BoardStore }): PageStart => ({
+	const describe = (state: ServedPage): PageStart => ({
 		kind: "served",
 		port: state.server.port,
 		url: state.server.url,
@@ -398,15 +200,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 				watchers: running.server.watchers(),
 			};
 		}
-		if (attachedTo === undefined) return { running: false };
-		const answers = await probePage(attachedTo, deps.probe);
-		return {
-			running: false,
-			attached: true,
-			...(answers ? {} : { stale: true }),
-			port: attachedTo.port,
-			url: urlOf(attachedTo),
-		};
+		return attachment.status();
 	};
 
 	/**
@@ -419,15 +213,8 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 	 * one, is not one this session can clear, and holding the reference to it is what kept
 	 * the status call calling a gone note stale and `/board close` calling its page alive.
 	 */
-	const dropStale = async (ctx: ExtensionContext): Promise<StaleDrop> => {
-		const pointer = attachedTo;
-		if (pointer === undefined) return "gone";
-		if (await probePage(pointer, deps.probe)) return "live";
-		const store = await storeOf(ctx);
-		const dropped = await clearPointer(store.dir, pointer.token);
-		attachedTo = undefined;
-		return dropped ? "dropped" : "gone";
-	};
+	const dropStale = async (ctx: ExtensionContext): Promise<StaleDrop> =>
+		attachment.dropStale(ctx, async (from) => (await storeOf(from)).dir);
 
 	return {
 		start,
