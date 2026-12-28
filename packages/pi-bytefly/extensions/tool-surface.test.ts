@@ -827,7 +827,7 @@ describe("first-party tool surface", () => {
 		const exposures = new Map<string, unknown>([
 			["code", "deferred"],
 			["job", "deferred"],
-			["open_path", "codemode"],
+			["open_path", "deferred"],
 			["question", "model-only"],
 			["read_doc", "deferred"],
 			["web_fetch", "deferred"],
