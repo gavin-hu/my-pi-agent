@@ -17,7 +17,6 @@ import {
 	callLine,
 	detailsOrLine,
 	elapsedSuffix,
-	moreHint,
 	reuseLines,
 	reuseText,
 	syncElapsedTimer,
@@ -26,9 +25,6 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { CODE_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import type { CodeArgs, CodeDetails } from "./schema.ts";
-
-/** Output rows shown before the rest fold behind an expand hint. */
-const COLLAPSED_OUTPUT_ROWS = 12;
 
 export interface CodeRenderContext {
 	lastComponent?: unknown;
@@ -178,11 +174,16 @@ interface BodyRow {
 	role: "toolOutput" | "warn";
 }
 
-/** Sanitized body rows: any maintenance warning first, then the capped output. */
+/** Sanitized body rows: maintenance and result warnings first, then the capped output. */
 function bodyRows(details: CodeDetails): BodyRow[] {
 	const rows: BodyRow[] = [];
 	if (details.maintenance?.warning !== undefined && details.maintenance.warning !== "") {
 		for (const line of sanitizeUntrustedText(details.maintenance.warning)) {
+			rows.push({ text: line, role: "warn" });
+		}
+	}
+	if (details.warning !== undefined && details.warning !== "") {
+		for (const line of sanitizeUntrustedText(details.warning)) {
 			rows.push({ text: line, role: "warn" });
 		}
 	}
@@ -223,10 +224,7 @@ export function renderCodeResult(
 			{ text: `${head} ${paint(theme, "faint", SEPARATORS.item)} ${expandHint(theme)}` },
 		]);
 	}
-	const shown = rows.slice(0, COLLAPSED_OUTPUT_ROWS);
 	const lines: WidthLine[] = [{ text: head }, { text: "" }];
-	for (const row of shown) lines.push({ text: paint(theme, row.role, row.text), fold: "wrap" });
-	const hidden = rows.length - shown.length;
-	if (hidden > 0) lines.push({ text: moreHint(theme, hidden) });
+	for (const row of rows) lines.push({ text: paint(theme, row.role, row.text), fold: "wrap" });
 	return reuseLines(context?.lastComponent, lines);
 }
