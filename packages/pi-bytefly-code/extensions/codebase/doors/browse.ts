@@ -40,8 +40,6 @@ export interface FileBrowserDeps {
 
 interface RunningServer {
 	server: Page;
-	/** The context of the command that started it, used to clear the chip later. */
-	ctx: ExtensionContext;
 	/** The config the page was opened with; a re-root keeps it. */
 	config: ServeConfig;
 	/** The checkout the session worked in when the page started, realpathed. */
@@ -71,6 +69,8 @@ export function browseDoor(
 	let followGeneration = 0;
 	/** The session this page serves as; the mount lands on its one server. */
 	let sessionId = "";
+	/** The latest session context, so a later follow or notice never uses an older one. */
+	let liveCtx: ExtensionContext | undefined;
 
 	/** Clear this door's own state on any end of the shared page. */
 	pages.onPageEnd((reason) => {
@@ -78,14 +78,15 @@ export function browseDoor(
 		if (current === undefined) return;
 		running = undefined;
 		current.off();
-		if (reason === "abandoned") current.ctx.ui.notify("browse: stopped — the last page was closed", "info");
+		if (reason === "abandoned") liveCtx?.ui.notify("browse: stopped — the last page was closed", "info");
 	});
 
 	const stop = async (): Promise<boolean> => {
 		const current = running;
 		if (current === undefined && pages.current() === undefined) return false;
+		const ctx = liveCtx;
 		await pages.stop("stop", {
-			...(current === undefined ? {} : { notify: (line: string) => current.ctx.ui.notify(line, "warning") }),
+			...(ctx === undefined ? {} : { notify: (line: string) => ctx.ui.notify(line, "warning") }),
 		});
 		return true;
 	};
@@ -177,8 +178,8 @@ export function browseDoor(
 	 */
 	const follow = (): void => {
 		const current = running;
-		if (!current) return;
-		const nextBase = baseOf(current.ctx);
+		if (!current || liveCtx === undefined) return;
+		const nextBase = baseOf(liveCtx);
 		// Nothing moved: an event that repeats the tree already served costs no reads.
 		if (nextBase === current.base) return;
 		void reRoot(current, nextBase);
@@ -202,13 +203,13 @@ export function browseDoor(
 			if (!latest()) return;
 			current.server.reroot(nextRoot, readers);
 		} catch (error) {
-			if (latest()) current.ctx.ui.notify(`browse: ${error instanceof Error ? error.message : String(error)}`, "error");
+			if (latest()) liveCtx?.ui.notify(`browse: ${error instanceof Error ? error.message : String(error)}`, "error");
 			return;
 		}
 		current.base = nextBase;
 		const address = doorAddress(current.server);
 		if (!latest()) return;
-		current.ctx.ui.notify(`browse: followed to ${current.server.root} at ${address}`, "info");
+		liveCtx?.ui.notify(`browse: followed to ${current.server.root} at ${address}`, "info");
 	};
 
 	/** Open the page's server; the server, git, HTTP, and browser modules live here. */
@@ -233,7 +234,7 @@ export function browseDoor(
 			const server = outcome.page;
 			// The listener lives exactly as long as the page, so a session with no page
 			// open holds no subscription to another extension's channel.
-			running = { server, ctx, config, base, off: pi.events.on(WORKTREE_CHANGED_CHANNEL, () => follow()) };
+			running = { server, config, base, off: pi.events.on(WORKTREE_CHANGED_CHANNEL, () => follow()) };
 			const url = pageUrlOf(server, file);
 			ctx.ui.notify(`browse: ${server.root} at ${url}`, "info");
 			await openPage(url, autoOpen, ctx);
@@ -243,6 +244,7 @@ export function browseDoor(
 	};
 
 	const start = async (args: string, ctx: ExtensionContext): Promise<void> => {
+		liveCtx = ctx;
 		const target = args.trim();
 		if (target === "status") {
 			ctx.ui.notify(
@@ -295,6 +297,7 @@ export function browseDoor(
 	});
 
 	pi.on("session_start", async (_event, ctx) => {
+		liveCtx = ctx;
 		sessionId = ctx.sessionManager.getSessionId();
 	});
 

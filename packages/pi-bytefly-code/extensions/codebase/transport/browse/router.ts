@@ -12,7 +12,6 @@ import { stat } from "node:fs/promises";
 import {
 	cssResponse,
 	htmlResponse,
-	isLocalHostHeader,
 	jsonError,
 	jsonHeaders,
 	jsonResponse,
@@ -332,12 +331,15 @@ async function filesApi(ctx: ServeContext, query: string): Promise<ServeResponse
 /**
  * Handle one request. `method` and `headers` are the raw HTTP values; `rawUrl`
  * is the request target (path plus optional query).
+ *
+ * The page mounts this after its own single envelope, so the method allowlist
+ * stays here while the `Host` and origin checks are the page's.
  */
 export async function handleRequest(
 	ctx: ServeContext,
 	method: string,
 	rawUrl: string,
-	headers: Record<string, string | string[] | undefined> = {},
+	_headers: Record<string, string | string[] | undefined> = {},
 ): Promise<ServeResponse> {
 	// Parsed first to know which shape a refusal takes. The guards keep their order — a refused
 	// method still answers 405 before the target is judged — and an unparsable one falls to the
@@ -349,9 +351,6 @@ export async function handleRequest(
 	const upper = method.toUpperCase();
 	if (upper !== "GET" && upper !== "HEAD") {
 		return failure(ctx, api, 405, "Only GET and HEAD are served.", { Allow: "GET, HEAD" });
-	}
-	if (!isLocalHostHeader(headers, { required: false })) {
-		return failure(ctx, api, 403, "Unexpected Host header.");
 	}
 	if (parsed === undefined) return failure(ctx, api, 400, "Malformed request URL.");
 

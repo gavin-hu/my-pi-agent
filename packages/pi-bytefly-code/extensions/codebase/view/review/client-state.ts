@@ -12,6 +12,12 @@
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 import { plural as pluralImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import type {
+	ClientClassList,
+	ClientDocument,
+	ClientNode,
+	ClientStyle,
+} from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
 import type { IslandComment, IslandData } from "./island.ts";
 import {
 	fileState as fileStateImpl,
@@ -115,17 +121,12 @@ export interface PostAnswer {
 	} | null;
 }
 
-export interface ReviewClassList {
-	add(name: string): void;
-	remove(name: string): void;
-	toggle(name: string, on?: boolean): void;
+export interface ReviewClassList extends ClientClassList {
 	contains(name: string): boolean;
 }
 
-export interface ReviewStyle {
-	width: string;
+export interface ReviewStyle extends ClientStyle {
 	bottom: string;
-	height: string;
 	setProperty(name: string, value: string): void;
 	removeProperty(name: string): void;
 }
@@ -142,14 +143,7 @@ export interface ReviewEvent {
 	stopPropagation(): void;
 }
 
-export interface ReviewNode {
-	id: string;
-	className: string;
-	textContent: string | null;
-	title: string;
-	hidden: boolean;
-	href: string;
-	type: string;
+export interface ReviewNode extends ClientNode {
 	value: string;
 	checked: boolean;
 	disabled: boolean;
@@ -157,10 +151,7 @@ export interface ReviewNode {
 	tabIndex: number;
 	tagName: string;
 	isContentEditable?: boolean;
-	scrollTop: number;
 	offsetHeight: number;
-	clientHeight: number;
-	scrollHeight: number;
 	nodeType: number;
 	style: ReviewStyle;
 	classList: ReviewClassList;
@@ -170,29 +161,21 @@ export interface ReviewNode {
 	parentElement: ReviewNode | null;
 	nextSibling: ReviewNode | null;
 	nextElementSibling: ReviewNode | null;
-	getAttribute(name: string): string | null;
-	setAttribute(name: string, value: string): void;
-	removeAttribute(name: string): void;
 	querySelector(selector: string): ReviewNode | null;
 	querySelectorAll(selector: string): ArrayLike<ReviewNode>;
 	appendChild(child: ReviewNode): void;
 	insertBefore(node: ReviewNode, before: ReviewNode | null): ReviewNode;
 	removeChild(node: ReviewNode): void;
-	remove(): void;
-	replaceChildren(): void;
-	contains(other: ReviewNode | null): boolean;
 	closest(selector: string): ReviewNode | null;
 	compareDocumentPosition(node: ReviewNode): number;
-	getBoundingClientRect(): { top: number; bottom: number };
 	scrollIntoView(options?: { block?: string }): void;
-	focus(options?: { preventScroll?: boolean }): void;
 	blur(): void;
 	click(): void;
 	addEventListener(type: string, listener: (event: ReviewEvent) => void): void;
 	ownerDocument?: ReviewDocument;
 }
 
-export interface ReviewDocument {
+export interface ReviewDocument extends ClientDocument {
 	getElementById(id: string): ReviewNode | null;
 	querySelector(selector: string): ReviewNode | null;
 	querySelectorAll(selector: string): ArrayLike<ReviewNode>;

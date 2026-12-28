@@ -89,6 +89,11 @@ describe("the review page", () => {
 		expect(REVIEW_CLIENT_JS).not.toMatch(/(?:^|[^\w$.])_[A-Za-z$][\w$]*\.[A-Za-z$][\w$]*/m);
 	});
 
+	test("parses and fills every shell token before serving the review client", () => {
+		expect(() => new Function(REVIEW_CLIENT_JS.replace(/^import .*$/gm, ""))).not.toThrow();
+		expect(REVIEW_CLIENT_JS).not.toMatch(/__[A-Z][A-Z0-9_]*__/);
+	});
+
 	test("loads theme, landing and client from the page root while the island keeps the view base", () => {
 		const html = renderReviewPage(input());
 		expect(html).toContain('<html lang="en" data-base="/code">');

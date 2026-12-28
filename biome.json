@@ -11,7 +11,13 @@
     "lineWidth": 120
   },
   "files": {
-    "includes": ["**", "!docs/search.json", "!.pi/**", "!packages/pi-bytefly-team/extensions/team/view/browser/**"],
+    "includes": [
+      "**",
+      "!docs/search.json",
+      "!.pi/**",
+      "!packages/pi-bytefly-team/extensions/team/view/browser/**",
+      "!packages/pi-bytefly-code/extensions/codebase/view/browser/**"
+    ],
     "ignoreUnknown": true
   },
   "javascript": {

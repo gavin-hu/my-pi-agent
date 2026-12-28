@@ -5,6 +5,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { htmlBlock } from "../../../../fixtures/file-browse-view.ts";
+import { renderMarkdown } from "./markdown.ts";
 
 describe("sanitizer invariant", () => {
 	const ALLOWED = [
@@ -156,6 +157,79 @@ describe("sanitizer invariant", () => {
 				}
 				expect(tag).not.toMatch(/(?:href|src)="(?:javascript|data):/i);
 				expect(tag).not.toMatch(/^<[a-z][a-z0-9-]* class="(?!md-img")/);
+			}
+		}
+	});
+
+	test("keeps the same invariant through the whole markdown renderer, html on and off", () => {
+		const next = random(20261228);
+		const MARKDOWN_FRAGMENTS = [
+			...FRAGMENTS,
+			"# Heading ",
+			"**strong** ",
+			"*em* ",
+			"~~gone~~ ",
+			"[link](javascript:alert(1))",
+			"![img](data:image/png;base64,AAA)",
+			"![pic](i.png)",
+			"```js\n",
+			"```\n",
+			"| a | b |\n",
+			"| --- | --- |\n",
+			"- [x] done\n",
+			"> quoted\n",
+			"&amp; &#42; ",
+		];
+		const TAGS = new Set([...ALLOWED, "input"]);
+		const ATTRS = new Set([
+			"id",
+			"title",
+			"href",
+			"target",
+			"rel",
+			"open",
+			"start",
+			"value",
+			"colspan",
+			"rowspan",
+			"scope",
+			"datetime",
+			"src",
+			"alt",
+			"width",
+			"height",
+			"class",
+			"loading",
+			"decoding",
+			"type",
+			"disabled",
+			"checked",
+		]);
+		const CLASS =
+			/^(?:tok-[a-z]+|md-img|task|md-check|md-left|md-center|md-right|md-table-frame|md-table-wrap|md-fence-label|language-[a-z0-9_-]+)$/;
+		const TAG = /^<(\/)?([a-z][a-z0-9-]*)((?: [a-z][a-z0-9-]*(?:="[^"]*")?)*)\s*>$/;
+		const ATTRIBUTE = / ([a-z][a-z0-9-]*)(?:="([^"]*)")?/g;
+		for (let round = 0; round < 160; round++) {
+			let source = "";
+			const length = 1 + Math.floor(next() * 20);
+			for (let part = 0; part < length; part++)
+				source += MARKDOWN_FRAGMENTS[Math.floor(next() * MARKDOWN_FRAGMENTS.length)];
+			for (const html of [renderMarkdown(source), renderMarkdown(source, "", { html: false })]) {
+				expect(html).not.toMatch(/<script/i);
+				expect(html).not.toMatch(/<(style|svg|iframe)/i);
+				for (const tag of html.match(/<[^>]*>/g) ?? []) {
+					const match = TAG.exec(tag);
+					expect(match).not.toBeNull();
+					if (match === null) continue;
+					expect(TAGS).toContain(match[2]);
+					for (const attribute of match[3].matchAll(ATTRIBUTE)) {
+						expect(ATTRS).toContain(attribute[1]);
+						if (attribute[1] === "class") expect(attribute[2] ?? "").toMatch(CLASS);
+					}
+					expect(tag).not.toMatch(/(?:href|src)="(?:javascript|data):/i);
+					expect(tag).not.toMatch(/\son[a-z]+=/i);
+					expect(tag).not.toMatch(/\sstyle=/i);
+				}
 			}
 		}
 	});

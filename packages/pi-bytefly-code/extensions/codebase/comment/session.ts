@@ -16,8 +16,8 @@ import type { MountOutcome, MountSpec } from "@gavin-hu/pi-bytefly/lib/surface/h
 import { loadServeConfig } from "@gavin-hu/pi-bytefly/lib/host/serve-config.ts";
 import { loadReviewConfig } from "../config/review.ts";
 import { type ReviewPreset, type ReviewScope, sameScope, scopeLabel } from "../diff/scope.ts";
-import { createPageHolder } from "../doors/holder.ts";
-import { heldReview, type PageHolder, type ReviewPart } from "../page/types.ts";
+import { createPageHolder, heldReview } from "../doors/holder.ts";
+import type { PageHolder, ReviewPart } from "../page/types.ts";
 import { createReviewCurrent } from "../transport/review/current.ts";
 import { resolveOpening } from "../transport/review/opening.ts";
 import { scopeRefusal, scopeWork } from "../diff/scope-work.ts";

@@ -18,7 +18,7 @@ interface FakeStyle extends ReviewStyle {
 
 export interface FakeNode extends ReviewNode {
 	style: FakeStyle;
-	box: { top: number; bottom: number };
+	box: { top: number; bottom: number; left: number };
 	attrs: Record<string, string>;
 	listeners: Record<string, Array<(event: ReviewEvent) => void>>;
 	setParent(next: ReviewNode | null): void;
@@ -49,7 +49,7 @@ interface NodeOptions {
 	className?: string;
 	text?: string | null;
 	attrs?: Record<string, string>;
-	box?: { top: number; bottom: number };
+	box?: { top: number; bottom: number; left?: number };
 }
 
 export function fakeNode(doc: ReviewDocument, tag: string, options: NodeOptions = {}): FakeNode {
@@ -141,7 +141,7 @@ export function fakeNode(doc: ReviewDocument, tag: string, options: NodeOptions 
 			return node.nextSibling;
 		},
 		attrs: attrs,
-		box: options.box ?? { top: 0, bottom: 0 },
+		box: { top: options.box?.top ?? 0, bottom: options.box?.bottom ?? 0, left: options.box?.left ?? 0 },
 		listeners: listeners,
 		getAttribute: function (name: string) {
 			return Object.prototype.hasOwnProperty.call(attrs, name) ? attrs[name] : null;
@@ -234,11 +234,13 @@ export function fakeNode(doc: ReviewDocument, tag: string, options: NodeOptions 
 		click: function () {
 			node.emit("click");
 		},
+		previousElementSibling: null,
 		addEventListener: function (type: string, listener: (event: ReviewEvent) => void) {
 			const list = listeners[type] ?? [];
 			list.push(listener);
 			listeners[type] = list;
 		},
+		removeEventListener: function () {},
 		ownerDocument: doc,
 		setParent: function (next: ReviewNode | null) {
 			parent = next;

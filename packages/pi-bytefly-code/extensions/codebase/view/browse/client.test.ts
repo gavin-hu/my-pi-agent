@@ -5,7 +5,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { CODEBASE_KIT_MODULES } from "../kit.ts";
-import { CLIENT_JS } from "./client.ts";
+import { CLIENT_JS, landingScript } from "./client.ts";
 import { DEFAULT_CONFIG } from "../../config/browse.ts";
 import { LIVE_CLIENT_JS } from "./live-client.ts";
 import { PALETTE_CLIENT_JS } from "./palette.ts";
@@ -17,6 +17,14 @@ describe("browser script", () => {
 	test("ships two scripts that parse, as a module entry and its live fragment", () => {
 		expect(() => new Function(CLIENT_JS.replace(/^import .*$/gm, ""))).not.toThrow();
 		expect(() => new Function(LIVE_CLIENT_JS)).not.toThrow();
+	});
+
+	test("fills every source token before serving the scripts", () => {
+		const token = /__[A-Z][A-Z0-9_]*__/;
+		for (const source of [CLIENT_JS, LIVE_CLIENT_JS, TREE_CLIENT_JS, PALETTE_CLIENT_JS]) {
+			expect(source).not.toMatch(token);
+		}
+		expect(landingScript({ browse: "/code/browse" }, "/code")).not.toMatch(token);
 	});
 
 	test("imports only same-origin kit modules", () => {

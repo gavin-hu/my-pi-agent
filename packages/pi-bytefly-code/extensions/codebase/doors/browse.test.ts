@@ -130,4 +130,71 @@ describe("the browse door following a worktree", () => {
 		expect(notify.some((line) => line.includes(`followed to ${dirs[2]}`))).toBe(true);
 		expect(notify.some((line) => line.includes(`followed to ${dirs[1]}`))).toBe(false);
 	});
+
+	test("a later session context drives follow and notifications", async () => {
+		let command: ((args: string, ctx: ExtensionContext) => unknown) | undefined;
+		let sessionStart: SessionStart | undefined;
+		let worktree: (() => void) | undefined;
+		const pi = {
+			registerCommand: (_name: string, spec: { handler: (args: string, ctx: ExtensionContext) => unknown }) => {
+				command = spec.handler;
+			},
+			on: (event: string, handler: unknown) => {
+				if (event === "session_start") sessionStart = handler as SessionStart;
+			},
+			events: {
+				on: (_channel: string, handler: () => void) => {
+					worktree = handler;
+					return () => undefined;
+				},
+			},
+			exec: async () => ({ stdout: "", stderr: "", code: 1, killed: false, truncated: false }),
+		} as unknown as ExtensionAPI;
+		const oldNotify: string[] = [];
+		const newNotify: string[] = [];
+		const ctx = (cwd: string, notify: string[]) =>
+			({
+				cwd,
+				sessionManager: { getSessionId: () => "s1" },
+				ui: { notify: (line: string) => notify.push(line) },
+			}) as unknown as ExtensionContext;
+		const first = ctx(dirs[0] ?? "", oldNotify);
+		const second = ctx(dirs[1] ?? "", newNotify);
+		let root = dirs[0] ?? "";
+		const reroots: string[] = [];
+		const opened: string[] = [];
+		browseDoor(pi, {
+			readers: async () => ({}),
+			open: (url) => opened.push(url),
+			createServer: async (): Promise<PageOutcome> => ({
+				kind: "served",
+				page: {
+					base: "/code",
+					port: 1,
+					origin: "http://127.0.0.1:1",
+					get root() {
+						return root;
+					},
+					url: "http://127.0.0.1:1/code/browse",
+					reroot(next) {
+						root = next;
+						reroots.push(next);
+					},
+					close: async () => undefined,
+				},
+			}),
+		});
+
+		await sessionStart?.(undefined, first);
+		if (command === undefined) throw new Error("browse registered no command");
+		await command("", first);
+		expect(opened).toHaveLength(1);
+		await sessionStart?.(undefined, second);
+		worktree?.();
+		for (let turn = 0; turn < 100 && !reroots.includes(dirs[1] ?? ""); turn += 1) await flush();
+
+		expect(reroots).toEqual([dirs[1]]);
+		expect(newNotify.some((line) => line.includes(`followed to ${dirs[1]}`))).toBe(true);
+		expect(oldNotify.some((line) => line.includes("followed to"))).toBe(false);
+	});
 });

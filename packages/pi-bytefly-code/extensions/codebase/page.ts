@@ -32,7 +32,7 @@ import { LIVE_MAX_CLIENTS } from "./config/browse.ts";
 import { BROWSE, CODEBASE, REVIEW, switchHref, viewHref, type View } from "./shell/views.ts";
 import { createFileIndex } from "./tree/files.ts";
 import type { GitDiffProvider, GitStatusProvider } from "./diff/repo.ts";
-import { createReviewHandler } from "./transport/review/router.ts";
+import { createReviewRoutes } from "./transport/review/router.ts";
 import { newHref } from "./transport/review/links.ts";
 import { handleRequest, type ServeContext } from "./transport/browse/router.ts";
 import { createLiveStatus } from "./transport/browse/live.ts";
@@ -106,39 +106,33 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 	 * The part a tree-first page asks for, once.
 	 *
 	 * A page mounted by `/browse` reads an empty slot here and this is what fills it, so the door
-	 * that opened the address stops deciding what the address serves. A session that cannot answer —
-	 * no session at all, a load that failed — leaves the page the tree alone rather than failing the
-	 * request.
+	 * that opened the address stops deciding what the address serves. A session that cannot answer
+	 * says so: `ready` resolves nothing for no session, and a load failure reaches the refusal below.
 	 */
 	const partOnDemand = async (): Promise<ReviewPart | undefined> => {
 		const seam = options.review;
 		if (seam === undefined) return undefined;
-		try {
-			return await seam.ready();
-		} catch {
-			return undefined;
-		}
+		return await seam.ready();
 	};
-	/** The diff's handler, built once per state: a page that gains a review gains it here. */
-	let reviewHandler: LoopbackHandler | undefined;
-	let builtFor: ReviewPart | undefined;
 	const diff: LoopbackHandler = async (request) => {
-		const part = reviewPart() ?? (await partOnDemand());
-		if (part === undefined) return { result: jsonError(404, "This page serves no review yet — run /review.") };
-		if (reviewHandler === undefined || builtFor !== part) {
-			builtFor = part;
-			reviewHandler = createReviewHandler({
-				store: part.store,
-				current: part.current,
-				base: href(REVIEW),
-				pageBase: href(BROWSE),
-				notify: {
-					review: (review) => streams.broadcast(JSON.stringify({ review }), { event: "review", key: REVIEW.id }),
-					moved: () => streams.broadcast(JSON.stringify({ moved: true }), { event: "moved" }),
-				},
-				...(part.onSent === undefined ? {} : { onSent: part.onSent }),
-			});
+		let part: ReviewPart | undefined;
+		try {
+			part = reviewPart() ?? (await partOnDemand());
+		} catch {
+			return { result: jsonError(500, "The review could not be loaded.") };
 		}
+		if (part === undefined) return { result: jsonError(404, "This page serves no review yet — run /review.") };
+		const reviewHandler = createReviewRoutes({
+			store: part.store,
+			current: part.current,
+			base: href(REVIEW),
+			pageBase: href(BROWSE),
+			notify: {
+				review: (review) => streams.broadcast(JSON.stringify({ review }), { event: "review", key: REVIEW.id }),
+				moved: () => streams.broadcast(JSON.stringify({ moved: true }), { event: "moved" }),
+			},
+			...(part.onSent === undefined ? {} : { onSent: part.onSent }),
+		});
 		return reviewHandler(request);
 	};
 	const tree: BrowseRoute =

@@ -1,19 +1,9 @@
 /**
  * Sanitized raw HTML for the rendered Markdown view.
  *
- * GitHub READMEs lean on a small HTML vocabulary — `<details>` to fold a long
- * section, `<summary>`, `<img>` badges, `<kbd>`, a hand-written `<table>` — and
- * an escape-only renderer shows all of it as source. This module re-emits an
- * allowlist of elements instead, and it never copies source markup into the page:
- * every tag is rebuilt from its parsed name plus an attribute allowlist, and
- * every value is escaped again with `escapeHtml`.
- *
- * Three lists, deliberately explicit:
- * - `BLOCK_ELEMENTS` and `PHRASING` are re-emitted with sanitized attributes.
- * - `SUPPRESSED` elements are dropped with their content, so an inline SVG or a
- *   `<style>` block cannot dump its body into the document as text.
- * - anything else is escaped and therefore visible: content is never lost
- *   silently, and a construct the renderer does not understand looks like text.
+ * The policy tables live in `html-policy.ts`: this module parses a tag strictly, rebuilds an
+ * allowlisted tag from its parsed name plus an attribute allowlist, and escapes every value
+ * again. It never copies source markup into the page.
  *
  * `style` and `class` are never emitted: the page allows no inline styles and a
  * `style` attribute could position over the chrome, while `class` could target
@@ -25,137 +15,16 @@
  * how `<details>` wraps Markdown.
  */
 
-import { decodeCodePoint, escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
+import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
 import { emitImage, emitImageLink, EXTERNAL_ATTRS } from "./emit.ts";
+import { decodeAttributeEntities } from "./entities.ts";
+import { ALLOWED_ELEMENTS, PHRASING_ELEMENTS, SUPPRESSED_ELEMENTS, VOID_ELEMENTS } from "./html-policy.ts";
 import { type LinkBase, resolveImage, resolveLink } from "./urls.ts";
-
-/** Elements re-emitted with sanitized attributes. */
-const BLOCK_ELEMENTS = new Set([
-	"details",
-	"summary",
-	"div",
-	"p",
-	"h1",
-	"h2",
-	"h3",
-	"h4",
-	"h5",
-	"h6",
-	"ul",
-	"ol",
-	"li",
-	"dl",
-	"dt",
-	"dd",
-	"blockquote",
-	"pre",
-	"table",
-	"thead",
-	"tbody",
-	"tfoot",
-	"tr",
-	"th",
-	"td",
-	"caption",
-	"figure",
-	"figcaption",
-	"section",
-	"article",
-	"aside",
-	"header",
-	"footer",
-	"nav",
-	"hr",
-]);
-
-/** Elements accepted inside a line of Markdown, never as a block start. */
-const PHRASING = new Set([
-	"a",
-	"abbr",
-	"b",
-	"br",
-	"cite",
-	"code",
-	"del",
-	"em",
-	"i",
-	"img",
-	"ins",
-	"kbd",
-	"mark",
-	"q",
-	"s",
-	"samp",
-	"small",
-	"span",
-	"strong",
-	"sub",
-	"sup",
-	"time",
-	"u",
-	"var",
-	"wbr",
-]);
-
-const ALLOWED = new Set([...BLOCK_ELEMENTS, ...PHRASING]);
-
-/** Elements whose whole body is dropped: they are never meaningful as text. */
-const SUPPRESSED = new Set([
-	"applet",
-	"audio",
-	"base",
-	"button",
-	"canvas",
-	"embed",
-	"form",
-	"frame",
-	"frameset",
-	"iframe",
-	"link",
-	"marquee",
-	"math",
-	"meta",
-	"noscript",
-	"object",
-	"param",
-	"picture",
-	"portal",
-	"script",
-	"select",
-	"source",
-	"style",
-	"svg",
-	"template",
-	"textarea",
-	"title",
-	"track",
-	"video",
-]);
-
-const VOID = new Set(["area", "br", "col", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
-
-const TAG_NAME = /^[a-zA-Z][a-zA-Z0-9-]*/;
-const ATTR_NAME = /^[a-zA-Z_:][a-zA-Z0-9_.:-]*/;
-const BLOCK_OPEN = /^ {0,3}<(\/?)([a-zA-Z][a-zA-Z0-9-]*)/;
-const COMMENT_OPEN = /^ {0,3}<!--/;
-const DECLARATION_OPEN = /^ {0,3}<[!?]/;
-/** The five XML references, plus numeric ones, are the only refs decoded in a value. */
-/**
- * The five references an attribute value may carry, decoded.
- *
- * Not the Markdown renderer's table: a tag's attribute is not running text, and decoding
- * `&nbsp;` or `&mdash;` inside one would invent characters the author did not write.
- */
-const ATTRIBUTE_ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
-const ATTRIBUTE_ENTITY = /&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|([a-zA-Z]+));/g;
 
 /** Open elements, in document order, shared by every HTML block in a document. */
 export interface HtmlSink {
 	stack: string[];
 }
-
-/** Where a line starts an HTML block, and whether that block's body is suppressed. */
-export type HtmlBlockStart = { kind: "html" } | { kind: "suppressed"; name: string };
 
 interface RawAttribute {
 	name: string;
@@ -187,35 +56,8 @@ export function closeInlineTags(stack: string[]): string {
 	return closeTo(stack, 0);
 }
 
-/**
- * Whether `line` opens an HTML comment: the one block that runs to its own close tag and not to the
- * next blank line, so a commented-out section cannot leak its tail into the page as text.
- */
-export function opensComment(line: string): boolean {
-	return COMMENT_OPEN.test(line);
-}
-
-/** Whether `line` carries the close of a comment. */
-export function closesComment(line: string): boolean {
-	return line.includes("-->");
-}
-
-/** Where `line` opens an HTML block, if it does. */
-export function htmlBlockStart(line: string): HtmlBlockStart | undefined {
-	if (COMMENT_OPEN.test(line) || DECLARATION_OPEN.test(line)) return { kind: "html" };
-	const match = BLOCK_OPEN.exec(line);
-	if (match === null) return undefined;
-	const name = match[2].toLowerCase();
-	if (SUPPRESSED.has(name)) return { kind: "suppressed", name };
-	if (BLOCK_ELEMENTS.has(name)) return { kind: "html" };
-	return undefined;
-}
-
-/** True when `line` closes the suppressed element `name`. */
-export function closesSuppressed(line: string, name: string): boolean {
-	// `name` came from TAG_NAME, so it cannot carry regex metacharacters.
-	return new RegExp(`</${name}\\s*>`, "i").test(line);
-}
+const TAG_NAME = /^[a-zA-Z][a-zA-Z0-9-]*/;
+const ATTR_NAME = /^[a-zA-Z_:][a-zA-Z0-9_.:-]*/;
 
 /** Sanitize one HTML block, emitting text and allowlisted tags into `sink`. */
 export function sanitizeHtmlBlock(source: string, linkBase: LinkBase, sink: HtmlSink): string {
@@ -236,11 +78,11 @@ export function sanitizeHtmlBlock(source: string, linkBase: LinkBase, sink: Html
 		}
 		i = tag.next;
 		if (tag.kind !== "tag") continue;
-		if (SUPPRESSED.has(tag.name)) {
+		if (SUPPRESSED_ELEMENTS.has(tag.name)) {
 			i = skipSuppressed(source, i, tag);
 			continue;
 		}
-		if (!ALLOWED.has(tag.name)) {
+		if (!ALLOWED_ELEMENTS.has(tag.name)) {
 			out += escapeHtml(source.slice(open, tag.next));
 			continue;
 		}
@@ -249,7 +91,7 @@ export function sanitizeHtmlBlock(source: string, linkBase: LinkBase, sink: Html
 			continue;
 		}
 		out += tag.name === "img" ? sanitizeImage(tag, linkBase) : sanitizeOpenTag(tag, linkBase);
-		if (tag.name !== "img" && !VOID.has(tag.name) && !tag.selfClosing) sink.stack.push(tag.name);
+		if (tag.name !== "img" && !VOID_ELEMENTS.has(tag.name) && !tag.selfClosing) sink.stack.push(tag.name);
 	}
 	return out;
 }
@@ -270,11 +112,11 @@ export function sanitizeInlineTag(
 	if (tag === undefined) return undefined;
 	if (tag.kind === "comment") return { html: "", end: tag.next };
 	if (tag.kind === "declaration") return undefined;
-	if (SUPPRESSED.has(tag.name)) return { html: "", end: skipSuppressed(source, tag.next, tag) };
-	if (!ALLOWED.has(tag.name) || !PHRASING.has(tag.name)) return undefined;
+	if (SUPPRESSED_ELEMENTS.has(tag.name)) return { html: "", end: skipSuppressed(source, tag.next, tag) };
+	if (!ALLOWED_ELEMENTS.has(tag.name) || !PHRASING_ELEMENTS.has(tag.name)) return undefined;
 	if (tag.end) return { html: closeTo(stack, stack.lastIndexOf(tag.name)), end: tag.next };
 	const html = tag.name === "img" ? sanitizeImage(tag, linkBase) : sanitizeOpenTag(tag, linkBase);
-	if (tag.name !== "img" && !VOID.has(tag.name) && !tag.selfClosing) stack.push(tag.name);
+	if (tag.name !== "img" && !VOID_ELEMENTS.has(tag.name) && !tag.selfClosing) stack.push(tag.name);
 	return { html, end: tag.next };
 }
 
@@ -370,15 +212,7 @@ function parseRawTag(source: string, start: number): RawTag | undefined {
 
 /** Decode the five XML references and numeric ones inside an attribute value. */
 function decodeAttribute(value: string): string {
-	return value.replace(
-		ATTRIBUTE_ENTITY,
-		(match, decimal: string | undefined, hex: string | undefined, named: string | undefined) => {
-			if (decimal !== undefined) return decodeCodePoint(Number(decimal));
-			if (hex !== undefined) return decodeCodePoint(Number.parseInt(hex, 16));
-			if (named !== undefined && Object.hasOwn(ATTRIBUTE_ENTITIES, named)) return ATTRIBUTE_ENTITIES[named];
-			return match;
-		},
-	);
+	return decodeAttributeEntities(value);
 }
 
 /** The first value for `name`, decoded, so a duplicate attribute cannot override it. */

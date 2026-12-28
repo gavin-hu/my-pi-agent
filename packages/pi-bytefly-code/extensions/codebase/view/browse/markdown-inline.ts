@@ -17,8 +17,9 @@
  * so a block emitter passes its own wider context and there is no cycle to break.
  */
 
-import { decodeCodePoint, escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
+import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
 import { emitAnchor, emitImage, emitImageLink } from "./emit.ts";
+import { matchEntity } from "./entities.ts";
 import { closeInlineTags, sanitizeInlineTag } from "./raw-html.ts";
 import { type LinkBase, resolveImage, resolveLink } from "./urls.ts";
 
@@ -202,77 +203,6 @@ function findEmphasisClose(text: string, start: number, char: string, length: nu
 		return i;
 	}
 	return -1;
-}
-
-/**
- * The named character references common enough to matter in a README. Anything
- * outside this set stays literal; numeric references are always decoded.
- */
-const NAMED_ENTITIES: Record<string, string> = {
-	amp: "&",
-	lt: "<",
-	gt: ">",
-	quot: '"',
-	apos: "'",
-	nbsp: "\u00a0",
-	copy: "©",
-	reg: "®",
-	trade: "™",
-	hellip: "…",
-	mdash: "—",
-	ndash: "–",
-	lsquo: "‘",
-	rsquo: "’",
-	ldquo: "“",
-	rdquo: "”",
-	laquo: "«",
-	raquo: "»",
-	times: "×",
-	divide: "÷",
-	middot: "·",
-	bull: "•",
-	deg: "°",
-	plusmn: "±",
-	dagger: "†",
-	sect: "§",
-	para: "¶",
-	euro: "€",
-	pound: "£",
-	yen: "¥",
-	cent: "¢",
-	larr: "←",
-	rarr: "→",
-	harr: "↔",
-	le: "≤",
-	ge: "≥",
-	ne: "≠",
-	asymp: "≈",
-	sup2: "²",
-	sup3: "³",
-	frac12: "½",
-	frac14: "¼",
-	frac34: "¾",
-};
-
-interface Entity {
-	value: string;
-	length: number;
-}
-
-/**
- * Match a numeric or named character reference at `start`. Decoding happens in
- * the inline scanner rather than a pre-pass so an entity cannot become Markdown
- * syntax: `&#42;x&#42;` stays the literal text `*x*`.
- */
-function matchEntity(text: string, start: number): Entity | undefined {
-	const match = /^&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|([a-zA-Z][a-zA-Z0-9]{1,31}));/.exec(text.slice(start));
-	if (!match) return undefined;
-	let value: string | undefined;
-	if (match[1] !== undefined) value = decodeCodePoint(Number(match[1]));
-	else if (match[2] !== undefined) value = decodeCodePoint(Number.parseInt(match[2], 16));
-	else if (match[3] !== undefined && Object.hasOwn(NAMED_ENTITIES, match[3])) value = NAMED_ENTITIES[match[3]];
-	if (value === undefined) return undefined;
-	return { value, length: match[0].length };
 }
 
 /** Render inline Markdown within a block, escaping every literal character. */
