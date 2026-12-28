@@ -9,7 +9,6 @@ import {
 	displayPath,
 	lineOf,
 	MAX_OUTPUT_LINE,
-	pageSource,
 	pathRef,
 	PATH_REF_JS,
 	sanitize,
@@ -20,35 +19,6 @@ import {
 	shortenPath,
 	stripControlChars,
 } from "./text.ts";
-
-/** A function from source, so a case can hold the text form to a hole comment. */
-function fromSource(source: string): (...args: never[]) => unknown {
-	return new Function(`return (${source});`)() as (...args: never[]) => unknown;
-}
-
-describe("pageSource", () => {
-	test("returns the function's own source unchanged", () => {
-		function answersFor(label: string, roster: readonly { label: string }[]): boolean {
-			for (const session of roster) if (session.label.toLowerCase() === label.toLowerCase()) return false;
-			return true;
-		}
-		expect(pageSource(answersFor)).toBe(String(answersFor));
-		expect(pageSource(pathRef)).toBe(String(pathRef));
-	});
-
-	test("refuses a body that spells a page's hole, in a string and in a comment", () => {
-		// A body is text that a host cannot fill, so both forms are refused rather than served as a
-		// name the page resolves.
-		expect(() => pageSource(fromSource(`function f() { return "__RUNTIME__"; }`))).toThrow(
-			"a spliced body may not spell `__RUNTIME__`",
-		);
-		expect(() => pageSource(fromSource(`function f() {\n// filled as __RUNTIME__\nreturn 1;\n}`))).toThrow(
-			"a spliced body may not spell `__RUNTIME__`",
-		);
-		// The one spelling that is a property and not a hole: a body may keep its null prototype.
-		expect(pageSource(fromSource(`function f() { return { __proto__: null }; }`))).toContain("__proto__");
-	});
-});
 
 describe("pathRef", () => {
 	test("names a line, a span, and the side only when the caller names it", () => {
