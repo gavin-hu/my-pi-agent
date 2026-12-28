@@ -4,7 +4,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { explicitPiSettings } from "@gavin-hu/pi-bytefly/lib/host/pi-settings.ts";
+import { explicitPiSettings } from "./settings/pi-settings.ts";
 
 /** The shipped palette used when the reader has stated no theme. */
 export const DEFAULT_BYTEFLY_THEME = "bytefly-warm";

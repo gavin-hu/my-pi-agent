@@ -6,10 +6,10 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { evaluateReadiness, type ProjectCheck, type ProjectReadiness } from "../../base/project.ts";
-import { explicitPiSettings } from "../../host/pi-settings.ts";
-import { detectCheckCommand, instructionFileAt, loadProjectConfig, probeRepo } from "../../host/project.ts";
-import { collectReadinessContributions } from "../../host/readiness.ts";
+import { evaluateReadiness, type ProjectCheck, type ProjectReadiness } from "@gavin-hu/pi-bytefly/lib/base/project.ts";
+import { detectCheckCommand, instructionFileAt, loadProjectConfig, probeRepo } from "@gavin-hu/pi-bytefly/lib/host/project.ts";
+import { collectReadinessContributions } from "@gavin-hu/pi-bytefly/lib/host/readiness.ts";
+import { explicitPiSettings } from "../settings/pi-settings.ts";
 
 /** The session facts the caller already holds; nothing here is read from a global. */
 export interface ReadinessEnv {

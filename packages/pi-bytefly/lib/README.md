@@ -22,7 +22,7 @@ machine as well as the runtime: tool names and results, the event bus, modes, co
 child processes and git. `record/` is what the record is made of, ordered inside itself one rung per
 subject: `session/`, the minimal session identity base tools need (the label contract and its identity
 rules), then `store/`, the disk those records are written to, then the session's own `goal/`, `todo/`
-and `plans/` together, then `workflow/`, base's own verbs, repository state and project readiness. The
+and `plans/` together, then `workflow/`, base's own verbs and repository state. The
 board, round and bus records live in the team pack under
 `packages/pi-bytefly-team/extensions/team/` (`board/`, `session/`, `roster/`).
 `record/` itself has no rung: every module sits in one, so a file left directly there is in no
@@ -132,7 +132,6 @@ answers empty and the base loop runs solo; with facets loaded base never reads t
 | [`surface/tui/verbs.ts`](./surface/tui/verbs.ts) | A key's three surfaces and the footer's line: `Verb`, `VerbPress`, `PressRun`, `verbHints`. |
 | [`surface/tui/compose.ts`](./surface/tui/compose.ts) | The footer's field: `ComposeState`. |
 | [`surface/tui/footer-slot.ts`](./surface/tui/footer-slot.ts) | The footer slot and contribution contract: `FooterContribution`, `FooterCell`, `FooterSlot`, `FooterSegment`, `FooterShift`, `FooterRenderFacts`, `FOOTER_LADDER`, `FOOTER_CONTRIBUTION_CHANNEL`, `FOOTER_REFRESH_CHANNEL`, `registerFooterContribution`, `collectFooterContributions`, `collectFooterCells`, `emitFooterRefresh`, `onFooterRefresh`. |
-| [`record/workflow/readiness.ts`](./record/workflow/readiness.ts) | The session's project readiness: `readProjectReadiness`, `ReadinessEnv` — host probes, the recorded check, contributed rows and active tools through the pure model. |
 | [`record/workflow/tree.ts`](./record/workflow/tree.ts) | The repository states a door names before the work needs it: `repoStateNote`, `repoStateNoteFor` (unborn tree, missing git, detached HEAD). |
 | [`record/store/store-paths.ts`](./record/store/store-paths.ts) | Moving a store to its repository key: `migrateStoreDir`, `repoStoreDirFor`, `StoreRepo`. |
 | [`record/store/adopt.ts`](./record/store/adopt.ts) | Adopting a shared root: `adoptStoreDir`, `AdoptEntry`, `AdoptStatus`/`AdoptOutcome`. |
