@@ -13,13 +13,12 @@ import type { Component } from "@earendil-works/pi-tui";
 import { sanitizeUntrustedLine, sanitizeUntrustedText } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { expandHint, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { elapsedSuffix, syncElapsedTimer } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool-clock.ts";
 import {
 	callLine,
 	detailsOrLine,
-	elapsedSuffix,
 	reuseLines,
 	reuseText,
-	syncElapsedTimer,
 	toolDetails,
 	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";

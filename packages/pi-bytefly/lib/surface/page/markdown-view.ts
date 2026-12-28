@@ -29,14 +29,6 @@
  * each block's primitive and its text.
  */
 
-/** What a caller passes: the scan's blocks, and the fence HTML a server may have highlighted. */
-export interface MarkdownSource {
-	/** The blocks, in document order — the caller scanned them; this walk never splits text. */
-	blocks: readonly unknown[];
-	/** Server-highlighted `tok-*` HTML per block start line, for a fence the server already read. */
-	code?: Readonly<Record<string, readonly string[]>>;
-}
-
 /** One block of a document, drawn into the wrapper its page owns. */
 export const MARKDOWN_VIEW_JS = String.raw`  // Copy only text and tok-* spans out of server-highlighted HTML, so a code
   // line can never introduce markup even though it arrives as a string.

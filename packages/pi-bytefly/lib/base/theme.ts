@@ -53,22 +53,45 @@ export interface ThemeFile extends ThemeDocument {
 	readonly export: Record<string, string | number>;
 }
 
-/** The keys a document must carry to be one: the three maps a palette or a capture reads. */
-const MAPS = ["vars", "colors", "export"] as const;
+/** A map whose every value is a string, rebuilt so the type is carried by the data. */
+function stringRecord(value: unknown): Record<string, string> | undefined {
+	const record = asRecord(value);
+	if (record === undefined) return undefined;
+	const out: Record<string, string> = {};
+	for (const [key, entry] of Object.entries(record)) {
+		if (typeof entry !== "string") return undefined;
+		out[key] = entry;
+	}
+	return out;
+}
+
+/** A map whose every value is a colour string or a 256-colour index. */
+function scalarRecord(value: unknown): Record<string, string | number> | undefined {
+	const record = asRecord(value);
+	if (record === undefined) return undefined;
+	const out: Record<string, string | number> = {};
+	for (const [key, entry] of Object.entries(record)) {
+		if (typeof entry !== "string" && typeof entry !== "number") return undefined;
+		out[key] = entry;
+	}
+	return out;
+}
 
 /**
- * `value` as a theme document, or `undefined` when one of its maps is missing.
+ * `value` as a theme document, or `undefined` when one of its maps is missing or a value has the
+ * wrong shape.
  *
- * Untrusted input: a capture reads a file off disk, so a missing `export` is a refusal a caller can
- * name rather than an empty string three functions further on.
+ * Untrusted input: a capture reads a file off disk, so a missing `export` or a non-string `vars`
+ * entry is a refusal a caller can name rather than a failure three functions further on.
  */
 export function asThemeDocument(value: unknown): ThemeDocument | undefined {
 	const document = asRecord(value);
 	if (document === undefined) return undefined;
-	for (const key of MAPS) {
-		if (asRecord(document[key]) === undefined) return undefined;
-	}
-	return document as unknown as ThemeDocument;
+	const vars = stringRecord(document.vars);
+	const colors = scalarRecord(document.colors);
+	const exported = scalarRecord(document.export);
+	if (vars === undefined || colors === undefined || exported === undefined) return undefined;
+	return { vars, colors, export: exported };
 }
 
 /**

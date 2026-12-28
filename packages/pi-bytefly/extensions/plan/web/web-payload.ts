@@ -10,7 +10,7 @@
  */
 
 import { basename } from "node:path";
-import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 import type { InteractionLanguage } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 import { fenceLanguage, highlightLines } from "@gavin-hu/pi-bytefly/lib/base/highlight.ts";
 import { codeBody, fenceInfo, planBlocks, type PlanBlock } from "../blocks.ts";

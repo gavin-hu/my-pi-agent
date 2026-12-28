@@ -9,6 +9,7 @@
  * field is sanitized before a theme colour is applied.
  */
 
+import { homedir } from "node:os";
 import { isAbsolute, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Theme } from "@earendil-works/pi-coding-agent";
@@ -33,7 +34,7 @@ export function renderReadPath(rawPath: string | undefined, theme: Theme, cwd: s
 	if (typeof rawPath !== "string") return paint(theme, "bad", "[invalid arg]");
 	const value = sanitizeLine(rawPath);
 	if (!value) return paint(theme, "toolOutput", "…");
-	const styled = paint(theme, "label", displayPath(value, cwd));
+	const styled = paint(theme, "label", displayPath(value, cwd, homedir()));
 	if (!getCapabilities().hyperlinks) return styled;
 	const abs = isAbsolute(value) ? value : resolve(cwd, value);
 	return hyperlink(styled, pathToFileURL(abs).href);

@@ -57,6 +57,7 @@
  * Pi drew on the first frame. That is why no renderer's string is touched here.
  */
 
+import { homedir } from "node:os";
 import type { ExtensionAPI, Theme, ThemeBg } from "@earendil-works/pi-coding-agent";
 import { type Component, Container, stripTerminalSequences, Text } from "@earendil-works/pi-tui";
 import { EditBlock, type EditBlockSource, type EditPreview } from "./diff.ts";
@@ -311,7 +312,7 @@ export function registerToolBlocks(
 					// on a line the base rendered — one rule, two drawings. The host renderer still
 					// runs for its live preview, which the pack draws through its own grid.
 					const raw = editPath(args);
-					memory.byteflyEditPath = raw === "" ? "" : displayPath(raw, context.cwd);
+					memory.byteflyEditPath = raw === "" ? "" : displayPath(raw, context.cwd, homedir());
 					let hostCall: Component | undefined;
 					try {
 						hostCall = base?.renderCall?.(args, theme, {

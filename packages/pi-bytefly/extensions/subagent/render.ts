@@ -25,12 +25,14 @@
  * whose expand hint leads it, so a narrow clip cannot take the affordance; `format.ts` owns the text.
  */
 
+import { homedir } from "node:os";
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import { getMarkdownTheme, type Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, Container, Markdown, visibleWidth } from "@earendil-works/pi-tui";
 import { sanitizeLine, shortenPath, stripControlChars } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { ARROW, GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { syncElapsedTimer } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool-clock.ts";
 import {
 	messageText,
 	rejectionLine,
@@ -38,7 +40,6 @@ import {
 	reuseCallText,
 	reuseText,
 	streamingCallText,
-	syncElapsedTimer,
 	toolCallTitle,
 	toolDetails,
 	type WidthLine,
@@ -213,7 +214,7 @@ function callText(
 	const title = callHeadline(args, theme);
 	const cwdNote = (cwd?: unknown) => {
 		if (typeof cwd !== "string" || !cwd || cwd === context?.cwd) return "";
-		return paint(theme, "faint", `${SEPARATORS.item}in ${sanitizeLine(shortenPath(cwd))}`);
+		return paint(theme, "faint", `${SEPARATORS.item}in ${sanitizeLine(shortenPath(cwd, homedir()))}`);
 	};
 	// One run: the agent is what the call asked for, and the task rides the result's row.
 	const agentName = sanitizeLine(streamedText(args, "agent") || "…");
@@ -312,7 +313,7 @@ function addExpandedResult(
 		addFaintRow(
 			container,
 			theme,
-			result.logPath ? `Full log: ${sanitizeLine(shortenPath(result.logPath))}` : "Full log unavailable",
+			result.logPath ? `Full log: ${sanitizeLine(shortenPath(result.logPath, homedir()))}` : "Full log unavailable",
 		);
 	}
 

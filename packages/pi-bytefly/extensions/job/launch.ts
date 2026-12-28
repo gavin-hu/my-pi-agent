@@ -13,8 +13,9 @@
  */
 
 import { spawn } from "node:child_process";
-import { accessSync, constants, existsSync, readFileSync } from "node:fs";
-import { delimiter, join } from "node:path";
+import { readFileSync } from "node:fs";
+import { delimiter } from "node:path";
+import { findExecutable } from "@gavin-hu/pi-bytefly/lib/host/executable.ts";
 
 /** A command line that runs the daemon's script. */
 export interface LaunchPlan {
@@ -48,28 +49,13 @@ export function defaultLaunchRuntime(env: NodeJS.ProcessEnv = process.env): Laun
 	};
 }
 
-/** Whether a file at `path` is one this platform would run. */
-function runnable(path: string, platform: NodeJS.Platform): boolean {
-	if (!existsSync(path)) return false;
-	if (platform === "win32") return true;
-	try {
-		accessSync(path, constants.X_OK);
-		return true;
-	} catch {
-		return false;
-	}
-}
-
 /** The `bun` an entry of PATH names, or undefined: first match wins, as a shell would. */
 export function bunOnPath(runtime: LaunchRuntime): string | undefined {
-	const names = runtime.platform === "win32" ? ["bun.exe", "bun"] : ["bun"];
-	for (const dir of runtime.path) {
-		for (const name of names) {
-			const candidate = join(dir, name);
-			if (runnable(candidate, runtime.platform)) return candidate;
-		}
-	}
-	return undefined;
+	return findExecutable("bun", {
+		path: runtime.path,
+		platform: runtime.platform,
+		names: runtime.platform === "win32" ? ["bun.exe", "bun"] : ["bun"],
+	});
 }
 
 /** The one command line that runs `scriptPath`: this interpreter, `bun` on PATH, or a refusal. */

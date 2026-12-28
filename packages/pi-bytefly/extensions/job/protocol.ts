@@ -56,8 +56,6 @@ export const JOB_OPS = [
 	"subscribe",
 ] as const;
 
-export type JobOp = (typeof JOB_OPS)[number];
-
 /**
  * A session's request, correlated by `seq`.
  *

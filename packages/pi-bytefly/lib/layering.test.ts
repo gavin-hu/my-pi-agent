@@ -40,10 +40,10 @@ const LEDGER: readonly { from: string; to: string }[] = [];
 
 /**
  * What `base` may not import: the Pi host packages and the machine's I/O modules.
- * `node:path`, `node:url` and the home-directory lookup stay: path arithmetic is
- * the floor's own work; a file, a socket or a child process is the machine's.
+ * `node:path` and `node:url` stay: path arithmetic is the floor's own work; a file,
+ * a socket, a child process or the home-directory lookup is the machine's.
  */
-const BASE_FORBIDDEN = /^(?:@earendil-works\/|node:(?:fs|child_process|net|http|https|dgram)$)/;
+const BASE_FORBIDDEN = /^(?:@earendil-works\/|node:(?:fs|child_process|net|http|https|dgram|os)$)/;
 
 /** A specifier on one source line, as the import forms spell it: `from "x"`, `import "x"`, `import("x")`. */
 const SPECIFIER = /(?:\bfrom\s+|\bimport\s*\(\s*|\bimport\s+)["']([^"']+)["']/g;
@@ -117,6 +117,35 @@ function specifiersOf(source: string): string[] {
 		}
 	}
 	return out;
+}
+
+/** The surface area a lib-relative path belongs to (`surface/<area>/…`), if any. */
+function surfaceArea(path: string): string | undefined {
+	return /^surface\/([^/]+)\//.exec(path)?.[1];
+}
+
+/** The pairs of surface areas that import each other in both directions. */
+function surfaceCycles(root: string): string[] {
+	const edges = new Set<string>();
+	for (const absolute of sourceFiles(root)) {
+		const from = posixPath(root, absolute);
+		const fromArea = surfaceArea(from);
+		if (fromArea === undefined) continue;
+		for (const specifier of specifiersOf(readFileSync(absolute, "utf8"))) {
+			if (!specifier.startsWith(".")) continue;
+			const target = resolve(dirname(absolute), specifier);
+			if (!existsSync(target) || !target.startsWith(root)) continue;
+			const toArea = surfaceArea(posixPath(root, target));
+			if (toArea === undefined || toArea === fromArea) continue;
+			edges.add(`${fromArea}→${toArea}`);
+		}
+	}
+	const pairs = new Set<string>();
+	for (const edge of edges) {
+		const [a, b] = edge.split("→") as [string, string];
+		if (edges.has(`${b}→${a}`)) pairs.add(a < b ? `${a}↔${b}` : `${b}↔${a}`);
+	}
+	return [...pairs].sort();
 }
 
 /** Whether `absolute` sits inside any pack's `extensions/` tree. */
@@ -206,6 +235,10 @@ describe("lib layering", () => {
 		expect(faults).toEqual([]);
 	});
 
+	test("keeps surface areas one-way between siblings", () => {
+		expect(surfaceCycles(LIB_ROOT)).toEqual([]);
+	});
+
 	test("keeps base free of Pi and of the machine's I/O modules", () => {
 		const faults = faultsIn(LIB_ROOT).filter((fault) => fault.kind === "base-io");
 		expect(faults).toEqual([]);
@@ -213,7 +246,8 @@ describe("lib layering", () => {
 
 	test("the gate flags an upward import, an unlayered target and a base I/O import", () => {
 		const faults = syntheticLib({
-			"base/floor.ts": 'import { readFileSync } from "node:fs";\nimport { x } from "../host/thing.ts";\n',
+			"base/floor.ts":
+				'import { readFileSync } from "node:fs";\nimport { homedir } from "node:os";\nimport { x } from "../host/thing.ts";\n',
 			"host/thing.ts": 'import { card } from "../record/workflow/actions.ts";\n',
 			"host/sloppy.ts": 'import { loose } from "../record/loose.ts";\n',
 			"record/workflow/actions.ts": "export const card = 1;\n",
@@ -223,6 +257,7 @@ describe("lib layering", () => {
 		expect(summary).toEqual(
 			[
 				"base-io:base/floor.ts->node:fs",
+				"base-io:base/floor.ts->node:os",
 				"unlayered:host/sloppy.ts->record/loose.ts",
 				"upward:base/floor.ts->host/thing.ts",
 				"upward:host/thing.ts->record/workflow/actions.ts",

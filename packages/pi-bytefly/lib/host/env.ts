@@ -101,20 +101,6 @@ export function isExtensionAreaEnabled(area: string, entry: string): boolean {
 }
 
 /**
- * What a report says about `name`: why this session is not loading it, or
- * undefined when it is. One call answers both, so the state and the sentence
- * cannot disagree, and the switch it names is the one that would change it.
- */
-export function extensionDisabledReason(name: string): string | undefined {
-	switch (extensionEnablement(name)) {
-		case "on":
-			return undefined;
-		case "disabled":
-			return `disabled through \`${ENV_DISABLED_EXTENSIONS}\``;
-	}
-}
-
-/**
  * Whether `PI_OFFLINE` is on, read the way Pi reads it: `1`, `true`, or `yes`
  * (case-insensitive). Any other value, including empty, is off.
  */

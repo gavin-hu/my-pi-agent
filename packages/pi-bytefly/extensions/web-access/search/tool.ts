@@ -13,18 +13,16 @@ import { routeRule } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { failedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { WEB_SEARCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { loadSearchConfig } from "../config.ts";
-import { loadBudget } from "../fetch/tool.ts";
+import { loadBudget } from "../budget.ts";
 import { oneLine } from "../transcript.ts";
+import { elapsedSuffix, startToolProgress, syncElapsedTimer } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool-clock.ts";
 import {
-	elapsedSuffix,
 	reuseLines,
 	rejectionLine,
 	reuseCallText,
 	streamingCallText,
 	textRows,
 	type WidthLine,
-	startToolProgress,
-	syncElapsedTimer,
 	toolCallTitle,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";

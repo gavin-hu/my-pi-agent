@@ -7,10 +7,9 @@
  * the process environment immediately, the same way the git runner overlays its env.
  */
 
-import { accessSync, constants, statSync } from "node:fs";
-import { delimiter, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { withProcessEnv } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { findExecutable } from "@gavin-hu/pi-bytefly/lib/host/executable.ts";
 
 export interface CodeResult {
 	stdout: string;
@@ -44,28 +43,7 @@ export const CODE_RUNNER_ENV: Readonly<Record<string, string>> = {
 
 /** Whether an executable `codegraph` is on the host's PATH, checked without spawning it. */
 export function codegraphOnPath(env: NodeJS.ProcessEnv = process.env): boolean {
-	const pathValue = env.PATH ?? env.Path ?? "";
-	const dirs = pathValue.split(delimiter).filter((dir) => dir !== "");
-	const names =
-		process.platform === "win32"
-			? (env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD")
-					.split(";")
-					.filter((ext) => ext !== "")
-					.map((ext) => `codegraph${ext.toLowerCase()}`)
-			: ["codegraph"];
-	for (const dir of dirs) {
-		for (const name of names) {
-			const candidate = join(dir, name);
-			try {
-				if (!statSync(candidate).isFile()) continue;
-				accessSync(candidate, constants.X_OK);
-				return true;
-			} catch {
-				// Not an executable here; keep looking.
-			}
-		}
-	}
-	return false;
+	return findExecutable("codegraph", { env }) !== undefined;
 }
 
 /** Run codegraph through `pi.exec`, overlaying telemetry-off env around the child start. */

@@ -16,7 +16,7 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { ENV_GIT_READ_ONLY, ENV_ROOT, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
-import { gitOnPath, insideRepository } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
+import { gitOnPath, insideRepository } from "@gavin-hu/pi-bytefly/lib/host/git/probe.ts";
 import {
 	createExecRunner,
 	type GitResult,
@@ -26,7 +26,7 @@ import {
 import { GIT_ACTIONS, GIT_VERBS, verbHelp } from "@gavin-hu/pi-bytefly/lib/host/policy/verbs.ts";
 import { routeRule } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { GIT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import { startToolProgress } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import { startToolProgress } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool-clock.ts";
 import { renderGitCall, renderGitResult } from "./render.ts";
 import { GitToolResult, toGitStructured } from "./result.ts";
 import { GIT_REMOTE_NAME, GitParams, type GitArgs, type GitDetails, MAX_LOG_LIMIT } from "./schema.ts";

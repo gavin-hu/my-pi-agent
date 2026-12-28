@@ -16,14 +16,13 @@ import { type CardAction, normalizeCardAction } from "./verbs.ts";
 import { cells, clip, padTo } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import { SEPARATORS, expandHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { elapsedSuffix, syncElapsedTimer } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool-clock.ts";
 import {
 	callLine,
 	detailsOrLine,
-	elapsedSuffix,
 	isTailResult,
 	reuseBuilding,
 	reuseLines,
-	syncElapsedTimer,
 	TailResult,
 	type TailResultInput,
 	type TailRowLine,

@@ -15,7 +15,8 @@
  */
 
 import { EMPTY_PATH, outsideRepository, overLimit, tooManyPaths } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
-import { pageSource, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { isCardLanding, isContract, isHandoff } from "./contract.ts";
 import { isWaiting, LANES, OWNERLESS_LANES } from "./lane.ts";
 import { CARD_TYPES, PRIORITIES } from "./mark.ts";

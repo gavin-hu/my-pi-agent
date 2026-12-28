@@ -4,7 +4,7 @@
  * sheet or a page-wide shortcuts-off state owns the rest.
  */
 
-import { moduleSource } from "../../../base/text.ts";
+import { moduleSource } from "../../../base/page-source.ts";
 
 /** One keydown event as the gate reads it. */
 export interface KeyGateEvent {

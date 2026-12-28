@@ -7,106 +7,16 @@
  * definition instead of re-implementing `rev-parse` or a log search.
  */
 
-import { accessSync, constants, existsSync, realpathSync, statSync } from "node:fs";
-import { delimiter, dirname, join, resolve } from "node:path";
+import { realpathSync } from "node:fs";
+import { resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { gitOnPath, insideRepository } from "./probe.ts";
 import { createExecRunner, runGitOrThrow, type RunGit } from "./runner.ts";
 
 /** What a caller already knows about whether `cwd` names a repository. */
 export interface RepoHint {
 	/** `false` skips every git spawn; absent probes the filesystem first. */
 	fromGit?: boolean;
-}
-
-/** Whether `dir` itself looks like a bare repository. */
-function isBareRepository(dir: string): boolean {
-	try {
-		return (
-			statSync(join(dir, "HEAD")).isFile() &&
-			statSync(join(dir, "objects")).isDirectory() &&
-			statSync(join(dir, "refs")).isDirectory()
-		);
-	} catch {
-		return false;
-	}
-}
-
-/** The nearest `.git` marker above `cwd`, and whether it is a directory or a file. */
-function repositoryMarker(cwd: string): { isFile: boolean } | undefined {
-	let dir = resolve(cwd);
-	for (;;) {
-		const marker = join(dir, ".git");
-		if (existsSync(marker)) {
-			try {
-				return { isFile: statSync(marker).isFile() };
-			} catch {
-				return { isFile: false };
-			}
-		}
-		const parent = dirname(dir);
-		if (parent === dir) return undefined;
-		dir = parent;
-	}
-}
-
-/**
- * Whether `cwd` sits inside a repository, by walking ancestors for a `.git` entry or a bare
- * repository's `HEAD` + `objects/` + `refs/` layout.
- *
- * The probe exists so callers can skip a git spawn before asking git: a directory outside a
- * repository has no `.git` anywhere above it, and a `git: false` fixture should perform zero git
- * execs on its first open. A `GIT_DIR` or `GIT_WORK_TREE` in the environment overrides discovery,
- * so the only safe answer there is to defer to git.
- */
-export function insideRepository(cwd: string): boolean {
-	if (process.env.GIT_DIR || process.env.GIT_WORK_TREE) return true;
-	if (repositoryMarker(cwd) !== undefined) return true;
-	let dir = resolve(cwd);
-	for (;;) {
-		if (isBareRepository(dir)) return true;
-		const parent = dirname(dir);
-		if (parent === dir) return false;
-		dir = parent;
-	}
-}
-
-/** Whether an executable `git` is on the host's PATH, checked without spawning it. */
-export function gitOnPath(env: NodeJS.ProcessEnv = process.env): boolean {
-	const pathValue = env.PATH ?? env.Path ?? "";
-	const dirs = pathValue.split(delimiter).filter((dir) => dir !== "");
-	const names =
-		process.platform === "win32"
-			? (env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD")
-					.split(";")
-					.filter((ext) => ext !== "")
-					.map((ext) => `git${ext.toLowerCase()}`)
-			: ["git"];
-	for (const dir of dirs) {
-		for (const name of names) {
-			const candidate = join(dir, name);
-			try {
-				if (!statSync(candidate).isFile()) continue;
-				accessSync(candidate, constants.X_OK);
-				return true;
-			} catch {
-				// Not an executable here; keep looking.
-			}
-		}
-	}
-	return false;
-}
-
-/**
- * Whether the nearest `.git` marker is a pointer file rather than a directory.
- *
- * A linked worktree and a submodule both carry a `.git` file, so this is the zero-spawn gate a
- * caller uses before asking git: only a pointer can be a linked worktree, while an ordinary
- * checkout answers false without starting a process. `GIT_DIR` and `GIT_WORK_TREE` override
- * discovery, so those defer to git.
- */
-export function hasGitPointerFile(cwd: string): boolean {
-	if (process.env.GIT_DIR || process.env.GIT_WORK_TREE) return true;
-	return repositoryMarker(cwd)?.isFile === true;
 }
 
 /**
@@ -140,23 +50,6 @@ export async function repoRoot(runGit: RunGit, cwd: string): Promise<string | un
 		return realpathSync.native(root);
 	} catch {
 		return root;
-	}
-}
-
-/**
- * Repository root via a Pi `exec`, optionally capping each git call with
- * `timeoutMs`. Never throws: a failed or stuck git call yields `undefined`.
- */
-export async function repoRootFor(
-	pi: Pick<ExtensionAPI, "exec">,
-	cwd: string,
-	timeoutMs?: number,
-): Promise<string | undefined> {
-	const runGit = createExecRunner(pi, { timeoutMs });
-	try {
-		return await repoRoot(runGit, cwd);
-	} catch {
-		return undefined;
 	}
 }
 
@@ -197,29 +90,17 @@ export interface ChainCommit {
  * The moment comes from the same call rather than a second one per commit: a landing has to know
  * whether a merge committed before the card's work began, and `%ct` is the cheapest way to ask.
  *
- * A failed read answers `[]`, the same as a repository with no commits: a caller that cannot tell
- * the two apart wants {@link firstParentChainOrThrow}, which says which one it met.
- */
-export async function firstParentChain(runGit: RunGit, cwd: string, ref: string): Promise<ChainCommit[]> {
-	const result = await runGit(chainArgs(ref), { cwd });
-	if (result.code !== 0) return [];
-	return parseChain(result.stdout);
-}
-
-/**
- * The same chain, but a read that failed throws with git's own words.
- *
- * The board's landing proof is the caller, and it needs the difference: `[]` from a successful read
- * is a repository with nothing to land, while `[]` from a failed one is a close nobody can resolve
- * — and a refusal that names neither the command nor git's message leaves a reader guessing. A
- * `code` that is not `0` covers the rarer shape too: a seam handing back no number at all compares
- * unequal to zero and would otherwise read as an empty history.
+ * A failed read throws with git's own words: `[]` from a successful read is a repository with
+ * nothing to land, while `[]` from a failed one is a close nobody can resolve — and a refusal that
+ * names neither the command nor git's message leaves a reader guessing. A `code` that is not `0`
+ * covers the rarer shape too: a seam handing back no number at all compares unequal to zero and
+ * would otherwise read as an empty history.
  */
 export async function firstParentChainOrThrow(runGit: RunGit, cwd: string, ref: string): Promise<ChainCommit[]> {
 	return parseChain(await runGitOrThrow(runGit, chainArgs(ref), { cwd }));
 }
 
-/** The log call both chain doors make: the format is the parser's, not a caller's. */
+/** The log call the chain read makes: the format is the parser's, not a caller's. */
 function chainArgs(ref: string): string[] {
 	// `%x00` between the parents and the subject, not a space: a subject contains spaces, and the
 	// parents are a space-separated list of their own (#440). A commit message cannot contain NUL, so

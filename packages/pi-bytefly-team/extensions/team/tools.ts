@@ -22,7 +22,7 @@ import { type BoardDeferred, moduleOf } from "./deferred.ts";
 import type { VerifyRun } from "./card/answer.ts";
 import { CARD_VERBS, verbHelp } from "./verbs.ts";
 import { mirrorResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
-import { startToolProgress } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import { startToolProgress } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool-clock.ts";
 import { type CardArgs, CardParams } from "./card/params.ts";
 import { CardOutput } from "./card/output.ts";
 import { renderCardCall, renderCardResult } from "./render.ts";

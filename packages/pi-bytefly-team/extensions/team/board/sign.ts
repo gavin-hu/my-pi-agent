@@ -17,7 +17,8 @@
  */
 
 import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
-import { pageSource, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { Actor, BoardAuthority, Card, FieldError, PenHand, SignKind, SignRecord, SignRequest } from "./types.ts";
 import { isVerification } from "./verification.ts";
 

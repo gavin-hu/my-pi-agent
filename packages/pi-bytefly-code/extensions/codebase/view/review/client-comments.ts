@@ -9,7 +9,8 @@
  * builds, so this module is driven by a unit suite with plain node stands and an in-memory write.
  */
 
-import { pageSource, pathRef as pathRefImpl, plural as pluralImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
+import { pathRef as pathRefImpl, plural as pluralImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { composerSpan as composerSpanImpl } from "./client-drafts.ts";
 import {
 	byId as byIdImpl,

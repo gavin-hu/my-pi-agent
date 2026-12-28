@@ -339,6 +339,24 @@ export async function present(dir: string): Promise<boolean> {
 }
 
 /**
+ * One JSON document written to a hidden temp beside `path`, ready to publish by link or rename.
+ *
+ * The three async writers below share this write so their cleanup rule — a failed write removes its
+ * temp and the original reason travels — cannot drift between them.
+ */
+async function writeTempJson(path: string, value: unknown): Promise<string> {
+	ensurePrivateDir(dirname(path));
+	const temp = tempPathFor(path);
+	try {
+		await writeFile(temp, `${JSON.stringify(value, null, 2)}\n`, { encoding: "utf-8", mode: FILE_MODE });
+		return temp;
+	} catch (error) {
+		await rm(temp, { force: true }).catch(() => undefined);
+		throw error;
+	}
+}
+
+/**
  * Publish one document at `path`, whole: written to a temp file and renamed over the target, so a
  * reader sees the old document or the new one and never half of either.
  *
@@ -349,10 +367,8 @@ export async function present(dir: string): Promise<boolean> {
  * `MOVEFILE_REPLACE_EXISTING`, so replacing works and only the holder's refusal is left.
  */
 export async function writeJsonAtomic(path: string, value: unknown): Promise<void> {
-	ensurePrivateDir(dirname(path));
-	const temp = tempPathFor(path);
+	const temp = await writeTempJson(path, value);
 	try {
-		await writeFile(temp, `${JSON.stringify(value, null, 2)}\n`, { encoding: "utf-8", mode: FILE_MODE });
 		try {
 			await rename(temp, path);
 		} catch (refused) {
@@ -364,9 +380,8 @@ export async function writeJsonAtomic(path: string, value: unknown): Promise<voi
 				throw refused;
 			}
 		}
-	} catch (error) {
+	} finally {
 		await rm(temp, { force: true }).catch(() => undefined);
-		throw error;
 	}
 }
 
@@ -378,17 +393,13 @@ export async function writeJsonAtomic(path: string, value: unknown): Promise<voi
  * owner's. The temp is removed whatever happens.
  */
 export async function publishNew(path: string, value: unknown): Promise<boolean> {
-	ensurePrivateDir(dirname(path));
-	const temp = tempPathFor(path);
+	const temp = await writeTempJson(path, value);
 	try {
-		await writeFile(temp, `${JSON.stringify(value, null, 2)}\n`, { encoding: "utf-8", mode: FILE_MODE });
-		try {
-			await link(temp, path);
-			return true;
-		} catch (error) {
-			if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-			return false;
-		}
+		await link(temp, path);
+		return true;
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+		return false;
 	} finally {
 		await rm(temp, { force: true }).catch(() => undefined);
 	}
@@ -402,14 +413,11 @@ export async function publishNew(path: string, value: unknown): Promise<boolean>
  * one directory is atomic and no reader sees the gap `rm` then create would open.
  */
 export async function replaceJson(path: string, value: unknown): Promise<void> {
-	ensurePrivateDir(dirname(path));
-	const temp = tempPathFor(path);
+	const temp = await writeTempJson(path, value);
 	try {
-		await writeFile(temp, `${JSON.stringify(value, null, 2)}\n`, { encoding: "utf-8", mode: FILE_MODE });
 		await rename(temp, path);
-	} catch (error) {
+	} finally {
 		await rm(temp, { force: true }).catch(() => undefined);
-		throw error;
 	}
 }
 

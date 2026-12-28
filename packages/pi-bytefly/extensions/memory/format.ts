@@ -12,7 +12,6 @@ import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { ageOf, daysUntil, isExpired, kindOf, noteHandle, type NoteProblem } from "./record.ts";
 import {
 	MEMORY_KINDS,
-	noteLabel,
 	type ChangedBelief,
 	type MemoryDetails,
 	type MemoryKind,
@@ -91,11 +90,6 @@ export function formatCallText(args: {
 		return to ? `${ARROW} update (${scope}): ${text}${SEPARATORS.arrow}${to}` : `${ARROW} update (${scope}): ${text}`;
 	}
 	return text ? `${ARROW} ${action} (${scope}): ${text}` : `${ARROW} ${action} (${scope})`;
-}
-
-/** The labels a reader sees for one scope's notes: `[jack] text`, or the bare text. */
-export function noteLabels(notes: MemoryNote[]): string[] {
-	return notes.map(noteLabel);
 }
 
 /** One note as a listing line: its handle, its text, and where recall puts it. */

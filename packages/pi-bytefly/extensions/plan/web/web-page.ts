@@ -17,7 +17,8 @@
 
 import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
 import { raw } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
-import { keysSheet, liveBadge, menu, outline, tabTitle } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import { liveBadge, tabTitle } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import { keysSheet, menu, outline } from "@gavin-hu/pi-bytefly/lib/surface/page/controls.ts";
 import { tabStrip } from "@gavin-hu/pi-bytefly/lib/surface/page/tabs.ts";
 import { pageFrame } from "@gavin-hu/pi-bytefly/lib/surface/page/frame.ts";
 import { approveDialog, confirmDialog, refineDialog } from "./web-confirm.ts";

@@ -28,6 +28,7 @@
  */
 
 import { readFileSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 import { isAbsolute, relative } from "node:path";
 import { sanitizeLine, shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
@@ -157,7 +158,7 @@ export function planDigestAt(planDir: string, rawPath: string): string | undefin
 
 /** One path as a refusal prints it: shortened, and never more than one line. */
 function at(path: string): string {
-	return sanitizeLine(shortenPath(path));
+	return sanitizeLine(shortenPath(path, homedir()));
 }
 
 /** What `contract` may record: a plan of this repository, already written. */

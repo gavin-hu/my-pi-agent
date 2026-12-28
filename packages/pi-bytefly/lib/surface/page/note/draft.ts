@@ -3,7 +3,7 @@
  * and an id minted against the records already held.
  */
 
-import { moduleSource } from "../../../base/text.ts";
+import { moduleSource } from "../../../base/page-source.ts";
 
 /** The slice of `sessionStorage` a draft store reads and writes. */
 export interface DraftStorage {

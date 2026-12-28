@@ -9,7 +9,6 @@ import {
 	displayPath,
 	lineOf,
 	MAX_OUTPUT_LINE,
-	pageSource,
 	pathRef,
 	PATH_REF_JS,
 	sanitize,
@@ -20,35 +19,6 @@ import {
 	shortenPath,
 	stripControlChars,
 } from "./text.ts";
-
-/** A function from source, so a case can hold the text form to a hole comment. */
-function fromSource(source: string): (...args: never[]) => unknown {
-	return new Function(`return (${source});`)() as (...args: never[]) => unknown;
-}
-
-describe("pageSource", () => {
-	test("returns the function's own source unchanged", () => {
-		function answersFor(label: string, roster: readonly { label: string }[]): boolean {
-			for (const session of roster) if (session.label.toLowerCase() === label.toLowerCase()) return false;
-			return true;
-		}
-		expect(pageSource(answersFor)).toBe(String(answersFor));
-		expect(pageSource(pathRef)).toBe(String(pathRef));
-	});
-
-	test("refuses a body that spells a page's hole, in a string and in a comment", () => {
-		// A body is text that a host cannot fill, so both forms are refused rather than served as a
-		// name the page resolves.
-		expect(() => pageSource(fromSource(`function f() { return "__RUNTIME__"; }`))).toThrow(
-			"a spliced body may not spell `__RUNTIME__`",
-		);
-		expect(() => pageSource(fromSource(`function f() {\n// filled as __RUNTIME__\nreturn 1;\n}`))).toThrow(
-			"a spliced body may not spell `__RUNTIME__`",
-		);
-		// The one spelling that is a property and not a hole: a body may keep its null prototype.
-		expect(pageSource(fromSource(`function f() { return { __proto__: null }; }`))).toContain("__proto__");
-	});
-});
 
 describe("pathRef", () => {
 	test("names a line, a span, and the side only when the caller names it", () => {
@@ -161,11 +131,11 @@ describe("displayPath", () => {
 	const HOME = posix.join(posix.sep, "home", "bob");
 
 	test("spells a path under the root relative to it", () => {
-		expect(displayPath(posix.join(ROOT, "src", "a.ts"), ROOT)).toBe(posix.join("src", "a.ts"));
+		expect(displayPath(posix.join(ROOT, "src", "a.ts"), ROOT, HOME)).toBe(posix.join("src", "a.ts"));
 	});
 
 	test("answers the root itself as the current directory, not an empty string", () => {
-		expect(displayPath(ROOT, ROOT)).toBe(".");
+		expect(displayPath(ROOT, ROOT, HOME)).toBe(".");
 	});
 
 	test("shortens a path under home when the root does not hold it", () => {
@@ -177,28 +147,28 @@ describe("displayPath", () => {
 	});
 
 	test("does not read a sibling whose name opens the root as inside it", () => {
-		expect(displayPath(`${ROOT}s/a.ts`, ROOT)).toBe(`${ROOT}s/a.ts`);
+		expect(displayPath(`${ROOT}s/a.ts`, ROOT, HOME)).toBe(`${ROOT}s/a.ts`);
 	});
 
 	test("leaves a relative path and an empty one exactly as given", () => {
-		expect(displayPath(posix.join("src", "a.ts"), ROOT)).toBe(posix.join("src", "a.ts"));
-		expect(displayPath("", ROOT)).toBe("");
+		expect(displayPath(posix.join("src", "a.ts"), ROOT, HOME)).toBe(posix.join("src", "a.ts"));
+		expect(displayPath("", ROOT, HOME)).toBe("");
 	});
 });
 
 describe("shortenPath", () => {
 	test("replaces the home prefix only", () => {
 		const home = homedir();
-		expect(shortenPath(join(home, "projects", "x"))).toBe("~/projects/x");
-		expect(shortenPath("/tmp/x")).toBe("/tmp/x");
+		expect(shortenPath(join(home, "projects", "x"), home)).toBe("~/projects/x");
+		expect(shortenPath("/tmp/x", home)).toBe("/tmp/x");
 	});
 
 	test("does not shorten a sibling path sharing the prefix", () => {
 		const home = homedir();
 		const normalize = (value: string): string => value.replace(/\\/g, "/");
 		// A sibling directory whose name merely starts with the home string.
-		expect(shortenPath(`${home}-backup/x`)).toBe(normalize(`${home}-backup/x`));
-		expect(shortenPath(home)).toBe("~");
+		expect(shortenPath(`${home}-backup/x`, home)).toBe(normalize(`${home}-backup/x`));
+		expect(shortenPath(home, home)).toBe("~");
 	});
 
 	test("accepts an explicit home for a deterministic caller", () => {

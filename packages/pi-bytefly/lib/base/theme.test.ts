@@ -73,6 +73,12 @@ describe("a theme file, narrowed", () => {
 		expect(asThemeDocument(null)).toBeUndefined();
 		expect(asThemeDocument("bytefly-cool")).toBeUndefined();
 	});
+
+	test("is nothing when a map's value has the wrong shape", () => {
+		expect(asThemeDocument({ vars: { canvas: 1 }, colors: {}, export: {} })).toBeUndefined();
+		expect(asThemeDocument({ vars: {}, colors: { text: true }, export: {} })).toBeUndefined();
+		expect(asThemeDocument({ vars: {}, colors: {}, export: { pageBg: {} } })).toBeUndefined();
+	});
 });
 
 describe("the palettes this pack ships", () => {

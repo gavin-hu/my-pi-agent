@@ -10,7 +10,7 @@
  * them, so it reads through getters and reports changes through the callbacks it is given.
  */
 
-import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 
 /**
  * The door a parking write came through: the control that says its own outcome, in its own words, once

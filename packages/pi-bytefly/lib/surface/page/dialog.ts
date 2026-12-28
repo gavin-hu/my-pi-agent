@@ -259,7 +259,7 @@ export function dialogScript(options: DialogScriptOptions): string {
  *
  * `triggerId` is the page's own shortcut button; both served pages open the sheet from
  * `keysButton`'s `#keys-open`, so the id is one the kit owns rather than a page's choice.
- * The sheet's ids are the fixed contract in `keysSheet` (`lib/surface/page/atoms.ts`), and the
+ * The sheet's ids are the fixed contract in `keysSheet` (`lib/surface/page/controls.ts`), and the
  * page's keydown handler calls in through `window.bfKeys`.
  */
 export function keysDialogScript(triggerId: string): string {

@@ -774,6 +774,14 @@ test("serves every shared kit module from the one manifest", () => {
 	expect(REVIEW_MODULE_FILES).toEqual(kitRoutes(KIT_JS_PREFIX, PAGE_KIT_MODULES));
 });
 
+test("the assembled review client and every kit module parse", () => {
+	expect(() => new Function(REVIEW_CLIENT_JS.replace(/^import .*$/gm, ""))).not.toThrow();
+	for (const [name, source] of Object.entries(REVIEW_MODULE_FILES)) {
+		const body = source.replace(/^import [^\n]+\n/gm, "").replace(/^export /gm, "");
+		expect(() => new Function(body), name).not.toThrow();
+	}
+});
+
 test("no spliced client body reads a runtime import binding the kit does not provide", () => {
 	const violations: string[] = [];
 	for (const file of clientModules(import.meta.dir)) {

@@ -15,6 +15,7 @@ import { type Card, CLOSE_BY_INSTRUCTION, dependsOf } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
 import { DEFAULT_PRIORITY, priorityOf } from "../board/mark.ts";
 import { LANES, type Lane, type Waiting } from "../board/lane.ts";
+import { homedir } from "node:os";
 import { type SignRecord, speaks } from "../board/sign.ts";
 import { CONTRACT_LINE_OWED } from "../board/contract.ts";
 import { gateOf } from "../board/round.ts";
@@ -359,7 +360,7 @@ export function detailLines(card: Card, board?: BoardIndex, now?: number, planGo
 	// it: an absolute home directory is noise in every read of the same card. A path whose file is
 	// gone says so here, because the next move this reader takes is the one that would refuse.
 	if (card.planPath !== undefined) {
-		lines.push(`  plan: ${shortenPath(card.planPath)}${planGone ? " · gone" : ""}`);
+		lines.push(`  plan: ${shortenPath(card.planPath, homedir())}${planGone ? " · gone" : ""}`);
 	}
 	// The contract is what a reader is asked to agree to, so the block says it in full and
 	// says who signed it: an approval is a fact about that wording, and a review about the

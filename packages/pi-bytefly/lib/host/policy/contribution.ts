@@ -8,6 +8,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { eventBusOf } from "../event-bus.ts";
 import { ROUTE_EXEMPT } from "../routing.ts";
 import { EFFECTS, type Effect, type PolicyTable } from "./effect-table.ts";
 import type { Rule } from "./mode-stack.ts";
@@ -50,7 +51,7 @@ export function buildPolicyTable(contributions: readonly PolicyContribution[] = 
 /** Ask every loaded extension for its policy contribution, synchronously over `pi.events`. */
 export function collectPolicyContributions(pi: Pick<ExtensionAPI, "events">): readonly PolicyContribution[] {
 	const collected: PolicyContribution[] = [];
-	const events = pi.events as unknown as { emit?: (channel: string, data: unknown) => void } | undefined;
+	const events = eventBusOf(pi);
 	if (typeof events?.emit !== "function") return collected;
 	events.emit(POLICY_CONTRIBUTION_CHANNEL, {
 		add: (contribution: PolicyContribution) => {
@@ -65,11 +66,7 @@ export function registerPolicyContribution(
 	pi: Pick<ExtensionAPI, "events">,
 	contribution: PolicyContribution,
 ): () => void {
-	const events = pi.events as unknown as
-		| {
-				on?: (channel: string, handler: (data: unknown) => void) => () => void;
-		  }
-		| undefined;
+	const events = eventBusOf(pi);
 	if (typeof events?.on !== "function") return () => {};
 	return events.on(POLICY_CONTRIBUTION_CHANNEL, (data: unknown) => {
 		if (typeof data !== "object" || data === null) return;

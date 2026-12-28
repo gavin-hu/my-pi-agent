@@ -4,12 +4,11 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { defaultBranch, type RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
+import { currentBranch, defaultBranch, type RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { loadConfig } from "./config.ts";
 import { WorktreeCancelledError } from "./errors.ts";
 import {
 	commitsAheadOf,
-	currentBranch,
 	deleteBranch,
 	inspectWork,
 	isBranchMerged,

@@ -15,7 +15,7 @@
  * DOM lib.
  */
 
-import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 import {
 	type ClientDocument,
 	type ClientNode,

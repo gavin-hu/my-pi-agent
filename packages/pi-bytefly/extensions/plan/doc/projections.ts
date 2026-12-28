@@ -237,11 +237,6 @@ function topLevelItems(
 	return topLevel(items).slice(0, cap);
 }
 
-/** One text's top-level list items, in order, for a caller that reads a list of its own. */
-export function sectionItems(text: string): DocItem[] {
-	return itemsOf(text);
-}
-
 /** A step shortened to one line's worth, for a surface that shows one line. */
 export function elideStep(content: string): string {
 	return content.length > MAX_STEP_LENGTH ? `${content.slice(0, MAX_STEP_LENGTH - 1).trimEnd()}…` : content;

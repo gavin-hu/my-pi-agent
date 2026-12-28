@@ -22,7 +22,8 @@
  * id, so a session that renamed after the write is still one name wherever a card is read.
  */
 
-import { clipText, pageSource, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
+import { clipText, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { recordOf } from "../roster/who.ts";
 import { type Card, CLOSE_BY_INSTRUCTION } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";

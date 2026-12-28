@@ -91,7 +91,7 @@ policy.
 
 ## A body crosses as source, not a rewritten string
 
-`pageSource` ([`../../base/text.ts`](../../base/text.ts)) returns a function's own source unchanged;
+`pageSource` ([`../../base/page-source.ts`](../../base/page-source.ts)) returns a function's own source unchanged;
 `moduleSource` adds the `export` a served kit module needs. A body is written to reference only its
 own declarations and the names its page scope provides — no namespace rewriting happens at the
 boundary. One check remains: a body may not spell a page's hole (`__NAME__`), because a host fills
@@ -150,10 +150,10 @@ These names are one agreement between a page, its client, and tests:
 | `html[data-theme]` — the active palette key (`cool`, `cool-light`, `warm`, `warm-light`, …) | `THEME_JS` / `THEME_TOGGLE_JS` |
 | `html[data-light-palette]` / `html[data-dark-palette]` — the slot palette keys | `THEME_JS` |
 | `pi-web-theme` in `localStorage` — the reader's `light` or `dark` appearance choice | `WEB_THEME_STORAGE_KEY` |
-| `#keys-dialog` (native `<dialog>`, hidden) and `#keys-close` | `keysSheet` (`atoms.ts`) / `dialog()` (`dialog.ts`) |
+| `#keys-dialog` (native `<dialog>`, hidden) and `#keys-close` | `keysSheet` (`controls.ts`) / `dialog()` (`dialog.ts`) |
 | `#keys-open` | `keysButton` (`atoms.ts`) |
 | `<dialog class="bf-dialog" hidden aria-labelledby>` wrapping `.bf-dialog__panel[tabindex="-1"]` | `dialog()` (`dialog.ts`) |
-| `html[data-modality]` — `keyboard` or `pointer` | `INPUT_MODALITY_JS` / `MODALITY_ATTR` (`modality.ts`) |
+| `html[data-modality]` — `keyboard` or `pointer` | `INPUT_MODALITY_JS` (`modality.ts`) / `MODALITY_ATTR` (`../web/reset.ts`) |
 | `.bf-live` with its `.bf-live__glyph`, `.bf-live__spin` and `.bf-live__text` parts, and `#reload-hint` | `liveBadge()` (`atoms.ts`), painted and bound by `liveBind` (`client/status.ts`) |
 | the page's own sheet trigger id | `keysDialogScript(triggerId)` |
 | `window.bfKeys` — `open` / `toggle` / `close` / `isOpen` | `dialogScript` |

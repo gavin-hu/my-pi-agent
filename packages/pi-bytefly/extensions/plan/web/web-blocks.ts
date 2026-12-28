@@ -11,16 +11,12 @@
  * bundle; the declaration emits nothing.
  */
 
-import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
-import type { PlanBlock } from "../blocks.ts";
 import type { PageBlock } from "./web-payload.ts";
 
 /** The island's view of one block, shared with the server payload that builds it. */
 export type IslandBlock = PageBlock;
-
-/** One block the previous review showed: the same model the server sends as `before`. */
-export type OldBlock = PlanBlock;
 
 /**
  * The rendered blocks.

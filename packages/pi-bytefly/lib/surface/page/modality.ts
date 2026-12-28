@@ -10,8 +10,7 @@
  * `THEME_JS`, served at the theme route.
  */
 
-/** The attribute on `<html>`: `"keyboard"` or `"pointer"`. */
-export const MODALITY_ATTR = "data-modality";
+import { MODALITY_ATTR } from "../web/reset.ts";
 
 /**
  * Sets `data-modality="pointer"` at load, then follows the reader's input: a `keydown` makes

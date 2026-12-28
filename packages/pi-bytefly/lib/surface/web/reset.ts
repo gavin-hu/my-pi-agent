@@ -10,7 +10,8 @@
  * block has to win. {@link WEB_HIDDEN_CSS} carries it, and `sheet.ts` is its one site.
  */
 
-import { MODALITY_ATTR } from "../page/modality.ts";
+/** The attribute on `<html>`: `"keyboard"` or `"pointer"`. */
+export const MODALITY_ATTR = "data-modality";
 
 /**
  * `hidden`, and the reason it is not in the reset layer: importance outranks every normal

@@ -6,7 +6,7 @@
  * once so every module page imports the same bodies in the same order.
  */
 
-import { moduleSource } from "../../base/text.ts";
+import { moduleSource } from "../../base/page-source.ts";
 import { liveStream, next } from "../stream/client.ts";
 import { chipNode, documentOf, drawKeyed, el, framesOf, tabItemNode } from "./client/dom.ts";
 import { typing } from "./client/keys.ts";

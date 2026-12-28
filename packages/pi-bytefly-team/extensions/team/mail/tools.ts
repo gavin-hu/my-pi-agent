@@ -23,15 +23,13 @@ import { notDeliveredLine, sendOutcome } from "../session/client.ts";
 import { askId, askText, DEFAULT_QUESTION, MAX_MESSAGE_TEXT, MESSAGE_KINDS } from "../inbox/mail.ts";
 import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { strayFieldOf } from "../stray.ts";
+import { elapsedSuffix, startToolProgress, syncElapsedTimer } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool-clock.ts";
 import {
 	callLine,
 	detailsOrLine,
-	elapsedSuffix,
 	isTailResult,
 	reuseBuilding,
 	reuseLines,
-	startToolProgress,
-	syncElapsedTimer,
 	TailResult,
 	toolDetails,
 	type WidthLine,

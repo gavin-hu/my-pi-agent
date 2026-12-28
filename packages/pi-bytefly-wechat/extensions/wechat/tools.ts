@@ -9,20 +9,19 @@
  * names the shape rather than the bytes.
  */
 
+import { homedir } from "node:os";
 import type { JsonValue } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type, type Static } from "typebox";
 import { displayPath, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { failedResult, textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { elapsedSuffix, startToolProgress, syncElapsedTimer } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool-clock.ts";
 import {
 	callLine,
 	detailsOrLine,
-	elapsedSuffix,
 	rejectionLine,
 	reuseLines,
-	startToolProgress,
-	syncElapsedTimer,
 	toolDetails,
 	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
@@ -116,8 +115,8 @@ function sendResult(sent: boolean, error?: string, detail?: string) {
 
 /** What a delivered message carries on its success row: the shape and, for media, its display path. */
 function sendDetail(message: OwnerMessage, cwd: string): string {
-	if ("file" in message) return `file ${sanitizeLine(displayPath(message.file, cwd))}`;
-	if ("image" in message) return `image ${sanitizeLine(displayPath(message.image, cwd))}`;
+	if ("file" in message) return `file ${sanitizeLine(displayPath(message.file, cwd, homedir()))}`;
+	if ("image" in message) return `image ${sanitizeLine(displayPath(message.image, cwd, homedir()))}`;
 	return "text";
 }
 
@@ -181,7 +180,7 @@ export function registerTools(pi: ExtensionAPI, deps: ToolDeps): void {
 			const { text, image, file } = args as { text?: unknown; image?: unknown; file?: unknown };
 			const path = typeof file === "string" ? file : typeof image === "string" ? image : undefined;
 			const cwd = context?.cwd ?? process.cwd();
-			const subject = path !== undefined ? displayPath(path, cwd) : typeof text === "string" ? text : "";
+			const subject = path !== undefined ? displayPath(path, cwd, homedir()) : typeof text === "string" ? text : "";
 			// A path's tail names the file and its directories separate two same-named files.
 			return callLine(
 				theme,

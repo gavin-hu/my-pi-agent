@@ -1,75 +1,15 @@
 /**
- * Text and numbers as a renderer shows them, and the one way a function's body crosses into a
- * page's bundle: {@link pageSource}.
+ * Text and numbers as a renderer shows them, and the serialized copies of the bodies that cross into
+ * a page's kit.
  *
  * No terminal access and no theme: these turn numbers and text into the short strings a renderer
- * shows. The page boundary lives here because a spliced body is a string the same callers print,
- * and its `*_JS` constants sit beside the functions they wrap. The sentences a refusal prints are
+ * shows. The splice boundary itself is `page-source.ts`; a helper here that a page also reads
+ * exports its source beside its function as a `*_JS` constant. The sentences a refusal prints are
  * `copy.ts`, because a refusal is not formatting.
  */
 
-import { homedir } from "node:os";
 import { isAbsolute, posix, relative, win32 } from "node:path";
-
-/**
- * A page's hole: a name wrapped in double underscores, which is the one shape a body must never
- * spell. (Said that way round because this module splices, so the tree's own scan reads it as a
- * builder and would report a spelled-out token here as a hole.)
- *
- * A body crosses into a host as text, and the host's own tokens are filled before it arrives, so
- * a token inside a body is a hole nothing can fill. Nothing reads it as a hole either: it is
- * served as written, or — what the board's page did — refused after assembly under the *host's*
- * name, because the scan that catches it reads the host's source. The case that produced it was a
- * comment, and no `bun` suite sees one: `bun` strips a body's comments out of `String(fn)` and the
- * host (node, stripping types) keeps them.
- */
-const HOLE = /__(?!PROTO__)[A-Z][A-Z0-9_]*__/;
-
-/** The first hole `source` spells, if it spells one. */
-export function holeIn(source: string): string | undefined {
-	return HOLE.exec(source)?.[0];
-}
-
-/**
- * A function's source as a page receives it, unchanged.
- *
- * Bodies are written to reference only their own declarations and the names their page scope
- * provides; no namespace rewriting happens here. A body that spells a page's hole (`holeIn`) is
- * refused: the host fills its own tokens, and a token that arrives inside a body is text nothing
- * fills again.
- */
-export function pageSource(fn: (...args: never[]) => unknown): string {
-	const source = String(fn);
-	const hole = holeIn(source);
-	if (hole !== undefined) {
-		throw new Error(
-			`a spliced body may not spell \`${hole}\`: the page's template fills that token, a body is not one`,
-		);
-	}
-	return source;
-}
-
-/**
- * A function's source as a served module exports it: {@link pageSource} under an `export`.
- *
- * A page that imports its kit instead of splicing it needs the same bodies as a module's own
- * top-level declarations, and the only thing a bundle and a module disagree about is that one
- * keyword. Writing it here keeps the two renderings of one body next to the reason they are
- * the same text, so a page that changes between them changes once.
- *
- * Only a declaration can carry it: an arrow or a class has no name to export, and a source that
- * already says `export` would be served as `export export`. Both are refused at load rather
- * than served as a file that is a syntax error no static check in this repo reads.
- */
-export function moduleSource(fn: (...args: never[]) => unknown): string {
-	const source = pageSource(fn);
-	if (!/^(?:async\s+)?function[\s*]/.test(source)) {
-		throw new Error(
-			"a served module exports a function declaration: an arrow, a class or a named binding has no `export ` to add",
-		);
-	}
-	return `export ${source}`;
-}
+import { moduleSource, pageSource } from "./page-source.ts";
 
 /**
  * Compact token count: `999`, `1.0k`, `12k`, `1.5M`, `12M`. `?` when not a
@@ -342,21 +282,20 @@ export function sanitizeUntrustedText(raw: string, maxLength: number = MAX_OUTPU
  * so a Windows home (`C:\Users\x`) still matches a forward-slash path and the
  * result reads uniformly in the UI.
  *
- * `home` defaults to the real home directory; pass one explicitly to keep a
- * renderer deterministic (and testable) against an injected home — which is also
- * what the page does, since `homedir` does not exist in a browser.
+ * `home` is the caller's: the floor resolves no directory of its own, so a renderer
+ * is deterministic against an injected home — and the page, which has no `homedir`,
+ * passes the same one.
  */
-export function shortenPath(path: string, home: string = homedir()): string {
+export function shortenPath(path: string, home: string): string {
 	return shortenAgainst(path, home);
 }
 
 /**
  * The home-fed body of {@link shortenPath}.
  *
- * A page has no `homedir` to fall back to, and the host's transpiler would rewrite that import in
- * the spliced source into a namespace the page never defines (`_nodeOs.homedir`). The page passes
- * its own home down, so only this body crosses; it may spell none of `.replace`'s replacement
- * patterns.
+ * The page has no `homedir`, and the host's transpiler would rewrite that import in the spliced
+ * source into a namespace the page never defines (`_nodeOs.homedir`). The page passes its own home
+ * down, so only this body crosses; it may spell none of `.replace`'s replacement patterns.
  */
 function shortenAgainst(path: string, home: string): string {
 	const normalized = path.replace(/\\/g, "/");
@@ -423,8 +362,7 @@ export function placeForms(cwd: string, home: string | undefined): string[] {
 /**
  * {@link shortenAgainst} as the page's bundle receives it.
  *
- * The page hands its own `home` down from the snapshot ({@link BoardView}), so the default on
- * {@link shortenPath} never runs where `homedir` is not defined.
+ * The page hands its own `home` down from the snapshot, so no host directory lookup reaches it.
  */
 export const SHORTEN_PATH_JS = pageSource(shortenAgainst);
 
@@ -441,7 +379,7 @@ export const SHORTEN_PATH_JS = pageSource(shortenAgainst);
  * Nothing resolves: the caller's cwd is already the session's effective one, and a display rule that
  * asked the filesystem would answer differently from the tool that ran with it.
  */
-export function displayPath(path: string, root: string, home?: string): string {
+export function displayPath(path: string, root: string, home: string): string {
 	if (path === "" || !isAbsolute(path)) return path;
 	if (root !== "") {
 		const rel = relative(root, path);

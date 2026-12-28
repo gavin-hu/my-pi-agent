@@ -1,27 +1,23 @@
 /**
  * The shared tool-transcript kit: a call title, the call line a renderer draws
- * with it, the failure line a result shows before its body, the expand hint, and
- * the running timer.
+ * with it, the failure line a result shows before its body, and the expand hint.
  *
  * Every extension's `renderCall` / `renderResult` used to repeat the same four
  * idioms — a bold `toolTitle`, a raw `result.content[0]`, a hand-built
  * `… more` hint, and a local elapsed format. This module is the one place those
  * live, so a rejection is sanitized everywhere, a long call line clips instead
- * of wrapping into the railed body, and a duration reads the same in every
- * block.
+ * of wrapping into the railed body, and the running-call clock stays in
+ * `tool-clock.ts`.
  *
  * Value-only: pure functions, constants, and a component class whose mutable
- * state is the string the caller passes in. The running timer writes only the
- * caller's `context.state`, never a module variable — Pi loads each extension
- * with an isolated module cache, so module state would be one copy per
- * extension.
+ * state is the string the caller passes in.
  */
 
-import type { AgentToolUpdateCallback, Theme } from "@earendil-works/pi-coding-agent";
+import type { Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, Text, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { formatDuration, sanitizeLine, stripControlChars } from "../../base/text.ts";
+import { sanitizeLine, stripControlChars } from "../../base/text.ts";
 import { asLines, clip, clipLine, type LineClip } from "./fit.ts";
-import { expandHint, SEPARATORS } from "./glyphs.ts";
+import { expandHint } from "./glyphs.ts";
 import { RenderCache } from "./render-cache.ts";
 import { paint } from "./tokens.ts";
 
@@ -433,68 +429,6 @@ export class TailResult<Row> implements Component {
  */
 export function isTailResult<Row>(value: unknown): value is TailResult<Row> {
 	return value instanceof TailResult;
-}
-
-/** The render context fields the elapsed timer needs. */
-export interface ToolRenderClock {
-	/** Pi's per-call render state, opaque here: this module only ever casts it. */
-	state: unknown;
-	invalidate(): void;
-}
-
-interface ElapsedState {
-	/** The first render of this call, in ms. */
-	startedAt?: number;
-	/** The 1s repaint loop, present only while the call is running. */
-	elapsedTimer?: ReturnType<typeof setInterval>;
-}
-
-/**
- * Keep a running call repainting once a second, and stop when it finishes.
- *
- * Returns the call's start time so a renderer can print `now - startedAt`.
- * The interval is `unref`'d so it never holds the process open; a final render
- * with `running: false` clears it. Tests pass an explicit `now` for determinism.
- */
-export function syncElapsedTimer(
-	running: boolean,
-	context: ToolRenderClock | undefined,
-	now = Date.now(),
-): number | undefined {
-	if (!context?.state) return undefined;
-	const state = context.state as ElapsedState;
-	if (running && state.startedAt === undefined) state.startedAt = now;
-	if (running && !state.elapsedTimer) {
-		state.elapsedTimer = setInterval(() => context.invalidate(), 1000);
-		(state.elapsedTimer as { unref?: () => void }).unref?.();
-	} else if (!running && state.elapsedTimer) {
-		clearInterval(state.elapsedTimer);
-		state.elapsedTimer = undefined;
-	}
-	return state.startedAt;
-}
-
-/**
- * A faint ` · 1.2s` completion suffix, or `""`.
- *
- * A duration is only worth a column when the wait was perceptible, so the
- * default floor is one second; an unknown duration prints nothing.
- */
-export function elapsedSuffix(theme: Theme, durationMs: number | undefined, minMs = 1000): string {
-	if (typeof durationMs !== "number" || !Number.isFinite(durationMs) || durationMs < minMs) return "";
-	return paint(theme, "faint", `${SEPARATORS.item}${formatDuration(durationMs)}`);
-}
-
-/**
- * Hand Pi a partial result so its result renderer runs while the tool works.
- *
- * Pi only calls `renderResult` once a result exists; without an update, a
- * long-running tool shows nothing to repaint. The empty content is never shown
- * (the renderer's `isPartial` branch draws its own running line) and the host
- * replaces it with the final result.
- */
-export function startToolProgress(onUpdate: AgentToolUpdateCallback | undefined): void {
-	onUpdate?.({ content: [], details: undefined });
 }
 
 /** Sanitized, non-empty lines of an untrusted message. */

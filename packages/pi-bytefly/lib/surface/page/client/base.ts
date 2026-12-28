@@ -2,7 +2,7 @@
  * The prefix a page was served under, as the kit module every page imports.
  */
 
-import { moduleSource } from "../../../base/text.ts";
+import { moduleSource } from "../../../base/page-source.ts";
 
 /**
  * The prefix this page was served under, as the server wrote it on `<html data-base>`.

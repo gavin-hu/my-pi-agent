@@ -6,6 +6,7 @@
  * bytefly footer owns for the whole session. See `usageLine` / `totalUsageLine`.
  */
 
+import { homedir } from "node:os";
 import { type Container, stripTerminalSequences, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import {
@@ -176,7 +177,7 @@ export function formatToolCall(toolName: string, args: Record<string, unknown>, 
 					? `:${start}${limit !== undefined ? `-${start + limit - 1}` : ""}`
 					: "";
 			const rawPath = clipPath(
-				shortenPath(sanitizeLine(String(a.file_path ?? a.path ?? "…"))),
+				shortenPath(sanitizeLine(String(a.file_path ?? a.path ?? "…")), homedir()),
 				fit(5 + visibleWidth(range)),
 			);
 			return fg("meta", "read ") + fg("accent", rawPath) + (range ? fg("warn", range) : "");
@@ -185,7 +186,7 @@ export function formatToolCall(toolName: string, args: Record<string, unknown>, 
 			const lines = String(a.content ?? "").split("\n").length;
 			const suffix = lines > 1 ? ` (${lines} lines)` : "";
 			const rawPath = clipPath(
-				shortenPath(sanitizeLine(String(a.file_path ?? a.path ?? "…"))),
+				shortenPath(sanitizeLine(String(a.file_path ?? a.path ?? "…")), homedir()),
 				fit(6 + visibleWidth(suffix)),
 			);
 			return fg("meta", "write ") + fg("accent", rawPath) + (suffix ? fg("faint", suffix) : "");
@@ -193,17 +194,19 @@ export function formatToolCall(toolName: string, args: Record<string, unknown>, 
 		case "edit":
 			return (
 				fg("meta", "edit ") +
-				fg("accent", clipPath(shortenPath(sanitizeLine(String(a.file_path ?? a.path ?? "…"))), fit(12))) +
+				fg("accent", clipPath(shortenPath(sanitizeLine(String(a.file_path ?? a.path ?? "…")), homedir()), fit(12))) +
 				fg("faint", " (diff)")
 			);
 		case "ls":
-			return fg("meta", "ls ") + fg("accent", clipPath(shortenPath(sanitizeLine(String(a.path ?? "."))), fit(3)));
+			return (
+				fg("meta", "ls ") + fg("accent", clipPath(shortenPath(sanitizeLine(String(a.path ?? ".")), homedir()), fit(3)))
+			);
 		case "find": {
 			const [patternRoom, pathRoom] = share(fit(9), 0.45);
 			return (
 				fg("meta", "find ") +
 				fg("accent", clip(sanitizeLine(String(a.pattern ?? "*")), patternRoom)) +
-				fg("faint", ` in ${clipPath(shortenPath(sanitizeLine(String(a.path ?? "."))), pathRoom)}`)
+				fg("faint", ` in ${clipPath(shortenPath(sanitizeLine(String(a.path ?? ".")), homedir()), pathRoom)}`)
 			);
 		}
 		case "grep": {
@@ -211,7 +214,7 @@ export function formatToolCall(toolName: string, args: Record<string, unknown>, 
 			return (
 				fg("meta", "grep ") +
 				fg("accent", `/${clip(sanitizeLine(String(a.pattern ?? "")), patternRoom)}/`) +
-				fg("faint", ` in ${clipPath(shortenPath(sanitizeLine(String(a.path ?? "."))), pathRoom)}`)
+				fg("faint", ` in ${clipPath(shortenPath(sanitizeLine(String(a.path ?? ".")), homedir()), pathRoom)}`)
 			);
 		}
 		default: {
@@ -327,7 +330,7 @@ export function taskRow(
 	const status = resultStatus(result, isPartial);
 	const source = result.agentSource;
 	const duration = durationSuffix(result, status, now).trim();
-	const cwd = result.cwd ? `in ${sanitizeLine(shortenPath(result.cwd))}` : "";
+	const cwd = result.cwd ? `in ${sanitizeLine(shortenPath(result.cwd, homedir()))}` : "";
 	// One faint tail: when and where, so the note — what the run was asked — keeps their columns.
 	const tail = [duration, cwd].filter(Boolean).join(SEPARATORS.item);
 	const tailText = tail ? `${SEPARATORS.item}${tail}` : "";

@@ -24,7 +24,6 @@ import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-path
 import { bytes } from "./format.ts";
 import {
 	duplicateKey,
-	expiresAt,
 	findNote,
 	idsOf,
 	isNoteLine,
@@ -170,11 +169,6 @@ export interface UpdateInput {
 	to: string;
 	kind?: MemoryKind;
 	expires?: string;
-}
-
-/** The instant a `status` asserted at `at` stops being recalled; another kind has none. */
-export function expiryFor(kind: MemoryKind | undefined, at: string, ttlDays: number): string | undefined {
-	return kind === "status" ? expiresAt(at, ttlDays) : undefined;
 }
 
 function endWithNewline(text: string): string {

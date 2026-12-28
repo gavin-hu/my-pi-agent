@@ -10,7 +10,8 @@
  * of every capability fragment, so a body may call another exported body by its own name.
  */
 
-import { pageSource, plural as pluralImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
+import { plural as pluralImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
 // Page-scope bindings for spliced bodies: the host's transpiler rewrites imported call sites to
 // namespaces the page never defines, while a local binding stays bare.
