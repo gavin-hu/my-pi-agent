@@ -63,7 +63,7 @@ export const GitParams = Type.Object({
 			pattern: GIT_REF_PATTERN,
 			maxLength: MAX_REF,
 			description:
-				"`show`, `log`, `diff`, `blame`, `ls-tree`, `cat-file`, `rev-parse`, `merge-base`, `describe`, `restore`, `merge`, `switch`, `branch`, `fetch`, `push`: a commit, tag, branch, remote ref, or `sha:path`; no leading `-`. `push` defaults to the current branch.",
+				"`show`, `log`, `diff`, `blame`, `ls-tree`, `cat-file`, `rev-parse`, `merge-base`, `describe`, `restore`, `merge`, `switch`, `branch`, `fetch`, `push`: a commit, tag, branch, remote ref, or `sha:path`; no leading `-`. `branch` names the branch to create or delete; `push` defaults to the current branch.",
 		}),
 	),
 	remote: Type.Optional(
@@ -77,7 +77,8 @@ export const GitParams = Type.Object({
 		Type.String({
 			pattern: GIT_REF_PATTERN,
 			maxLength: MAX_REF,
-			description: "`merge-base`, `branch`: the second revision, or the branch's start point; no leading `-`.",
+			description:
+				"`merge-base`: the second revision; `branch` (create only): the new branch's start point, refused with `delete`; no leading `-`.",
 		}),
 	),
 	path: Type.Optional(
@@ -116,7 +117,11 @@ export const GitParams = Type.Object({
 		Type.Boolean({ description: "`merge`: create a merge commit even when fast-forward is possible." }),
 	),
 	abort: Type.Optional(Type.Boolean({ description: "`merge`: abort a conflicted merge instead of starting one." })),
-	delete: Type.Optional(Type.Boolean({ description: "`branch`: delete a merged branch instead of creating one." })),
+	delete: Type.Optional(
+		Type.Boolean({
+			description: "`branch`: delete the merged branch named in `ref` instead of creating one; `other` is refused.",
+		}),
+	),
 	limit: Type.Optional(
 		Type.Integer({ minimum: 1, maximum: MAX_LOG_LIMIT, description: "`log`: most commits (default 20)." }),
 	),
