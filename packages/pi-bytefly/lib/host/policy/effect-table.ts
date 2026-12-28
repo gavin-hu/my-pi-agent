@@ -12,6 +12,7 @@ import { ROUTE_EXEMPT } from "../routing.ts";
 import { GIT_VERBS, isWorkAction, normalize, VERBS, verbsOf, type Verbs } from "../../record/workflow/actions.ts";
 import {
 	BASH_TOOL,
+	CODE_TOOL,
 	EDIT_TOOL,
 	GIT_TOOL,
 	GOAL_TOOL,
@@ -137,6 +138,7 @@ export const EFFECTS: Readonly<Record<string, Effect>> = {
 	find: { class: "none" },
 	ls: { class: "none" },
 	[READ_DOC_TOOL]: { class: "none" },
+	[CODE_TOOL]: { class: "none" },
 	// A reader whose verbs are told apart: the ten that read are `none`, `fetch` and `push` reach a
 	// remote, and the other four change the tree.
 	[GIT_TOOL]: { class: "none", byAction: gitVerbClass },

@@ -125,6 +125,33 @@ export const JOB_ACTIONS = ["start", "list", "status", "logs", "send", "kill", "
 export type JobAction = (typeof JOB_ACTIONS)[number];
 
 /**
+ * The `code` tool. The `code` extension registers it, the effect table classifies
+ * it, routing and capability name it, and the read-only subagent lists carry it.
+ */
+export const CODE_TOOL = "code";
+
+/**
+ * The `code` tool's actions, shared by the tool's schema, the action-field guard
+ * and the shell-route map.
+ */
+export const CODE_ACTIONS = [
+	"explore",
+	"node",
+	"search",
+	"files",
+	"callers",
+	"callees",
+	"impact",
+	"implementations",
+	"affected",
+	"cycles",
+	"status",
+] as const;
+
+/** One `code` action. */
+export type CodeAction = (typeof CODE_ACTIONS)[number];
+
+/**
  * The `read_doc` tool. `file-read` registers it, and the plan, rewind, and
  * subagent reader lists carry the name, so the document reader is one reader
  * everywhere instead of three spellings.

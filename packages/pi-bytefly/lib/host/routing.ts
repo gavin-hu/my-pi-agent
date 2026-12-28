@@ -9,14 +9,14 @@
  *   so the capability extension injects the same sentence into the system prompt's rules until the
  *   tool is active (`routeRules`).
  * - **The route** a shell command takes: `git diff` is the `git` tool's `diff` action, `git worktree`
- *   is the `worktree` tool's job (`routeOf`). A call the tool does not own — `git branch` lists while
- *   the tool's `branch` creates, and `add`/`merge`/`stash` and the rest have no action — has no route
- *   and is left to bash. Only rows with a `program` resolve here (`git` today); the other rows carry
- *   a prompt rule only.
+ *   is the `worktree` tool's job, and `codegraph explore` is the `code` tool's `explore` action
+ *   (`routeOf`). A call the tool does not own — `git branch` lists while the tool's `branch` creates,
+ *   and `add`/`merge`/`stash` and the rest have no action — has no route and is left to bash. Only rows
+ *   with a `program` resolve here (`git` and `codegraph`); the other rows carry a prompt rule only.
  * - **The reminder** appended once per session to a bash result whose command took a route
  *   (`routeNudge`). It is advisory and never blocks: the tool lacks verbs a real workflow needs, so a
- *   wall would be the thing people turn off. Because `routeOf` reads only the `git` program, only a
- *   `git`/`git worktree` call can be reminded this way; the rule-only rows never nudge.
+ *   wall would be the thing people turn off. `routeOf` reads every routed program, so a `git`,
+ *   `git worktree` or `codegraph` call can be reminded this way; the rule-only rows never nudge.
  *
  * The table names tools, and the session filters them (`pi.getAllTools()`): a rule for a tool this
  * session does not offer contributes nothing, which is the property the hand-kept roster never had
@@ -27,6 +27,7 @@
  */
 
 import {
+	CODE_TOOL,
 	GIT_TOOL,
 	JOB_TOOL,
 	OPEN_PATH_TOOL,
@@ -83,6 +84,27 @@ export const GIT_SHELL_EXCEPTIONS: Readonly<Record<string, string>> = {
 };
 
 /**
+ * The `codegraph` subcommands the `code` tool owns, each mapped to the action that answers it.
+ *
+ * `query` becomes `search` because the tool's action is named for what a reader asks; every other
+ * owned command spells its action. Lifecycle and daemon commands (`init`, `sync`, `index`, `unlock`)
+ * and the task-context command are not owned, so they stay in bash.
+ */
+export const CODEGRAPH_SHELL_VERBS: Readonly<Record<string, string>> = {
+	query: "search",
+	explore: "explore",
+	node: "node",
+	files: "files",
+	callers: "callers",
+	callees: "callees",
+	impact: "impact",
+	implementations: "implementations",
+	affected: "affected",
+	cycles: "cycles",
+	status: "status",
+};
+
+/**
  * Every tool-owned domain, in the order a reader meets them.
  *
  * `worktree` precedes `git` because both are reached by the `git` program and the more specific
@@ -103,6 +125,14 @@ export const ROUTES: readonly Route[] = [
 		rule:
 			"Use the `git` tool for git status, diff, log, show and its other actions instead of `bash`; " +
 			"use `bash` only for subcommands it does not own.",
+	},
+	{
+		tool: CODE_TOOL,
+		program: "codegraph",
+		verbs: CODEGRAPH_SHELL_VERBS,
+		rule:
+			"Use the `code` tool for CodeGraph queries (explore, node, search, impact, affected and its other " +
+			"actions) instead of `bash`; use `bash` only for commands it does not own.",
 	},
 	{
 		tool: JOB_TOOL,
@@ -169,6 +199,15 @@ const GIT_INLINE_FLAGS: readonly string[] = [
 	"--exec-path=",
 ];
 
+/** The first non-option word in a word list, after any leading options it can follow. */
+export function firstSubcommand(args: readonly string[]): string | undefined {
+	for (const word of args) {
+		if (word === "--" || word.startsWith("-")) continue;
+		return word;
+	}
+	return undefined;
+}
+
 /**
  * The git subcommand in a word list, after the global options it can follow.
  *
@@ -199,11 +238,12 @@ export function gitSubcommand(args: readonly string[]): string | undefined {
 
 /**
  * The route a shell program invocation takes, or `undefined` when bash is the right tool for it.
- * Only `git` is read: rows without a `program` are rule-only and never resolve a shell command.
+ * Only programs a row names are read: rows without a `program` are rule-only and never resolve a
+ * shell command.
  */
 export function routeOf(program: string, args: readonly string[]): RouteMatch | undefined {
-	if (program !== "git") return undefined;
-	const subcommand = gitSubcommand(args);
+	const subcommand =
+		program === "git" ? gitSubcommand(args) : program === "codegraph" ? firstSubcommand(args) : undefined;
 	if (subcommand === undefined) return undefined;
 	for (const route of ROUTES) {
 		if (route.program !== program) continue;
