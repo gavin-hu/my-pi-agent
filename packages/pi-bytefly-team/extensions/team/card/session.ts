@@ -35,7 +35,7 @@ import { normalizeCardId } from "../board/card.ts";
 import type { Claims } from "./claims.ts";
 import { type TeamState, whoAt } from "../roster/who.ts";
 import { liveLabelOf } from "../roster/round-text.ts";
-import { type BoardStore, openBoard, openRound, primeRuleGuard, staleRuleOn } from "./door.ts";
+import type { BoardStore } from "./door.ts";
 import type { BoardSessionBase } from "./session-base.ts";
 
 /**
@@ -167,12 +167,14 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions)
 	/** The real open, unless a suite supplied one: the store a call works on. */
 	const open =
 		options.open ??
-		((cwd: string) =>
-			openBoard(pi, cwd, {
+		(async (cwd: string) => {
+			const { openBoard } = await options.defer.door.get();
+			return openBoard(pi, cwd, {
 				...(agentDir === undefined ? {} : { agentDir }),
 				...(options.fingerprint === undefined ? {} : { fingerprint: options.fingerprint }),
 				...(options.repo === undefined ? {} : { repo: options.repo }),
-			}));
+			});
+		});
 	const session: BoardSession = {
 		defer: options.defer,
 		store(cwd) {
@@ -203,9 +205,10 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions)
 		},
 		now: options.now ?? Date.now,
 		primeRules: async () => {
+			const { primeRuleGuard } = await options.defer.door.get();
 			await primeRuleGuard();
 		},
-		rules: () => staleRuleOn(options.fingerprint),
+		rules: async () => (await options.defer.door.get()).staleRuleOn(options.fingerprint),
 		busDir(cwd) {
 			// The bus's location is the round's root, which is the store's — asked through the one module of
 			// this entry that defers the open, so two `import()`s cannot read a half-initialised namespace
@@ -213,6 +216,7 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions)
 			// roster.
 			return rememberLoad(busDirs, cwd, async () => {
 				const repo = options.repo === undefined ? {} : { repo: options.repo };
+				const { openRound } = await options.defer.door.get();
 				return (await openRound(pi, cwd, agentDir ?? getAgentDir(), repo)).dir;
 			});
 		},

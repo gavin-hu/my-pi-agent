@@ -15,6 +15,7 @@ export interface BoardDeferred {
 	boardContext: Lazy<typeof import("./card/context.ts")>;
 	claims: Lazy<typeof import("./card/claims.ts")>;
 	dispatch: Lazy<typeof import("./card/dispatch.ts")>;
+	door: Lazy<typeof import("./card/door.ts")>;
 	ended: Lazy<typeof import("./card/ended.ts")>;
 	join: Lazy<typeof import("./roster/join.ts")>;
 	landing: Lazy<typeof import("./card/landing.ts")>;

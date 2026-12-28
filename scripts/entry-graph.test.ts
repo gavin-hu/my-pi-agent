@@ -168,7 +168,7 @@ function staticClosureOf(entry: string, packs: readonly Pack[]): string[] {
 /** The baseline closure sizes, repo-relative entry → modules. */
 const BASELINE: Readonly<Record<string, number>> = {
 	"packages/pi-bytefly-code/extensions/codebase/index.ts": 36,
-	"packages/pi-bytefly-team/extensions/team/index.ts": 144,
+	"packages/pi-bytefly-team/extensions/team/index.ts": 120,
 	"packages/pi-bytefly-wechat/extensions/wechat/index.ts": 43,
 	"packages/pi-bytefly/extensions/bytefly/index.ts": 106,
 	"packages/pi-bytefly/extensions/capability/index.ts": 11,
