@@ -320,11 +320,7 @@ describe("references the graph cannot resolve", () => {
 		const previous = planGraph([{ ...step("a"), task: "use {previous}" }]);
 		expect("error" in previous && previous.error).toContain("`{previous}` but waits on no parent");
 
-		const nonParent = planGraph([
-			step("a"),
-			step("b"),
-			{ ...step("c", ["a"]), task: "use {b.value}" },
-		]);
+		const nonParent = planGraph([step("a"), step("b"), { ...step("c", ["a"]), task: "use {b.value}" }]);
 		expect("error" in nonParent && nonParent.error).toContain("`{b.value}`");
 		expect("error" in nonParent && nonParent.error).toContain("`b` is not a parent of it");
 

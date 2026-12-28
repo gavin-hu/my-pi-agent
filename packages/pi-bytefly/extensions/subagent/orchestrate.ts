@@ -202,8 +202,7 @@ export async function runWorkflowMode(
 	});
 
 	/** Whether a step owns a child that has not settled yet: a placeholder must not read as a failure. */
-	const stepRunning = (view: StepView): boolean =>
-		ownedRecords(view, results).some((record) => record.exitCode === -1);
+	const stepRunning = (view: StepView): boolean => ownedRecords(view, results).some((record) => record.exitCode === -1);
 
 	/**
 	 * The workflow's steps by outcome. Only a step that settled without a failed child is completed;
