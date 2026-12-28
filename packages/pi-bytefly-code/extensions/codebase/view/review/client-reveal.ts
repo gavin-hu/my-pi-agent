@@ -9,7 +9,7 @@
  * in through the deps interface below and kept by `client.ts`.
  */
 
-import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 import { byId as byIdImpl, type ReviewDocument, type ReviewNode, sections as sectionsImpl } from "./client-state.ts";
 
 // Page-scope bindings for spliced bodies: the host's transpiler rewrites imported call sites to

@@ -7,7 +7,8 @@
  * built by the composition root, so the key and click rules are driven by a unit suite.
  */
 
-import { pageSource, pathRef as pathRefImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
+import { pathRef as pathRefImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { typing as typingImpl } from "@gavin-hu/pi-bytefly/lib/surface/page/client/keys.ts";
 import {
 	keyRoute as keyRouteImpl,

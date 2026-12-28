@@ -10,7 +10,7 @@
  * Value-only, like every `lib/` module: the state is the panel's and the query's.
  */
 
-import { moduleSource, pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { moduleSource, pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 
 /** The rail's disclosure, as far as the fold reads and writes it. */
 export interface SidePanel {

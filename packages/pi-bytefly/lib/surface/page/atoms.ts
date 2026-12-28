@@ -9,7 +9,7 @@
 
 import { escapeHtml } from "../../base/escape.ts";
 import { type Html, raw } from "../../base/html.ts";
-import { pageSource } from "../../base/text.ts";
+import { pageSource } from "../../base/page-source.ts";
 import { dialog } from "./dialog.ts";
 import { THEME_JS_PATH } from "./theme.ts";
 import { SIDEBAR_COLLAPSE_MAX } from "../web/shell.ts";

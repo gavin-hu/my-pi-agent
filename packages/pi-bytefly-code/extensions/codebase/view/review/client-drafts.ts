@@ -11,7 +11,8 @@
  * with in-memory storage and a plain node tree.
  */
 
-import { pageSource, pathRef as pathRefImpl, plural as pluralImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
+import { pathRef as pathRefImpl, plural as pluralImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import {
 	clearStoredDraft as clearStoredDraftImpl,
 	mintDraftId as mintDraftIdImpl,

@@ -17,7 +17,7 @@
  * words come from `paintLiveState` and this module adds nothing to them.
  */
 
-import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 import type { LiveBadge } from "@gavin-hu/pi-bytefly/lib/surface/page/client/status.ts";
 import type { LiveState } from "@gavin-hu/pi-bytefly/lib/surface/stream/client.ts";
 import { nodeList as nodeListImpl, type ReviewComment, type ReviewDocument, type ReviewEvent } from "./client-state.ts";

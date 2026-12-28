@@ -11,7 +11,8 @@
  * root builds.
  */
 
-import { pageSource, pathRef as pathRefImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
+import { pathRef as pathRefImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { clipQuote as clipQuoteImpl } from "@gavin-hu/pi-bytefly/lib/surface/page/note/composer.ts";
 import {
 	byId as byIdImpl,

@@ -3,7 +3,7 @@
  * quote clipping.
  */
 
-import { moduleSource } from "../../../base/text.ts";
+import { moduleSource } from "../../../base/page-source.ts";
 
 /** What a field's keydown carries, as the submit chord reads it. */
 export interface ModEnterEvent {

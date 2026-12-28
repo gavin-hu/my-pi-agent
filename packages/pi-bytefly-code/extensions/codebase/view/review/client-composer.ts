@@ -8,7 +8,8 @@
  * path is driven by a unit suite with plain nodes and an in-memory write instead of a browser.
  */
 
-import { pageSource, pathRef as pathRefImpl, plural as pluralImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
+import { pathRef as pathRefImpl, plural as pluralImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import {
 	checkComposerText as checkComposerTextImpl,
 	submitOnModEnter as submitOnModEnterImpl,

@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 import { SIDE_FOLD_JS, syncSide } from "./side.ts";
 
 describe("the rail's fold", () => {

@@ -8,7 +8,7 @@
  * without a second copy of who is visible or where the cursor stands.
  */
 
-import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 import { readingLine as readingLineImpl } from "./client-reveal.ts";
 import {
 	byId as byIdImpl,
