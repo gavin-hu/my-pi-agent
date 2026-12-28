@@ -44,7 +44,7 @@ interface ToolCall {
 	): Promise<{ content: Array<{ text?: string }>; details?: { list?: ReviewComment[] }; isError?: boolean }>;
 }
 
-function fakeDoor(branch: () => readonly unknown[]): FakeDoor {
+function fakeDoor(): FakeDoor {
 	const handlers = new Map<string, Array<(event: unknown, ctx: ExtensionContext) => unknown>>();
 	const listeners = new Map<string, Array<(data: unknown) => void>>();
 	const appended: Array<{ customType: string; data: unknown }> = [];
@@ -77,11 +77,6 @@ function fakeDoor(branch: () => readonly unknown[]): FakeDoor {
 		exec: async () => ({ stdout: "", stderr: "", code: 1, killed: false, truncated: false }),
 		events,
 	} as unknown as ExtensionAPI;
-	const ctx = {
-		cwd: "",
-		sessionManager: { getSessionId: () => "s1", getBranch: () => branch() },
-		ui: { notify: () => undefined },
-	} as unknown as ExtensionContext;
 	return {
 		pi,
 		async fire(event, context) {
@@ -106,7 +101,7 @@ function fakeDoor(branch: () => readonly unknown[]): FakeDoor {
 describe("the review door's seam", () => {
 	test("answers no part until the session has a review context", async () => {
 		const pages = createPageHolder();
-		const door = fakeDoor(() => []);
+		const door = fakeDoor();
 		reviewDoor(door.pi, {}, pages);
 
 		expect(pages.review()?.read()).toBeUndefined();
@@ -127,7 +122,7 @@ describe("the review door's branch ledger", () => {
 
 	test("restores a sent review on session start and settles it on the branch", async () => {
 		let branch: readonly unknown[] = [sendEntry("review-1")];
-		const door = fakeDoor(() => branch);
+		const door = fakeDoor();
 		reviewDoor(door.pi, { repo: { fromGit: false } }, createPageHolder());
 		const ctx = {
 			cwd: dir,
@@ -157,7 +152,7 @@ describe("the review door's branch ledger", () => {
 
 	test("keeps an unsettled send owed after a resume and follows a tree jump", async () => {
 		let branch: readonly unknown[] = [sendEntry("review-1")];
-		const door = fakeDoor(() => branch);
+		const door = fakeDoor();
 		reviewDoor(door.pi, { repo: { fromGit: false } }, createPageHolder());
 		const ctx = {
 			cwd: dir,

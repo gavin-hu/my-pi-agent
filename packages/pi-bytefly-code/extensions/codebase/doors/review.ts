@@ -16,7 +16,7 @@ import type { Launch } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 import { lazy, type Lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import { registerPendingChannel } from "@gavin-hu/pi-bytefly/lib/host/pending-source.ts";
 import { registerReviewCommand } from "../command.ts";
-import { createReviewLedger } from "../comment/ledger.ts";
+import type { ReviewLedger } from "../comment/ledger.ts";
 import { REVIEW_EXPAND, reviewBurst } from "../comment/report.ts";
 import type { ReviewSession } from "../comment/session.ts";
 import { registerReviewTool } from "../tools.ts";
@@ -72,7 +72,16 @@ export function reviewDoor(pi: ExtensionAPI, deps: CodeReviewDeps = {}, pages: P
 	const session: { slot?: Lazy<ReviewSession> } = {};
 	// The handoff the pending drain and the tool read: folded from the branch without loading the
 	// review's heavy modules, so a resumed session reports and settles what a prior build sent.
-	const ledger = createReviewLedger({ append: (type, data) => pi.appendEntry(type, data) });
+	// The module is loaded on the first session context, never at registration, so the entry pays
+	// nothing for a session that never reviews.
+	let ledger: ReviewLedger | undefined;
+	const ledgerOf = async (): Promise<ReviewLedger> => {
+		if (ledger === undefined) {
+			const { createReviewLedger } = await import("../comment/ledger.ts");
+			ledger = createReviewLedger({ append: (type, data) => pi.appendEntry(type, data) });
+		}
+		return ledger;
+	};
 
 	/**
 	 * The session's page, loaded on the first call.
@@ -91,7 +100,7 @@ export function reviewDoor(pi: ExtensionAPI, deps: CodeReviewDeps = {}, pages: P
 				pi,
 				ctx: context,
 				page: pages,
-				ledger,
+				ledger: await ledgerOf(),
 				...(deps.repo === undefined ? {} : { repo: deps.repo }),
 				...(deps.open === undefined ? {} : { open: deps.open }),
 				...(deps.launch === undefined ? {} : { launch: deps.launch }),
@@ -111,9 +120,9 @@ export function reviewDoor(pi: ExtensionAPI, deps: CodeReviewDeps = {}, pages: P
 	registerReviewCommand(pi, ensure);
 
 	// Tree navigation moves the branch this ledger folds; the page itself follows its mount.
-	pi.on("session_tree", (_event, ctx) => {
+	pi.on("session_tree", async (_event, ctx) => {
 		current = ctx;
-		ledger.rebuild(ctx.sessionManager.getBranch());
+		(await ledgerOf()).rebuild(ctx.sessionManager.getBranch());
 	});
 
 	// The page's dialog says "at its next turn", so this burst never asks for one:
@@ -122,9 +131,9 @@ export function reviewDoor(pi: ExtensionAPI, deps: CodeReviewDeps = {}, pages: P
 		source: "code-review",
 		expand: REVIEW_EXPAND,
 		runtime: {
-			load: (ctx) => {
+			load: async (ctx) => {
 				current = ctx;
-				ledger.rebuild(ctx.sessionManager.getBranch());
+				(await ledgerOf()).rebuild(ctx.sessionManager.getBranch());
 			},
 			shutdown: async () => {
 				const loaded = session.slot?.peek();
@@ -134,9 +143,11 @@ export function reviewDoor(pi: ExtensionAPI, deps: CodeReviewDeps = {}, pages: P
 			},
 		},
 		pending: () => {
-			const sends = ledger.pending();
+			const sends = ledger?.pending() ?? [];
 			return sends.length === 0 ? undefined : reviewBurst([...sends]);
 		},
-		settle: (ids) => ledger.settle(ids),
+		settle: (ids) => {
+			ledger?.settle(ids);
+		},
 	});
 }
