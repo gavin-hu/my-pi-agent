@@ -14,7 +14,6 @@
 import { join } from "node:path";
 import {
 	envelopeRefusal,
-	eventHeaders,
 	jsonError,
 	jsonHeaders,
 	jsonResponse,
@@ -31,7 +30,6 @@ import {
 import { PAGE_CSS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { tokenMatches } from "@gavin-hu/pi-bytefly/lib/surface/http/token.ts";
 import { isInsideReal } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
-import type { StreamRegistry } from "@gavin-hu/pi-bytefly/lib/surface/stream/server.ts";
 import type { DiffSide } from "../../diff/modes.ts";
 import { REVIEW_SHEET } from "../../view/review/styles.ts";
 import type { ReviewSnapshot } from "../../diff/read.ts";
@@ -58,9 +56,6 @@ import { REVIEW } from "../../shell/views.ts";
 /** The page's script, beside the shared theme. */
 export const CLIENT_JS_PATH = REVIEW.client;
 
-/** Where the page follows this review: one stream, one page, the same token its writes carry. */
-export const EVENTS_PATH = "/events";
-
 /**
  * The page's current fingerprint, as a read.
  *
@@ -85,12 +80,6 @@ export interface ReviewHandlerDeps {
 	pageBase: string;
 	/** Called after a send has marked comments sent, so the session can be told. */
 	onSent?: (sent: ReadonlyArray<ReviewComment>, id: string) => void;
-	/**
-	 * The page's live streams, or none: a mount without one serves a page that learns only by
-	 * reloading. The registry is the kit's, so the keys and the grace are its business, not this
-	 * module's.
-	 */
-	streams?: Pick<StreamRegistry, "add" | "remove">;
 	/**
 	 * News for every open tab, after the write that produced it: the review as the writer left
 	 * it, or the fact that the tree moved under all of them.
@@ -416,29 +405,6 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 
 		if (pathname === CLIENT_JS_PATH) return { result: scriptResponse(REVIEW_CLIENT_JS) };
 		if (pathname === PAGE_CSS_PATH) return { result: cssResponse(REVIEW_SHEET) };
-		// The page's stream: the same token every write carries, because a tab that can write can
-		// listen, and a caller without one learns nothing about this review.
-		if (pathname === EVENTS_PATH) {
-			if (method !== "GET") {
-				return {
-					result: { ...jsonError(405, "Use GET to follow this review."), headers: { ...jsonHeaders(), Allow: "GET" } },
-				};
-			}
-			const held = store.current();
-			if (held === undefined) return { result: jsonError(403, NO_PAGE) };
-			if (!tokenMatches(held.token, search.get("token") ?? "")) {
-				return { result: jsonError(403, "Invalid or missing token.") };
-			}
-			const streams = deps.streams;
-			if (streams === undefined) return { result: { status: 200, headers: eventHeaders(), body: "", stream: true } };
-			return {
-				result: { status: 200, headers: eventHeaders(), body: "", stream: true },
-				openSink: (sink) => {
-					streams.add(sink, { key: REVIEW.id, token: held.token });
-					return () => streams.remove(sink);
-				},
-			};
-		}
 		if (pathname === REV_PATH) {
 			if (method !== "GET") {
 				return {

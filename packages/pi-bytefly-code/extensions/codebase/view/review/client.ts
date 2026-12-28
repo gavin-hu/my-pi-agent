@@ -250,6 +250,7 @@ ${REVIEW_LIVE_JS}
     return {
       doc: document,
       base: base,
+      pageBase: pageBase(),
       token: token,
       rev: rev,
       live: liveBadge,

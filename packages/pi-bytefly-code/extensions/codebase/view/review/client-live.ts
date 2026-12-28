@@ -41,7 +41,10 @@ export interface LiveStreamOptions {
 
 export interface LiveDeps {
 	doc: ReviewDocument;
+	/** The view's base inside the page, `/code/review`: where the diff's own routes live. */
 	base: string;
+	/** The page's mount base, `/code`: the one stream both drawings follow lives here. */
+	pageBase: string;
 	token: string;
 	rev: string;
 	live: LiveBadge;
@@ -139,7 +142,7 @@ export function liveFrame(deps: LiveDeps, event: ReviewEvent): void {
 export function startLive(deps: LiveDeps): void {
 	if (!deps.live.present()) return;
 	deps.liveStream({
-		url: deps.base + "/events",
+		url: deps.pageBase + "/events",
 		token: deps.token,
 		// The page's stream carries both drawings, so a diff's news is named: the tree's status
 		// frames are a different event, and a listener that took every frame would repaint on them.
