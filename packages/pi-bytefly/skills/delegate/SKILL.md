@@ -56,7 +56,7 @@ result. For `reviewer`, give the diff or plan and the project's rules, ask for e
 - Set `budget` (`runs`, `input`) on a workflow before a fan-out can outrun one turn; a step
   request past a cap is refused rather than truncated.
 - Use `readOnly: true` for any child that only investigates. It has the workspace readers,
-  `read_doc` and git's reading verbs, with no shell or network.
+  `read_doc`, the read-only `code` tool and git's reading verbs, with no shell or network.
 - `agentScope: "user"` is the default; use `"both"` or `"project"` only after reviewing a
   repository's `.pi/agents` — project agents are repository-controlled.
 - **Jobs** are for shell commands, not agents: `job start` returns an id, then `status`,

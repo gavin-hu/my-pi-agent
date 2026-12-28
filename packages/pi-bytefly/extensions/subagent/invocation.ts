@@ -19,25 +19,26 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { WORKSPACE_READERS } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
-import { GIT_TOOL, SUBAGENT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { CODE_TOOL, GIT_TOOL, SUBAGENT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import type { AgentConfig } from "./agents.ts";
 import type { DispatchDefaults } from "./types.ts";
 
 /**
- * Tools a read-only delegation may use: the shared workspace readers, `read_doc`, and the `git`
- * tool with `PI_GIT_READ_ONLY=1` narrowing it to its ten reading verbs in the child.
+ * Tools a read-only delegation may use: the shared workspace readers (`read_doc` included), the
+ * `git` tool with `PI_GIT_READ_ONLY=1` narrowing it to its reading verbs in the child, and the
+ * read-only `code` tool (which never builds or syncs an index in a read-only child).
  *
  * No network tool is here at all. A fetch is an outbound channel and so is a search query —
  * the payload is text the model chose — so a child working from a document it read could
  * carry that document out either way. The caller searches and fetches, and hands the child
  * the text; `gates.test.ts` holds the allowlist to this list.
  */
-export const READ_ONLY_TOOLS = [...WORKSPACE_READERS, GIT_TOOL] as const;
+export const READ_ONLY_TOOLS = [...WORKSPACE_READERS, GIT_TOOL, CODE_TOOL] as const;
 
 /** Appended to a read-only agent's system prompt; the `--tools` list is the real gate. */
 export const READ_ONLY_NOTE =
 	"Read-only mode: you cannot write, edit, run shell commands, or reach the network, and git only reads. " +
-	"Inspect files with read, grep, find, ls and read_doc, and read history with git's reading verbs. " +
+	"Inspect files with read, grep, find, ls, read_doc and code, and read history with git's reading verbs. " +
 	"Investigate and report findings only; ask the caller to search or fetch a page when you need one.";
 
 /**

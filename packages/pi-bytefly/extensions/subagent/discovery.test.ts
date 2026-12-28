@@ -92,6 +92,10 @@ describe("what a directory loads", () => {
 describe("the built-in explorer prompt", () => {
 	const explorer = BUILTIN_AGENTS.find((agent) => agent.name === "explorer");
 
+	test("gives every built-in agent the read-only code tool", () => {
+		for (const agent of BUILTIN_AGENTS) expect(agent.tools ?? [], agent.name).toContain("code");
+	});
+
 	test("keeps the handoff sentence and the four compressed sections", () => {
 		expect(explorer).toBeDefined();
 		const prompt = explorer?.systemPrompt ?? "";

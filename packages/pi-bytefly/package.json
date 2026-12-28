@@ -68,6 +68,7 @@
       "./extensions/pending/index.ts",
       "./extensions/web-access/index.ts",
       "./extensions/file-read/index.ts",
+      "./extensions/code/index.ts",
       "./extensions/git/index.ts",
       "./extensions/file-open/index.ts",
       "./extensions/memory/index.ts",
