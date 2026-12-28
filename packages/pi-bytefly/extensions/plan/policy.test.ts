@@ -76,10 +76,15 @@ describe("base policy alone", () => {
 });
 
 describe("plan mode's tiers", () => {
-	test("lets the readers and the trackers run, and asks about the web readers", () => {
+	test("lets the readers and the question tool run, asks about the web readers, and refuses the trackers", () => {
 		const policy = plan();
-		for (const name of ["read", "grep", "find", "ls", "read_doc", "todo", "goal", "question"]) {
+		for (const name of ["read", "grep", "find", "ls", "read_doc", "question"]) {
 			expect(policy.verdict(name).tier, name).toBe("allow");
+		}
+		for (const name of ["todo", "goal"]) {
+			const verdict = policy.verdict(name);
+			expect(verdict.tier, name).toBe("deny");
+			expect(verdict.why, name).toContain("approval");
 		}
 		expect(policy.verdict("web_search", { query: "example" }).tier).toBe("ask");
 		expect(policy.verdict("web_fetch", { url: "https://example.test" }).tier).toBe("ask");
