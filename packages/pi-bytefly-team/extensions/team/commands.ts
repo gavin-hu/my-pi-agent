@@ -25,7 +25,18 @@ import { cardRef, type Card } from "./board/card.ts";
 import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { type Deliver } from "./session/client.ts";
 import type { BoardSession } from "./card/session.ts";
+import {
+	type BoardFlag,
+	type Door,
+	HOLD_FLAG,
+	type Line,
+	type WordParse,
+	WHY_FLAG,
+} from "./command-types.ts";
 import { type BoardDeferred, moduleOf } from "./deferred.ts";
+
+export type { BoardFlag, Door, Line, WordParse } from "./command-types.ts";
+export { HOLD_FLAG, WHY_FLAG } from "./command-types.ts";
 import type { VerifyRun } from "./card/answer.ts";
 import { boardTeamClause } from "./join.ts";
 import type { BoardPage, BoardPageStatus, StaleDrop } from "./page.ts";
@@ -102,18 +113,6 @@ export function leadCompletions(prefix: string): { value: string; label: string 
 	return words.length === 0 ? null : words.map((value) => ({ value, label: value }));
 }
 
-/** One flag a word accepts: its spelling, what it takes, and what a missing value says. */
-export interface BoardFlag {
-	/** The flag itself, lowercased: what the parser folds a typed flag to. */
-	name: string;
-	/** Whether it takes the next word, or owns the rest of the line. */
-	arg: "value" | "rest";
-	/** The value as the usage line spells it, and as the sentence refusing an empty one says it. */
-	slot: string;
-	/** The value as the refusal names it, when a value went missing. */
-	needs: string;
-}
-
 /** One bare word a row takes after its card: the slot as the usage line spells it. */
 export interface BoardTail {
 	/** The slot itself, brackets included: `[<term>]` is optional, `<id>` is not. */
@@ -134,37 +133,6 @@ export interface BoardWord {
 	strays?: string;
 	/** What the word does, given its row and the words that row's grammar read. */
 	run: Runner;
-}
-
-/** The reason flag: a lift records its ruling. */
-export const WHY_FLAG: BoardFlag = {
-	name: "--why",
-	arg: "rest",
-	slot: "<sentence>",
-	needs: "the one line saying why",
-};
-
-/**
- * The person's brake on one card: the reason is required, because a hold nobody explained is a card
- * that stops moving for no stated cause — and the sentence is what a peer reads months later.
- */
-export const HOLD_FLAG: BoardFlag = {
-	name: "--why",
-	arg: "rest",
-	slot: "<sentence>",
-	needs: "the reason a person holds it",
-};
-
-/** A line's words, once its row has read them: the card, the term, the flags, and what nothing claimed. */
-export interface WordParse {
-	/** The card a sign names, folded to lowercase; absent when the line names none. */
-	card?: string;
-	/** The one bare word after the card, on a row that takes one. */
-	tail?: string;
-	/** The row's flags, by name, each with the value it was given. */
-	flags: ReadonlyMap<string, string>;
-	/** Words nothing claimed: a stray token, or a card on a word that takes none. */
-	extra: readonly string[];
 }
 
 /**
@@ -260,24 +228,10 @@ function wordHelp(): string {
 	return BOARD_WORDS.map((row) => usageOf(row)).join(", ");
 }
 
-/** A line for the person, and the tone it is shown in: a failure is not the same news as a sign. */
-export type Line = { text: string; tone: "info" | "warning" | "error" };
-
 /** Tell the person one line, in the tone it is news in. A command it names is spelled for a
  * terminal, where a backtick prints as itself. */
 function say(ctx: ExtensionCommandContext, line: Line): void {
 	ctx.ui.notify(plainDoor(line.text), line.tone);
-}
-
-/** Everything a word acts on: the page, the session behind it, and the two seams a suite hands in. */
-export interface Door {
-	pi: ExtensionAPI;
-	session: BoardSession;
-	page: BoardPage;
-	notify?: Deliver;
-	verify?: VerifyRun;
-	/** The entry's record, so a leaf below loads its module through the same memo (#1208). */
-	defer: BoardDeferred;
 }
 
 /** What one word does, given its row and the words that row's grammar read. */

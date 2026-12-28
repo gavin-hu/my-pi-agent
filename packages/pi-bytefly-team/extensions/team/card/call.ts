@@ -41,14 +41,6 @@ export interface CallSeams {
 	verify?: VerifyRun;
 	/** Runs after a successful card write, so a debt dispatch pass can see the new board. */
 	afterWrite?: (ctx: ExtensionContext) => Promise<void>;
-	/**
-	 * The collection's dispatch, loaded once for the entry — the record's own site.
-	 *
-	 * Taken rather than imported here: `card` and the collection are one noun since #1607, so the two
-	 * dispatches are one call's two halves, and a second `import()` in the card's module would be the pair
-	 * `#1193` refuses — two loads racing mid-flight can read a half-initialised namespace.
-	 */
-	dispatch?: () => Promise<typeof import("./dispatch.ts")>;
 }
 
 /** One call, as the surface read it: the seams, the session, its context, and the arguments. */

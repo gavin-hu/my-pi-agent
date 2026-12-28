@@ -16,7 +16,7 @@ import { landedClause, ranClause } from "./round/round-text.ts";
 import { personActor, type SignKind, signMark, signWord } from "./board/sign.ts";
 import type { ArtifactProof, CardOp } from "./card/answer.ts";
 import type { BoardStore, MutateResult } from "./card/door.ts";
-import { type Door, type Line, type WordParse } from "./commands.ts";
+import type { Door, Line, WordParse } from "./command-types.ts";
 import { moduleOf } from "./deferred.ts";
 
 /**

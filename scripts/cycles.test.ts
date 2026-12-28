@@ -1,5 +1,5 @@
 /**
- * The import-cycle gate for this pack: no module under `lib/` or `extensions/` reaches back
+ * The import-cycle gate for every pack: no module under a pack's `lib/` or `extensions/` reaches back
  * through its imports to itself.
  *
  * Type-only imports count as edges too: a contract that both directions read is one home in two
@@ -9,27 +9,49 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
-const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const PACKAGE_NAME = "@gavin-hu/pi-bytefly";
+/** The repository root: this suite sits in `scripts/`. */
+const REPO = join(import.meta.dir, "..");
 
 const temps: string[] = [];
 afterAll(() => {
 	for (const dir of temps) rmSync(dir, { recursive: true, force: true });
 });
 
-/** Every `.ts` source under the pack's `lib/` and `extensions/`, tests excluded. */
-function sourceFiles(root: string): string[] {
+interface Pack {
+	dir: string;
+	name: string;
+}
+
+/** The packs under `packagesRoot`, with their manifest names. */
+function packsUnder(packagesRoot: string): Pack[] {
+	const packs: Pack[] = [];
+	for (const entry of readdirSync(packagesRoot, { withFileTypes: true })) {
+		if (!entry.isDirectory() || entry.name === "node_modules") continue;
+		const dir = join(packagesRoot, entry.name);
+		let manifest: { name?: unknown };
+		try {
+			manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as { name?: unknown };
+		} catch {
+			continue;
+		}
+		if (typeof manifest.name === "string") packs.push({ dir, name: manifest.name });
+	}
+	return packs.sort((left, right) => left.name.localeCompare(right.name));
+}
+
+/** Every `.ts` source under one directory, tests excluded. */
+function sourceFiles(dir: string): string[] {
+	if (!existsSync(dir)) return [];
 	const found: string[] = [];
-	const walk = (dir: string): void => {
-		for (const entry of readdirSync(dir, { withFileTypes: true })) {
+	const walk = (current: string): void => {
+		for (const entry of readdirSync(current, { withFileTypes: true })) {
 			if (entry.name === "node_modules") continue;
-			const full = join(dir, entry.name);
+			const full = join(current, entry.name);
 			if (entry.isDirectory()) {
 				walk(full);
 				continue;
@@ -37,7 +59,7 @@ function sourceFiles(root: string): string[] {
 			if (entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts")) found.push(full);
 		}
 	};
-	for (const area of ["lib", "extensions"]) walk(join(root, area));
+	walk(dir);
 	return found.sort();
 }
 
@@ -71,27 +93,26 @@ function specifiersOf(file: string, source: string): string[] {
 	return found;
 }
 
-/** The file a specifier names inside the pack, when it names one. */
-function targetOf(specifier: string, fromFile: string, root: string): string | undefined {
-	if (specifier.startsWith(".")) {
-		const target = resolve(dirname(fromFile), specifier);
-		return target.startsWith(`${root}${sep}`) ? target : undefined;
-	}
-	if (specifier.startsWith(`${PACKAGE_NAME}/lib/`)) {
-		return join(root, "lib", specifier.slice(`${PACKAGE_NAME}/lib/`.length));
+/** The file a specifier names, when it names a known source in the repository. */
+function targetOf(specifier: string, fromFile: string, packs: readonly Pack[]): string | undefined {
+	if (specifier.startsWith(".")) return resolve(dirname(fromFile), specifier);
+	for (const pack of packs) {
+		if (specifier.startsWith(`${pack.name}/`)) return join(pack.dir, specifier.slice(pack.name.length + 1));
 	}
 	return undefined;
 }
 
-/** The strongly connected groups with more than one member, as root-relative posix paths. */
-function cyclesIn(root: string): string[][] {
-	const files = sourceFiles(root);
+/** The strongly connected groups with more than one member, as repo-relative posix paths. */
+function cyclesIn(repoRoot: string): string[][] {
+	const packagesRoot = join(repoRoot, "packages");
+	const packs = packsUnder(packagesRoot);
+	const files = packs.flatMap((pack) => [...sourceFiles(join(pack.dir, "lib")), ...sourceFiles(join(pack.dir, "extensions"))]);
 	const known = new Set(files);
 	const edges = new Map<string, string[]>();
 	for (const file of files) {
 		const targets: string[] = [];
 		for (const specifier of specifiersOf(file, readFileSync(file, "utf8"))) {
-			const target = targetOf(specifier, file, root);
+			const target = targetOf(specifier, file, packs);
 			if (target !== undefined && known.has(target) && target !== file) targets.push(target);
 		}
 		edges.set(file, [...new Set(targets)].sort());
@@ -123,7 +144,7 @@ function cyclesIn(root: string): string[][] {
 			const member = stack.pop();
 			if (member === undefined) break;
 			onStack.delete(member);
-			group.push(relative(root, member).split(sep).join("/"));
+			group.push(relative(repoRoot, member).split(sep).join("/"));
 			if (member === node) break;
 		}
 		if (group.length > 1) groups.push(group.sort());
@@ -132,7 +153,7 @@ function cyclesIn(root: string): string[][] {
 	return groups.sort((left, right) => left.join("\0").localeCompare(right.join("\0")));
 }
 
-/** A synthetic package root with the given root-relative files. */
+/** A synthetic repository root with the given repo-relative files. */
 function syntheticRoot(files: Record<string, string>): string {
 	const root = mkdtempSync(join(tmpdir(), "bytefly-cycles-"));
 	temps.push(root);
@@ -141,28 +162,44 @@ function syntheticRoot(files: Record<string, string>): string {
 		mkdirSync(dirname(full), { recursive: true });
 		writeFileSync(full, source);
 	}
-	mkdirSync(join(root, "lib"), { recursive: true });
-	mkdirSync(join(root, "extensions"), { recursive: true });
 	return root;
 }
 
 describe("import cycles", () => {
-	test("no module under lib/ or extensions/ reaches back to itself", () => {
-		expect(cyclesIn(PACKAGE_ROOT)).toEqual([]);
+	test("no module under any pack's lib/ or extensions/ reaches back to itself", () => {
+		expect(cyclesIn(REPO)).toEqual([]);
 	});
 
-	test("flags a relative pair and a package-subpath pair, counting type-only imports", () => {
+	test("flags relative, type-only, package-subpath and dynamic cycles", () => {
 		const root = syntheticRoot({
-			"lib/record/a.ts": 'import type { B } from "./b.ts";\nexport interface A { b: B }\n',
-			"lib/record/b.ts": 'import { a } from "./a.ts";\nexport interface B { a: typeof a }\nexport const a = 1;\n',
-			"extensions/x/one.ts": 'import { two } from "./two.ts";\nexport const one = () => two;\n',
-			"extensions/x/two.ts":
-				'import { one } from "./one.ts";\nimport type { A } from "@gavin-hu/pi-bytefly/lib/record/a.ts";\nexport const two = () => one;\nexport type T = A;\n',
-			"extensions/x/leaf.ts": 'import type { B } from "@gavin-hu/pi-bytefly/lib/record/b.ts";\nexport type L = B;\n',
+			"packages/pack-a/package.json": JSON.stringify({ name: "@gavin-hu/pack-a" }),
+			"packages/pack-a/lib/record/a.ts": 'import type { B } from "./b.ts";\nexport interface A { b: B }\n',
+			"packages/pack-a/lib/record/b.ts":
+				'import { a } from "./a.ts";\nexport interface B { a: typeof a }\nexport const a = 1;\n',
+			"packages/pack-a/extensions/x/one.ts": 'import { two } from "./two.ts";\nexport const one = () => two;\n',
+			"packages/pack-a/extensions/x/two.ts":
+				'import { one } from "./one.ts";\nimport type { A } from "@gavin-hu/pack-a/lib/record/a.ts";\nexport const two = () => one;\nexport type T = A;\n',
+			"packages/pack-a/extensions/p/alpha.ts":
+				'import { beta } from "@gavin-hu/pack-a/extensions/p/beta.ts";\nexport const alpha = () => beta;\n',
+			"packages/pack-a/extensions/p/beta.ts": 'import { alpha } from "./alpha.ts";\nexport const beta = () => alpha;\n',
+			"packages/pack-a/extensions/d/three.ts":
+				'export const three = async () => (await import("./four.ts")).four;\n',
+			"packages/pack-a/extensions/d/four.ts": 'import { three } from "./three.ts";\nexport const four = () => three;\n',
 		});
 		expect(cyclesIn(root)).toEqual([
-			["extensions/x/one.ts", "extensions/x/two.ts"],
-			["lib/record/a.ts", "lib/record/b.ts"],
+			[
+				"packages/pack-a/extensions/d/four.ts",
+				"packages/pack-a/extensions/d/three.ts",
+			],
+			[
+				"packages/pack-a/extensions/p/alpha.ts",
+				"packages/pack-a/extensions/p/beta.ts",
+			],
+			[
+				"packages/pack-a/extensions/x/one.ts",
+				"packages/pack-a/extensions/x/two.ts",
+			],
+			["packages/pack-a/lib/record/a.ts", "packages/pack-a/lib/record/b.ts"],
 		]);
 	});
 });

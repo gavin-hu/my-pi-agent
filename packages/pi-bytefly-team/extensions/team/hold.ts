@@ -22,7 +22,7 @@ import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { ArtifactProof, CardOp } from "./card/answer.ts";
 import type { BoardStore, MutateResult } from "./card/door.ts";
-import { type Door, HOLD_FLAG, type Line, WHY_FLAG, type WordParse } from "./commands.ts";
+import { type Door, HOLD_FLAG, type Line, type WordParse, WHY_FLAG } from "./command-types.ts";
 import { moduleOf } from "./deferred.ts";
 
 /** What the word says when it took a card off the board's work.
