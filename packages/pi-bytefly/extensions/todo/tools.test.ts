@@ -56,16 +56,25 @@ function toolWith(initial: Todo[] = []): { tool: CapturedTool; current: () => To
 
 const MARKER = { path: "/plans/a.md", step: 2 };
 
+interface SchemaNode {
+	properties?: Record<string, SchemaNode>;
+	items?: SchemaNode;
+	enum?: unknown;
+}
+
+const inputRoot = TodoParams as unknown as SchemaNode;
+const outputRoot = TodoResult as unknown as SchemaNode;
+
 describe("the published todo schema", () => {
 	test("publishes replace, add and update with a fields table", () => {
 		expect(TODO_ACTIONS).toEqual(["replace", "add", "update"]);
-		expect(TodoParams.properties.action.enum).toEqual(["replace", "add", "update"]);
+		expect(inputRoot.properties?.action?.enum).toEqual(["replace", "add", "update"]);
 		expect(Object.keys(TODO_FIELDS).sort()).toEqual([...TODO_ACTIONS].sort());
 	});
 
 	test("omits planStep from the input item and keeps it in the output item", () => {
-		const inputItem = TodoParams.properties.todos.items.properties ?? {};
-		const outputItem = TodoResult.properties.todos.items.properties ?? {};
+		const inputItem = inputRoot.properties?.todos?.items?.properties ?? {};
+		const outputItem = outputRoot.properties?.todos?.items?.properties ?? {};
 		expect(inputItem.planStep).toBeUndefined();
 		expect(outputItem.planStep).toBeDefined();
 	});
