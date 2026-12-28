@@ -23,6 +23,7 @@ import {
 	rejectionLine,
 	reuseBuilding,
 	reuseLines,
+	textRows,
 	toolDetails,
 	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
@@ -92,12 +93,6 @@ function callBody(args: ReviewArgs | undefined): string {
 	if (args?.scope !== undefined) return `open · ${args.scope}`;
 	if (args?.from === undefined && args?.to === undefined) return action;
 	return `open · ${args.from ?? "base"}..${args.to ?? "HEAD"}`;
-}
-
-/** One row per line of a multi-line string, split before the width kit clips it. */
-function textRows(text: string): WidthLine[] {
-	if (text === "") return [];
-	return text.split("\n").map((line) => ({ text: line }));
 }
 
 /**

@@ -38,7 +38,7 @@ function textResult(text: string, details: SubagentDetails) {
 }
 
 /** A failed subagent result: error text plus its structured mirror. */
-function failedResult(text: string, details: SubagentDetails) {
+export function failedResult(text: string, details: SubagentDetails) {
 	const full: SubagentDetails = { ...details, error: text };
 	return toolFailedResult(text, full, toSubagentStructured(full));
 }

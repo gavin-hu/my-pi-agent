@@ -21,6 +21,11 @@ function facts(overrides: Partial<JobFacts> = {}): JobFacts {
 	};
 }
 
+/** Let the chained promise work of one tick finish without a real timer. */
+async function drain(): Promise<void> {
+	for (let turn = 0; turn < 16; turn += 1) await Promise.resolve();
+}
+
 function manualTimer(): { arm: ArmTimer; fire(): void; armed(): number } {
 	const arms: Array<{ ms: number; run: () => void }> = [];
 	const arm: ArmTimer = (ms, run) => {
@@ -82,19 +87,19 @@ describe("settler deadlines after a daemon restart", () => {
 		await settler.watch();
 		expect(timer.armed()).toBe(1);
 		timer.fire();
-		await new Promise((resolve) => setTimeout(resolve, 0));
+		await drain();
 		expect(killed).toEqual([{ pid: 4242, signal: "SIGTERM" }]);
 		expect(stored.exit).toBeNull();
 		expect(timer.armed()).toBe(1);
 
 		now += 1_000;
 		timer.fire();
-		await new Promise((resolve) => setTimeout(resolve, 0));
+		await drain();
 		expect(killed).toHaveLength(1);
 
 		now += 4_000;
 		timer.fire();
-		await new Promise((resolve) => setTimeout(resolve, 0));
+		await drain();
 		expect(killed).toEqual([
 			{ pid: 4242, signal: "SIGTERM" },
 			{ pid: 4242, signal: "SIGKILL" },
@@ -103,7 +108,7 @@ describe("settler deadlines after a daemon restart", () => {
 		alive = false;
 		now += 1_000;
 		timer.fire();
-		await new Promise((resolve) => setTimeout(resolve, 0));
+		await drain();
 		expect(stored.exit).toMatchObject({ status: "failed", code: 143 });
 		expect(settled).toEqual(["j1"]);
 		settler.stop();
@@ -125,7 +130,7 @@ describe("settler deadlines after a daemon restart", () => {
 		});
 		await settler.watch();
 		timer.fire();
-		await new Promise((resolve) => setTimeout(resolve, 0));
+		await drain();
 		expect(killed).toEqual([]);
 		expect(stored.exit).toBeNull();
 		settler.stop();

@@ -8,7 +8,8 @@
  *
  * No upward import exists in the tree; the ledger below stays empty and the suite
  * still fails when one appears and when a ledger entry goes stale, the same
- * both-ways shape the tool rubric's gap ledger uses.
+ * both-ways shape the tool rubric's gap ledger uses. The surface never imports
+ * `record/`, and `lib/README.md` names every shipped module with no broken link.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -54,7 +55,7 @@ afterAll(() => {
 });
 
 interface Fault {
-	kind: "upward" | "unlayered" | "extension" | "base-io";
+	kind: "upward" | "unlayered" | "extension" | "base-io" | "surface-record";
 	from: string;
 	to: string;
 }
@@ -176,6 +177,7 @@ function faultsIn(root: string): Fault[] {
 					continue;
 				}
 				if (fromRung !== undefined && toRung > fromRung) faults.push({ kind: "upward", from, to });
+				if (fromRung === 7 && to.startsWith("record/")) faults.push({ kind: "surface-record", from, to });
 				continue;
 			}
 			const lib = /^@gavin-hu\/pi-bytefly\/lib\/(.+)$/.exec(specifier);
@@ -184,6 +186,7 @@ function faultsIn(root: string): Fault[] {
 				const toRung = rungOf(to);
 				if (toRung === undefined) faults.push({ kind: "unlayered", from, to });
 				else if (fromRung !== undefined && toRung > fromRung) faults.push({ kind: "upward", from, to });
+				if (fromRung === 7 && to.startsWith("record/")) faults.push({ kind: "surface-record", from, to });
 				continue;
 			}
 			if (specifier.includes("/extensions/")) {
@@ -244,7 +247,20 @@ describe("lib layering", () => {
 		expect(faults).toEqual([]);
 	});
 
-	test("the gate flags an upward import, an unlayered target and a base I/O import", () => {
+	test("keeps surface free of record imports", () => {
+		const faults = faultsIn(LIB_ROOT).filter((fault) => fault.kind === "surface-record");
+		expect(faults).toEqual([]);
+	});
+
+	test("names every shipped lib module in README.md, with no broken relative link", () => {
+		const readme = readFileSync(join(LIB_ROOT, "README.md"), "utf8");
+		const modules = sourceFiles(LIB_ROOT).map((absolute) => posixPath(LIB_ROOT, absolute));
+		expect(modules.filter((module) => !readme.includes(module))).toEqual([]);
+		const links = [...readme.matchAll(/\]\(\.\/([^)#]+)\)/g)].map((match) => match[1] as string);
+		expect(links.filter((link) => !existsSync(join(LIB_ROOT, link)))).toEqual([]);
+	});
+
+	test("the gate flags an upward import, an unlayered target, a base I/O import and a surface record read", () => {
 		const faults = syntheticLib({
 			"base/floor.ts":
 				'import { readFileSync } from "node:fs";\nimport { homedir } from "node:os";\nimport { x } from "../host/thing.ts";\n',
@@ -252,12 +268,14 @@ describe("lib layering", () => {
 			"host/sloppy.ts": 'import { loose } from "../record/loose.ts";\n',
 			"record/workflow/actions.ts": "export const card = 1;\n",
 			"record/loose.ts": "export const loose = 1;\n",
+			"surface/tui/leak.ts": 'import { card } from "../../record/workflow/actions.ts";\n',
 		});
 		const summary = faults.map((fault) => `${fault.kind}:${fault.from}->${fault.to}`).sort();
 		expect(summary).toEqual(
 			[
 				"base-io:base/floor.ts->node:fs",
 				"base-io:base/floor.ts->node:os",
+				"surface-record:surface/tui/leak.ts->record/workflow/actions.ts",
 				"unlayered:host/sloppy.ts->record/loose.ts",
 				"upward:base/floor.ts->host/thing.ts",
 				"upward:host/thing.ts->record/workflow/actions.ts",

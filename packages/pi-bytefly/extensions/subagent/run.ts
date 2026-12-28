@@ -132,7 +132,7 @@ interface SpawnContext {
 
 /** Spawn the child, parse stdout line-by-line, and resolve when it closes. */
 async function spawnAndCollect(context: SpawnContext): Promise<SpawnOutcome> {
-	const { LineSplitter } = await import("@gavin-hu/pi-bytefly/lib/base/lines.ts");
+	const { LineSplitter } = await import("./lines.ts");
 	const { command, args, cwd, readOnly, timeoutMs, escalationMs, signal, result, log, onEvent, spawn, killTree } =
 		context;
 	return new Promise<SpawnOutcome>((resolve) => {

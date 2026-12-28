@@ -8,7 +8,7 @@ import type { ProjectReadiness, ReadinessAction } from "@gavin-hu/pi-bytefly/lib
 import { noticeMessage, retainNewest, type NoticeMessage } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
 import { PROJECT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { ensureDeferredToolSearch } from "@gavin-hu/pi-bytefly/lib/host/tool-search.ts";
-import { readProjectReadiness } from "@gavin-hu/pi-bytefly/lib/record/workflow/readiness.ts";
+import { readProjectReadiness } from "./readiness-model.ts";
 import { loadByteflyConfig } from "../footer/price/config.ts";
 import { registerProjectTool } from "./tool.ts";
 

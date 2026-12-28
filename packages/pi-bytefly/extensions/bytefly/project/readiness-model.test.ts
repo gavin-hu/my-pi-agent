@@ -8,9 +8,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { READINESS_COLLECT_CHANNEL } from "../../host/events.ts";
-import { registerReadinessContribution } from "../../host/readiness.ts";
-import { readProjectReadiness } from "./readiness.ts";
+import { READINESS_COLLECT_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import { registerReadinessContribution } from "@gavin-hu/pi-bytefly/lib/host/readiness.ts";
+import { readProjectReadiness } from "./readiness-model.ts";
 
 let dir = "";
 let agentDir = "";

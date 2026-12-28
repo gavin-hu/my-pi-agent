@@ -19,7 +19,6 @@
 import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { SUBAGENT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import { failedResult as toolFailedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import {
 	type AgentConfig,
 	type AgentScope,
@@ -30,9 +29,9 @@ import {
 } from "./agents.ts";
 import { loadSubagentConfig, type SubagentConfig } from "./config.ts";
 import { createLiveChildren } from "./live.ts";
-import { runSingleMode, runWorkflowMode, type ModeContext } from "./orchestrate.ts";
+import { failedResult, runSingleMode, runWorkflowMode, type ModeContext } from "./orchestrate.ts";
 import { renderSubagentCall, renderSubagentResult } from "./render.ts";
-import { SubagentToolResult, toSubagentStructured } from "./result.ts";
+import { SubagentToolResult } from "./result.ts";
 import { SUBAGENT_FINISHED_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { finishedEvent } from "./accounting.ts";
 import { runSingleAgent, type RunOptions } from "./run.ts";
@@ -46,12 +45,6 @@ export const TOOL_NAME = SUBAGENT_TOOL;
 /** Overridable runner, so tests can drive the shapes without spawning. */
 interface SubagentDeps {
 	run?: (options: RunOptions) => Promise<SingleResult>;
-}
-
-/** A failed subagent result: error text plus its structured mirror. */
-function failedResult(text: string, details: SubagentDetails) {
-	const full: SubagentDetails = { ...details, error: text };
-	return toolFailedResult(text, full, toSubagentStructured(full));
 }
 
 const AGENT_NAMES = formatAgentNames(BUILTIN_AGENTS);

@@ -14,6 +14,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { formatDuration, formatSize, plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { asNumber } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
 import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint, type TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 
@@ -85,11 +86,6 @@ function durationOf(value: number | undefined): number | undefined {
 	return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined;
 }
 
-/** A number field with a fallback for a malformed details record. */
-function countOf(value: unknown, fallback: number): number {
-	return typeof value === "number" && Number.isFinite(value) ? value : fallback;
-}
-
 /**
  * The host's appended exit-status line, split from the output before the body is
  * drawn: `\n\nCommand exited with code N` when there was output, or the status
@@ -116,11 +112,11 @@ function shellWarnings(details: ShellDetails): string[] {
 		warnings.push(`Could not save the full output: ${sanitizeLine(saveError)}`);
 	const truncation = details.truncation;
 	if (truncation?.truncated === true) {
-		const outputLines = countOf(truncation.outputLines, 0);
+		const outputLines = asNumber(truncation.outputLines) ?? 0;
 		if (truncation.truncatedBy === "lines") {
-			warnings.push(`Truncated: showing ${outputLines} of ${countOf(truncation.totalLines, outputLines)} lines`);
+			warnings.push(`Truncated: showing ${outputLines} of ${asNumber(truncation.totalLines) ?? outputLines} lines`);
 		} else {
-			const maxBytes = countOf(truncation.maxBytes, HOST_DEFAULT_MAX_BYTES);
+			const maxBytes = asNumber(truncation.maxBytes) ?? HOST_DEFAULT_MAX_BYTES;
 			warnings.push(`Truncated: ${outputLines} lines shown (${formatSize(maxBytes)} limit)`);
 		}
 	}

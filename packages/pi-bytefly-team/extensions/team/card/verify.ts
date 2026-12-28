@@ -8,8 +8,7 @@
  * what it said, beside the tree it was started in.
  *
  * The bound is the only thing keeping a sign finite. A command that outlives it is killed with
- * its tree (the pieces `job` uses through `lib/child.ts`), and the answer says
- * `killed`, which no door records as a result.
+ * its tree through `./child.ts`, and the answer says `killed`, which no door records as a result.
  *
  * The tail is for the refusal, never for the sign: a record keeps a verdict, and an output
  * buffer in a card file would grow with whatever the command decided to print.
@@ -19,7 +18,7 @@ import { realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { type ChildSink, type ChildSlot, createChildSupervisor } from "@gavin-hu/pi-bytefly/lib/host/child.ts";
+import { type ChildSink, type ChildSlot, createChildSupervisor } from "./child.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { sanitizeLine, shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
@@ -140,7 +139,7 @@ export type VerifyAnswer = { verified: Verification } | { failure: VerifyOutcome
  *
  * `shell: true` because a contract line is a command a person wrote — `bun test --changed=main` —
  * and not an argv the board could split without guessing at quoting. The supervisor is
- * `lib/child.ts`'s, so the SIGTERM → SIGKILL escalation is the one `job` already uses
+ * `./child.ts`'s, so the SIGTERM → SIGKILL escalation has one implementation
  * rather than a second copy of it here.
  */
 export function defaultVerifyRun(

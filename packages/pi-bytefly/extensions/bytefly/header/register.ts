@@ -14,7 +14,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isAppleTerminalSession } from "@earendil-works/pi-tui";
-import { explicitPiSettings } from "@gavin-hu/pi-bytefly/lib/host/pi-settings.ts";
+import { explicitPiSettings } from "../settings/pi-settings.ts";
 import { DEFAULT_HOST_PAD } from "../pad.ts";
 import { createUpdateState, type UpdateSource } from "../update/state.ts";
 import { createHeader, type HeaderView } from "./component.ts";
