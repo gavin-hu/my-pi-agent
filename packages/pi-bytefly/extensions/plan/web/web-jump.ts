@@ -14,7 +14,7 @@
  */
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
+import { documentOf, type ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
 
 /** Make a block a focus target and put the keyboard on it, without scrolling the pane it sits in. */
 export function focusBlock(block: ClientNode | null): void {
@@ -43,7 +43,7 @@ export function placeReader(block: ClientNode | null, index: number, total: numb
 	focusBlock(block);
 	// A page that has no quiet region — a node suite driving the rule — has nothing to say into,
 	// rather than a fault.
-	const doc = (globalThis as unknown as { document?: { getElementById(id: string): ClientNode | null } }).document;
+	const doc = documentOf<{ getElementById(id: string): ClientNode | null } | undefined>();
 	const live = doc === undefined ? null : doc.getElementById("review-announce");
 	if (!live) return;
 	live.textContent = "Block " + (index + 1) + " of " + total;

@@ -18,6 +18,7 @@
  */
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { documentOf } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
 
 /** The little of a node this module writes to, so a case can hand it a fake. */
 export interface BandNode {
@@ -34,11 +35,6 @@ export interface BandDocument {
 export interface BandSteps {
 	done: number;
 	total: number;
-}
-
-/** The document this function family writes through, as the page holds it. */
-function bandDocument(): BandDocument {
-	return (globalThis as unknown as { document: BandDocument }).document;
 }
 
 /** One list's three numbers, as every figure on the page reads them. */
@@ -71,7 +67,7 @@ export function notesTally(notes: readonly { resolved?: boolean }[]): NotesTally
  * The aria-label keeps the sentence a screen reader hears.
  */
 export function paintBandCounts(steps: BandSteps, notes: readonly { resolved?: boolean }[]): void {
-	const doc = bandDocument();
+	const doc = documentOf<BandDocument>();
 	const tally = notesTally(notes);
 	const progress = doc.getElementById("band-steps");
 	const said = doc.getElementById("band-comments");
@@ -83,9 +79,9 @@ export function paintBandCounts(steps: BandSteps, notes: readonly { resolved?: b
 
 /** The row's view chip, in the words the switch itself uses. */
 export function paintBandView(label: string | null): void {
-	const view = bandDocument().getElementById("band-view");
+	const view = documentOf<BandDocument>().getElementById("band-view");
 	if (view && label) view.textContent = label;
 }
 
 /** The band's painters and the page's one tally, as source for the client bundle. */
-export const WEB_BAND_JS = [notesTally, bandDocument, paintBandCounts, paintBandView].map(pageSource).join("\n\n");
+export const WEB_BAND_JS = [notesTally, paintBandCounts, paintBandView].map(pageSource).join("\n\n");
