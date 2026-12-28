@@ -1,0 +1,65 @@
+(function () {
+  "use strict";
+  var board = window.bfBoard || (window.bfBoard = {});
+  var el = board.el;
+
+  /**
+   * The hosts, built once each: the band's column, and the fleet's inside the roster sheet.
+   *
+   * A host is where a column lives, not a view that shows it: the band is at the top of the works and the
+   * fleet's column is inside the sheet behind the presence line — two places in the document, filled from
+   * one frame.
+   */
+  function slots() {
+    if (board.teamPanels !== undefined) return board.teamPanels;
+    var band = document.getElementById("board-band");
+    var fleet = document.getElementById("board-fleet");
+    if (!band || !fleet) return undefined;
+    var column = function (host, name) {
+      host.textContent = "";
+      host.removeAttribute("data-skeleton");
+      var section = el("section", "bf-section " + N.teamColumn);
+      section.setAttribute("data-column", name);
+      host.appendChild(section);
+      return section;
+    };
+    board.teamPanels = {
+      band: band,
+      fleet: fleet,
+      agents: column(fleet, "agents"),
+      active: column(band, "active"),
+    };
+    return board.teamPanels;
+  }
+
+  /**
+   * Refill one slot, but only when what it draws has moved.
+   *
+   * The signature is the facts the slot prints — ids, revisions, states, counts — so a frame
+   * that changed nothing here leaves the rows, the scroll offset, and whatever the reader has
+   * focused alone. The data-sig hook is the Board tab's lanes' own, not a second one.
+   */
+  function fill(slot, spec) {
+    if (slot.getAttribute("data-sig") === spec.sig) return;
+    slot.setAttribute("data-sig", spec.sig);
+    slot.textContent = "";
+    spec.build(slot);
+  }
+
+  board.renderTeam = function (view) {
+    var shell = slots();
+    if (shell === undefined) return;
+    // The toolbar's filter is one control for the whole page, and it narrows cards: the band's asks stand
+    // still, because a filter over cards is not a filter over the round — and the desk's card column
+    // narrows from it too, so the two surfaces cannot come to find two different sets (#1716).
+    var query = board.query || "";
+    var filtering = query !== "";
+    var decisions = board.decisionsOf(view);
+    fill(shell.agents, board.fleetColumn(view, decisions));
+    fill(shell.active, board.activeColumn(view, decisions, query, filtering));
+    // The desk is its own surface with its own columns: one frame paints the thread list and then the
+    // thread it opened — which is why a mail landing cannot repaint the band behind it, and a thread the
+    // reader pressed does not rebuild the text beside it.
+    if (board.renderDesk) board.renderDesk(view);
+  };
+})();
