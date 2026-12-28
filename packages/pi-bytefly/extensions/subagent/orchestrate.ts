@@ -339,15 +339,29 @@ export async function runWorkflowMode(
 		// The budget is spent before a spawn, never after: the run that would break it is the one
 		// nobody starts, so the block says what it did not do rather than what it half-did.
 		const allowed: DispatchUnit[] = [];
+		const fanOutPlanned = new Map<string, number>();
+		const fanOutAllowed = new Map<string, number>();
 		for (const unit of units) {
+			const view = views.get(unit.spec.id);
+			if (view?.kind === "fanout") {
+				fanOutPlanned.set(unit.spec.id, (fanOutPlanned.get(unit.spec.id) ?? 0) + 1);
+			}
 			if (dispatched < runCap) {
 				dispatched += 1;
 				allowed.push(unit);
+				if (view?.kind === "fanout") {
+					fanOutAllowed.set(unit.spec.id, (fanOutAllowed.get(unit.spec.id) ?? 0) + 1);
+				}
 				continue;
 			}
-			const view = views.get(unit.spec.id);
 			if (view === undefined || view.kind === "fanout") continue;
 			views.set(unit.spec.id, { ...view, state: "skipped", reason: { field: "budget", value: `${runCap} runs` } });
+		}
+		for (const [id, planned] of fanOutPlanned) {
+			const kept = fanOutAllowed.get(id) ?? 0;
+			if (kept < planned) {
+				notes.push(`${planned - kept} of ${planned} items of \`${id}\` not dispatched (budget ${runCap} runs).`);
+			}
 		}
 
 		await mapWithConcurrencyLimit(allowed, MAX_CONCURRENCY, async (unit) => {
