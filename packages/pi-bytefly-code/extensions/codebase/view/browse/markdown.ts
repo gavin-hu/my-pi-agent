@@ -41,12 +41,7 @@ import {
 import { fenceLanguage, highlightLines } from "@gavin-hu/pi-bytefly/lib/base/highlight.ts";
 import { MARKDOWN_SHAPE } from "@gavin-hu/pi-bytefly/lib/surface/web/markdown.ts";
 import { type InlineContext, type LinkDefinition, referenceLabel, renderInline } from "./markdown-inline.ts";
-import {
-	closesComment,
-	closesSuppressed,
-	htmlBlockStart,
-	opensComment,
-} from "./html-policy.ts";
+import { closesComment, closesSuppressed, htmlBlockStart, opensComment } from "./html-policy.ts";
 import { closeHtmlSink, createHtmlSink, type HtmlSink, sanitizeHtmlBlock } from "./raw-html.ts";
 import type { LinkBase } from "./urls.ts";
 

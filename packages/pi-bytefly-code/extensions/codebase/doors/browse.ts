@@ -203,8 +203,7 @@ export function browseDoor(
 			if (!latest()) return;
 			current.server.reroot(nextRoot, readers);
 		} catch (error) {
-			if (latest())
-				liveCtx?.ui.notify(`browse: ${error instanceof Error ? error.message : String(error)}`, "error");
+			if (latest()) liveCtx?.ui.notify(`browse: ${error instanceof Error ? error.message : String(error)}`, "error");
 			return;
 		}
 		current.base = nextBase;

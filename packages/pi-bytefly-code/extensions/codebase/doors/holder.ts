@@ -1,7 +1,7 @@
 /**
  * The session's one shared page holder.
  *
- * The interface is the page contract's leaf; this module is the state a holder keeps and the
+ * The page's shapes live in `page/types.ts`; this module is the state a holder keeps and the
  * deferred open that creates the page on the first door that needs it.
  */
 

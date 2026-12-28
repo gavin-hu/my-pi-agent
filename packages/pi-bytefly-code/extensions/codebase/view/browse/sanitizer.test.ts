@@ -205,13 +205,15 @@ describe("sanitizer invariant", () => {
 			"disabled",
 			"checked",
 		]);
-		const CLASS = /^(?:tok-[a-z]+|md-img|task|md-check|md-left|md-center|md-right|md-table-frame|md-table-wrap|md-fence-label|language-[a-z0-9_-]+)$/;
+		const CLASS =
+			/^(?:tok-[a-z]+|md-img|task|md-check|md-left|md-center|md-right|md-table-frame|md-table-wrap|md-fence-label|language-[a-z0-9_-]+)$/;
 		const TAG = /^<(\/)?([a-z][a-z0-9-]*)((?: [a-z][a-z0-9-]*(?:="[^"]*")?)*)\s*>$/;
 		const ATTRIBUTE = / ([a-z][a-z0-9-]*)(?:="([^"]*)")?/g;
 		for (let round = 0; round < 160; round++) {
 			let source = "";
 			const length = 1 + Math.floor(next() * 20);
-			for (let part = 0; part < length; part++) source += MARKDOWN_FRAGMENTS[Math.floor(next() * MARKDOWN_FRAGMENTS.length)];
+			for (let part = 0; part < length; part++)
+				source += MARKDOWN_FRAGMENTS[Math.floor(next() * MARKDOWN_FRAGMENTS.length)];
 			for (const html of [renderMarkdown(source), renderMarkdown(source, "", { html: false })]) {
 				expect(html).not.toMatch(/<script/i);
 				expect(html).not.toMatch(/<(style|svg|iframe)/i);

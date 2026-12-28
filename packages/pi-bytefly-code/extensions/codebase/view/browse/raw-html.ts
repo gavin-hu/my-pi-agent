@@ -18,12 +18,7 @@
 import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
 import { emitImage, emitImageLink, EXTERNAL_ATTRS } from "./emit.ts";
 import { decodeAttributeEntities } from "./entities.ts";
-import {
-	ALLOWED_ELEMENTS,
-	PHRASING_ELEMENTS,
-	SUPPRESSED_ELEMENTS,
-	VOID_ELEMENTS,
-} from "./html-policy.ts";
+import { ALLOWED_ELEMENTS, PHRASING_ELEMENTS, SUPPRESSED_ELEMENTS, VOID_ELEMENTS } from "./html-policy.ts";
 import { type LinkBase, resolveImage, resolveLink } from "./urls.ts";
 
 /** Open elements, in document order, shared by every HTML block in a document. */
