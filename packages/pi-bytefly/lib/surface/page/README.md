@@ -153,7 +153,7 @@ These names are one agreement between a page, its client, and tests:
 | `#keys-dialog` (native `<dialog>`, hidden) and `#keys-close` | `keysSheet` (`atoms.ts`) / `dialog()` (`dialog.ts`) |
 | `#keys-open` | `keysButton` (`atoms.ts`) |
 | `<dialog class="bf-dialog" hidden aria-labelledby>` wrapping `.bf-dialog__panel[tabindex="-1"]` | `dialog()` (`dialog.ts`) |
-| `html[data-modality]` — `keyboard` or `pointer` | `INPUT_MODALITY_JS` / `MODALITY_ATTR` (`modality.ts`) |
+| `html[data-modality]` — `keyboard` or `pointer` | `INPUT_MODALITY_JS` (`modality.ts`) / `MODALITY_ATTR` (`../web/reset.ts`) |
 | `.bf-live` with its `.bf-live__glyph`, `.bf-live__spin` and `.bf-live__text` parts, and `#reload-hint` | `liveBadge()` (`atoms.ts`), painted and bound by `liveBind` (`client/status.ts`) |
 | the page's own sheet trigger id | `keysDialogScript(triggerId)` |
 | `window.bfKeys` — `open` / `toggle` / `close` / `isOpen` | `dialogScript` |

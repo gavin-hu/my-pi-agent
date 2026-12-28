@@ -119,6 +119,35 @@ function specifiersOf(source: string): string[] {
 	return out;
 }
 
+/** The surface area a lib-relative path belongs to (`surface/<area>/…`), if any. */
+function surfaceArea(path: string): string | undefined {
+	return /^surface\/([^/]+)\//.exec(path)?.[1];
+}
+
+/** The pairs of surface areas that import each other in both directions. */
+function surfaceCycles(root: string): string[] {
+	const edges = new Set<string>();
+	for (const absolute of sourceFiles(root)) {
+		const from = posixPath(root, absolute);
+		const fromArea = surfaceArea(from);
+		if (fromArea === undefined) continue;
+		for (const specifier of specifiersOf(readFileSync(absolute, "utf8"))) {
+			if (!specifier.startsWith(".")) continue;
+			const target = resolve(dirname(absolute), specifier);
+			if (!existsSync(target) || !target.startsWith(root)) continue;
+			const toArea = surfaceArea(posixPath(root, target));
+			if (toArea === undefined || toArea === fromArea) continue;
+			edges.add(`${fromArea}→${toArea}`);
+		}
+	}
+	const pairs = new Set<string>();
+	for (const edge of edges) {
+		const [a, b] = edge.split("→") as [string, string];
+		if (edges.has(`${b}→${a}`)) pairs.add(a < b ? `${a}↔${b}` : `${b}↔${a}`);
+	}
+	return [...pairs].sort();
+}
+
 /** Whether `absolute` sits inside any pack's `extensions/` tree. */
 function extensionOf(absolute: string): boolean {
 	return absolute.includes(`${join("extensions")}/`) && existsSync(absolute);
@@ -204,6 +233,10 @@ describe("lib layering", () => {
 	test("imports no extension module and no unlayered lib module", () => {
 		const faults = faultsIn(LIB_ROOT).filter((fault) => fault.kind === "extension" || fault.kind === "unlayered");
 		expect(faults).toEqual([]);
+	});
+
+	test("keeps surface areas one-way between siblings", () => {
+		expect(surfaceCycles(LIB_ROOT)).toEqual([]);
 	});
 
 	test("keeps base free of Pi and of the machine's I/O modules", () => {
