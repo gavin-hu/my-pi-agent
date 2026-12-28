@@ -384,6 +384,6 @@ describe("session_tree reconciliation", () => {
 		expect(getActive()?.borrowed).toBe(true);
 		expect(process.env[ENV_ROOT]).toBe(paths.worktree);
 		expect(host.events).toHaveLength(events);
-		await host.emit("session_shutdown");
+		await host.emit("session_shutdown", {});
 	});
 });
