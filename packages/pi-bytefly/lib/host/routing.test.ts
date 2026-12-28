@@ -59,14 +59,7 @@ describe("the routing table", () => {
 	});
 
 	test("gives every base invisible tool a row or a stated exemption, never both", () => {
-		const invisible = [
-			CODE_TOOL,
-			PROJECT_TOOL,
-			READ_DOC_TOOL,
-			WEB_FETCH_TOOL,
-			WEB_SEARCH_TOOL,
-			OPEN_PATH_TOOL,
-		];
+		const invisible = [CODE_TOOL, PROJECT_TOOL, READ_DOC_TOOL, WEB_FETCH_TOOL, WEB_SEARCH_TOOL, OPEN_PATH_TOOL];
 		for (const tool of invisible) {
 			const routed = isTool(tool);
 			const exempt = Object.prototype.hasOwnProperty.call(ROUTE_EXEMPT, tool);
