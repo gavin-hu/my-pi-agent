@@ -2,8 +2,9 @@
  * The Team board client, served as the `/app.js` ES module.
  *
  * The page's own fragments are assembled in load order into one module entry that imports the
- * shared kit from `./kit/*.js`; the fragments still share `window.bfBoard`, while the outer
- * wrapper is the browser module itself. The renderer's helpers are filled into its closure once,
+ * shared kit from `./kit/*.js`; their browser bodies live as real `.js` files under `browser/`,
+ * loaded through `browser-source.ts`, and the fragments still share `window.bfBoard`, while the
+ * outer wrapper is the browser module itself. The renderer's helpers are filled into its closure once,
  * and the dialog's four bodies are filled into its template by `dialogJs`.
  *
  * Load order is a dependency: `card` and `team` take helpers from `render`, and `live` starts
