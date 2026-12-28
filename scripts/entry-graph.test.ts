@@ -7,7 +7,16 @@
  * count after the team package's module moves; raise one deliberately in a commit that says why.
  */
 
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	statSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { afterAll, describe, expect, test } from "bun:test";
@@ -231,7 +240,8 @@ describe("extension entry static graph", () => {
 			].join("\n"),
 			"packages/pack/extensions/a/static.ts": 'import { nested } from "./nested.ts";\nexport const value = nested;\n',
 			"packages/pack/extensions/a/nested.ts": "export const nested = 1;\n",
-			"packages/pack/extensions/a/typed.ts": "export interface Shape { n: number }\nexport interface Other { n: number }\n",
+			"packages/pack/extensions/a/typed.ts":
+				"export interface Shape { n: number }\nexport interface Other { n: number }\n",
 			"packages/pack/extensions/a/lazy.ts": "export const lazy = 1;\n",
 		});
 		const packs = packsUnder(join(root, "packages"));

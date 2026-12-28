@@ -176,6 +176,16 @@ export interface ViewLane {
 	empty: string;
 	/** The colour role the lane's dot and its card faces take. */
 	role: LaneRole;
+	/** Its place in `LANES`, so the page orders lanes without its own table. */
+	order: number;
+	/** Whether the lane is the pool nobody holds. */
+	ownerless: boolean;
+	/** Whether the lane ends a card's life and admits no moves out. */
+	terminal: boolean;
+	/** Whether the lane is held to WIP and counts as work in flight. */
+	pulled: boolean;
+	/** Whether a card in this lane wears the brand rule on its face. */
+	brand?: true;
 	/** The WIP limit this lane is held to, for the heads that show `n/limit`; absent when it is not pulled. */
 	limit?: number;
 	count: number;
@@ -363,11 +373,17 @@ export function buildView(input: ViewInput): BoardView {
 		const words = LANE_WORDS[key];
 		const inLane = cards.filter((card) => card.lane === key);
 		const limit = limitOf(key, limits);
+		const facts = laneFacts(key);
 		return {
 			key,
 			label: words.label,
 			empty: words.empty,
 			role: words.role,
+			order: facts.order,
+			ownerless: facts.ownerless,
+			terminal: facts.terminal,
+			pulled: facts.pulled,
+			...(key === "plan" ? { brand: true as const } : {}),
 			...(limit === undefined ? {} : { limit }),
 			count: inLane.length,
 			cards: inLane,

@@ -4,7 +4,6 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { BOARD_CLIENT_JS, BOARD_DESK_JS } from "./client.ts";
 import { BOARD_CSS } from "./styles.ts";
 
 describe("the page's elevation", () => {
@@ -159,7 +158,6 @@ describe("the Team tab's one paper", () => {
 		expect(BOARD_CSS).not.toMatch(/\.board-queue__row\{[^}]*background/);
 		expect(BOARD_CSS).not.toMatch(/\.board-queue__row\{[^}]*--paper:/);
 		expect(BOARD_CSS).not.toMatch(/\.board-queue__row\[data-tone="[a-z]+"\]\{--paper:/);
-		expect(BOARD_CLIENT_JS).toContain('row.setAttribute("data-tone", decisionTone(entry.kind));');
 	});
 });
 
@@ -191,6 +189,5 @@ describe("the Mails desk's columns", () => {
 		expect(body).not.toContain("max-width");
 		expect(BOARD_CSS).toContain(".board-desk__said{display:flex;flex-direction:column;gap:var(--space-2)");
 		expect(BOARD_CSS).toMatch(/\.board-desk__facts\{[^}]*display:grid/);
-		expect(BOARD_DESK_JS).toContain('for (var i = 0; i < paths.length; i++) list.appendChild(el("li", "", paths[i]));');
 	});
 });

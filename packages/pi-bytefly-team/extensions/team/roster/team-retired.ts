@@ -96,8 +96,7 @@ async function underLock(
 	});
 	if (locked.kind === "busy")
 		return { ok: false, error: "the team's names are being written by another session; ask again." };
-	if (locked.kind === "failed")
-		return { ok: false, error: `the team's names could not be locked (${locked.why}).` };
+	if (locked.kind === "failed") return { ok: false, error: `the team's names could not be locked (${locked.why}).` };
 	if (locked.value.kind === "unreadable") {
 		return {
 			ok: false,

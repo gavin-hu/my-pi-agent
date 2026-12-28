@@ -31,10 +31,7 @@ export interface RecordFile {
 }
 
 /** What running one record's critical section answered. */
-export type LockResult<T> =
-	| { kind: "locked"; value: T }
-	| { kind: "busy" }
-	| { kind: "failed"; why: string };
+export type LockResult<T> = { kind: "locked"; value: T } | { kind: "busy" } | { kind: "failed"; why: string };
 
 /** What publishing one record answered. */
 export type PublishResult = { kind: "written" } | { kind: "conflict" } | { kind: "failed"; why: string };

@@ -10,6 +10,7 @@ import { type DebtCard, laneDebt } from "./debt.ts";
 
 const NOW = 1_000_000_000;
 const UNTOUCHED_MS = 30 * 60 * 1_000;
+const IN_FLIGHT = ["plan", "execute"] as const;
 
 /** A card, as this rule reads it, with only the fields a case cares about. */
 function card(fields: Partial<DebtCard> & Pick<DebtCard, "lane">): DebtCard {
@@ -25,14 +26,15 @@ describe("what is wrong with a lane", () => {
 			],
 			NOW,
 			UNTOUCHED_MS,
+			IN_FLIGHT,
 		);
 		expect(debt.stranded).toBe(1);
 	});
 
 	test("moves only with the clock: stranded changes, the age it was given does not", () => {
 		const cards = [card({ lane: "execute", owner: "tom", since: NOW - 26 * 60 * 60 * 1_000 })];
-		const early = laneDebt(cards, NOW, UNTOUCHED_MS);
-		const late = laneDebt(cards, NOW + UNTOUCHED_MS * 4, UNTOUCHED_MS);
+		const early = laneDebt(cards, NOW, UNTOUCHED_MS, IN_FLIGHT);
+		const late = laneDebt(cards, NOW + UNTOUCHED_MS * 4, UNTOUCHED_MS, IN_FLIGHT);
 		expect(early.stranded).toBe(0);
 		expect(late.stranded).toBe(1);
 		expect(late.oldest).toBe(early.oldest);
@@ -42,16 +44,16 @@ describe("what is wrong with a lane", () => {
 		const pool = Array.from({ length: 20 }, (_, index) =>
 			card({ lane: "backlog", updatedAt: NOW - UNTOUCHED_MS * 10 - index }),
 		);
-		expect(laneDebt(pool, NOW, UNTOUCHED_MS)).toEqual({ stranded: 0, unclaimed: 0 });
+		expect(laneDebt(pool, NOW, UNTOUCHED_MS, IN_FLIGHT)).toEqual({ stranded: 0, unclaimed: 0 });
 	});
 
 	test("a parked card is a decision, so blocked draws nothing", () => {
 		const parked = [card({ lane: "blocked", owner: "lilly", updatedAt: NOW - UNTOUCHED_MS * 20 })];
-		expect(laneDebt(parked, NOW, UNTOUCHED_MS)).toEqual({ stranded: 0, unclaimed: 0 });
+		expect(laneDebt(parked, NOW, UNTOUCHED_MS, IN_FLIGHT)).toEqual({ stranded: 0, unclaimed: 0 });
 	});
 
 	test("an unclaimed card in flight is the anomaly, and it is not also stranded", () => {
-		const debt = laneDebt([card({ lane: "plan", updatedAt: NOW - UNTOUCHED_MS * 5 })], NOW, UNTOUCHED_MS);
+		const debt = laneDebt([card({ lane: "plan", updatedAt: NOW - UNTOUCHED_MS * 5 })], NOW, UNTOUCHED_MS, IN_FLIGHT);
 		expect(debt).toEqual({ stranded: 0, unclaimed: 1 });
 	});
 
@@ -65,16 +67,17 @@ describe("what is wrong with a lane", () => {
 				[card({ lane: "execute", owner: "tom", since: first }), card({ lane: "execute", owner: "tom", since: second })],
 				NOW,
 				UNTOUCHED_MS,
+				IN_FLIGHT,
 			);
 		expect(both(early, late).oldest).toBe(early);
 		expect(both(late, early).oldest).toBe(early);
 	});
 
 	test("the age nobody recorded is absent, never a guess from the last write", () => {
-		const debt = laneDebt([card({ lane: "execute", owner: "tom" })], NOW, UNTOUCHED_MS);
+		const debt = laneDebt([card({ lane: "execute", owner: "tom" })], NOW, UNTOUCHED_MS, IN_FLIGHT);
 		expect(debt.oldest).toBeUndefined();
-		expect(laneDebt([card({ lane: "execute", owner: "tom", since: NOW - 60_000 })], NOW, UNTOUCHED_MS).oldest).toBe(
-			NOW - 60_000,
-		);
+		expect(
+			laneDebt([card({ lane: "execute", owner: "tom", since: NOW - 60_000 })], NOW, UNTOUCHED_MS, IN_FLIGHT).oldest,
+		).toBe(NOW - 60_000);
 	});
 });
