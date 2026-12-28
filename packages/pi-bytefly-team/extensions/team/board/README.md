@@ -35,27 +35,27 @@ word in the tree, and a second copy of the rule that compares two would be a sec
 ### card.ts
 
 The shape one card file holds, the caps a write is held to, and the parser that decides whether a file on
-disk is still a card: `Card`, `CardOwner`, `CardNote`, `CardTransition`, `CardShelved` (a pool card set
-aside — a decision about the pool, which no lane owns) and the `EndedCard` a dropped card becomes, with
+disk is still a card: `Card`, `CardOwner`, `CardNote`, `CardTransition` and the `EndedCard` a dropped card
+becomes, with
 `CARD_VERSION` / `SUPPORTED_VERSIONS` / `ENDED_VERSION` saying which build wrote what and `MAX_TITLE` …
 `MAX_DEPENDS` the caps. The `normalize*` boundary is what a model's arguments pass — `normalizeTitle`,
-`normalizePathHints` (hints, never claims), `normalizeNote`, `normalizePlanPath`, `normalizeShelfNote`,
-`normalizeCardId` — and each answers `{ error }` instead of throwing, because a bad argument is a refusal a
+`normalizePathHints` (hints, never claims), `normalizeNote`, `normalizePlanPath`, `normalizeCardId` — and
+each answers `{ error }` instead of throwing, because a bad argument is a refusal a
 reader can act on rather than a crash.
 
 Three rules are here because two surfaces need each and a second copy would be a second answer:
-`matchesQuery` with `MATCHES_QUERY_JS` (the `list` query and the page's filter box), `holds` with `cardRef`
+`matchesQuery` with `MATCH_RANK_JS` (the `list` query and the page's filter box), `holds` with `cardRef`
 / `signatureOf` / `cardRefOf` (naming a card, and noticing that it changed), and `dependsOf` with
 `laneSince`. The id's *spelling* is here too — `canonicalCardId`, `normalizeCardId`, `cardRef`, `cardArg` —
 while the allocator is `./id.ts`'s: the record owns how a caller names one, the
 counter owns which number is next.
 
 It must not drift from [`pile.ts`](./pile.ts): this module decides the shape every read is held to,
-`pile.ts` maps an older file onto it, and `SUPPORTED_VERSIONS` is the one list both read. **It sits at 561
-of the 600-line bar**, so the next field or rule has to take a line back rather than add one: the split
-into `note.ts` — the notes, their cap and their two normalizers — is declined, because one more floor
-module is one more node the `board` entry evaluates at registration, and a start pays every static
-import of an entry. The block left instead, when a trim was owed, because
+`pile.ts` maps an older file onto it, and `SUPPORTED_VERSIONS` is the one list both read. It sits under
+the 600-line bar, so it stays one module: the split into `note.ts` — the notes, their cap and their two
+normalizers — is declined, because one more floor module is one more node the `board` entry evaluates at
+registration, and a start pays every static import of an entry. The block left instead, when a trim was
+owed, because
 [`lane.ts`](./lane.ts)'s table is one every entry holding a card already pays.
 
 ### contract.ts
@@ -105,7 +105,7 @@ tables and the boundary, the record owns the shape.
 
 ### path.ts
 
-Every name in a board's directory — `<agent-dir>/board/<repo-key>/cards/0004.json` — as data:
+Every name in a board's directory — `<agent-dir>/repos/<id>/team/cards/0004.json` — as data:
 `BOARD_DIR_NAME`, `CARDS_DIR_NAME`, `ENDED_DIR_NAME`, `ARCHIVE_DIR_NAME`, `NEXT_ID_FILE`, `boardPaths`,
 `boardDirFor` and `fileNameFor`, plus `presenceDirFor` for the one place outside the store a board keeps
 state. `cards/` is the board, `archive/` is where a finished card is set aside, `ended/` keeps a `drop`'s

@@ -33,7 +33,7 @@
  * business.
  *
  * Value-only apart from path resolution through `lib/path.ts`, and that is the same resolution a
- * claim takes (`extensions/session-bus/resolve.ts`), so a card's `paths` mean one thing to the
+ * claim takes (`mail/resolve.ts`), so a card's `paths` mean one thing to the
  * gate and another to nobody.
  */
 

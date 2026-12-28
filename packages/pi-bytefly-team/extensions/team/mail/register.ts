@@ -1,5 +1,6 @@
 /**
- * session-bus — coordinate parallel Pi sessions on one repository.
+ * mail — the mail half of the team entry: joining the round, mail between members, path claims, and
+ * the `/mails` board.
  *
  * No session joins on start: it joins through `/team join`, in any mode. A start adopts the row its
  * own pane already owns, and beats it — so a `/reload` and a `/new` go on serving the row, its
@@ -13,7 +14,8 @@
  * pull-based until then: with the watch armed, new mail is reported at the next turn, or — with
  * `wake` — raises one turn as soon as the agent is idle, including right after a running turn settles.
  *
- * Load with:  pi --extension ./extensions/session-bus
+ * Registered by `../index.ts`; its enable switch still reads the one-release `session-bus` alias
+ * beside `team`, so a build that switches the old name off closes exactly this half.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";

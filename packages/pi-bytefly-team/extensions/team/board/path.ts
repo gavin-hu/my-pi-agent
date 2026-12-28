@@ -1,7 +1,7 @@
 /**
  * Every name in a board's directory, and the one place outside it a board keeps state.
  *
- * A board is a directory — `<agent-dir>/board/<repo-key>/cards/0004.json` — so these are the
+ * A board is a directory — `<agent-dir>/repos/<id>/team/cards/0004.json` — so these are the
  * names a reader follows rather than an index: `cards/` is the board, `archive/` is where a
  * finished card is set aside, `ended/` keeps the record of a `drop` alone, and the counter
  * beside them is the id two machines agree through (`id.ts`).

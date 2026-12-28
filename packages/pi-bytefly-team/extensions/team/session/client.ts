@@ -291,7 +291,7 @@ export function busLoaded(pi: Pick<ExtensionAPI, "getAllTools">): boolean {
 /**
  * Register this session on the bus: a row of its own, the details it handed over, and a watch.
  *
- * One call for both halves, because that is one act — see `register` in `extensions/session-bus` —
+ * One call for both halves, because that is one act — see `register` in `mail/register.ts` —
  * and one transport for both kinds of caller: the request travels on `pi.events` and the bus
  * answers it.
  *

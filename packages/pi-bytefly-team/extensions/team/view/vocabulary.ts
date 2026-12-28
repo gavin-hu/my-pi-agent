@@ -61,7 +61,7 @@ __RUNTIME__
 
   /**
    * The queue's order, its colours, and the tone a reason line wears — spliced in from
-   * lib/record/workflow/tone.ts, which the terminal reads through extensions/board/tone.ts. One
+   * lib/record/workflow/tone.ts, which the terminal reads through extensions/team/tone.ts. One
    * table, so a row cannot be the second-strongest reason and the quietest colour.
    */
   var DECISION_RANK = __DECISION_RANK__;
