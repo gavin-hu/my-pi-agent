@@ -23,13 +23,10 @@ import { isFileLine, isMarkerOnly, markedFiles, writtenFiles } from "./files.ts"
 import { extractPlanSteps } from "./projections.ts";
 import { FENCE, itemsOf, lineAttributeOf, sectionBodyOf, sectionRange } from "./scan.ts";
 import { type SectionId, sectionById, sectionTitle } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
-import { scanVerification } from "./verification.ts";
+import { scanVerification, type ShapeReader } from "./verification.ts";
 import { surfaceAdvisories, surfaceBlocks } from "./surface.ts";
 
-export { KIND_KEYS, type PlanKind, type Readings, readingsOf } from "./verification.ts";
-
-/** Which reader asks the rows: `write`'s refusal, or the review's gap row above the document. */
-export type ShapeReader = "review" | "write";
+export { KIND_KEYS, type PlanKind, type Readings, type ShapeReader, readingsOf } from "./verification.ts";
 
 /** One section's shape: what a writer is told it owes, and every fault the body earns. */
 export interface ShapeRule {

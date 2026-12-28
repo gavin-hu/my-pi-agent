@@ -28,7 +28,9 @@
 import { clipText } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { attributeOf, FENCE, type DocItem, lineAttributeOf, scanDoc, sectionRange, topLevel } from "./scan.ts";
 import { sectionHeadings } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
-import type { ShapeReader } from "./shape.ts";
+
+/** Which reader asks the rows: `write`'s refusal, or the review's gap row above the document. */
+export type ShapeReader = "review" | "write";
 
 /** The keys a plan's opener may carry, and what each declares. */
 export const KIND_KEYS = ["keeps", "reproduces"] as const;

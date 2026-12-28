@@ -44,7 +44,9 @@ import type { PlanState } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts"
 import type { ReviewSurface } from "./render/dialog.ts";
 import type { PlanSummary } from "./plans.ts";
 import type { SweepScope } from "./prune.ts";
-import type { SweepAnswer } from "./store-actions.ts";
+import type { PlanDeleteOutcome, SweepAnswer } from "./store-actions.ts";
+
+export type { PlanDeleteOutcome } from "./store-actions.ts";
 
 /**
  * How long ago a plan was modified: `today`, `3d ago`, `2mo ago`, `1y ago`.
@@ -144,7 +146,6 @@ export function formatPlanIndex(summaries: readonly PlanSummary[], dir: string, 
 }
 
 /** What a delete did, in the screen's terms: what to reload, or the sentence to show instead. */
-export type PlanDeleteOutcome = { removed: number } | { refused: string };
 
 /**
  * The four states a plan file can be in, in the order a reader asks for them: a signature nobody has

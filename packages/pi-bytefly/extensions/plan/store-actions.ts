@@ -15,7 +15,6 @@ import { basename } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { isRemoteTurn } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
-import type { PlanDeleteOutcome } from "./plan-index.ts";
 import type { PlanViewAction } from "./render/tui.ts";
 import type { StoredPlan } from "./plans.ts";
 import type { SweepScope } from "./prune.ts";
@@ -38,6 +37,9 @@ export interface StoreDoor {
  * because a question whose only honest answer is `n` is noise.
  */
 export type SweepAnswer = { question: string; run: () => Promise<string> } | { report: string };
+
+/** What removing one plan did: how many files it took, or why it refused. */
+export type PlanDeleteOutcome = { removed: number } | { refused: string };
 
 /** Open one plan's read-only page; a remote turn has no browser, so it names the file instead. */
 export async function viewPlan(door: StoreDoor, plan: StoredPlan): Promise<void> {

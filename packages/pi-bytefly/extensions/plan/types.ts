@@ -2,10 +2,10 @@
  * Shared types for the plan-mode extension.
  */
 
-import { Lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
-import type { PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
-import { SectionDigest } from "./doc/digest.ts";
-import { PlanAction } from "./runtime.ts";
+import type { Lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
+import type { PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/note.ts";
+import type { SectionDigest } from "./doc/digest.ts";
+import type { PlanAction } from "./doc/verbs.ts";
 
 export type { PlanAction };
 

@@ -15,7 +15,7 @@ import { NoteRefused, withDraftNote } from "../plan-note.ts";
 import { readPlanDocument } from "../doc/projections.ts";
 import { pageRevision, reviewText } from "../doc/digest.ts";
 import { PlanMovedError, PlanTooLargeError, type PlanStore, type StoredPlan } from "../plans.ts";
-import type { SaveResult } from "./web-router.ts";
+import type { SaveResult } from "./route.ts";
 
 /** What a write path reads: the store, and the anchor a save is validated against. */
 export interface WriteDeps {

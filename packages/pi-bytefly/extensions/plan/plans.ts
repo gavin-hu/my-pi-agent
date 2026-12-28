@@ -38,7 +38,9 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
 import { pageRevision } from "./doc/digest.ts";
 import { setCheckStatuses, stepMarks, type StepMark } from "./doc/projections.ts";
-import { indexPlans } from "./plan-listing.ts";
+import { indexPlans, type PlanSummary } from "./plan-listing.ts";
+
+export type { PlanSummary };
 import type { PlanNote, PlanState } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import type { NoteOutcomeClaim } from "./plan-note.ts";
 import type { PlanDeferred } from "./types.ts";
@@ -97,37 +99,6 @@ export interface WrittenPlan extends StoredPlan {
 	replaced?: { path: string; relativePath: string };
 	/** Notes the previous plan carried in a section this refinement removed, when any were dropped. */
 	notesDropped?: number;
-}
-
-/** One row of the plan index: enough to choose a plan without opening it. */
-export interface PlanSummary {
-	/** Absolute path. */
-	path: string;
-	/** How the path is shown to the user: `~`-shortened, since plans live outside the project. */
-	relativePath: string;
-	/** The plan's `# title`, or a title derived from the file name. */
-	title: string;
-	/** File modification time, ms since the epoch. */
-	modified: number;
-	bytes: number;
-	/** Steps done and total, or undefined for a file the store would not have written. */
-	steps?: { done: number; total: number };
-	/**
-	 * What the landing answered, for a closed plan: the merge, the claims left unproven in their own
-	 * words, and how many the plan holds.
-	 */
-	close?: { merge?: string; unproven: number; checks: number; unprovenClaims: string[] };
-	/** True when the file is over {@link MAX_PLAN_BYTES} and was listed without a read. */
-	oversize?: boolean;
-	/**
-	 * The state its own record puts it in, which is the lane `/plans` draws it under.
-	 *
-	 * Every row has one: a file too large to read, and one that throws while being read, are
-	 * `unrecorded` — the store cannot act on a record it never got.
-	 */
-	state: PlanState;
-	/** For `unrecorded` only: the line that says why no approval can cover this file. */
-	record?: { line: number; message: string };
 }
 
 export interface WritePlanInput {
