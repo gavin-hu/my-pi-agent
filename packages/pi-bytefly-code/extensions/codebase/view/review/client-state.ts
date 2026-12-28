@@ -12,10 +12,21 @@
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 import { plural as pluralImpl } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import type { IslandComment, IslandData } from "./island.ts";
+import {
+	fileState as fileStateImpl,
+	railNoteText as railNoteTextImpl,
+	splitPath as splitPathImpl,
+	stateWord as stateWordImpl,
+} from "./labels.ts";
 
 // Page-scope bindings for spliced bodies: the host's transpiler rewrites imported call sites to
 // namespaces the page never defines, while a local binding stays bare.
 const plural = pluralImpl;
+const fileState = fileStateImpl;
+const railNoteText = railNoteTextImpl;
+const splitPath = splitPathImpl;
+const stateWord = stateWordImpl;
 
 export interface Anchor {
 	side: "old" | "new";
@@ -32,28 +43,9 @@ export interface RangeAnchor {
 	row: number;
 }
 
-export interface ReviewComment {
-	id: string;
-	rel: string;
-	line: number;
-	side: string;
-	endLine?: number;
-	body: string;
-	state: string;
-	quote?: string;
-	parent?: string;
-}
+export type ReviewComment = IslandComment;
 
-export interface ReviewData {
-	comments?: ReviewComment[];
-	reviewed?: string[];
-	files?: number;
-	narrow?: number;
-	id?: string;
-	rev?: string;
-	token?: string;
-	limits: { quote: number; body: number };
-}
+export type ReviewData = Partial<Omit<IslandData, "limits">> & { limits: IslandData["limits"] };
 
 export interface DraftRecord {
 	id: string;
@@ -317,32 +309,22 @@ export function commentBody(data: ReviewData, id: string): string {
 }
 
 export function pageStateOf(data: ReviewData, path: string): string {
-	if (reviewedSet(data).has(path)) return "reviewed";
-	return commentsFor(data, path).length > 0 ? "commented" : "new";
-}
-
-export function stateWord(state: string): string {
-	// A file without a comment is not "unread": the page cannot know that.
-	return state === "reviewed" ? "marked reviewed" : "no comment";
+	return fileState(path, commentsFor(data, path), reviewedSet(data));
 }
 
 /**
  * What a row says about itself on its title, where the visible line no longer says it.
  *
- * The same rule as page.ts's railNote: the count if there is one, then the state where the
- * count leaves it unsaid. The markup case and the browser case hold the two to one answer (#817).
+ * The same rule as the server's rail note: the count if there is one, then the state where the
+ * count leaves it unsaid. Both cases call `railNoteText` (#817).
  */
 export function railNote(data: ReviewData, path: string): string {
 	const count = commentsFor(data, path).length;
 	const state = pageStateOf(data, path);
-	if (count === 0) return stateWord(state);
-	return plural(count, "comment") + (state === "reviewed" ? ", marked reviewed" : "");
+	return railNoteText(state, count, plural);
 }
 
-export function splitPath(path: string): { dir: string; name: string } {
-	const cut = path.lastIndexOf("/");
-	return cut < 0 ? { dir: "", name: path } : { dir: path.slice(0, cut), name: path.slice(cut + 1) };
-}
+export { splitPath, stateWord };
 
 /** A comment's opening words, so a head or a button names which one it is. */
 export function excerpt(text: string | null | undefined): string {
@@ -436,8 +418,10 @@ export const REVIEW_STATE_JS = [
 	reviewedSet,
 	commentsFor,
 	commentBody,
+	fileState,
 	pageStateOf,
 	stateWord,
+	railNoteText,
 	railNote,
 	splitPath,
 	excerpt,

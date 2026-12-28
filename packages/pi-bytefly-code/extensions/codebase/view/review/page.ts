@@ -35,33 +35,8 @@ import { REVIEW_NARROW_PX } from "./styles.ts";
 import { clientHref, REVIEW, THEME_TOGGLE_PATH } from "../../shell/views.ts";
 import { wrapButton } from "../wrap.ts";
 import { raw, type Html } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
-
-/** What the client is told about the page; the island carries it as one value. */
-export interface ReviewData {
-	/** The view's base inside the page, `/code/review`, as the page's own script reads it. */
-	base: string;
-	/** The page's write credential. */
-	token: string;
-	/** The review's id, or `""` before the first write. */
-	id: string;
-	scope: ReviewScope;
-	/** The preset naming that scope, when one does. */
-	preset?: ReviewPreset;
-	rev: string;
-	label: string;
-	comments: ReviewComment[];
-	reviewed: string[];
-	/**
-	 * How many files the scope holds — not how many this page draws. A focused page renders one
-	 * file and still speaks for the whole scope, so the count cannot come from the rail's rows.
-	 */
-	files: number;
-	limits: { comments: number; body: number; quote: number };
-	/** The width the rail folds at, which is also where the page wraps unless the reader said no. */
-	narrow: number;
-	/** The footer's first clause, built from whatever commits the snapshot holds. */
-	comparison: string;
-}
+import type { IslandData as ReviewData } from "./island.ts";
+import { fileState, railNoteText, splitPath } from "./labels.ts";
 
 /** One page render's inputs. */
 export interface ReviewPageInput {
@@ -166,43 +141,9 @@ export interface ReviewNotice {
 	asked?: string;
 }
 
-/** The state a file wears in the rail and on its head. */
-function fileState(rel: string, comments: readonly ReviewComment[], reviewed: ReadonlySet<string>): string {
-	if (reviewed.has(rel)) return "reviewed";
-	return comments.some((comment) => comment.rel === rel) ? "commented" : "new";
-}
-
-/** The word a file's own line says about its state. */
-function stateWord(state: string): string {
-	if (state === "reviewed") return "marked reviewed";
-	// A file without a comment is not "unread": the page cannot know that. The `commented`
-	// case never reaches here — a file with comments prints its count instead.
-	return "no comment";
-}
-
 /** A comment count as words: the one number a row shows, and it says what it counts. */
 function commentWords(count: number): string {
 	return plural(count, "comment");
-}
-
-/**
- * What a row says about itself on its title, now that its own line does not spend one on the state.
- *
- * The count first, because it is the fact the row's paper cannot carry; the state second, and only
- * where the count would otherwise hide it. `stateWord`'s judgement survives in full — a file without
- * a comment is not "unread" — as the sentence a screen reader and a hover hear, rather than a third
- * line a reader sees. The client holds the same rule (`client.ts`'s `railNote`): a spliced body
- * cannot import, and the markup case and the browser case hold the two to one answer.
- */
-function railNote(state: string, count: number): string {
-	if (count === 0) return stateWord(state);
-	return state === "reviewed" ? `${commentWords(count)}, marked reviewed` : commentWords(count);
-}
-
-/** A path split for the rail: its directory and its name. */
-function splitPath(rel: string): { dir: string; name: string } {
-	const cut = rel.lastIndexOf("/");
-	return cut < 0 ? { dir: "", name: rel } : { dir: rel.slice(0, cut), name: rel.slice(cut + 1) };
 }
 
 /**
@@ -234,7 +175,7 @@ function railRow(
 		meta: { add: file.add, del: file.del },
 		href: `#rv-file-${index}`,
 		current: index === 0,
-		note: `${file.rel} — ${railNote(state, count)}`,
+		note: `${file.rel} — ${railNoteText(state, count, plural)}`,
 	});
 }
 
