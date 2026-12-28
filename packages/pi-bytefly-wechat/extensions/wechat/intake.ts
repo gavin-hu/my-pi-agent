@@ -51,6 +51,11 @@ export const MAX_QUEUE = 8;
 /** Senders refused since the connection opened, capped so a spam run cannot fill the list. */
 const REFUSED_LABEL_CAP = 5;
 
+/** The one conversation's remembered language; a reconnect starts from English. */
+export interface LanguageMemory {
+	current?: PeerLanguage;
+}
+
 /**
  * The peer's language: from this text, else the last one they wrote.
  *
@@ -58,10 +63,10 @@ const REFUSED_LABEL_CAP = 5;
  * short reply ("ok", "1") would flip an established conversation back; English is the
  * fallback, so it needs no record of its own.
  */
-export function createLanguageOf(languages: Map<string, PeerLanguage>): (peer: string, text?: string) => PeerLanguage {
-	return (peer, text) => {
-		if (text && peerLanguage(text) === "zh") languages.set(peer, "zh");
-		return languages.get(peer) ?? "en";
+export function createLanguageOf(memory: LanguageMemory): (peer: string, text?: string) => PeerLanguage {
+	return (_peer, text) => {
+		if (text && peerLanguage(text) === "zh") memory.current = "zh";
+		return memory.current ?? "en";
 	};
 }
 

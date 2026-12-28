@@ -27,7 +27,7 @@ import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { peerKey, type PeerLanguage } from "./text/format.ts";
 import { notice } from "./text/notices.ts";
 import { createPresence } from "./conversation/presence.ts";
-import { createForgetToken, createIntake, createLanguageOf, type Counter } from "./intake.ts";
+import { createForgetToken, createIntake, createLanguageOf, type Counter, type LanguageMemory } from "./intake.ts";
 
 // The admission predicates, re-exported: they are the bridge's contract, and a caller
 // should not have to know which module inside it answers them.
@@ -157,13 +157,13 @@ export function createBridge(deps: BridgeDeps): Bridge {
 	const refused: Counter = { value: 0 };
 	/** Labels of refused senders, so the operator can allowlist one by name. */
 	const refusedPeers = new Set<string>();
-	/** The language each peer last wrote in, so a media-only message can answer. */
-	const languages = new Map<string, PeerLanguage>();
+	/** The one peer's last language, so a media-only message can answer. */
+	const language: LanguageMemory = {};
 	/** Peers already told that the queue is full, while it stays full. */
 	const overflow = new Set<string>();
 	const slashCommands = deps.slashCommands ?? SLASH_COMMANDS;
 	/** The peer's language memory: written here when a turn settles, read on every message. */
-	const languageOf = createLanguageOf(languages);
+	const languageOf = createLanguageOf(language);
 	const forgetToken = createForgetToken({ state: () => state, saveState: deps.saveState });
 
 	/** One turn runner per open connection: it owns the queue and the chat's turn. */
@@ -373,7 +373,7 @@ export function createBridge(deps: BridgeDeps): Bridge {
 	 * into the next one's status or hourly window.
 	 */
 	function resetEphemeral(): void {
-		languages.clear();
+		language.current = undefined;
 		overflow.clear();
 		refused.value = 0;
 		refusedPeers.clear();
@@ -526,7 +526,7 @@ export function createBridge(deps: BridgeDeps): Bridge {
 					presence.stopTyping();
 					void presence.typingOff();
 					presence.pruneTyping();
-					languages.set(item.peer, item.language);
+					language.current = item.language;
 				},
 				notify,
 				now: deps.now,

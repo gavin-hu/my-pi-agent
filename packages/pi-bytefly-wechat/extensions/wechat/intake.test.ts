@@ -129,7 +129,7 @@ function harness(options: HarnessOptions = {}) {
 		}),
 		budget: createTurnBudget(0, () => 1000),
 		admission: fakeAdmission(queue),
-		languageOf: createLanguageOf(new Map()),
+		languageOf: createLanguageOf({}),
 		reply: async (_target, text) => {
 			sent.push(text);
 			return true;
