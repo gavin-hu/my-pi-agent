@@ -27,7 +27,7 @@ import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import type { Teardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
 import { repoRoot, unlockWorktree } from "./git.ts";
-import { analyzeBashCommand, guardFileTool, guardPowershellTool, isUnverifiable } from "./guard.ts";
+import { analyzeBashCommand, guardFileTool, guardPowershellTool, guardToolCwd, isUnverifiable } from "./guard.ts";
 import {
 	enterWorktree,
 	findInactiveOverrides,
@@ -232,6 +232,8 @@ export function registerWorktree(pi: ExtensionAPI, { entryPath, createBuiltin }:
 		// The Windows shell has no re-rooting and no guard, so it is refused rather
 		// than checked; the switch that allows it is reported as a gap.
 		if (event.toolName === "powershell") return guardPowershellTool(config);
+		const cwdBlock = guardToolCwd(event.toolName, event.input as Record<string, unknown>, state.path);
+		if (cwdBlock) return cwdBlock;
 		return guardFileTool(event.toolName, event.input, state.path, config);
 	});
 
