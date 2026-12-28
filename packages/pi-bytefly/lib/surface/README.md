@@ -36,7 +36,9 @@ and serves through the same cacheable asset response as the page's client script
 The data path stays one shape: the server renders HTML with a JSON island (or a client-rendered
 shell) carrying no trusted markup from model or file text, the browser paints through `textContent`
 and the shared client runtime, and writes go through token-guarded routes with a stale-preview
-conflict check. Nothing in `surface/` reads Pi or the record; the extensions hand it plain values.
+conflict check. Nothing in `surface/` reads the record or session state; the extensions hand it
+plain values. The TUI kit composes Pi's own UI primitives (`@earendil-works/pi-tui`) and theme/glyph
+types (`@earendil-works/pi-coding-agent`), and no surface module imports `lib/record/`.
 The kit is base-owned and names no facet: the plan review ships in base, and facet pages (code
 browse/review, team board/desk) mount their own routers and stylesheets from their packs while
 importing the same kit, so a missing facet removes only its page.
