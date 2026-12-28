@@ -44,13 +44,10 @@ import { type InlineContext, type LinkDefinition, referenceLabel, renderInline }
 import {
 	closesComment,
 	closesSuppressed,
-	closeHtmlSink,
-	createHtmlSink,
 	htmlBlockStart,
-	type HtmlSink,
 	opensComment,
-	sanitizeHtmlBlock,
-} from "./raw-html.ts";
+} from "./html-policy.ts";
+import { closeHtmlSink, createHtmlSink, type HtmlSink, sanitizeHtmlBlock } from "./raw-html.ts";
 import type { LinkBase } from "./urls.ts";
 
 /** A link reference definition: `[id]: dest "title"`. */

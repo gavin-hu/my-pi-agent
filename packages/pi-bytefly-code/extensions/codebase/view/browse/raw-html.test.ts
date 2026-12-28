@@ -5,7 +5,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { renderMarkdown } from "./markdown.ts";
-import { closesSuppressed, htmlBlockStart, sanitizeInlineTag } from "./raw-html.ts";
+import { closesSuppressed, htmlBlockStart } from "./html-policy.ts";
+import { sanitizeInlineTag } from "./raw-html.ts";
 import { AT_ROOT, htmlBlock } from "../../../../fixtures/file-browse-view.ts";
 
 describe("Markdown raw HTML", () => {
