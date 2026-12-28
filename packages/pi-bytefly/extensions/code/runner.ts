@@ -10,6 +10,7 @@
 import { accessSync, constants, statSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { withProcessEnv } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 
 export interface CodeResult {
 	stdout: string;
@@ -65,26 +66,15 @@ export function codegraphOnPath(env: NodeJS.ProcessEnv = process.env): boolean {
 /** Run codegraph through `pi.exec`, overlaying telemetry-off env around the child start. */
 export function createCodeRunner(pi: Pick<ExtensionAPI, "exec">): RunCode {
 	return async (args, options) => {
-		const saved: Array<[string, string | undefined]> = [];
-		let pending: ReturnType<ExtensionAPI["exec"]>;
 		const overlay: Record<string, string> = { ...CODE_RUNNER_ENV, ...(options.env ?? {}) };
-		try {
-			for (const [key, value] of Object.entries(overlay)) {
-				saved.push([key, process.env[key]]);
-				process.env[key] = value;
-			}
-			pending = pi.exec("codegraph", args, {
+		const pending = withProcessEnv(overlay, () =>
+			pi.exec("codegraph", args, {
 				cwd: options.cwd,
 				...(options.timeoutMs === undefined ? {} : { timeout: options.timeoutMs }),
 				...(options.maxBuffer === undefined ? {} : { maxBuffer: options.maxBuffer }),
 				...(options.signal === undefined ? {} : { signal: options.signal }),
-			});
-		} finally {
-			for (const [key, value] of saved) {
-				if (value === undefined) delete process.env[key];
-				else process.env[key] = value;
-			}
-		}
+			}),
+		);
 		const result = await pending;
 		return {
 			stdout: result.stdout,

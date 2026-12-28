@@ -8,6 +8,29 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 
+/**
+ * Overlay environment variables for one synchronous call and restore them before returning.
+ *
+ * Host exec seams without an env option use this around the call that starts the child: the child
+ * copies the environment at spawn, so the overlay must not span an await. A callback that awaits
+ * would leave the overlay visible to sibling work; keep the wrapper around the synchronous start.
+ */
+export function withProcessEnv<T>(overlay: Readonly<Record<string, string>>, run: () => T): T {
+	const saved: Array<[string, string | undefined]> = [];
+	try {
+		for (const [key, value] of Object.entries(overlay)) {
+			saved.push([key, process.env[key]]);
+			process.env[key] = value;
+		}
+		return run();
+	} finally {
+		for (const [key, value] of saved) {
+			if (value === undefined) delete process.env[key];
+			else process.env[key] = value;
+		}
+	}
+}
+
 /** Env var holding the active worktree path, set by the worktree extension. */
 export const ENV_ROOT = "PI_WORKTREE_ROOT";
 

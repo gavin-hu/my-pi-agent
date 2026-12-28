@@ -12,6 +12,7 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../../base/errors.ts";
+import { withProcessEnv } from "../env.ts";
 
 export interface GitResult {
 	stdout: string;
@@ -101,19 +102,7 @@ function execGit(
 	env: GitEnv | undefined,
 ): ReturnType<ExtensionAPI["exec"]> {
 	if (env === undefined) return pi.exec("git", args, options);
-	const saved: Array<[string, string | undefined]> = [];
-	try {
-		for (const [key, value] of Object.entries(env)) {
-			saved.push([key, process.env[key]]);
-			process.env[key] = value;
-		}
-		return pi.exec("git", args, options);
-	} finally {
-		for (const [key, value] of saved) {
-			if (value === undefined) delete process.env[key];
-			else process.env[key] = value;
-		}
-	}
+	return withProcessEnv(env, () => pi.exec("git", args, options));
 }
 
 /** Run git through `pi.exec`, mapping `timeoutMs` to Pi's `timeout` option. */
