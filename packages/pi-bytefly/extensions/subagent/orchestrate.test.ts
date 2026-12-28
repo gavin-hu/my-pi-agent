@@ -175,7 +175,7 @@ describe("workflow mode", () => {
 		expect(result.details.total).toBe(4);
 
 		const text = outputText(result);
-		expect(text).toContain("Workflow: 4/4 steps · 4 runs");
+		expect(text).toContain("Workflow: 3/4 steps · 1 skipped · 4 runs");
 		expect(text).toContain("### [check] skipped · scan.clean=false");
 		expect(text).toContain("### [fix.1] worker · completed");
 		expect(text).toContain("### [join] worker · completed");
@@ -185,6 +185,18 @@ describe("workflow mode", () => {
 		const last = updates.at(-1);
 		expect(last?.results).toHaveLength(4);
 		expect(last?.steps?.map((step) => step.state)).toEqual(["ran", "skipped", "expanded", "ran"]);
+	});
+
+	test("a clean workflow counts every settled step", async () => {
+		const steps: StepSpec[] = [
+			{ id: "a", agent: "worker", task: "a" },
+			{ id: "b", agent: "worker", task: "b", from: ["a"] },
+		];
+		const result = await runWorkflowMode(
+			context({ steps }, async (options) => resultFor(options, options.task)),
+			graphOf(steps),
+		);
+		expect(outputText(result)).toContain("Workflow: 2/2 steps · 2 runs");
 	});
 
 	test("a failed run starves its descendants, which say what they waited on", async () => {
@@ -210,7 +222,7 @@ describe("workflow mode", () => {
 			{ id: "c", agent: "worker", kind: "run", state: "not-reached", from: ["b"] },
 		]);
 		const text = outputText(result);
-		expect(text).toContain("2/3 steps");
+		expect(text).toContain("Workflow: 0/3 steps · 1 failed · 2 not reached · 1 run");
 		expect(text).toContain("### [b] not reached · waits on a");
 		expect(text).toContain("### [c] not reached · waits on b");
 	});
@@ -262,6 +274,7 @@ describe("workflow mode", () => {
 			record: 3,
 		});
 		const text = outputText(result);
+		expect(text).toContain("Workflow: 2/3 steps · 1 failed · 4 runs");
 		expect(text).toContain("### [fan.2] worker · failed");
 		expect(text).toContain("### [done] worker · completed");
 	});
@@ -291,7 +304,37 @@ describe("workflow mode", () => {
 			state: "skipped",
 			reason: { field: "budget", value: "2 runs" },
 		});
+		expect(outputText(result)).toContain("Workflow: 2/3 steps · 1 skipped · 2 runs");
 		expect(outputText(result)).toContain("### [c] skipped · budget=2 runs");
+	});
+
+	test("the run budget reports the fan-out items it does not dispatch", async () => {
+		const steps: StepSpec[] = [
+			{ id: "scan", agent: "explorer", task: "scan" },
+			{ id: "fan", agent: "worker", task: "work {item}", from: ["scan"], items: { over: "scan.files" } },
+		];
+		const calls: RunOptions[] = [];
+		const result = await runWorkflowMode(
+			context({ steps, budget: { runs: 2 } }, async (options) => {
+				calls.push(options);
+				if (options.agentName === "explorer") {
+					return resultFor(options, JSON.stringify({ files: ["a", "b", "c"] }));
+				}
+				return resultFor(options, `done ${options.task}`);
+			}),
+			graphOf(steps),
+		);
+		expect(flaggedError(result)).toBe(false);
+		expect(calls).toHaveLength(2);
+		expect(result.details.steps?.[1]).toMatchObject({
+			id: "fan",
+			state: "expanded",
+			children: [1],
+			verdict: { done: 1, failed: 0, total: 1 },
+		});
+		const text = outputText(result);
+		expect(text).toContain("Workflow: 2/2 steps · 2 runs");
+		expect(text).toContain("2 of 3 items of `fan` not dispatched (budget 2 runs).");
 	});
 
 	test("the input budget stops between waves and never kills the wave that crossed it", async () => {

@@ -2,7 +2,7 @@
  * The palettes this pack ships, held to the floors a reader leans on: contrast on every plane a
  * palette paints, role separation and colour-vision survival, grounds and syntax that stay apart.
  *
- * The arithmetic is `./colour.ts`'s own, so the palette and the suite cannot measure in two
+ * The arithmetic is `./theme.ts`'s own, so the palette and the suite cannot measure in two
  * arithmetics. The three shipped files state both their terminal palette and the web token set per
  * canvas; this suite reads every one of them, for every shipped theme.
  */
@@ -11,8 +11,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { distance, hueGap, ratio, simulate } from "./colour.ts";
-import { asThemeDocument, isHex, resolve, type ThemeDocument } from "./theme.ts";
+import { asThemeDocument, distance, hueGap, isHex, ratio, resolve, simulate, type ThemeDocument } from "./theme.ts";
 
 const AA = 4.5;
 const AA_LARGE = 3;

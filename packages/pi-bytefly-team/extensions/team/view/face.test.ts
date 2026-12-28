@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { ratio } from "@gavin-hu/pi-bytefly/lib/base/colour.ts";
+import { ratio } from "@gavin-hu/pi-bytefly/lib/base/theme.ts";
 import { WEB_THEME_CSS, WEB_THEME_TOKENS } from "@gavin-hu/pi-bytefly/lib/surface/web/tokens.ts";
 import { BOARD_CSS, LANE_PAPER } from "./styles.ts";
 

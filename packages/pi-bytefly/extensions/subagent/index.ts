@@ -19,7 +19,6 @@
 import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { SUBAGENT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import { failedResult as toolFailedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import {
 	type AgentConfig,
 	type AgentScope,
@@ -30,9 +29,9 @@ import {
 } from "./agents.ts";
 import { loadSubagentConfig, type SubagentConfig } from "./config.ts";
 import { createLiveChildren } from "./live.ts";
-import { runSingleMode, runWorkflowMode, type ModeContext } from "./orchestrate.ts";
+import { failedResult, runSingleMode, runWorkflowMode, type ModeContext } from "./orchestrate.ts";
 import { renderSubagentCall, renderSubagentResult } from "./render.ts";
-import { SubagentToolResult, toSubagentStructured } from "./result.ts";
+import { SubagentToolResult } from "./result.ts";
 import { SUBAGENT_FINISHED_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { finishedEvent } from "./accounting.ts";
 import { runSingleAgent, type RunOptions } from "./run.ts";
@@ -46,12 +45,6 @@ export const TOOL_NAME = SUBAGENT_TOOL;
 /** Overridable runner, so tests can drive the shapes without spawning. */
 interface SubagentDeps {
 	run?: (options: RunOptions) => Promise<SingleResult>;
-}
-
-/** A failed subagent result: error text plus its structured mirror. */
-function failedResult(text: string, details: SubagentDetails) {
-	const full: SubagentDetails = { ...details, error: text };
-	return toolFailedResult(text, full, toSubagentStructured(full));
 }
 
 const AGENT_NAMES = formatAgentNames(BUILTIN_AGENTS);
@@ -158,11 +151,14 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 				thinkingLevel: ctx.thinkingLevel,
 			};
 
+			// A call naming `steps` is a workflow even when the call is refused: the failure block
+			// must not tell a consumer it asked for a single run.
+			const requestedMode = args.steps !== undefined ? "workflow" : "single";
 			const resolution = resolveMode(args);
 			if ("error" in resolution) {
 				const roster = discoverAgents(root, args.agentScope ?? "user").agents;
 				return failedResult(`${resolution.error} Available agents: ${formatAgentList(roster)}`, {
-					mode: "single",
+					mode: requestedMode,
 					results: [],
 				} satisfies SubagentDetails);
 			}
@@ -174,7 +170,7 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 			if (mode === "workflow") {
 				const planned = planGraph(args.steps ?? []);
 				if ("error" in planned) {
-					return failedResult(planned.error, { mode: "single", results: [] } satisfies SubagentDetails);
+					return failedResult(planned.error, { mode: "workflow", results: [] } satisfies SubagentDetails);
 				}
 				workflow = planned.graph;
 			}

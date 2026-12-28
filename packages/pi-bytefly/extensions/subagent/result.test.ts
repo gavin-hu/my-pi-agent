@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { toSubagentStructured } from "./result.ts";
+import { Check } from "typebox/value";
+import { SubagentToolResult, toSubagentStructured } from "./result.ts";
 import type { RunRecord, SubagentDetails } from "./types.ts";
 
 const record: RunRecord = {
@@ -56,6 +57,36 @@ describe("subagent structuredContent", () => {
 			results: [],
 			error: "provide an agent and a task.",
 		});
+	});
+
+	test("the full mirror carries exactly the fields the output schema publishes", () => {
+		const full: SubagentDetails = {
+			mode: "workflow",
+			results: [record],
+			error: "none",
+			agentScope: "both",
+			projectAgentsDir: "/repo/.pi/agents",
+			readOnly: true,
+			total: 1,
+			steps: [
+				{
+					id: "scan",
+					agent: "explorer",
+					kind: "fanout",
+					state: "expanded",
+					reads: ["files"],
+					from: ["seed"],
+					record: 0,
+					children: [0],
+					reason: { field: "files", value: 1 },
+					verdict: { done: 1, failed: 0, total: 1 },
+				},
+			],
+			budget: { runs: { used: 1, cap: 4 }, input: { used: 10, cap: 1000 } },
+		};
+		const mirrored = toSubagentStructured(full);
+		expect(Object.keys(mirrored).sort()).toEqual(Object.keys(SubagentToolResult.properties).sort());
+		expect(Check(SubagentToolResult, mirrored)).toBe(true);
 	});
 
 	test("mirrors workflow steps, skipped reasons and budget facts", () => {

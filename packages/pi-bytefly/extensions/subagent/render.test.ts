@@ -110,6 +110,37 @@ describe("the expanded result", () => {
 		expect(expanded.roles.has("toolOutput")).toBe(true);
 	});
 
+	test("counts only settled clean steps in a workflow rollup", () => {
+		const ok = runRecord({ task: "ok" });
+		const bad = runRecord({ task: "bad", exitCode: 1, errorMessage: "boom", items: [], finalOutput: "" });
+		const details: SubagentDetails = {
+			mode: "workflow",
+			results: [ok, bad],
+			steps: [
+				{ id: "ok", agent: "worker", kind: "run", state: "ran", record: 0 },
+				{
+					id: "skip",
+					agent: "worker",
+					kind: "run",
+					state: "skipped",
+					reason: { field: "ok", value: false },
+				},
+				{ id: "bad", agent: "worker", kind: "run", state: "ran", record: 1 },
+				{ id: "late", agent: "worker", kind: "run", state: "not-reached", from: ["bad"] },
+			],
+			total: 4,
+		};
+		const lines = renderSubagentResult({ content: [], details }, { expanded: false, now: 0 }, plainTheme, {
+			state: {},
+			invalidate: () => {},
+		}).render(100);
+		const rollup = lines.find((line) => line.includes("1/4 steps")) ?? "";
+		expect(rollup).toContain("1/4 steps");
+		expect(rollup).toContain("1 failed");
+		expect(rollup).toContain("1 skipped");
+		expect(rollup).toContain("1 not reached");
+	});
+
 	test("keeps an expanded step error's status role instead of overpainting it faint", () => {
 		const failed = runRecord({ exitCode: 1, errorMessage: "boom", items: [], finalOutput: "" });
 		const details: SubagentDetails = {

@@ -33,6 +33,7 @@ import { mkdir, readdir, rename, rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { DIR_MODE, JSON_SUFFIX, publishNew, readJsonResult } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { sanitizeUntrustedLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { asNumber } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
 import { isPidAlive, type LivenessFn } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import { sessionMarkerPath } from "../paths.ts";
 import { readExitStatus } from "../status.ts";
@@ -123,11 +124,6 @@ function legacyText(value: unknown): string | null {
 	return value.length === 0 ? null : value;
 }
 
-/** A finite number, or the fallback this record's field falls back to. */
-function numberOr(value: unknown, fallback: number | null): number | null {
-	return typeof value === "number" && Number.isFinite(value) ? value : fallback;
-}
-
 /** The id a raw entry names, so a record this build will not read can still be reported. */
 function idOf(raw: unknown): string | undefined {
 	if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return undefined;
@@ -148,7 +144,7 @@ function legacyRecordOf(raw: unknown, sessionId: string): LegacyRecord | undefin
 	const command = legacyText(job.command);
 	const cwd = legacyText(job.cwd);
 	const status = JOB_STATUSES.find((candidate) => candidate === job.status);
-	const startedAt = numberOr(job.startedAt, null);
+	const startedAt = asNumber(job.startedAt) ?? null;
 	if (id === null || jobIdNumber(id) === undefined) return undefined;
 	if (command === null || cwd === null || status === undefined) return undefined;
 	if (startedAt === null) return undefined;
@@ -166,9 +162,9 @@ function legacyRecordOf(raw: unknown, sessionId: string): LegacyRecord | undefin
 		wake: job.wake === true,
 		stdin: job.stdin === true,
 		status,
-		code: numberOr(job.exitCode, null),
+		code: asNumber(job.exitCode) ?? null,
 		signal: legacyText(job.signal),
-		finishedAt: numberOr(job.finishedAt, null),
+		finishedAt: asNumber(job.finishedAt) ?? null,
 		logPath: legacyText(job.logPath),
 		statusPath: legacyText(job.statusPath),
 		sessionId: legacyText(job.sessionId) ?? sessionId,

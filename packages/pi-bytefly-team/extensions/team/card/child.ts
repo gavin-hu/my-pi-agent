@@ -1,13 +1,11 @@
 /**
  * A spawned command's lifecycle: spawn, tree-kill, escalate, and drain.
  *
- * A `job` command source is a process whose merged stdout and
+ * A verification command is a process whose merged stdout and
  * stderr feed its owner. This module owns the process side only — the spawn, the
  * SIGTERM → SIGKILL grace, and the shutdown drain — over the injected `SpawnFn`
- * and `KillTreeFn` seams, so each owner keeps its own status, repaint, and clock.
- * The escalation has one body and one default (`KILL_GRACE_MS`); each owner passes
- * its configured grace, so `job` escalates at its `killGraceMs`.
- * own, and neither re-implements the SIGTERM → SIGKILL step.
+ * and `KillTreeFn` seams, so the caller keeps its own status, repaint, and clock.
+ * The escalation has one body and one default (`KILL_GRACE_MS`).
  *
  * Value-only: the child handle and its escalation timer live on the caller's
  * slot, never here, because Pi loads each extension with its own module cache.
@@ -20,7 +18,7 @@ import {
 	type SpawnFn,
 	type SpawnedProcess,
 	type SpawnOptions,
-} from "./spawn.ts";
+} from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 
 /** Grace period before a stopped command is escalated to SIGKILL. */
 export const KILL_GRACE_MS = 2000;

@@ -8,7 +8,7 @@
  * character survives intact.
  *
  * `\r` is not treated as a break: a progress rewrite belongs to the sanitizer
- * (`sanitizeUntrustedLine` in `lib/format.ts`, which keeps the text after the
+ * (`sanitizeUntrustedLine` in `lib/base/text.ts`, which keeps the text after the
  * last carriage return), and breaking on it here would turn one rewritten line
  * into several.
  *

@@ -8,11 +8,11 @@
  * Value-only: every recorder and queue is created per call.
  */
 
-import { createCipheriv } from "node:crypto";
 import type { BridgeDeps } from "../extensions/wechat/bridge.ts";
 import type { WechatClient } from "../extensions/wechat/transport/client.ts";
 import { DEFAULT_CONFIG } from "../extensions/wechat/config.ts";
 import type { ChatTurn } from "../extensions/wechat/host/chat.ts";
+import { encryptEcb } from "../extensions/wechat/transport/media.ts";
 import type { BotCredentials, UpdatesResponse, WechatState, WeixinMessage } from "../extensions/wechat/types.ts";
 import { tempDir } from "./env.ts";
 
@@ -77,8 +77,7 @@ export function inboundFile(peer = owner): WeixinMessage {
 }
 
 export function encrypt(plain: Uint8Array): Buffer {
-	const cipher = createCipheriv("aes-128-ecb", key, null);
-	return Buffer.concat([cipher.update(plain), cipher.final()]);
+	return encryptEcb(plain, key);
 }
 
 export function updates(msgs: WeixinMessage[], buf = "c1"): UpdatesResponse {

@@ -70,7 +70,66 @@ export interface PlannedGraph {
  * pass places nothing is in a cycle, and the error names it: the caller declared a graph the
  * dispatcher cannot start, which is a fact about the call rather than about any run.
  */
+/**
+ * What is wrong with the references a step makes, or `undefined` when they are all resolvable.
+ *
+ * Only references the graph can answer about are refused: a field or token that names a declared
+ * step must name one of the step's parents, a guard or fan-out needs a parent to read from, and
+ * `{previous}`/`{item}` need the parent or fan-out that defines them. Any other brace token stays
+ * literal text, so a task may still carry `{…}` without the graph claiming it is a reference.
+ */
+function referenceError(steps: readonly StepSpec[]): string | undefined {
+	const ids = new Set(steps.map((step) => step.id));
+	for (const spec of steps) {
+		const parents = spec.from ?? [];
+		const parentSet = new Set(parents);
+		const fieldError = (field: string, what: string): string | undefined => {
+			if (!field) return `Step \`${spec.id}\` declares ${what} without a field to read.`;
+			if (parents.length === 0) {
+				return `Step \`${spec.id}\` declares ${what} but waits on no parent: there is no reply to read.`;
+			}
+			const [head] = field.split(".");
+			if (head !== undefined && parentSet.has(head)) return undefined;
+			if (parents.length > 1) {
+				return `Step \`${spec.id}\` reads \`${field}\` from several parents: name one of ${parents.map((id) => `\`${id}\``).join(", ")}.`;
+			}
+			if (head !== undefined && ids.has(head)) {
+				return `Step \`${spec.id}\` reads \`${field}\` but \`${head}\` is not a parent of it; add it to \`from\`.`;
+			}
+			return undefined;
+		};
+		if (spec.when) {
+			const error = fieldError(spec.when.field, "a `when` guard");
+			if (error) return error;
+		}
+		if (spec.items) {
+			const error = fieldError(spec.items.over, "an `items` fan-out");
+			if (error) return error;
+		}
+		for (const [token, name] of spec.task.matchAll(/\{([^{}\s]+)\}/g)) {
+			if (name === "previous") {
+				if (parents.length === 0) {
+					return `Step \`${spec.id}\` uses \`${token}\` but waits on no parent: there is no reply to hand down.`;
+				}
+				continue;
+			}
+			if (name === "item" || name.startsWith("item.")) {
+				if (!spec.items) return `Step \`${spec.id}\` uses \`${token}\` but is not an \`items\` fan-out.`;
+				continue;
+			}
+			const [head] = name.split(".");
+			if (head === undefined || !ids.has(head)) continue;
+			if (!parentSet.has(head)) {
+				return `Step \`${spec.id}\` task reads \`${token}\` but \`${head}\` is not a parent of it; add it to \`from\`.`;
+			}
+		}
+	}
+	return undefined;
+}
+
 export function planGraph(steps: readonly StepSpec[]): { graph: PlannedGraph } | { error: string } {
+	const references = referenceError(steps);
+	if (references) return { error: references };
 	const byId = new Map<string, PlacedStep>();
 	steps.forEach((spec, index) => byId.set(spec.id, { index, spec }));
 	const parentsOf = (step: StepSpec): string[] => step.from ?? [];

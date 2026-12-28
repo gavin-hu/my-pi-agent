@@ -27,8 +27,8 @@ import {
 	reuseBuilding,
 	reuseLines,
 	TailResult,
+	textRows,
 	toolDetails,
-	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import type { SessionBus, TeamDoors } from "./bus-types.ts";
@@ -183,12 +183,6 @@ const NEEDS_PERSON = (verb: string, door: string): string =>
 
 /** When the list has no free name: the draw answers nothing rather than inventing a word. */
 const UNNAMED = "no name in `team.names` is free — `/team join <label>`, typed by a person, names one.";
-
-/** One row per line of a multi-line string, split before the width kit wraps it. */
-function textRows(text: string): WidthLine[] {
-	if (text === "") return [];
-	return text.split("\n").map((line) => ({ text: line, fold: "wrap" }));
-}
 
 export function registerTools(
 	pi: ExtensionAPI,
@@ -530,7 +524,7 @@ export function registerTools(
 			}
 			const details = toolDetails<TeamToolDetails>(result.details);
 			const outcome = detailsOrLine(theme, result, options.expanded, details);
-			if ("line" in outcome) return reuseLines(context?.lastComponent, textRows(outcome.line));
+			if ("line" in outcome) return reuseLines(context?.lastComponent, textRows(outcome.line, "wrap"));
 			const value = outcome.details;
 			const full = resultSections(value);
 			const sections = options.expanded ? full : undefined;

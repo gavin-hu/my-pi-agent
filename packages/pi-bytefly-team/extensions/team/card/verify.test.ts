@@ -16,7 +16,7 @@ import { EventEmitter } from "node:events";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { createChildSupervisor } from "@gavin-hu/pi-bytefly/lib/host/child.ts";
+import { createChildSupervisor } from "./child.ts";
 import type { SpawnedProcess, SpawnFn } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import {
 	defaultVerifyRun,

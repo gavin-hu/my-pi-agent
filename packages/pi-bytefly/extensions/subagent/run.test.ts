@@ -121,6 +121,7 @@ describe("agent resolution and the child refusal", () => {
 			const calls: SpawnCall[] = [];
 			const result = await runSingleAgent(baseOptions({ agentName: "ghost", spawn: spawner(fakeChild(), calls) }));
 			expect(result.exitCode).toBe(1);
+			expect(result.finishedAt).toBeDefined();
 			expect(result.stderr).toContain('Unknown agent: "ghost"');
 			expect(result.stderr).toContain("Available agents:");
 			expect(calls).toHaveLength(0);

@@ -8,8 +8,8 @@
 
 import { join } from "node:path";
 import { CONFIG_DIR_NAME, getAgentDir } from "@earendil-works/pi-coding-agent";
-import { readJson } from "./files.ts";
-import { projectDocumentRoot } from "./config.ts";
+import { readJson } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { projectDocumentRoot } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
 
 /** Which of the two appearance preferences a settings file names. */
 export interface ExplicitPiSettings {
