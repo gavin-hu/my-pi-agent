@@ -15,8 +15,6 @@
 
 import { homedir } from "node:os";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { resolveEffectiveCwd, worktreeBranch, worktreeIsolated } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
-import { CONFIG } from "../config.ts";
 import type { DelegationLedger } from "../delegation.ts";
 import { createPricer } from "../price/price.ts";
 import type { ByteflyConfig } from "../price/types.ts";
@@ -92,16 +90,16 @@ export function createSnapshotReader(
 		const model = current
 			? { id: current.id, provider: current.provider, reasoning: current.reasoning === true }
 			: null;
-		const isolated = worktreeIsolated();
 
 		return {
-			// The effective workspace root, so a worktree session draws the tree its tools work in.
-			cwd: resolveEffectiveCwd(ctx.cwd),
+			// The session checkout, and the home it shortens against: neither is a read, so a frame asks
+			// the context and gets an answer. Isolation is carried by the worktree status chip.
+			cwd: ctx.cwd,
 			home,
 			// The counts are held for the same reason: the read behind them is a process, and a frame asks
 			// the resolver rather than git.
 			tracking: resolveTracking(),
-			branch: isolated ? (worktreeBranch() ?? CONFIG.labels.detached) : footerData.getGitBranch(),
+			branch: footerData.getGitBranch(),
 			statuses: footerData.getExtensionStatuses(),
 			model,
 			thinkingLevel: ctx.thinkingLevel ?? null,

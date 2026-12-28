@@ -17,7 +17,6 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import type { Tracking } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 
@@ -61,7 +60,7 @@ export function createTrackingReader(pi: Pick<ExtensionAPI, "exec">, deps: Track
 		sync: async (ctx) => {
 			let next: Tracking | undefined;
 			try {
-				next = await read(realPathOfNearest(resolveEffectiveCwd(ctx.cwd)));
+				next = await read(realPathOfNearest(ctx.cwd));
 			} catch {
 				// Keep the last counts: a failed read is not a branch that caught up.
 				return false;

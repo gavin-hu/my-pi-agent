@@ -15,7 +15,7 @@
  */
 
 import { type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { SUBAGENT_FINISHED_CHANNEL, WORKTREE_CHANGED_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import { SUBAGENT_FINISHED_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import type { Tracking } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import {
@@ -143,14 +143,6 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 		void refreshContributions();
 	});
 
-	// Entering or leaving a worktree moves the path, branch and tracking the bar draws; repaint and
-	// ask the tracking reader for the new tree's counts.
-	pi.events.on(WORKTREE_CHANGED_CHANNEL, () => {
-		const ctx = installed;
-		if (ctx === undefined) return;
-		void refreshTracking(ctx).then(() => liveTui?.requestRender());
-	});
-
 	/** The installed reader, while a footer is up: the unpriced notice reads it after a turn. */
 	let installedRead: SnapshotReader | undefined;
 	/** The unpriced notice is once per session, so a re-install must not repeat it. */
@@ -210,9 +202,8 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 		install(ctx);
 	});
 	pi.on("session_tree", (_event, ctx) => install(ctx));
-	// A session can move inside a run — entering a worktree changes the effective root and branch, and
-	// the snapshot derives both from the published workspace on the next frame. The counts are not
-	// free, so they are re-read where a run begins and where the workspace changes.
+	// The place cells name the session checkout; a worktree is shown by its status chip. The counts
+	// are not free, so they are re-read where a run begins.
 	pi.on("turn_start", (_event, ctx) => {
 		if (ctx.mode !== "tui") return;
 		// A commit lands during a run, so the counts are re-read where the run settles rather than only
