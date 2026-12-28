@@ -130,6 +130,20 @@ describe("the cached review reader", () => {
 		const reread = await current.snapshot();
 		expect(reread).toEqual(status);
 
+		// A refused token reads no diff and prunes no mark: move the file so a snapshot read would
+		// be visible, then post with the wrong token.
+		writeFileSync(join(root, "a.ts"), "moved\n");
+		const refused = await reply(
+			handler,
+			request("POST", "/api/comment", {
+				token: "wrong-token",
+				rev,
+				comment: { rel: "a.ts", line: 1, side: "new", body: "hi" },
+			}),
+		);
+		expect(refused.status).toBe(403);
+		expect(repo.snapshotWalks()).toBe(1);
+
 		// close ends the page; a status after close names no page rather than reading git
 		store.close();
 		expect(store.current()).toBeUndefined();

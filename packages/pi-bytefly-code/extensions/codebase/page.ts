@@ -132,7 +132,6 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 				current: part.current,
 				base: href(REVIEW),
 				pageBase: href(BROWSE),
-				streams,
 				notify: {
 					review: (review) => streams.broadcast(JSON.stringify({ review }), { event: "review", key: REVIEW.id }),
 					moved: () => streams.broadcast(JSON.stringify({ moved: true }), { event: "moved" }),

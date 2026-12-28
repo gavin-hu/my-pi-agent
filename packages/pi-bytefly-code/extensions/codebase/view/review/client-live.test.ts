@@ -34,6 +34,7 @@ function liveDeps(fake: ReturnType<typeof createReviewFake>, overrides: Partial<
 	const deps: LiveDeps = {
 		doc: fake.doc,
 		base: "/code/review/1",
+		pageBase: "/code",
 		token: "tok",
 		rev: "rev-1",
 		live: badge,
@@ -136,7 +137,7 @@ describe("the review live frame", () => {
 		expect(state.stream).toBeNull();
 		state.live.present = true;
 		startLive(deps);
-		expect(state.stream?.url).toBe("/code/review/1/events");
+		expect(state.stream?.url).toBe("/code/events");
 		expect(state.stream?.token).toBe("tok");
 		expect(state.stream?.events).toEqual(["review", "moved"]);
 		state.stream?.words("live");

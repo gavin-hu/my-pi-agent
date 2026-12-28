@@ -14,7 +14,6 @@
 import { join } from "node:path";
 import {
 	envelopeRefusal,
-	eventHeaders,
 	jsonError,
 	jsonHeaders,
 	jsonResponse,
@@ -31,35 +30,28 @@ import {
 import { PAGE_CSS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { tokenMatches } from "@gavin-hu/pi-bytefly/lib/surface/http/token.ts";
 import { isInsideReal } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
-import type { StreamRegistry } from "@gavin-hu/pi-bytefly/lib/surface/stream/server.ts";
 import type { DiffSide } from "../../diff/modes.ts";
 import { REVIEW_SHEET } from "../../view/review/styles.ts";
 import type { ReviewSnapshot } from "../../diff/read.ts";
 import type { ReviewCurrent } from "./current.ts";
 import { scopeRefusal, scopeWork } from "../../diff/scope-work.ts";
-import { NO_PAGE, SNAPSHOT_MOVED, type ReviewComment, type ReviewStore, type WriteOp } from "../../comment/store.ts";
-import { NO_BASE } from "../../diff/read.ts";
 import {
-	MAX_BASE_LENGTH,
-	NO_COMPARISON,
-	parsePreset,
-	parseSide,
-	resolveComparison,
-	type ReviewPreset,
-	type ReviewScope,
-	sameScope,
-	scopeLabel,
-	wireSide,
-} from "../../diff/scope.ts";
+	BAD_TOKEN,
+	NO_PAGE,
+	SNAPSHOT_MOVED,
+	type ReviewComment,
+	type ReviewPageState,
+	type ReviewStore,
+	type WriteOp,
+} from "../../comment/store.ts";
+import { type ReviewPreset, type ReviewScope, sameScope, scopeLabel, wireSide } from "../../diff/scope.ts";
 import { REVIEW_CLIENT_JS } from "../../view/review/client.ts";
 import { renderReviewPage, renderReviewProblem, type ReviewNotice, type WholeBody } from "../../view/review/page.ts";
 import { REVIEW } from "../../shell/views.ts";
+import { resolveOpening } from "./opening.ts";
 
 /** The page's script, beside the shared theme. */
 export const CLIENT_JS_PATH = REVIEW.client;
-
-/** Where the page follows this review: one stream, one page, the same token its writes carry. */
-export const EVENTS_PATH = "/events";
 
 /**
  * The page's current fingerprint, as a read.
@@ -85,12 +77,6 @@ export interface ReviewHandlerDeps {
 	pageBase: string;
 	/** Called after a send has marked comments sent, so the session can be told. */
 	onSent?: (sent: ReadonlyArray<ReviewComment>, id: string) => void;
-	/**
-	 * The page's live streams, or none: a mount without one serves a page that learns only by
-	 * reloading. The registry is the kit's, so the keys and the grace are its business, not this
-	 * module's.
-	 */
-	streams?: Pick<StreamRegistry, "add" | "remove">;
 	/**
 	 * News for every open tab, after the write that produced it: the review as the writer left
 	 * it, or the fact that the tree moved under all of them.
@@ -199,6 +185,41 @@ function pageMode(search: URLSearchParams, scope: ReviewScope): PageMode | { rea
 export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 	const { store, current, base, pageBase } = deps;
 
+	/** A snapshot that could not be read is a page a reader can still understand and leave. */
+	const failedPage = (message: string): ServeResponse => ({
+		status: 200,
+		headers: pageHeaders(),
+		body: renderReviewProblem({ base, pageBase, title: "No diff to review", message }),
+	});
+
+	/** One held review's document, with its optional mode and notice. */
+	const renderOpened = (
+		page: ReviewPageState,
+		snapshot: ReviewSnapshot,
+		mode: PageMode,
+		whole: WholeBody | undefined,
+		notice?: ReviewNotice,
+	): ServeResponse => {
+		const { repo, root } = current.place();
+		return {
+			status: notice === undefined ? 200 : notice.status,
+			headers: pageHeaders(),
+			body: renderReviewPage({
+				base,
+				pageBase,
+				repo,
+				root,
+				token: page.token,
+				snapshot,
+				...(page.preset === undefined ? {} : { preset: page.preset }),
+				...(mode.file === undefined ? {} : { file: mode.file }),
+				...(whole === undefined ? {} : { whole }),
+				...(page.review === undefined ? {} : { review: page.review }),
+				...(notice === undefined ? {} : { notice }),
+			}),
+		};
+	};
+
 	/**
 	 * The page's shell for a comparison, minting a token when the comparison changed. The mode narrows
 	 * what is drawn, never what is read: the snapshot is the whole comparison, so its fingerprint — and
@@ -235,35 +256,12 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 		const page =
 			held !== undefined && sameScope(held.scope, asked.scope) ? held : store.open(asked.scope, asked.preset);
 		const outcome = await current.snapshotOf(page);
-		if (outcome.kind === "failed") {
-			return {
-				status: 200,
-				headers: pageHeaders(),
-				body: renderReviewProblem({ base, pageBase, title: "No diff to review", message: outcome.message }),
-			};
-		}
-		const { repo, root } = current.place();
+		if (outcome.kind === "failed") return failedPage(outcome.message);
 		// The page prints the progress and the marks it can show, so it keeps the marks this snapshot
 		// holds before it draws either.
 		store.keep(outcome.snapshot.files.map((file) => file.rel));
 		const whole = mode.whole === true ? await wholeBody(outcome.snapshot, mode) : undefined;
-		return {
-			status: notice === undefined ? 200 : notice.status,
-			headers: pageHeaders(),
-			body: renderReviewPage({
-				base,
-				pageBase,
-				repo,
-				root,
-				token: page.token,
-				snapshot: outcome.snapshot,
-				...(page.preset === undefined ? {} : { preset: page.preset }),
-				...(mode.file === undefined ? {} : { file: mode.file }),
-				...(whole === undefined ? {} : { whole }),
-				...(page.review === undefined ? {} : { review: page.review }),
-				...(notice === undefined ? {} : { notice }),
-			}),
-		};
+		return renderOpened(page, outcome.snapshot, mode, whole, notice);
 	};
 
 	/** A refusal a person reads as a page: the reason, and the way back. */
@@ -272,48 +270,6 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 		headers: pageHeaders(),
 		body: renderReviewProblem({ base, pageBase, title, message }),
 	});
-
-	/**
-	 * The comparison an address names: a preset's word, or the two sides it spells.
-	 *
-	 * An address naming neither opens the default, so `/code/review/new` still works, and a
-	 * word this page does not know is refused rather than silently opening something else.
-	 */
-	const requestedScope = async (
-		search: URLSearchParams,
-	): Promise<{ scope: ReviewScope; preset?: ReviewPreset } | { reason: string }> => {
-		const word = search.get("scope");
-		const preset = parsePreset(word);
-		if (word !== null && preset === undefined) return { reason: `"${word}" is not a comparison this page offers` };
-		for (const ref of [search.get("from"), search.get("to")]) {
-			if (ref !== null && ref.length > MAX_BASE_LENGTH)
-				return { reason: `a side is ${ref.length} characters; the longest accepted is ${MAX_BASE_LENGTH}` };
-		}
-		const from = parseSide(search.get("from"));
-		const to = parseSide(search.get("to"));
-		let defaultRef: string | undefined;
-		if (preset !== undefined || from === undefined) {
-			const answered = await current.reader().baseRef();
-			if (answered.kind === "failed") return { reason: answered.message };
-			defaultRef = answered.ref;
-		}
-		// The same rule the session's own open runs, so the address and the command cannot ask for two
-		// different comparisons: a bare address is the whole change, a pair is honoured as typed (#1640).
-		const asked = resolveComparison(
-			{
-				...(preset === undefined ? {} : { preset }),
-				...(from === undefined ? {} : { from }),
-				...(to === undefined ? {} : { to }),
-			},
-			defaultRef,
-		);
-		if (asked.kind === "no-base") return { reason: NO_BASE };
-		if (asked.kind === "compares-nothing") return { reason: NO_COMPARISON };
-		return {
-			scope: asked.scope,
-			...(asked.preset === undefined ? {} : { preset: asked.preset }),
-		};
-	};
 
 	/**
 	 * The pane's whole-file body: the selected file's text on the side the address asked for.
@@ -356,8 +312,6 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 		if (json) return json;
 		const page = store.current();
 		if (page === undefined) return jsonError(409, NO_PAGE);
-		const snapshot = await current.snapshotOf(page);
-		if (snapshot.kind === "failed") return jsonError(409, snapshot.message);
 		let body: WriteBody;
 		try {
 			body = JSON.parse(request.body) as WriteBody;
@@ -367,9 +321,13 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 		const op = opOf(pathname, body);
 		if ("message" in op) return jsonError(400, op.message);
 		const token = typeof body.token === "string" ? body.token : "";
-		// The token is read first, so a caller without one learns nothing about the diff; then the
-		// anchor, which is the one thing a comment names and the page's rows are the only proof of.
-		if (op.kind === "comment" && tokenMatches(page.token, token)) {
+		// The token is read before the diff: a caller without one learns nothing about the tree and
+		// cannot make a snapshot read or prune a mark. The anchor check below is the page's rows
+		// against the comment's span; the store checks the token again as its own authority.
+		if (!tokenMatches(page.token, token)) return jsonError(403, BAD_TOKEN);
+		const snapshot = await current.snapshotOf(page);
+		if (snapshot.kind === "failed") return jsonError(409, snapshot.message);
+		if (op.kind === "comment") {
 			// Both ends of a span, or the asymmetric case passes on its start and the reviewer meets
 			// the refusal as a mystery after typing.
 			const rel = op.rel.trim();
@@ -382,7 +340,7 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 		// longer lists cannot be marked, the symmetry the comment anchor above already keeps. Clearing
 		// one is always allowed, so a page that draws a stale mark can still let it go.
 		store.keep(snapshot.snapshot.files.map((file) => file.rel));
-		if (op.kind === "reviewed" && op.reviewed && tokenMatches(page.token, token)) {
+		if (op.kind === "reviewed" && op.reviewed) {
 			const rel = op.rel.trim();
 			if (!snapshot.snapshot.files.some((file) => file.rel === rel)) {
 				return jsonError(400, "a mark names a file this diff draws");
@@ -416,29 +374,6 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 
 		if (pathname === CLIENT_JS_PATH) return { result: scriptResponse(REVIEW_CLIENT_JS) };
 		if (pathname === PAGE_CSS_PATH) return { result: cssResponse(REVIEW_SHEET) };
-		// The page's stream: the same token every write carries, because a tab that can write can
-		// listen, and a caller without one learns nothing about this review.
-		if (pathname === EVENTS_PATH) {
-			if (method !== "GET") {
-				return {
-					result: { ...jsonError(405, "Use GET to follow this review."), headers: { ...jsonHeaders(), Allow: "GET" } },
-				};
-			}
-			const held = store.current();
-			if (held === undefined) return { result: jsonError(403, NO_PAGE) };
-			if (!tokenMatches(held.token, search.get("token") ?? "")) {
-				return { result: jsonError(403, "Invalid or missing token.") };
-			}
-			const streams = deps.streams;
-			if (streams === undefined) return { result: { status: 200, headers: eventHeaders(), body: "", stream: true } };
-			return {
-				result: { status: 200, headers: eventHeaders(), body: "", stream: true },
-				openSink: (sink) => {
-					streams.add(sink, { key: REVIEW.id, token: held.token });
-					return () => streams.remove(sink);
-				},
-			};
-		}
 		if (pathname === REV_PATH) {
 			if (method !== "GET") {
 				return {
@@ -472,11 +407,15 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 		}
 		if (method === "POST") return { result: jsonError(404, "That route does not exist.") };
 
-		const asked = await requestedScope(search);
 		// A focused view is a view: it names a file to draw — and the mode to draw it in — and never
 		// changes the comparison.
 		if (pathname === "/" || pathname === "/new" || pathname === "/new/" || pathname === "/index.html") {
-			if ("reason" in asked) return { result: problem(400, "No comparison to show", asked.reason) };
+			const asked = await resolveOpening(current, {
+				scope: search.get("scope"),
+				from: search.get("from"),
+				to: search.get("to"),
+			});
+			if (asked.kind === "refused") return { result: problem(400, "No comparison to show", asked.reason) };
 			const mode = pageMode(search, asked.scope);
 			if ("reason" in mode) return { result: problem(400, "No such side", mode.reason) };
 			return { result: await pageFor(asked, mode) };
@@ -486,38 +425,12 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 		const held = store.resume(id, token);
 		if (held === undefined) return { result: jsonError(403, NO_REVIEW) };
 		const outcome = await current.snapshotOf(held);
-		if (outcome.kind === "failed") {
-			return {
-				result: {
-					status: 200,
-					headers: pageHeaders(),
-					body: renderReviewProblem({ base, pageBase, title: "No diff to review", message: outcome.message }),
-				},
-			};
-		}
-		const { repo, root } = current.place();
+		if (outcome.kind === "failed") return { result: failedPage(outcome.message) };
 		// The id page is the same page read again, so it takes the same mode — resolved against the
 		// comparison this page holds, which is the one its sides and its snapshot are drawn from.
 		const heldMode = pageMode(search, held.scope);
 		if ("reason" in heldMode) return { result: problem(400, "No such side", heldMode.reason) };
 		const heldWhole = heldMode.whole === true ? await wholeBody(outcome.snapshot, heldMode) : undefined;
-		return {
-			result: {
-				status: 200,
-				headers: pageHeaders(),
-				body: renderReviewPage({
-					base,
-					pageBase,
-					repo,
-					root,
-					token: held.token,
-					snapshot: outcome.snapshot,
-					...(held.preset === undefined ? {} : { preset: held.preset }),
-					...(heldMode.file === undefined ? {} : { file: heldMode.file }),
-					...(heldWhole === undefined ? {} : { whole: heldWhole }),
-					...(held.review === undefined ? {} : { review: held.review }),
-				}),
-			},
-		};
+		return { result: renderOpened(held, outcome.snapshot, heldMode, heldWhole) };
 	};
 }

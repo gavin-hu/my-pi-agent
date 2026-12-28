@@ -38,6 +38,8 @@ import { REVIEW_VIEWFILE_JS } from "./client-viewfile.ts";
 const reviewSource = String.raw`import { pageBase } from "./kit/base.js";
 import { el, getJson, liveBind, liveStream, postJson, typing } from "./kit/runtime.js";
 import { codeWrap } from "./kit/code.js";
+import { keyAction } from "./kit/keys.js";
+import { fileState, railNoteText, splitPath, stateWord } from "./kit/labels.js";
 import { syncSide } from "./kit/side.js";
 import { pathRef, plural } from "./kit/text.js";
 import { checkComposerText, clipQuote, submitOnModEnter } from "./kit/note/composer.js";
@@ -250,6 +252,7 @@ ${REVIEW_LIVE_JS}
     return {
       doc: document,
       base: base,
+      pageBase: pageBase(),
       token: token,
       rev: rev,
       live: liveBadge,

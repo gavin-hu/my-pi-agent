@@ -86,16 +86,49 @@ export const CODEBASE_KEYS: readonly KeyRow[] = [
 	{ key: "Escape", label: "Esc", what: "Close a composer, a dialog, or the sheet", action: "escape" },
 ];
 
+/** One key row as a client's lookup reads it. */
+export interface KeyLookupRow {
+	key: string;
+	action: string;
+	modifier?: string;
+}
+
+/** The event fields the lookup reads, satisfied by a browser event and a test stand-in alike. */
+export interface KeyLookupEvent {
+	key?: string;
+	ctrlKey?: boolean;
+	metaKey?: boolean;
+	altKey?: boolean;
+}
+
 /**
- * The map, as the script a client carries.
+ * The one lookup: the event's key against the map, chords first, and an unmodified press never
+ * reaching a chord's action.
  *
- * A spliced body cannot import, so the rows travel as JSON and the lookup is written once here rather
- * than twice in two clients: a key that is not in the map is a key the page does not have, and that
- * is only true if the handler asks the map instead of listing keys of its own.
+ * The modifier rows are matched separately, because `⌘K` and `k` are two bindings; Shift is *not* a
+ * modifier here: `⇧R` is its own row with its own `key`, which is what `event.key` reports for it.
+ */
+export function keyAction(rows: readonly KeyLookupRow[], event: KeyLookupEvent): string | null {
+	const chord = event.ctrlKey || event.metaKey;
+	const key = event.key ?? "";
+	for (let index = 0; index < rows.length; index += 1) {
+		const row = rows[index];
+		if (!row) continue;
+		if (row.modifier === "mod") {
+			if (chord && key.toLowerCase() === row.key.toLowerCase()) return row.action;
+		} else if (!chord && !event.altKey && key === row.key) {
+			return row.action;
+		}
+	}
+	return null;
+}
+
+/**
+ * The map, as the data a client carries beside the shared `keys.js` lookup.
  *
- * The modifier rows are matched separately, because `⌘K` and `k` are two bindings and an unmodified
- * press must never reach the chord's action. Shift is *not* a modifier here: `⇧R` is its own row with
- * its own `key`, which is what `event.key` reports for it.
+ * The rows travel as JSON because the browser module imports the one "keyAction" that reads them;
+ * a key that is not in the map is a key the page does not have, and that is only true if the
+ * handler asks the map instead of listing keys of its own.
  */
 export function keysClientJs(view: View["id"]): string {
 	const rows = keysFor(view).map((row) => ({
@@ -103,22 +136,7 @@ export function keysClientJs(view: View["id"]): string {
 		action: row.action,
 		...(row.modifier === undefined ? {} : { modifier: row.modifier }),
 	}));
-	return `\tvar PAGE_KEYS = ${JSON.stringify(rows)};
-
-	// The one lookup: the event's key against the map, chords first, and an unmodified press never
-	// reaching a chord's action.
-	function pageKeyAction(event) {
-		var chord = event.ctrlKey || event.metaKey;
-		for (var i = 0; i < PAGE_KEYS.length; i += 1) {
-			var row = PAGE_KEYS[i];
-			if (row.modifier === "mod") {
-				if (chord && event.key.toLowerCase() === row.key.toLowerCase()) return row.action;
-			} else if (!chord && !event.altKey && event.key === row.key) {
-				return row.action;
-			}
-		}
-		return null;
-	}`;
+	return `\tvar PAGE_KEYS = ${JSON.stringify(rows)};`;
 }
 
 /** The keys one view answers: its own, then the page's — never the one that lands on itself. */
