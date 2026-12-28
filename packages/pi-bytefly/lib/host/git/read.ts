@@ -7,9 +7,10 @@
  * definition instead of re-implementing `rev-parse` or a log search.
  */
 
-import { accessSync, constants, existsSync, realpathSync, statSync } from "node:fs";
-import { delimiter, dirname, join, resolve } from "node:path";
+import { existsSync, realpathSync, statSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { findExecutable } from "../executable.ts";
 import { createExecRunner, runGitOrThrow, type RunGit } from "./runner.ts";
 
 /** What a caller already knows about whether `cwd` names a repository. */
@@ -72,28 +73,7 @@ export function insideRepository(cwd: string): boolean {
 
 /** Whether an executable `git` is on the host's PATH, checked without spawning it. */
 export function gitOnPath(env: NodeJS.ProcessEnv = process.env): boolean {
-	const pathValue = env.PATH ?? env.Path ?? "";
-	const dirs = pathValue.split(delimiter).filter((dir) => dir !== "");
-	const names =
-		process.platform === "win32"
-			? (env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD")
-					.split(";")
-					.filter((ext) => ext !== "")
-					.map((ext) => `git${ext.toLowerCase()}`)
-			: ["git"];
-	for (const dir of dirs) {
-		for (const name of names) {
-			const candidate = join(dir, name);
-			try {
-				if (!statSync(candidate).isFile()) continue;
-				accessSync(candidate, constants.X_OK);
-				return true;
-			} catch {
-				// Not an executable here; keep looking.
-			}
-		}
-	}
-	return false;
+	return findExecutable("git", { env }) !== undefined;
 }
 
 /**

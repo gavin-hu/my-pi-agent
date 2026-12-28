@@ -86,6 +86,7 @@ answers empty and the base loop runs solo; with facets loaded base never reads t
 | [`base/value.ts`](./base/value.ts) | An untrusted value, narrowed: `clampInteger`, `clampNumber`, `cleanString`, `optionalString`, `asBoolean`, `stringList`, `asRecord`, `asNumber`, `memberOf`. |
 | [`host/`](./host/) | The Pi contract and the machine: tool names and results, the event bus, modes, config, child processes, files, timers and git. |
 | [`host/real-path.ts`](./host/real-path.ts) | The symlink-resolving answers the guards share: `realPathOfNearest`, `isInsideReal`. |
+| [`host/executable.ts`](./host/executable.ts) | Finding an executable without spawning it: `findExecutable`, `PathSearch` — the PATH walk over directories, Windows' `PATHEXT` names and the executable bit that git, codegraph and job share. |
 | [`host/bus-request.ts`](./host/bus-request.ts) | The one-shot request/response over `pi.events`: `BusAnswer`, `BusRequest`, `requestOverBus`, `answerOn`, `ANSWER_BOUND_MS`. |
 | [`host/child.ts`](./host/child.ts) | One supervised child: `ChildSlot`, `ChildSink`, `createChildSupervisor`, `KILL_GRACE_MS`. |
 | [`host/config.ts`](./host/config.ts) | The `bytefly.json` document and its atomic writers: `loadConfigFile`, `SHARED_CONFIG_FILE`, `configSection`, `configValueAt`, `loadConfigSection`, `configStamp`, `sameConfigStamp`, `ConfigStamp`, `writeConfigFile`, `writeConfigSection`, `writeConfigValue`, `writeConfigValueAt`, `writeConfigValuesAt`, `unsetConfigValueAt`. |
