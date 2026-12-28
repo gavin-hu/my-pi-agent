@@ -92,6 +92,30 @@ const KIT_IMPORTS = [
 	'import { keyRoute, peelEscape } from "./kit/note/keys.js";',
 ].join("\n");
 
+/** The names the page's client scope receives from the kit imports above. */
+export const KIT_BINDINGS: ReadonlySet<string> = new Set([
+	"pageBase",
+	"documentOf",
+	"el",
+	"liveBind",
+	"paintLive",
+	"paintLiveState",
+	"paintStatus",
+	"postJson",
+	"liveStream",
+	"typing",
+	"renderInline",
+	"shape",
+	"checkComposerText",
+	"clipQuote",
+	"submitOnModEnter",
+	"clearStoredDraft",
+	"readStoredDraft",
+	"writeStoredDraft",
+	"keyRoute",
+	"peelEscape",
+]);
+
 const reviewSource = String.raw`${KIT_IMPORTS}
 
 ${WEB_STATE_JS}
