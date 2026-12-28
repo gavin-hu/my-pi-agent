@@ -17,7 +17,7 @@
  * one body each (`WEB_BAND_JS`) and a case can drive them with a fake one.
  */
 
-import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 import { documentOf } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
 
 /** The little of a node this module writes to, so a case can hand it a fake. */

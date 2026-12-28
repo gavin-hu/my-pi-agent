@@ -17,7 +17,8 @@
  * Pure: no I/O, no clock of its own, no state.
  */
 
-import { ageWords as ageWordsOf, pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
+import { ageWords as ageWordsOf } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
 import { type Card } from "../board/card.ts";
 import { landOwed as landOwedOf, type SignKind, type SignRecord, speaks as speaksOf } from "../board/sign.ts";

@@ -11,7 +11,7 @@
  * bundle; the declaration emits nothing.
  */
 
-import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
 import type { PageBlock } from "./web-payload.ts";
 

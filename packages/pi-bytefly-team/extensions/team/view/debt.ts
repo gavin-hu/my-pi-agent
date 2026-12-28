@@ -23,7 +23,7 @@
  * its own clock's question and the body carries no import to drift from.
  */
 
-import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 
 /** A card, as this rule reads it: the lane, the owner, and the two moments. */
 export interface DebtCard {

@@ -13,7 +13,7 @@
  * never hovers it.
  */
 
-import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 
 /** What a segment answers: the attributes the switch writes, and whether it can be pressed. */
 interface Segment {

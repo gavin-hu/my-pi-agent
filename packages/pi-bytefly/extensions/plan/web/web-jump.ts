@@ -13,7 +13,7 @@
  * scroll pass reads that pane's position, and a second scroll would hand it the wrong section.
  */
 
-import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 import { type ClientDocument, type ClientNode, documentOf } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
 
 /** Make a block a focus target and put the keyboard on it, without scrolling the pane it sits in. */

@@ -91,7 +91,7 @@ policy.
 
 ## A body crosses as source, not a rewritten string
 
-`pageSource` ([`../../base/text.ts`](../../base/text.ts)) returns a function's own source unchanged;
+`pageSource` ([`../../base/page-source.ts`](../../base/page-source.ts)) returns a function's own source unchanged;
 `moduleSource` adds the `export` a served kit module needs. A body is written to reference only its
 own declarations and the names its page scope provides — no namespace rewriting happens at the
 boundary. One check remains: a body may not spell a page's hole (`__NAME__`), because a host fills
