@@ -259,9 +259,12 @@ describe("git branch, switch, fetch and push", () => {
 		expect(gitArgv({ action: "branch", ref: "feature", other: "main" })).toEqual(["branch", "feature", "main"]);
 	});
 
-	test("deletes a branch safely and refuses a start point with delete", () => {
+	test("deletes a branch safely and names ref for a start point passed with delete", () => {
 		expect(gitArgv({ action: "branch", ref: "old", delete: true })).toEqual(["branch", "-d", "old"]);
 		expect(() => gitArgv({ action: "branch", ref: "old", other: "main", delete: true })).toThrow("takes no `other`");
+		expect(() => gitArgv({ action: "branch", delete: true, other: "old" })).toThrow(
+			"name the branch to delete in `ref`",
+		);
 	});
 
 	test("fetch and push default to origin and honour a named remote", () => {

@@ -463,11 +463,15 @@ export function gitArgv(args: GitArgs, context: GitArgvContext = {}): string[] {
 		case "switch":
 			return ["switch", revisionOf(args.ref, "", "switch")];
 		case "branch": {
-			const ref = revisionOf(args.ref, "", "branch");
 			if (args.delete === true) {
-				if (args.other !== undefined) throw new Error("`git branch` with `delete` takes no `other` start point.");
-				return ["branch", "-d", ref];
+				if (args.other !== undefined) {
+					throw new Error(
+						"`git branch` with `delete` takes no `other` start point: name the branch to delete in `ref`.",
+					);
+				}
+				return ["branch", "-d", revisionOf(args.ref, "", "branch")];
 			}
+			const ref = revisionOf(args.ref, "", "branch");
 			return ["branch", ref, ...(args.other === undefined ? [] : [revisionOf(args.other, "HEAD", "branch")])];
 		}
 		case "fetch": {
