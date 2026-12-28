@@ -132,7 +132,7 @@ describe("the code_review tool surface", () => {
 
 	test("is a stated routing exemption in its own policy contribution, because plan mode refuses it", () => {
 		const { tool } = setup({});
-		expect(tool.exposure).toBe("codemode");
+		expect(tool.exposure).toBe("deferred");
 		expect(Object.prototype.hasOwnProperty.call(CODEBASE_POLICY.routeExempt ?? {}, tool.name)).toBe(true);
 		expect((CODEBASE_POLICY.routeExempt?.[tool.name] ?? "").trim()).not.toBe("");
 	});

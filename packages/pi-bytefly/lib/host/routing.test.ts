@@ -23,6 +23,7 @@ import {
 	GIT_TOOL,
 	JOB_TOOL,
 	OPEN_PATH_TOOL,
+	PROJECT_TOOL,
 	READ_DOC_TOOL,
 	TOOL_SEARCH_TOOL,
 	WEB_FETCH_TOOL,
@@ -58,7 +59,7 @@ describe("the routing table", () => {
 	});
 
 	test("gives every base invisible tool a row or a stated exemption, never both", () => {
-		const invisible = [CODE_TOOL, READ_DOC_TOOL, WEB_FETCH_TOOL, WEB_SEARCH_TOOL, OPEN_PATH_TOOL];
+		const invisible = [CODE_TOOL, PROJECT_TOOL, READ_DOC_TOOL, WEB_FETCH_TOOL, WEB_SEARCH_TOOL, OPEN_PATH_TOOL];
 		for (const tool of invisible) {
 			const routed = isTool(tool);
 			const exempt = Object.prototype.hasOwnProperty.call(ROUTE_EXEMPT, tool);
@@ -156,19 +157,20 @@ describe("routeRules", () => {
 		{ name: GIT_TOOL, exposure: "direct" },
 		{ name: WORKTREE_TOOL, exposure: "direct" },
 		{ name: CODE_TOOL, exposure: "deferred" },
-		{ name: JOB_TOOL, exposure: "direct" },
+		{ name: JOB_TOOL, exposure: "deferred" },
 		{ name: READ_DOC_TOOL, exposure: "deferred" },
 		{ name: WEB_FETCH_TOOL, exposure: "deferred" },
 		{ name: WEB_SEARCH_TOOL, exposure: "deferred" },
 		{ name: OPEN_PATH_TOOL, exposure: "codemode" },
 		{ name: TOOL_SEARCH_TOOL, exposure: "model-only" },
 	];
-	const active = [GIT_TOOL, WORKTREE_TOOL, JOB_TOOL, TOOL_SEARCH_TOOL];
+	const active = [GIT_TOOL, WORKTREE_TOOL, TOOL_SEARCH_TOOL];
 	const loadable = (tool: string): string => `${routeRule(tool)} Load it with \`tool_search\` first.`;
 
 	test("injects only the deferred and codemode rules the host cannot render yet", () => {
 		expect(routeRules({ all, active, hidden: [], toolSearch: true })).toEqual([
 			loadable(CODE_TOOL),
+			loadable(JOB_TOOL),
 			loadable(READ_DOC_TOOL),
 			loadable(WEB_FETCH_TOOL),
 			loadable(WEB_SEARCH_TOOL),
@@ -189,9 +191,10 @@ describe("routeRules", () => {
 
 	test("never injects a direct tool's rule, even when a mode deactivated it", () => {
 		const rules = routeRules({ all, active: [TOOL_SEARCH_TOOL], hidden: [], toolSearch: true });
-		for (const tool of [GIT_TOOL, WORKTREE_TOOL, JOB_TOOL]) {
+		for (const tool of [GIT_TOOL, WORKTREE_TOOL]) {
 			expect(rules.some((rule) => rule.startsWith(routeRule(tool)))).toBe(false);
 		}
+		expect(rules).toContain(loadable(JOB_TOOL));
 		expect(rules).toContain(loadable(READ_DOC_TOOL));
 	});
 

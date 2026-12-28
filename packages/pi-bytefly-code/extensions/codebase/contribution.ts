@@ -21,6 +21,6 @@ export const CODEBASE_POLICY: PolicyContribution = {
 	],
 	routeExempt: {
 		[TOOL_NAME]:
-			"plan mode refuses it, so a rule injected while it is inactive would contradict the mode; its own guideline reaches the model once the tool is active.",
+			"plan mode refuses it, so a rule injected while it is inactive would contradict the mode; its own guideline reaches the model once tool_search loads it.",
 	},
 };

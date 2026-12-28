@@ -2,9 +2,9 @@
  * file-open — open files and directories in the OS-native app.
  *
  * Registers the `/open` command and the `open_path` tool. The tool is
- * `codemode`-exposed, so a script (or `tool_search`) can open or reveal a path
- * without adding it to every request. Nothing is held between calls, so there is
- * no session lifecycle to manage.
+ * `deferred`-exposed, so `tool_search` (or a codemode script) can open or reveal
+ * a path without adding it to every request. Nothing is held between calls, so
+ * there is no other session lifecycle to manage.
  *
  * Load with:  pi --extension ./extensions/file-open
  */
@@ -13,6 +13,7 @@ import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-c
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { routeRule } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
+import { ensureDeferredToolSearch } from "@gavin-hu/pi-bytefly/lib/host/tool-search.ts";
 import { failedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import {
@@ -94,7 +95,7 @@ export default function fileOpen(pi: ExtensionAPI, deps: FileOpenDeps = {}): voi
 		promptGuidelines: [routeRule(TOOL_NAME), "Do not use open_path to read file contents; use the read tool for that."],
 		parameters: OpenPathParams,
 		outputSchema: OpenPathToolOutput,
-		exposure: "codemode",
+		exposure: "deferred",
 		// `readOnlyHint: false` even though opening a path writes nothing: the
 		// tool launches an external application, and plan mode allows tools by
 		// this hint, so opening must stay behind the normal policy. That is a
@@ -182,4 +183,6 @@ export default function fileOpen(pi: ExtensionAPI, deps: FileOpenDeps = {}): voi
 			}
 		},
 	});
+
+	pi.on("session_start", () => ensureDeferredToolSearch(pi));
 }

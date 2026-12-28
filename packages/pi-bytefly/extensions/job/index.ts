@@ -13,6 +13,7 @@ import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { JOB_FINISHED_CHANNEL, type JobFinishedEvent } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { type PendingBurst } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { registerPendingChannel } from "@gavin-hu/pi-bytefly/lib/host/pending-source.ts";
+import { ensureDeferredToolSearch } from "@gavin-hu/pi-bytefly/lib/host/tool-search.ts";
 import { registerCommands } from "./commands.ts";
 import { createJobsClient } from "./daemon.ts";
 import { formatCompletion, jobOutcome, shortLabel } from "./format.ts";
@@ -74,6 +75,7 @@ export default function jobs(pi: ExtensionAPI, deps: JobsDeps = {}): void {
 
 	registerTools(pi, runtime);
 	registerCommands(pi, runtime);
+	pi.on("session_start", () => ensureDeferredToolSearch(pi));
 
 	// Every pending completion, not just the waking one: a job that finished earlier
 	// is not silently marked seen and dropped. `wake` on the burst is the opt-in, so
