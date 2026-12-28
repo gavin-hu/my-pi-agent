@@ -259,6 +259,24 @@ describe("plan and goal refusal envelopes", () => {
 		});
 	});
 
+	test("subagent refuses a workflow reference that has no parent before spawning", async () => {
+		const { pi, tools } = capturePi();
+		subagent(pi);
+		const result = await toolOf(tools, "subagent").execute(
+			"call",
+			{ steps: [{ id: "scan", agent: "worker", task: "read it", when: { field: "flag", value: true } }] },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toEqual({
+			mode: "workflow",
+			results: [],
+			error: expect.stringContaining("`scan` declares a `when` guard but waits on no parent"),
+		});
+	});
+
 	test("subagent refuses a workflow cycle and still names the workflow mode", async () => {
 		const { pi, tools } = capturePi();
 		subagent(pi);
