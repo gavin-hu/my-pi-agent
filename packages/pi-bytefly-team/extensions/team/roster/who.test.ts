@@ -9,7 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import type { SessionRecord } from "../session/record.ts";
 import { SESSION_TTL_MS } from "../session/roster.ts";
-import { actorOf, presenceOf, sessionRow, stateOfRecord, wordOf } from "./who.ts";
+import { actorOf, presenceOf, sessionRow, stateOfRecord, whoAt, wordOf } from "./who.ts";
 
 const NAMED = { id: "s-9f2c41aa", name: "gavin" };
 const UNNAMED = { id: "s-9f2c41aa" };
@@ -40,6 +40,31 @@ describe("the actor a card op is made as", () => {
 
 	test("has no id to hand when the host reports none, and still names the write", () => {
 		expect(actorOf({})).toEqual({ label: "session" });
+	});
+
+	test("carries round membership so a reviewer can be told it is not on the team", () => {
+		expect(actorOf({ ...NAMED, member: true })).toEqual({ id: "s-9f2c41aa", label: "gavin", member: true });
+	});
+});
+
+describe("whoAt membership", () => {
+	const AT = 1_000_000_000;
+	const row = { id: "s-me", label: "me", mode: "tui", lastSeen: AT, mail: 0 };
+	const seams = {
+		sessionId: async () => "s-me",
+		ownRoster: async () => [row],
+		storeDir: async () => "/agent/repos/x/team",
+		seatStanding: async () => undefined,
+		teammateName: async () => undefined,
+		now: () => AT,
+	};
+
+	test("marks a session whose row the bus holds as a member", async () => {
+		expect(await whoAt(seams, {} as never, "/repo")).toMatchObject({ id: "s-me", member: true });
+	});
+
+	test("leaves membership absent for a session with no bus record", async () => {
+		expect(await whoAt({ ...seams, ownRoster: async () => [] }, {} as never, "/repo")).toEqual({ id: "s-me" });
 	});
 });
 

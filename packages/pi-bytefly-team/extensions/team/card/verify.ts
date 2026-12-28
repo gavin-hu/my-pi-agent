@@ -36,7 +36,7 @@ import { planEvidence, type RecordedRun, reusedEvidence } from "../evidence/evid
 import { short } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import { behindBase, carriedPast, dirtyTree, mergeClean, PLATFORM_PATHS, type TreePaths } from "../git/facts.ts";
 import { landSubject } from "./land-subject.ts";
-import { failedSpotCheck, killedSpotCheck } from "./lead.ts";
+import { failedSpotCheck, killedSpotCheck, reviewGate } from "./lead.ts";
 import { presentGate } from "./signs.ts";
 import type { VerifyOutcome, VerifyRun } from "./answer.ts";
 import type { Actor } from "../board/contract.ts";
@@ -465,10 +465,12 @@ export function noTreeSentence(cwd: string, cmd: string): string | undefined {
 /** What a spot-check is asked with: the card, the gate it must pass, and the tree to run in. */
 export interface SpotCheck {
 	card: Card;
-	/** The session presenting, which the gate is asked about. */
+	/** The session presenting or signing, which the gate is asked about. */
 	actor: Actor;
 	/** The account the presentation carries, so a card that cannot keep it starts no process. */
 	note?: unknown;
+	/** True when an independent reviewer signs its own fresh run rather than answering a presentation. */
+	reviewer?: boolean;
 	/** The tree the command runs in, which is the one the caller is working in. */
 	cwd: string;
 	run: VerifyRun;
@@ -496,9 +498,12 @@ export interface SpotCheck {
 export async function spotCheck(
 	options: SpotCheck,
 ): Promise<{ verified: Verification } | { error: string } | undefined> {
-	// The gate is the *presentation's*, not the signature's: a session asks here, and the person who
-	// answers the ask is nowhere in the run. A card that could not be presented costs no process.
-	if (presentGate(options.card, "review", options.actor, options.note) !== undefined) {
+	// A presentation asks the holder/seat gate; a reviewer's own run asks the reviewer's membership
+	// gate. Either way a call the rule would refuse costs no process.
+	if (options.reviewer === true) {
+		const gate = reviewGate(options.card, options.actor, options.note);
+		if ("error" in gate || gate.authority !== "reviewer") return undefined;
+	} else if (presentGate(options.card, "review", options.actor, options.note) !== undefined) {
 		return undefined;
 	}
 	// The tree before the run, and after the gate: a root that names no directory is a presentation

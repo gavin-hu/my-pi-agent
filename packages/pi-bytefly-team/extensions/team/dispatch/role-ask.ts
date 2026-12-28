@@ -25,6 +25,8 @@ export interface RefileAskInput {
 	target: string;
 	/** The chosen session's label, written beside its id. */
 	targetLabel: string;
+	/** The previous target inbox a retargeted ask may be read from, when the parked file is already gone. */
+	fromTarget?: string;
 }
 
 /**
@@ -36,15 +38,28 @@ export interface RefileAskInput {
  */
 export async function refileParkedAsk(input: RefileAskInput): Promise<boolean> {
 	const paths = busPaths(input.dir);
-	const from = paths.messageOf(roleInboxId(input.role), input.messageId);
-	const message = readJsonAs(from, isBusMessage);
-	if (message === undefined) return false;
-	await writeJsonAtomic(paths.messageOf(input.target, message.id), {
-		...message,
+	const parked = paths.messageOf(roleInboxId(input.role), input.messageId);
+	const parkedMessage = readJsonAs(parked, isBusMessage);
+	const previous =
+		parkedMessage === undefined && input.fromTarget !== undefined
+			? paths.messageOf(input.fromTarget, input.messageId)
+			: undefined;
+	const previousMessage = previous === undefined ? undefined : readJsonAs(previous, isBusMessage);
+	const found =
+		parkedMessage !== undefined
+			? { from: parked, message: parkedMessage }
+			: previous !== undefined && previousMessage !== undefined
+				? { from: previous, message: previousMessage }
+				: undefined;
+	if (found === undefined) return false;
+	const to = paths.messageOf(input.target, found.message.id);
+	if (to === found.from) return true;
+	await writeJsonAtomic(to, {
+		...found.message,
 		to: input.target,
 		toLabel: input.targetLabel,
 	});
-	await rm(from, { force: true });
-	await dropIfEmpty(dirname(from));
+	await rm(found.from, { force: true });
+	await dropIfEmpty(dirname(found.from));
 	return true;
 }

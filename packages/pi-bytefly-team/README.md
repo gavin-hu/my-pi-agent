@@ -27,10 +27,13 @@ round when you want peers, mail or the seat.
   seat, and `take`, `drop`, `steal` and `hand <peer>` move it. The `team` tool is the session's
   own doors to the round: `join`, `leave`, `name`, `status`, `state`, `claim` and `unclaim`. The
   seat is a licence, not a filter — it removes no tool, and only on a `team.pen.authority: lead`
-  board does it hold the pen.
+  board does it hold the pen. Dispatch wakes an idle member for a ready card or a review ask,
+  re-targets a lost target, and puts debt no member can take in the person's queue.
 - **The board** — the cards, one at a time. The `card` tool is the board and one card by its id:
   `list`, `add`, `sweep`, `show`, `edit`, `take`, `release`, `resume`, `park`, `note`, `contract`,
-  `present`, `sign`, `resign`, `close`, `hand`, `drop` and `land`.
+  `present`, `sign`, `resign`, `close`, `hand`, `drop` and `land`. The person or the seat signs a
+  presented run; an independent reviewer on the team runs the contract's `verify` itself, naming
+  the tree with `root`, and signs that run.
 - **The pen at the keyboard** — `/board` prints the board, and `/board open`, `close`,
   `sign <id>`, `hold <id> --why <sentence>`, `lift <id> --why <sentence>` and `land <id>` are the
   words a person types. `/next` starts a fresh session once nothing of this session's is in

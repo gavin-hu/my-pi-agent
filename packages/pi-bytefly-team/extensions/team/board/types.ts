@@ -39,6 +39,11 @@ export interface Actor {
 	 * because a sign is the person's act or a session's under a granted pen.
 	 */
 	seat?: SeatStanding;
+	/**
+	 * Whether this session is on the round's bus record: the membership whose absence makes a plain
+	 * review unavailable to an independent reviewer. Absent for a solo board and for a non-member.
+	 */
+	member?: true;
 }
 
 /** A rejected field, phrased for the model: what was wrong, not that something was. */

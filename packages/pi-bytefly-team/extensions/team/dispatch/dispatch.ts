@@ -23,11 +23,13 @@ import { refileParkedAsk, type RefileAskInput } from "./role-ask.ts";
 import {
 	type CandidateFacts,
 	type Debt,
+	type DispatchChannel,
 	type DispatchEntry,
 	type DispatchFile,
 	chooseTarget,
 	debtsOf,
 	emptyDispatch,
+	entryVerdict,
 	escalationText,
 	parseDispatchDocument,
 	pruneResolved,
@@ -66,6 +68,8 @@ export async function readDispatchLedger(teamDir: string): Promise<DispatchFile>
 export interface DispatchStore {
 	dir: string;
 	lockDir(): string;
+	/** `team.wip.perOwner`, read from the board's config by the wiring; absent reads as one. */
+	perOwner?: number;
 }
 
 /** One wake notice a pass asks its wiring to send. */
@@ -200,27 +204,35 @@ export async function runDispatch(input: DispatchInput): Promise<DispatchOutcome
 			actingId,
 			actingBusy: input.actingBusy,
 			...(seatHolder === undefined ? {} : { seatHolder }),
+			...(store.perOwner === undefined ? {} : { perOwner: store.perOwner }),
 		};
 		const refile = input.refileAsk ?? refileParkedAsk;
-		for (const debt of debts) {
-			if (entries[debt.key] !== undefined) continue;
-			const target = chooseTarget(debt, facts);
-			if (target === undefined) {
-				const at = clock();
-				const humanId = await escalate({ dir: store.dir, debt, at, me });
-				entries[debt.key] = {
-					key: debt.key,
-					kind: debt.kind,
-					ref: debt.ref,
-					at,
-					channel: "person",
-					humanId,
-					humanAt: at,
-				};
-				outcome.escalated.push(debt.key);
-				outcome.changed = true;
-				continue;
-			}
+
+		/** Every target already spent on this entry, including the current one. */
+		const triedOf = (entry: DispatchEntry): Set<string> => {
+			const tried = new Set<string>(entry.tried ?? []);
+			if (entry.target !== undefined) tried.add(entry.target);
+			return tried;
+		};
+
+		const escalateDebt = async (debt: Debt): Promise<void> => {
+			const at = clock();
+			const humanId = await escalate({ dir: store.dir, debt, at, me });
+			entries[debt.key] = {
+				key: debt.key,
+				kind: debt.kind,
+				ref: debt.ref,
+				at,
+				channel: "person",
+				humanId,
+				humanAt: at,
+			};
+			outcome.escalated.push(debt.key);
+			outcome.changed = true;
+		};
+
+		/** Deliver one chosen target; false is a send that can be tried again later. */
+		const dispatchTo = async (debt: Debt, target: { id: string; channel: DispatchChannel }, tried: Set<string>) => {
 			if (target.channel === "inbox") {
 				entries[debt.key] = {
 					key: debt.key,
@@ -229,23 +241,29 @@ export async function runDispatch(input: DispatchInput): Promise<DispatchOutcome
 					at: clock(),
 					channel: "inbox",
 					target: target.id,
+					tried: [...tried, target.id],
 				};
 				outcome.woken.push(debt.key);
 				outcome.changed = true;
-				continue;
+				return true;
 			}
 			if (target.channel === "ask") {
 				const role = debt.askRole;
-				if (role !== "lead" && role !== "reviewer") continue;
+				if (role !== "lead" && role !== "reviewer") return false;
 				const row = rows.find((candidate) => candidate.id === target.id);
+				const previous = entries[debt.key];
 				const moved = await refile({
 					dir: store.dir,
 					role: role as RoleAddress,
 					messageId: debt.askId ?? debt.ref,
 					target: target.id,
 					targetLabel: row?.label ?? target.id,
+					...(previous?.channel === "ask" && previous.target !== undefined ? { fromTarget: previous.target } : {}),
 				}).catch(() => false);
-				if (!moved) continue;
+				if (!moved) {
+					await escalateDebt(debt);
+					return true;
+				}
 				entries[debt.key] = {
 					key: debt.key,
 					kind: debt.kind,
@@ -253,20 +271,21 @@ export async function runDispatch(input: DispatchInput): Promise<DispatchOutcome
 					at: clock(),
 					channel: "ask",
 					target: target.id,
+					tried: [...tried, target.id],
 				};
 				outcome.woken.push(debt.key);
 				outcome.changed = true;
-				continue;
+				return true;
 			}
 			const text = wakeText(debt);
-			if (text === undefined) continue;
+			if (text === undefined) return false;
 			const sent = await input.send({
 				to: target.id,
 				text,
 				key: `dispatch:${debt.key}`,
 				...(debt.cardId === undefined ? {} : { about: `#${debt.cardId}` }),
 			});
-			if (!sent) continue;
+			if (!sent) return false;
 			entries[debt.key] = {
 				key: debt.key,
 				kind: debt.kind,
@@ -274,9 +293,32 @@ export async function runDispatch(input: DispatchInput): Promise<DispatchOutcome
 				at: clock(),
 				channel: "wake",
 				target: target.id,
+				tried: [...tried, target.id],
 			};
 			outcome.woken.push(debt.key);
 			outcome.changed = true;
+			return true;
+		};
+
+		for (const debt of debts) {
+			const existing = entries[debt.key];
+			if (existing !== undefined) {
+				if (entryVerdict(existing, debt, facts) === "keep") continue;
+				const tried = triedOf(existing);
+				const target = chooseTarget(debt, facts, tried);
+				if (target === undefined) {
+					await escalateDebt(debt);
+					continue;
+				}
+				await dispatchTo(debt, target, tried);
+				continue;
+			}
+			const target = chooseTarget(debt, facts);
+			if (target === undefined) {
+				await escalateDebt(debt);
+				continue;
+			}
+			await dispatchTo(debt, target, new Set());
 		}
 		if (outcome.changed) {
 			await writeJsonAtomic(dispatchPathOf(store.dir), { v: 1, entries } satisfies DispatchFile);

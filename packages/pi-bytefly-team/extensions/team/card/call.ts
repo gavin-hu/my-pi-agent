@@ -97,6 +97,7 @@ export interface OpenedCall<Verb extends string, Args, Defer extends CallDeferre
 		store: BoardStore,
 		rawCard: string | undefined,
 		root: string | undefined,
+		mode?: "present" | "reviewer",
 	): Promise<{ verified: Verification } | { error: string } | undefined>;
 	/** The instruction a close may carry, or the reason it is refused. */
 	closingInstruction(
@@ -242,11 +243,12 @@ export async function openCall<
 			const { moveProofs } = await runtime.defer.proof.get();
 			return await moveProofs(runtime, ctx.cwd, store, rawCard, lane, pi, declared);
 		},
-		verifiedFor: async (target, rawCard, root) =>
+		verifiedFor: async (target, rawCard, root, mode) =>
 			await verifiedFor(
 				{ pi, deps, me, note: (args as { note?: unknown }).note, runtime, ctx, store: target },
 				rawCard,
 				root,
+				mode,
 			),
 		closingInstruction: async (rawCard, raw, lane, verdict) =>
 			await closingInstruction(store, rawCard, raw, me, lane, verdict, runtime.defer),
@@ -275,6 +277,7 @@ async function verifiedFor(
 	},
 	rawCard: string | undefined,
 	root: string | undefined,
+	mode: "present" | "reviewer" = "present",
 ): Promise<{ verified: Verification } | { error: string } | undefined> {
 	const id = rawCard === undefined ? undefined : normalizeCardId(rawCard);
 	if (id === undefined) return undefined;
@@ -297,7 +300,8 @@ async function verifiedFor(
 	// command is cited instead of repeated. Read here because this is the only caller that runs one —
 	// a board that cannot be listed (a store mid-migration) simply runs, which is the old answer.
 	const listed = await call.store.list().catch(() => []);
-	const recorded = (await import("../evidence/evidence.ts")).recordedRuns(listed);
+	// A reviewer's sign is its own evidence; it never cites a run the board already heard from the holder.
+	const recorded = mode === "reviewer" ? [] : (await import("../evidence/evidence.ts")).recordedRuns(listed);
 	const gate = call.store.config().gate;
 	return module.spotCheck({
 		card,
@@ -305,6 +309,7 @@ async function verifiedFor(
 		// The note the sign will carry: the gate refuses one the card cannot keep before the command
 		// starts, so a too-long note costs no run.
 		note: call.note,
+		reviewer: mode === "reviewer",
 		// The tree the review names, or the session's own: `root` is the card's worktree (or a checkout
 		// at its commit) when the signer is not in it. It is read now rather than taken from the store: a
 		// store opened before `worktree enter` keeps the checkout it was opened on, so its root is the

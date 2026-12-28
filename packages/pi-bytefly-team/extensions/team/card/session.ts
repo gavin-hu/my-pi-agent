@@ -196,6 +196,7 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions)
 					teammateName: async (details) =>
 						(await options.defer.teammate.get()).teammateOf(details as Readonly<Record<string, unknown>> | undefined)
 							?.name,
+					now: () => options.now?.() ?? Date.now(),
 					...(options.pid === undefined ? {} : { pid: options.pid }),
 				},
 				ctx,

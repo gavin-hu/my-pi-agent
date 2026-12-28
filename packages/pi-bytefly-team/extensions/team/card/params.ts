@@ -184,7 +184,8 @@ export const CardParams = Type.Object({
 	),
 	root: Type.Optional(
 		Type.String({
-			description: "`present`: the card's worktree, or a checkout at its commit — not a store or plan path.",
+			description:
+				"`present`, or a reviewer's `sign`: the card's worktree, or a checkout at its commit — not a store or plan path.",
 		}),
 	),
 	until: Type.Optional(

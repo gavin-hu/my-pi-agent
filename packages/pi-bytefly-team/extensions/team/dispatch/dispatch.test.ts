@@ -3,12 +3,15 @@
  * empty ledger and written over on the next pass.
  */
 
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { CARD_VERSION, type Card } from "../board/card.ts";
+import type { RosterSession } from "../session/roster.ts";
+import { busPaths } from "../session/layout.ts";
 import { dispatchPathOf, readDispatchLedger, readDispatchLedgerState, runDispatch } from "./dispatch.ts";
+import { DISPATCH_RETRY_MS } from "./dispatch-rules.ts";
 
 const CARD: Card = {
 	v: CARD_VERSION,
@@ -26,8 +29,35 @@ const CARD: Card = {
 
 const VALID_ENTRY = { key: "ready:4", kind: "ready", ref: "#4", at: 1, channel: "wake", target: "s-1" };
 
+function row(id: string, over: Partial<RosterSession> = {}): RosterSession {
+	return {
+		id,
+		label: id,
+		mode: "tui",
+		lastSeen: 100_000,
+		startedAt: 1,
+		mail: 0,
+		watching: { armed: true, wake: true },
+		...over,
+	};
+}
+
 describe("the dispatch ledger", () => {
 	let dir = "";
+
+	function pass(over: Partial<Parameters<typeof runDispatch>[0]> = {}) {
+		return {
+			store: async () => ({ dir, lockDir: () => join(dir, "lock"), perOwner: 1 }),
+			cards: async () => [],
+			roster: async () => [],
+			who: async () => ({ label: "lead" }),
+			now: () => 100_000,
+			roundOf: () => ({ ready: [CARD], unreviewed: [] }),
+			send: async () => true,
+			actingBusy: false,
+			...over,
+		};
+	}
 
 	beforeEach(() => {
 		dir = mkdtempSync(join(tmpdir(), "pi-dispatch-"));
@@ -77,19 +107,123 @@ describe("the dispatch ledger", () => {
 		const path = dispatchPathOf(dir);
 		const body = '{"v":1,"entries":';
 		writeFileSync(path, body, "utf-8");
-		const pass = runDispatch({
-			store: async () => ({ dir, lockDir: () => join(dir, "lock") }),
-			cards: async () => [CARD],
-			roster: async () => [],
-			who: async () => ({ label: "lead" }),
-			now: () => 100,
-			roundOf: () => ({ ready: [CARD], unreviewed: [] }),
-			send: async () => true,
-			actingBusy: false,
-		});
+		const running = runDispatch(pass({ cards: async () => [CARD] }));
 
-		await expect(pass).rejects.toThrow("cannot be read");
+		await expect(running).rejects.toThrow("cannot be read");
 		expect(readFileSync(path, "utf-8")).toBe(body);
 		expect(readdirSync(dir).sort()).toEqual(["dispatch.json", "lock"]);
+	});
+
+	test("retargets a wake whose target is gone and records every tried id", async () => {
+		writeFileSync(
+			dispatchPathOf(dir),
+			JSON.stringify({ v: 1, entries: { "ready:4": { ...VALID_ENTRY, at: 100_000 } } }),
+		);
+		const sent: Array<{ to: string }> = [];
+		const outcome = await runDispatch(
+			pass({
+				roster: async () => [row("s-2")],
+				send: async (input) => {
+					sent.push({ to: input.to });
+					return true;
+				},
+			}),
+		);
+
+		expect(sent.map((one) => one.to)).toEqual(["s-2"]);
+		expect(outcome?.woken).toEqual(["ready:4"]);
+		expect((await readDispatchLedger(dir)).entries["ready:4"]).toMatchObject({
+			target: "s-2",
+			tried: ["s-1", "s-2"],
+		});
+	});
+
+	test("retries an idle target after the grace window and escalates when no target remains", async () => {
+		const now = 100_000 + DISPATCH_RETRY_MS;
+		writeFileSync(
+			dispatchPathOf(dir),
+			JSON.stringify({ v: 1, entries: { "ready:4": { ...VALID_ENTRY, at: 100_000, tried: ["s-1"] } } }),
+		);
+		const outcome = await runDispatch(pass({ now: () => now, roster: async () => [row("s-1", { lastSeen: now })] }));
+
+		expect(outcome?.escalated).toEqual(["ready:4"]);
+		expect((await readDispatchLedger(dir)).entries["ready:4"]).toMatchObject({ channel: "person" });
+	});
+
+	test("retries a resolved wake on the next idle session after the grace window", async () => {
+		const now = 100_000 + DISPATCH_RETRY_MS;
+		writeFileSync(
+			dispatchPathOf(dir),
+			JSON.stringify({ v: 1, entries: { "ready:4": { ...VALID_ENTRY, at: 100_000, tried: ["s-1"] } } }),
+		);
+		const sent: string[] = [];
+		await runDispatch(
+			pass({
+				now: () => now,
+				roster: async () => [row("s-1", { lastSeen: now }), row("s-2", { lastSeen: now, startedAt: 2 })],
+				send: async (input) => {
+					sent.push(input.to);
+					return true;
+				},
+			}),
+		);
+		expect(sent).toEqual(["s-2"]);
+		expect((await readDispatchLedger(dir)).entries["ready:4"]).toMatchObject({ target: "s-2", tried: ["s-1", "s-2"] });
+	});
+
+	test("honours team.wip.perOwner when waking a ready card", async () => {
+		const held = { ...CARD, id: "9", lane: "plan" as const, owner: { id: "s-1", label: "s-1" } };
+		writeFileSync(dispatchPathOf(dir), JSON.stringify({ v: 1, entries: {} }));
+		const sent: string[] = [];
+		const outcome = await runDispatch(
+			pass({
+				cards: async () => [CARD, held],
+				roster: async () => [row("s-1")],
+				store: async () => ({ dir, lockDir: () => join(dir, "lock"), perOwner: 2 }),
+				send: async (input) => {
+					sent.push(input.to);
+					return true;
+				},
+			}),
+		);
+		expect(sent).toEqual(["s-1"]);
+		expect(outcome?.woken).toEqual(["ready:4"]);
+	});
+
+	test("re-files a retargeted role ask from its previous target inbox", async () => {
+		const paths = busPaths(dir);
+		const message = {
+			id: "m1",
+			from: "s-ask",
+			fromLabel: "asker",
+			to: "role:reviewer",
+			toLabel: "vacant (Unheld)",
+			toRole: "reviewer",
+			kind: "ask",
+			text: "please review",
+			at: 1,
+		};
+		mkdirSync(dirname(paths.messageOf("role:reviewer", "m1")), { recursive: true });
+		writeFileSync(paths.messageOf("role:reviewer", "m1"), JSON.stringify(message));
+		writeFileSync(
+			dispatchPathOf(dir),
+			JSON.stringify({
+				v: 1,
+				entries: { "ask:m1": { key: "ask:m1", kind: "ask", ref: "m1", at: 100_000, channel: "ask", target: "s-old" } },
+			}),
+		);
+		let seen: unknown;
+		const outcome = await runDispatch(
+			pass({
+				roundOf: () => ({ ready: [], unreviewed: [] }),
+				roster: async () => [row("s-2")],
+				refileAsk: async (input) => {
+					seen = input;
+					return true;
+				},
+			}),
+		);
+		expect(seen).toMatchObject({ role: "reviewer", messageId: "m1", target: "s-2", fromTarget: "s-old" });
+		expect(outcome?.woken).toEqual(["ask:m1"]);
 	});
 });

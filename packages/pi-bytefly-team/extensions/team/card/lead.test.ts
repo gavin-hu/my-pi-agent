@@ -26,7 +26,7 @@ const NOW = 10_000;
 const LEAD: Actor = { id: "s-lead", label: "gavin" };
 const SEAT: Actor = { id: "s-seat", label: "seat", seat: "held" };
 const CORE: Actor = { id: "s-core", label: "api-core" };
-const OTHER: Actor = { id: "s-other", label: "api-other" };
+const OTHER: Actor = { id: "s-other", label: "api-other", member: true };
 const PERSON = personActor();
 const OWNER: CardOwner = { id: CORE.id, label: CORE.label };
 
@@ -130,13 +130,19 @@ describe("reviewGate", () => {
 		});
 	});
 
-	test("names the office that answers: the person, the seat, or an independent reviewer", () => {
+	test("names the office that answers: the person, the seat, or a member reviewer", () => {
 		expect(reviewGate(executing(), PERSON)).toEqual({ authority: "person" });
 		expect(reviewGate(executing(), SEAT, undefined, undefined, "lead")).toEqual({ authority: "lead" });
 		expect(reviewGate(executing(), OTHER, undefined, undefined, "person")).toEqual({ authority: "reviewer" });
 		expect(reviewGate(executing(), { label: "anon" }, undefined, undefined, "person")).toMatchObject({
 			error: expect.stringContaining("this session is anon"),
 		});
+	});
+
+	test("refuses an unjoined session as an independent reviewer", () => {
+		expect(
+			reviewGate(executing(), { id: "s-unjoined", label: "unjoined" }, undefined, undefined, "person"),
+		).toMatchObject({ error: expect.stringContaining("not on the round") });
 	});
 
 	test("refuses a note the card cannot keep", () => {
