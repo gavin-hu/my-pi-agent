@@ -2,7 +2,7 @@
  * Plan mode as one record: three tiers over the shared ladder, the rules a class cannot express, and the
  * hatch every refusal ends with.
  *
- * The record answers per *call*, because a tool name is not one thing here: `git` is ten readers and six
+ * The record answers per *call*, because a tool name is not one thing here: `git` is ten readers and eight
  * writers, `memory` is `list` and `add`, `todo` is `list` and `add`. A class default says what most calls
  * of a tool deserve, and a `Rule` moves the ones that land elsewhere — generated from the verb tables
  * where they exist, so a verb added tomorrow is answered by the table rather than by a list here.
@@ -63,7 +63,7 @@ const SUBAGENT_CLAUSE = "delegation, pinned read-only: a child here may read the
 /**
  * `git`'s writers, one rule each, read off the verb table.
  *
- * The reader keeps its class's `allow` — `git`'s default class is `none` — so only the six write verbs
+ * The reader keeps its class's `allow` — `git`'s default class is `none` — so only the eight write verbs
  * need a rule, and each says what it does. A verb added to the table as a write is refused by this the
  * day it lands, with no second list to remember.
  */

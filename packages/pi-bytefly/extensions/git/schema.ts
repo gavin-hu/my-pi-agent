@@ -36,8 +36,11 @@ export const MAX_REMOTE = 256;
 /** A path git is asked to read or write, published for the same reason {@link MAX_REF} is. */
 export const MAX_PATH = 1024;
 
-/** Most paths one write takes, so a verb cannot be handed a whole tree by accident. */
-export const MAX_PATHS = 20;
+/**
+ * Most paths one call carries: a payload bound, never a commit-size rule. `commit` without `paths`
+ * commits the whole staged index, so a logical commit is not capped by this number.
+ */
+export const MAX_PATHS = 512;
 
 /** Longest commit message the schema publishes, counted in characters, not lines. */
 export const MAX_MESSAGE = 2000;
@@ -60,7 +63,7 @@ export const GitParams = Type.Object({
 			pattern: GIT_REF_PATTERN,
 			maxLength: MAX_REF,
 			description:
-				"`show`, `log`, `diff`, `blame`, `ls-tree`, `cat-file`, `rev-parse`, `merge-base`, `describe`, `restore`, `switch`, `branch`, `fetch`, `push`: a commit, tag, branch, remote ref, or `sha:path`; no leading `-`.",
+				"`show`, `log`, `diff`, `blame`, `ls-tree`, `cat-file`, `rev-parse`, `merge-base`, `describe`, `restore`, `merge`, `switch`, `branch`, `fetch`, `push`: a commit, tag, branch, remote ref, or `sha:path`; no leading `-`. `push` defaults to the current branch.",
 		}),
 	),
 	remote: Type.Optional(
@@ -87,19 +90,33 @@ export const GitParams = Type.Object({
 	paths: Type.Optional(
 		Type.Array(Type.String({ pattern: GIT_PATH_PATTERN, maxLength: MAX_PATH }), {
 			maxItems: MAX_PATHS,
-			description: "`add`, `commit`, `restore`: the paths it writes, after `--`; never `.`.",
+			description:
+				"`add`, `commit`, `restore`: the paths it writes, after `--`; never `.`. `commit` without `paths` commits the staged index.",
 		}),
 	),
-	message: Type.Optional(Type.String({ maxLength: MAX_MESSAGE, description: "`commit`: the message." })),
-	expected: Type.Optional(
+	message: Type.Optional(Type.String({ maxLength: MAX_MESSAGE, description: "`commit`, `merge`: the message." })),
+	expectedHead: Type.Optional(
 		Type.String({
 			pattern: GIT_REF_PATTERN,
 			maxLength: MAX_REF,
 			description:
-				"`commit`, `push`: the sha you read — a full or abbreviated commit id; `amend` refuses if the tip moved, a push replaces only that.",
+				"`commit` with `amend`: the local HEAD sha you read — a full or abbreviated commit id; the amend refuses if the tip moved.",
+		}),
+	),
+	expectedRemote: Type.Optional(
+		Type.String({
+			pattern: GIT_REF_PATTERN,
+			maxLength: MAX_REF,
+			description:
+				"`push`: the remote sha you read — `rev-parse origin/<branch>`, not local HEAD; the push uses a lease and replaces only that.",
 		}),
 	),
 	amend: Type.Optional(Type.Boolean({ description: "`commit`: rewrite the tip instead of adding to it." })),
+	noFf: Type.Optional(
+		Type.Boolean({ description: "`merge`: create a merge commit even when fast-forward is possible." }),
+	),
+	abort: Type.Optional(Type.Boolean({ description: "`merge`: abort a conflicted merge instead of starting one." })),
+	delete: Type.Optional(Type.Boolean({ description: "`branch`: delete a merged branch instead of creating one." })),
 	limit: Type.Optional(
 		Type.Integer({ minimum: 1, maximum: MAX_LOG_LIMIT, description: "`log`: most commits (default 20)." }),
 	),
@@ -127,6 +144,8 @@ export interface GitDetails {
 	output?: string;
 	/** The refusal or git's failure detail; present when the call did not succeed. */
 	error?: string;
+	/** The next step a failed call's known recovery names, when one exists. */
+	hint?: string;
 	/** The commit a write left `HEAD` at, so a later reader need not ask again. */
 	sha?: string;
 	/** The branch a `switch` or `branch` names. */

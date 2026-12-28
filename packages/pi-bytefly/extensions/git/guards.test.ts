@@ -91,11 +91,11 @@ describe("git execution guards", () => {
 		const result = await tool.execute("call", { action: "status", message: "nope" }, undefined, undefined, ctx);
 		expect(result.isError).toBe(true);
 		expect(result.structuredContent?.error).toContain("status does not act on message");
-		expect(result.structuredContent?.error).toContain("`commit` takes it");
+		expect(result.structuredContent?.error).toContain("`commit` and `merge` take it");
 		expect(calls).toEqual([]);
 	});
 
-	test("refuses switch and branch inside a managed worktree", async () => {
+	test("refuses switch and branch creation inside a managed worktree but allows deleting another branch", async () => {
 		process.env[ENV_ROOT] = process.cwd();
 		for (const action of ["switch", "branch"]) {
 			const { tool, calls } = gitPi([]);
@@ -104,6 +104,16 @@ describe("git execution guards", () => {
 			expect(result.structuredContent?.error, action).toContain("refused inside a managed worktree");
 			expect(calls, action).toEqual([]);
 		}
+		const deletion = gitPi([{ stdout: "" }]);
+		const deleted = await deletion.tool.execute(
+			"call",
+			{ action: "branch", ref: "old", delete: true },
+			undefined,
+			undefined,
+			ctx,
+		);
+		expect(deleted.isError).toBeUndefined();
+		expect(deletion.calls.map((call) => call.args)).toEqual([["branch", "-d", "old"]]);
 	});
 
 	test("refuses a writing verb in a read-only delegated child", async () => {
@@ -156,6 +166,64 @@ describe("git execution guards", () => {
 		expect(stray.structuredContent?.error).toContain("status does not act on remote");
 		expect(stray.structuredContent?.error).toContain("`fetch` and `push` take it");
 		expect(calls).toHaveLength(1);
+	});
+
+	test("resolves push's ref from the current branch and reports the remote sha", async () => {
+		const { tool, calls } = gitPi([{ stdout: "main\n" }, { stdout: "" }, { stdout: "abc1234\n" }]);
+		const result = await tool.execute("call", { action: "push" }, undefined, undefined, ctx);
+		expect(result.isError).toBeUndefined();
+		expect(result.structuredContent?.branch).toBe("main");
+		expect(result.structuredContent?.sha).toBe("abc1234");
+		expect(calls.map((call) => call.args.join(" "))).toEqual([
+			"rev-parse --abbrev-ref HEAD",
+			"push origin main:main",
+			"rev-parse --verify --quiet refs/remotes/origin/main",
+		]);
+	});
+
+	test("refuses push without ref when HEAD is detached", async () => {
+		const { tool, calls } = gitPi([{ stdout: "HEAD\n" }]);
+		const result = await tool.execute("call", { action: "push" }, undefined, undefined, ctx);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent?.error).toContain("HEAD is detached");
+		expect(calls.map((call) => call.args)).toEqual([["rev-parse", "--abbrev-ref", "HEAD"]]);
+	});
+
+	test("hints the remote sha on a stale-info push failure", async () => {
+		const { tool, calls } = gitPi([
+			{
+				code: 1,
+				stderr:
+					"To github.com:gavin-hu/my-pi-agent.git\n ! [rejected] main -> main (stale info)\nerror: failed to push some refs\n",
+			},
+		]);
+		const result = await tool.execute(
+			"call",
+			{ action: "push", ref: "main", expectedRemote: "abc1234" },
+			undefined,
+			undefined,
+			ctx,
+		);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent?.hint).toContain("remote sha");
+		expect(result.structuredContent?.error).toContain("remote sha");
+		expect(calls.map((call) => call.args)).toEqual([
+			["push", "--force-with-lease=main:abc1234", "origin", "main:main"],
+		]);
+	});
+
+	test("hints resolve-and-commit or abort on a conflicted merge failure", async () => {
+		const { tool, calls } = gitPi([
+			{
+				code: 1,
+				stderr:
+					"CONFLICT (content): Merge conflict in a.ts\nAutomatic merge failed; fix conflicts and then commit the result.\n",
+			},
+		]);
+		const result = await tool.execute("call", { action: "merge", ref: "feature" }, undefined, undefined, ctx);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent?.hint).toContain("abort: true");
+		expect(calls.map((call) => call.args)).toEqual([["merge", "--no-edit", "feature"]]);
 	});
 
 	test("documents repository hooks and keeps the conservative annotations", () => {

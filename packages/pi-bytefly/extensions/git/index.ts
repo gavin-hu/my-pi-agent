@@ -1,7 +1,7 @@
 /**
  * The `git` extension entrypoint.
  *
- * One repository, three surfaces: the seventeen-verb tool, the checkout area (the `worktree` tool, its
+ * One repository, three surfaces: the eighteen-verb tool, the checkout area (the `worktree` tool, its
  * root-tool overrides and `/worktree`) and the undo area (`/rewind` and its snapshots). The factory
  * registers and nothing more — each area starts its own long-lived work in `session_start` and releases
  * it in `session_shutdown`, and none of them runs anything at import time.

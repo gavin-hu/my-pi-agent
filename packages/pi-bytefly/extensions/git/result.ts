@@ -19,6 +19,7 @@ export const GitToolResult = Type.Object({
 	exitCode: Type.Integer(),
 	output: Type.Optional(Type.String()),
 	error: Type.Optional(Type.String()),
+	hint: Type.Optional(Type.String()),
 	sha: Type.Optional(Type.String()),
 	branch: Type.Optional(Type.String()),
 });
@@ -32,6 +33,7 @@ export function toGitStructured(details: GitDetails): Record<string, JsonValue> 
 	};
 	if (details.output !== undefined) content.output = details.output;
 	if (details.error !== undefined) content.error = details.error;
+	if (details.hint !== undefined) content.hint = details.hint;
 	if (details.sha !== undefined) content.sha = details.sha;
 	if (details.branch !== undefined) content.branch = details.branch;
 	return content;
