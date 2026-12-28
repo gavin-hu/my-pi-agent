@@ -84,7 +84,7 @@ const EXPECTED_TOOLS = [
 	"worktree",
 ] as const;
 
-const ACTION_TOOLS = ["code", "git", "job", "memory", "plan", "worktree"] as const;
+const ACTION_TOOLS = ["code", "git", "job", "memory", "plan", "todo", "worktree"] as const;
 
 const VALID_EXPOSURES = new Set(["codemode", "model-only", "deferred", "hidden"]);
 
@@ -887,13 +887,8 @@ describe("first-party tool surface", () => {
 				expect(declaresError(tool.outputSchema)).toBe(true);
 			});
 
-			test("describes every published parameter outside the plan-owned planStep subtree", () => {
-				// `todo`'s planStep is lookup-only and deliberately not the model's to write, so its
-				// subtree is the one allowlist entry; every other input property carries a description.
-				const allowlisted = (path: string) => path === "todos[].planStep" || path.startsWith("todos[].planStep.");
-				const missing = missingParameterDescriptions(tool.parameters)
-					.filter((path) => !allowlisted(path))
-					.sort();
+			test("describes every published parameter", () => {
+				const missing = missingParameterDescriptions(tool.parameters).sort();
 				expect(missing, tool.name).toEqual([]);
 			});
 
