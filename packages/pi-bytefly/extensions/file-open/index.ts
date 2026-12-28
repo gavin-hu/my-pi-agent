@@ -20,17 +20,11 @@ import {
 	messageText,
 	rejectionLine,
 	reuseLines,
+	textRows,
 	toolDetails,
-	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import type { OpenMode } from "./open.ts";
 import { OpenPathParams, OpenPathToolOutput, TOOL_NAME, type OpenPathArgs, type OpenPathResult } from "./schema.ts";
-
-/** One row per line of a multi-line string, split before the width kit clips it. */
-function textRows(text: string): WidthLine[] {
-	if (text === "") return [];
-	return text.split("\n").map((line) => ({ text: line }));
-}
 
 /** The path a call asked for, when its arguments carry one. */
 function pathOf(args: unknown): string {

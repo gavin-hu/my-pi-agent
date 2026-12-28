@@ -20,8 +20,8 @@ import {
 	detailsOrLine,
 	rejectionLine,
 	reuseLines,
+	textRows,
 	toolDetails,
-	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { formatCallText, formatTodoText, todoGlyph, todoLabel, type TodoRailInput } from "./format.ts";
@@ -33,12 +33,6 @@ import type { Todo, TodoDetails } from "./types.ts";
 
 /** Rows the expanded transcript rail draws before the rest are counted. */
 const RAIL_ROWS = 12;
-
-/** One row per line of a multi-line string, split before the width kit clips it. */
-function textRows(text: string): WidthLine[] {
-	if (text === "") return [];
-	return text.split("\n").map((line) => ({ text: line }));
-}
 
 export const TOOL_NAME = TODO_TOOL;
 

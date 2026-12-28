@@ -169,6 +169,12 @@ export interface WidthLine {
 	fold?: "clip" | "wrap";
 }
 
+/** One row per line of a multi-line string, split before the width kit clips or wraps it. */
+export function textRows(text: string, fold?: WidthLine["fold"]): WidthLine[] {
+	if (text === "") return [];
+	return text.split("\n").map((line) => (fold === undefined ? { text: line } : { text: line, fold }));
+}
+
 /**
  * A result built at the render width: identity lines middle-clipped, prose end-clipped, and an
  * optional body laid out below them.

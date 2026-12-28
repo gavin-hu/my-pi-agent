@@ -31,6 +31,7 @@ import {
 	startToolProgress,
 	streamingCallText,
 	syncElapsedTimer,
+	textRows,
 	toolCallTitle,
 	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
@@ -45,12 +46,6 @@ import type { FetchDeps, PageResult } from "./page.ts";
 import { resolveRequest, WebFetchOutput, WebFetchParams, type FetchResponse, type WebFetchArgs } from "./schema.ts";
 import type { FetchRequest } from "./types.ts";
 import { loadFetchConfig } from "../config.ts";
-
-/** One row per line of a multi-line string, split before the width kit clips it. */
-function textRows(text: string): WidthLine[] {
-	if (text === "") return [];
-	return text.split("\n").map((line) => ({ text: line }));
-}
 
 /** The page text, or the find matches as numbered rows; untrusted lines, one per row. */
 function bodyLines(page: FetchResponse): string[] {

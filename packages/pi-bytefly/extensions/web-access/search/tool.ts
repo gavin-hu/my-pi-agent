@@ -21,6 +21,7 @@ import {
 	rejectionLine,
 	reuseCallText,
 	streamingCallText,
+	textRows,
 	type WidthLine,
 	startToolProgress,
 	syncElapsedTimer,
@@ -37,12 +38,6 @@ import {
 	type SearchResponse,
 	type WebSearchArgs,
 } from "./schema.ts";
-
-/** One row per line of a multi-line string, split before the width kit clips it. */
-function textRows(text: string): WidthLine[] {
-	if (text === "") return [];
-	return text.split("\n").map((line) => ({ text: line }));
-}
 
 export const TOOL_NAME = WEB_SEARCH_TOOL;
 
