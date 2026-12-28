@@ -139,7 +139,13 @@ export function createCodeManager(deps: CodeManagerDeps): CodeManager {
 		const syncRoot = workspace.indexRoot ?? root;
 		if (request.planMode || request.readOnly) {
 			if (!hasIndex) return { ok: false, error: skipRefusal(request, initRoot) };
-			return { ok: true, root };
+			if (request.config.autoSync && dirty.has(root)) {
+				maintenance.warning = request.planMode
+					? `CodeGraph index may be stale: plan mode skipped sync in ${syncRoot} — leave plan mode to refresh it.`
+					: `CodeGraph index may be stale: read-only delegation skipped sync in ${syncRoot} — refresh it in the main session.`;
+			}
+			const hasMaintenance = Object.keys(maintenance).length > 0;
+			return { ok: true, root, ...(hasMaintenance ? { maintenance } : {}) };
 		}
 
 		if (!hasIndex) {
@@ -213,9 +219,9 @@ export function createCodeManager(deps: CodeManagerDeps): CodeManager {
 					maxBuffer: MAINTENANCE_MAX_BUFFER,
 					...(request.signal === undefined ? {} : { signal: request.signal }),
 				});
-				dirty.delete(root);
-				lastSync.set(root, current);
 				if (ran.ok && ran.result.code === 0) {
+					dirty.delete(root);
+					lastSync.set(root, current);
 					maintenance.synced = true;
 				} else {
 					const detail = ran.ok ? failureDetail(ran.result) : ran.error;
