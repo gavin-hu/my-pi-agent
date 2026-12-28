@@ -23,6 +23,7 @@ import { TREE_CLIENT_JS } from "./tree.ts";
 const browseSource = String.raw`import { pageBase } from "./kit/base.js";
 import { getJson, liveBind, paintLive, liveStream } from "./kit/runtime.js";
 import { codeWrap } from "./kit/code.js";
+import { keyAction } from "./kit/keys.js";
 import { syncSide } from "./kit/side.js";
 import { pathRef, plural } from "./kit/text.js";
 
@@ -278,7 +279,7 @@ ${keysDialogScript("keys-open")}
 			var target = event.target;
 			var editable = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
 			if (editable) return;
-			var action = pageKeyAction(event);
+			var action = keyAction(PAGE_KEYS, event);
 			if (action === "quick-open") {
 				event.preventDefault();
 				window.bfPalette.open();

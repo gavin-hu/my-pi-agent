@@ -15,20 +15,11 @@ import type { RepoHint } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import type { MountOutcome, MountSpec } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { loadServeConfig } from "@gavin-hu/pi-bytefly/lib/host/serve-config.ts";
 import { loadReviewConfig } from "../config/review.ts";
-import { NO_BASE } from "../diff/read.ts";
-import {
-	NO_COMPARISON,
-	parsePreset,
-	parseSide,
-	resolveComparison,
-	type ReviewPreset,
-	type ReviewScope,
-	sameScope,
-	scopeLabel,
-} from "../diff/scope.ts";
+import { type ReviewPreset, type ReviewScope, sameScope, scopeLabel } from "../diff/scope.ts";
 import { createPageHolder } from "../doors/holder.ts";
 import { heldReview, type Page, type PageHolder, type ReviewPart } from "../page/types.ts";
 import { createReviewCurrent } from "../transport/review/current.ts";
+import { resolveOpening } from "../transport/review/opening.ts";
 import { scopeRefusal, scopeWork } from "../diff/scope-work.ts";
 import { createReviewStore, type ReviewComment } from "./store.ts";
 import { plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
@@ -196,52 +187,10 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 		await pages.stop("stop");
 	};
 
-	/**
-	 * The comparison an open names: a preset's pair, or the pair its two words spell.
-	 *
-	 * A preset's left end is the repository's default branch, so `change` and `branch` follow
-	 * whatever a project lands on. A pair defaults its right end to HEAD and its left to that
-	 * same branch, so `{ to: "index" }` is the change as staged so far without a second
-	 * vocabulary; a pair that reads one side twice is refused before a page is minted.
-	 */
-	const resolveScope = async (
-		input: { scope?: string; from?: string; to?: string },
-		preset: ReviewPreset | undefined,
-	): Promise<{ kind: "scope"; scope: ReviewScope; preset?: ReviewPreset } | { kind: "refused"; reason: string }> => {
-		if (input.scope !== undefined && preset === undefined)
-			return { kind: "refused", reason: `"${input.scope}" is not a comparison this page offers` };
-		const from = parseSide(input.from);
-		const to = parseSide(input.to);
-		let defaultRef: string | undefined;
-		if (preset !== undefined || from === undefined) {
-			const answered = await current.reader().baseRef();
-			if (answered.kind === "failed") return { kind: "refused", reason: answered.message };
-			defaultRef = answered.ref;
-		}
-		// One rule for both doors, in `resolveComparison`: a bare open is the whole change and says so,
-		// and a pair a reader typed is honoured as typed and named when it equals a preset (#1640).
-		const asked = resolveComparison(
-			{
-				...(preset === undefined ? {} : { preset }),
-				...(from === undefined ? {} : { from }),
-				...(to === undefined ? {} : { to }),
-			},
-			defaultRef,
-		);
-		if (asked.kind === "no-base") return { kind: "refused", reason: NO_BASE };
-		if (asked.kind === "compares-nothing") return { kind: "refused", reason: NO_COMPARISON };
-		return {
-			kind: "scope",
-			scope: asked.scope,
-			...(asked.preset === undefined ? {} : { preset: asked.preset }),
-		};
-	};
-
 	return {
 		async open(input) {
 			const { repo } = current.place();
-			const named = parsePreset(input.scope);
-			const scope = await resolveScope(input, named);
+			const scope = await resolveOpening(current, input);
 			if (scope.kind === "refused") {
 				ctx.ui.notify(`review: ${scope.reason}`, "error");
 				return { kind: "refused", reason: scope.reason };

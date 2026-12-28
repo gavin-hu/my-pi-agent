@@ -11,7 +11,6 @@ import type { Stats } from "node:fs";
 import { stat } from "node:fs/promises";
 import {
 	cssResponse,
-	eventHeaders,
 	htmlResponse,
 	isLocalHostHeader,
 	jsonError,
@@ -332,15 +331,6 @@ async function filesApi(ctx: ServeContext, query: string): Promise<ServeResponse
 }
 
 /**
- * The live status stream: a marker response the server in `server.ts` keeps open
- * and feeds from the same source.
- */
-function liveEvents(ctx: ServeContext): ServeResponse {
-	if (!ctx.config.live || !ctx.live) throw new HttpError(404, "Live status is not available.");
-	return { status: 200, headers: eventHeaders(), stream: true };
-}
-
-/**
  * Handle one request. `method` and `headers` are the raw HTTP values; `rawUrl`
  * is the request target (path plus optional query).
  */
@@ -377,7 +367,6 @@ export async function handleRequest(
 		if (pathname === "/api/tree") return await treeApi(ctx, search.get("path") ?? "");
 		if (pathname === "/api/path-rev") return await pathRevApi(ctx, search.get("path") ?? "");
 		if (pathname === "/api/files") return await filesApi(ctx, search.get("q") ?? "");
-		if (pathname === "/events") return liveEvents(ctx);
 		if (pathname === "/" || pathname === "/browse" || pathname === "/browse/") return await browse(ctx, "");
 		if (pathname.startsWith("/browse/")) return await browse(ctx, pathname.slice("/browse/".length));
 		if (pathname.startsWith("/view/"))
