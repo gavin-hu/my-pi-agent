@@ -16,10 +16,22 @@
 
 import { EMPTY_PATH, outsideRepository, overLimit, tooManyPaths } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
 import { pageSource, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { type CardLanding, type Contract, type Handoff, isCardLanding, isContract, isHandoff } from "./contract.ts";
-import { isWaiting, LANES, type Lane, OWNERLESS_LANES, type Waiting } from "./lane.ts";
-import { CARD_TYPES, type CardType, PRIORITIES, type Priority } from "./mark.ts";
-import { isSign, type SignRecord } from "./sign.ts";
+import { isCardLanding, isContract, isHandoff } from "./contract.ts";
+import { isWaiting, LANES, OWNERLESS_LANES } from "./lane.ts";
+import { CARD_TYPES, PRIORITIES } from "./mark.ts";
+import { isSign } from "./sign.ts";
+import type {
+	Card,
+	CardOwner,
+	CardTransition,
+	CardType,
+	FieldError,
+	Lane,
+	Landing,
+	Priority,
+} from "./types.ts";
+
+export type { Card, CardNote, CardOwner, CardTransition, FieldError, Landing } from "./types.ts";
 /** The schema version this build writes. A file with another value is refused, never migrated in place. */
 export const CARD_VERSION = 3;
 
@@ -77,141 +89,6 @@ export const MAX_LOG = 8;
 /** How many other cards one card may wait on. */
 export const MAX_DEPENDS = 6;
 
-/** Who holds a card: the session id when it is known, and always the label it is addressed by. */
-export interface CardOwner {
-	/** Session id, when the claim came from a live session. */
-	id?: string;
-	/** The bus label, which is what a peer is addressed by. */
-	label: string;
-	/**
-	 * The handoff that made this owner, when one did; a claim's owner has none, and `told` absent
-	 * means the bus never took the message. A released card carries none — the owner it lived on is gone.
-	 */
-	handoff?: Handoff;
-}
-
-/** One note: who wrote it, when, and what it says. */
-export interface CardNote {
-	by: string;
-	at: number;
-	text: string;
-}
-
-/**
- * One lane a card has been in, when it got there, and who moved it.
- *
- * `updatedAt` moves on every write, so it answers "when was this last touched", not
- * "how long has this been blocked": a note filed against a blocked card resets it. A
- * transition is recorded only when the lane actually changes, which is the fact the
- * page needs and the one a reader has no way to reconstruct.
- */
-export interface CardTransition {
-	lane: Lane;
-	at: number;
-	by: string;
-	/**
-	 * What the card was parked on, when the lane entered is `blocked`.
-	 *
-	 * The present park is deleted when the card leaves `blocked`, so without this the
-	 * answer to "why did this sit for two days" dies with the resume. The log keeps it for
-	 * as long as the transition lives, which is the same bounded history as every other transition.
-	 */
-	waiting?: Waiting;
-}
-
-/** One feature on the board. */
-export interface Card {
-	/** Schema version; an unknown value is refused rather than guessed at. */
-	v: 3;
-	/** `"4"`, shown as `#4`. Allocated by the store, never by a caller. */
-	id: string;
-	/** One line, ≤ {@link MAX_TITLE} — the feature's outcome. */
-	title: string;
-	lane: Lane;
-	owner?: CardOwner;
-	/** Repository-relative hints, never claims. */
-	paths: string[];
-	/**
-	 * The plan the work is done against, once one is recorded: its name in this repository's store.
-	 */
-	planPath?: string;
-	/**
-	 * The digest of the plan's words as they read now, stamped by the board's card read.
-	 *
-	 * Derived, never authored: an approval covers the plan's text as well as the promise, so the
-	 * reader that has the plan store hands this to `speaks()`. Absent when the card names no plan
-	 * or the plan cannot be read, which is what makes an unreadable plan a stale sign rather than
-	 * a speaking one.
-	 */
-	planDigest?: string;
-	/** What the card promises before it may be executed, and who approved that wording. */
-	contract?: Contract;
-	/** Who spot-checked the finished work, and when: what a move to `done` requires. */
-	review?: SignRecord;
-	/** The merge the reviewed commit became; absent when the card closed by instruction. */
-	landed?: { sha: string; at: number };
-	/** The reviewed tree a landing was handed, written before the merge that may not survive it (#1161). */
-	landing?: CardLanding;
-	/**
-	 * What the card is parked on, when it is.
-	 *
-	 * A dependency is a different thing, and `waits` is what refuses a claim; this is the
-	 * human decision a card was parked on. Absent unless the card is parked, and deleted
-	 * when it resumes — the transition log keeps what it was.
-	 */
-	waiting?: Waiting;
-	/**
-	 * When this card was last offered, and to whom when the offer named a peer.
-	 *
-	 * An offer is a bus event and an event leaves nothing behind, so this is the one fact it can
-	 * leave: a claim, a release or a move clears it, and a record here means the offer is open.
-	 * `offeredTo` is advice, never a claim — the named session hears first and anyone may still
-	 * take the card, because the session that offered it holds no veto.
-	 */
-	offeredAt?: number;
-	offeredTo?: CardOwner;
-	/** How urgent the feature is; absent reads as {@link DEFAULT_PRIORITY}. */
-	priority?: Priority;
-	/** What the card changes about the package, when it was recorded; absent draws nothing. */
-	type?: CardType;
-	/**
-	 * Whether an existing user must change something because of this card.
-	 *
-	 * Independent of the type — a feature can add and break, a fix can fix and break, a
-	 * refactor cannot — and absent reads as false, because most cards break nobody.
-	 */
-	breaking?: boolean;
-	/** Ids of the cards this one waits for; absent reads as none. */
-	dependsOn?: string[];
-	/** The last {@link MAX_NOTES} notes, oldest first. */
-	notes: CardNote[];
-	/** How many notes dropped off the front, so a reader knows history was elided. */
-	notesDropped: number;
-	/**
-	 * The lanes this card has been in, oldest first: the last {@link MAX_LOG} transitions.
-	 *
-	 * Absent on a card written before this field existed, which is why every reader goes
-	 * through {@link laneSince} rather than reading the list directly.
-	 */
-	log?: CardTransition[];
-	/** How many transitions dropped off the front, so a reader knows the log was elided. */
-	logDropped?: number;
-	/** Bumped per write: the readers' change signal, never compared on the write path. */
-	rev: number;
-	createdAt: number;
-	updatedAt: number;
-	/** The label of whoever wrote this revision. */
-	by: string;
-}
-
-/** A card's landing: the merge commit that carried it, and when the board recorded it. */
-export interface Landing {
-	/** The merge that carried the review, or the reviewed commit when it is itself a landing. */
-	sha: string;
-	/** When the board recorded it, on the board's clock. */
-	at: number;
-}
-
 /** Whether `value` is a landing this build can read: a commit and a whole moment. */
 export function isLanding(value: unknown): value is Landing {
 	if (typeof value !== "object" || value === null) return false;
@@ -223,9 +100,6 @@ export function isLanding(value: unknown): value is Landing {
 		Number.isInteger(landing.at)
 	);
 }
-
-/** A rejected field, phrased for the model: what was wrong, not that something was. */
-export type FieldError = { error: string };
 
 /** The title as stored: one sanitized line, or the reason it cannot be one. */
 export function normalizeTitle(raw: unknown): { title: string } | FieldError {

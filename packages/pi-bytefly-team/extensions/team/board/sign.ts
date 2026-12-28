@@ -18,10 +18,10 @@
 
 import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
 import { pageSource, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import type { Card, FieldError } from "./card.ts";
-import type { Actor } from "./contract.ts";
-import { isVerification, type Verification } from "./verification.ts";
-import type { BoardAuthority } from "./settings.ts";
+import type { Actor, BoardAuthority, Card, FieldError, PenHand, SignKind, SignRecord, SignRequest } from "./types.ts";
+import { isVerification } from "./verification.ts";
+
+export type { PenHand, SignKind, SignRecord, SignRequest } from "./types.ts";
 
 /**
  * Longest single line a sign records — its override's reason — in characters.
@@ -104,21 +104,6 @@ export function signedAs(sign: SignRecord | undefined, actor: Actor): boolean {
 }
 
 /**
- * Which hand answers a card's gate on this board: the keyboard, the seat, or a seat nobody here holds.
- *
- * One rule for the four sentences that name a signer — a refusal (`workflow/lead.ts`), the move gate's
- * missing line (`SIGN_WORDS`), `card present`'s next line, and the notice a sign owes. Read apart, a
- * setting and a seat printed two answers to one question: a `lead` board told a session without the
- * seat to set `pen.who`, which already said `lead`.
- *
- * `person` is the setting's own word and the keyboard's hand, so it answers for a session on a
- * `person` board *and* for one holding the seat there: the block is the setting, and the remedy is
- * the keyboard. `unheld` is the one state a session cannot fix by itself, which is why it is a shape
- * of its own rather than a refusal spelled twice.
- */
-export type PenHand = "person" | "seat" | "unheld";
-
-/**
  * What a hand needs to know, as plain flags: the one rule, in a shape a page can be handed.
  *
  * A browser fragment has no import graph, so the body it receives must be plain — {@link penHand}
@@ -153,61 +138,6 @@ export function penHand(actor: Actor, authority: BoardAuthority): PenHand {
 
 /** {@link penHandOf} as the browser receives it: the page names the hand on every row it raises. */
 export const PEN_HAND_JS = pageSource(penHandOf);
-
-/** The two signs a card carries. */
-export type SignKind = "approve" | "review";
-
-/** Who read something and when: an approval of a contract, or a spot-check of finished work. */
-export interface SignRecord {
-	/** Who signed, as the file records it: the session's label, or {@link PERSON_SIGN}. */
-	by: string;
-	/** When it signed. */
-	at: number;
-	/**
-	 * `true` when the person at the keyboard signed, rather than a session.
-	 *
-	 * The mark is the whole identity a repeated sign is compared against, and the reason a session
-	 * cannot wear the person's word: only the person's actor writes one.
-	 */
-	person?: true;
-	/**
-	 * Which office answered: the person at a keyboard, the lead the board's setting names, or an
-	 * independent reviewer answering a plain review.
-	 *
-	 * Absent on a record written before the office had a word — the `person` mark is the older way the
-	 * same question was answered, so a reader falls back to it rather than guessing.
-	 */
-	authority?: "person" | "lead" | "reviewer";
-	/**
-	 * The one line saying why the gate was overridden, in the signer's words, and absent when it
-	 * was not: a sign that carries this is a close made by instruction, and a reader says so.
-	 */
-	byInstruction?: string;
-	/**
-	 * When the sign's message to the card's owner was settled, and absent while it is still owed.
-	 *
-	 * Settled means the bus took the message, or there was no owner to tell: a send that failed
-	 * leaves this absent, which is what makes a repeat sign the way it is ever re-sent. A sign
-	 * written before this field existed carries none either, so a reader says "not told" only
-	 * where that could still change — a gate that is open.
-	 */
-	told?: { at: number };
-	/**
-	 * What the signer's own call ran, when the contract named a command: the acceptance is a
-	 * fact about a run, so the file keeps the command, its exit, when it finished, and the commit
-	 * the board was on. A source that is not a run (`byInstruction`) carries none.
-	 */
-	verified?: Verification;
-	/**
-	 * The digest of what the signer was shown, and the whole of "does this sign still speak".
-	 *
-	 * A sign is a judgement about one promise, so the record says which promise it read:
-	 * {@link promiseEvidence} at the moment of signing, kept as arithmetic rather than as a moment.
-	 * Absent on a sign a build before this one wrote — including every v2 file, whose
-	 * `readCard` stamps it — because no write of that build recorded one.
-	 */
-	evidence?: string;
-}
 
 /**
  * The evidence an approval covers: the four contract lines, the plan the card names, and the
@@ -294,24 +224,6 @@ export function isSign(value: unknown): value is SignRecord {
 	if (sign.byInstruction === undefined) return true;
 	const reason = normalizeInstruction(sign.byInstruction);
 	return !("error" in reason) && reason.text === sign.byInstruction;
-}
-
-/**
- * What a session presents: the half of a sign a presenter may write, and the pen is not in it.
- *
- * A request is a sign without the marks only a pen can add — no `person`, no `delegated`, no `told`, no
- * `byInstruction` — so the two staleness rules read one shape: `signStale` takes a sign and is handed
- * this unchanged, and a request that outlived the card's own state stops speaking by the same compare.
- */
-export interface SignRequest {
-	/** The session's id, when the host reports one: what a delegation names. */
-	id?: string;
-	/** The presenter's name, as the card records it. */
-	by: string;
-	/** When the ask was made. */
-	at: number;
-	/** The run the presenter's own call made, when there was one. */
-	verified?: Verification;
 }
 
 /**

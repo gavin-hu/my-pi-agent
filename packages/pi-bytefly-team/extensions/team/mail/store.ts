@@ -22,23 +22,14 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { busPaths, storedName } from "../session/layout.ts";
 import { loadOrRepair } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
-import { type HostIdentity, type HostRecord } from "../session/hosts.ts";
+import type { HostRecord } from "../session/hosts.ts";
 import type { BusMessage } from "../session/mail.ts";
 import { holdsMessage } from "../inbox/mail.ts";
 import type { BusStore, ClaimSeams, ClaimsStore, MailStore, MailTtl } from "./store-types.ts";
+import { MESSAGE_TTL_MS, NO_SWEEP, UNHELD_GRACE_MS } from "./protocol.ts";
+import type { ClaimRecord, DeliveryFailure, SessionRecord } from "./types.ts";
 
 export type { BusStore, ClaimSeams, ClaimsStore, MailStore, MailTtl } from "./store-types.ts";
-import { MESSAGE_TTL_MS, NO_SWEEP, UNHELD_GRACE_MS } from "./protocol.ts";
-import type {
-	ClaimConflict,
-	ClaimRecord,
-	DeliveryFailure,
-	DiscardResult,
-	InboxPeek,
-	LapsedClaims,
-	PeekOptions,
-	SessionRecord,
-} from "./types.ts";
 
 /** When this store last ran the standing walk: one a minute, which is what keeps it off every call. */
 const STANDING_SWEEP_MS = 60_000;
