@@ -1,8 +1,7 @@
 /** The Team board's served kit routes: the shared page modules plus its class table under `/kit/*`. */
 
 import { kitRoutes, PAGE_KIT_MODULES } from "@gavin-hu/pi-bytefly/lib/surface/page/kit.ts";
-import { namesScript } from "../page/names.ts";
-import { BOARD_CLASS } from "./names.ts";
+import { BOARD_CLASS, namesScript } from "./names.ts";
 
 const BOARD_CLASSES_MODULE = namesScript(BOARD_CLASS).replace(/^var N = /, "export const N = ");
 

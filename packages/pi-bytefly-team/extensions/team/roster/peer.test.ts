@@ -14,9 +14,9 @@
 
 import { describe, expect, test } from "bun:test";
 import { rosterSession } from "../../../fixtures/session-roster.ts";
+import type { PeerRow } from "../session/roster.ts";
 import {
 	ALARM_REASON,
-	type PeerRow,
 	addressable,
 	lookupPeer,
 	peerAlarm,

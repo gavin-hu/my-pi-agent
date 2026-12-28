@@ -10,7 +10,7 @@
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import type { Theme, ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { CARD_TOOL } from "./names.ts";
+import { CARD_TOOL } from "./tool/names.ts";
 import { type Card, cardRef, cardRefOf } from "./board/card.ts";
 import { type CardAction, normalizeCardAction } from "./verbs.ts";
 import { cells, clip, padTo } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
@@ -33,7 +33,7 @@ import {
 import type { ArchiveOutcome, BoardDetails } from "./card/answer.ts";
 import { CardParams } from "./card/params.ts";
 import type { RoundSummary } from "./board/round.ts";
-import { type RoundTally as BoardTally, roundTally } from "./round/round-text.ts";
+import { type RoundTally as BoardTally, roundTally } from "./roster/round-text.ts";
 import { DECISION_TONE, type DecisionKind, LANE_WORDS } from "./card/tone.ts";
 import { detailLines } from "./card/row.ts";
 import { boardRowLineFor } from "./rows.ts";

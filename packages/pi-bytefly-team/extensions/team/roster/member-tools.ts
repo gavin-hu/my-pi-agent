@@ -10,7 +10,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isPlanModeEnabled } from "@gavin-hu/pi-bytefly/lib/host/mode-state.ts";
-import { CARD_TOOL, TEAM_TOOL } from "../names.ts";
+import { CARD_TOOL, TEAM_TOOL } from "../tool/names.ts";
 
 /** One tool whose availability the repository — and, for some, membership — decides. */
 export interface MemberToolSpec {

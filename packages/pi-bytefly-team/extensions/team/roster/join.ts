@@ -40,7 +40,7 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { JOIN_DOORS } from "../round/round.ts";
+import { JOIN_DOORS } from "../tool/round.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { type Membership, type MembershipSeams, membershipOf } from "../session/membership.ts";
 import { type RosterSession, rosterStateOf } from "../session/roster.ts";

@@ -18,7 +18,7 @@ import { LANDED_TYPE } from "./landed.ts";
 import { COMMAND_NAME } from "./mail/protocol.ts";
 import type { SessionBus } from "./mail/runtime.ts";
 import { TEAM_COMMAND } from "./member/commands.ts";
-import { CARD_TOOL, TEAM_TOOL } from "./names.ts";
+import { CARD_TOOL, TEAM_TOOL } from "./tool/names.ts";
 import type { BoardPage } from "./page.ts";
 import {
 	SESSION_CLAIM_REQUEST,

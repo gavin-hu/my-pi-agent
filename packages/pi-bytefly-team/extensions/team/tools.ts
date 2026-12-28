@@ -15,8 +15,8 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { Deliver } from "./session/client.ts";
 import { createDispatchTrigger } from "./doors.ts";
-import { CARD_TOOL } from "./names.ts";
-import { ROUND_SCOPE } from "./round/round.ts";
+import { CARD_TOOL } from "./tool/names.ts";
+import { ROUND_SCOPE } from "./tool/round.ts";
 import type { BoardSession } from "./card/session.ts";
 import type { BoardDeferred } from "./deferred.ts";
 import type { VerifyRun } from "./card/answer.ts";

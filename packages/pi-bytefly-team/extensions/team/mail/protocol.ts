@@ -13,7 +13,7 @@ import { type BusMessage, type MessageKind } from "../session/mail.ts";
 import { inboxAsk, shownAsk, MAX_MESSAGE_TEXT, MESSAGE_KINDS, type ShownAsk } from "../inbox/mail.ts";
 import type { EscalationReason } from "../board/escalation.ts";
 import { normalizeReason } from "../escalation/ledger.ts";
-import { TEAM_TOOL } from "../names.ts";
+import { TEAM_TOOL } from "../tool/names.ts";
 import type { ClaimRecord } from "./types.ts";
 
 /**
@@ -25,7 +25,8 @@ import type { ClaimRecord } from "./types.ts";
 export { MAX_LABEL, shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 
 import { labelKey } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
-import { addressable, ambiguousLabel, lookupPeer, type PeerRow } from "../roster/who.ts";
+import type { PeerRow } from "../session/roster.ts";
+import { addressable, ambiguousLabel, lookupPeer } from "../roster/who.ts";
 
 export const TOOL_NAME = TEAM_TOOL;
 export const COMMAND_NAME = "mails";

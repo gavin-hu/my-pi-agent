@@ -16,7 +16,7 @@ import type { ToolFailure, ToolResult } from "@gavin-hu/pi-bytefly/lib/host/tool
 import type { Actor } from "../board/contract.ts";
 import { type Static, Type } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
-import { ROUND_SCOPE } from "../round/round.ts";
+import { ROUND_SCOPE } from "../tool/round.ts";
 import { TEAM_ACTIONS, TEAM_VERBS, VERBS, verbHelp } from "../verbs.ts";
 import { type NameAnswer, teamPatch } from "../roster/name.ts";
 import { notDeliveredLine, sendOutcome } from "../session/client.ts";

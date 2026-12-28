@@ -26,7 +26,7 @@ import {
 	type Registered,
 	type Unregister,
 } from "../session/client.ts";
-import { LEAD_ROUND } from "../round/round-text.ts";
+import { LEAD_ROUND } from "../roster/round-text.ts";
 import { stateOfRecord, wordOf } from "../roster/who.ts";
 import type { TeamWindow } from "./window.ts";
 import { formatJoined, formatLeft, formatNotJoined, formatNotLeft, joinNote, unnamedNote } from "./format.ts";

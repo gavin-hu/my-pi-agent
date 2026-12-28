@@ -20,7 +20,7 @@ import { holds, matchesQuery } from "../board/card.ts";
 import { cardArg, cardRef } from "../board/card.ts";
 import { indexOf } from "../board/links.ts";
 import { buildRound } from "../board/round.ts";
-import { formatRound, withLiveOwner } from "../round/round-text.ts";
+import { formatRound, withLiveOwner } from "../roster/round-text.ts";
 import type { BoardStore } from "./door.ts";
 import type { TeammateRow } from "../roster/tab.ts";
 import { formatArchive, formatBoard, formatBoardScreen, formatCard } from "./row.ts";

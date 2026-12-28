@@ -34,7 +34,7 @@ import type { BoardDeferred } from "../deferred.ts";
 import { normalizeCardId } from "../board/card.ts";
 import type { Claims } from "./claims.ts";
 import { type TeamState, whoAt } from "../roster/who.ts";
-import { liveLabelOf } from "../round/round-text.ts";
+import { liveLabelOf } from "../roster/round-text.ts";
 import { type BoardStore, openBoard, openRound, primeRuleGuard, staleRuleOn } from "./door.ts";
 import type { BoardSessionBase } from "./session-base.ts";
 

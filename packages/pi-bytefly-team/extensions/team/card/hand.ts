@@ -26,7 +26,8 @@ import { formatOffer, formatOfferFailure, formatOfferUnsent, noTeamLine } from "
 import { actorFor, composeNotice, type NoticeKind } from "./notice.ts";
 import type { CardOp, ArtifactProof } from "./answer.ts";
 import type { Actor } from "../board/contract.ts";
-import { ambiguousLabel, lookupPeer, type PeerRow, peersWithAlarm } from "../roster/who.ts";
+import type { PeerRow } from "../session/roster.ts";
+import { ambiguousLabel, lookupPeer, peersWithAlarm } from "../roster/who.ts";
 import type { BoardSession } from "./session.ts";
 
 /** What one `hand` call carries: the call's own record, plus the card it names and who to. */

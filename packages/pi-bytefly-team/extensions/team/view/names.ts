@@ -198,3 +198,30 @@ export const BOARD_CLASS = {
 	// The owner, as a dot and a name, on both cards inside ACTIVE WORK.
 	owner: "board-owner",
 } as const satisfies Readonly<Record<string, string>>;
+
+/** A page's vocabulary: a key per thing it dresses, and the class it wears. */
+export type ClassNames = Readonly<Record<string, string>>;
+
+/** What a class name may be: lowercase, hyphenated, and nothing a script could misread. */
+export const KEBAB = /^[a-z][a-z0-9_-]*$/;
+
+/** What the global the table is bound to may be: a JavaScript identifier, and nothing else. */
+const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+
+/** The declared global the table is bound to in a page's bundle. */
+const NAMES_GLOBAL = "N";
+
+/**
+ * The table as one script statement, for a client bundle to start with.
+ *
+ * `JSON.stringify` is the serializer because the values are already strings that pass
+ * {@link KEBAB}; the check before it is what makes that true, and its message names the
+ * offending key and value so the fix is obvious.
+ */
+export function namesScript(table: ClassNames, global: string = NAMES_GLOBAL): string {
+	for (const [key, value] of Object.entries(table)) {
+		if (!KEBAB.test(value)) throw new Error(`the class name for "${key}" is not a kebab-case name: "${value}"`);
+	}
+	if (!IDENTIFIER.test(global)) throw new Error(`"${global}" is not a name a script can declare`);
+	return `var ${global} = ${JSON.stringify(table)};`;
+}

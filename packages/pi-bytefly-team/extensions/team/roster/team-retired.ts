@@ -91,7 +91,7 @@ async function underLock(
 	const locked = await underBoardLock(file, async () => {
 		const read = await readNames(file.dir);
 		if (read.kind === "unreadable") return { kind: "unreadable" as const, why: read.why };
-		const current = read.kind === "names" ? read.names : { v: TEAM_VERSION, retired: {} };
+		const current: TeamNames = read.kind === "names" ? read.names : { v: TEAM_VERSION, retired: {} };
 		return { kind: "ready" as const, value: await run(current) };
 	});
 	if (locked.kind === "busy")

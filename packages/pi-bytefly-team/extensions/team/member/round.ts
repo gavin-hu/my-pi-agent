@@ -32,7 +32,7 @@ import { type TeammateRow, teammateOf } from "../roster/name.ts";
 import { type Card } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
 import { buildRound, type RoundSummary } from "../board/round.ts";
-import { formatDecisions, historyLines, holdingLine, SCREEN_REFS, withLiveOwner } from "../round/round-text.ts";
+import { formatDecisions, historyLines, holdingLine, SCREEN_REFS, withLiveOwner } from "../roster/round-text.ts";
 
 /**
  * Lines a reader gets before the rest is one elided count.
