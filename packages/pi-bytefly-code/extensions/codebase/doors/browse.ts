@@ -15,11 +15,12 @@
 import { stat } from "node:fs/promises";
 import { join, relative } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { isInside, posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
+import { encodePath, isInside, posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import { effectiveRealCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import type { RepoHint } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import type { Launch } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 import type { ServeConfig } from "../config/browse.ts";
+import { BROWSE, switchHref, viewHref } from "../shell/views.ts";
 import type { Page, PageHolder, PageOptions, PageOutcome, PageReaders as RootReaders } from "../page/types.ts";
 import { createPageHolder } from "./holder.ts";
 
@@ -124,22 +125,15 @@ export function browseDoor(
 	 * reverse. The page's one literal module is deferred, because registration must not pay for a
 	 * command's address.
 	 */
-	const doorAddress = async (page: Page): Promise<string> => {
-		const { BROWSE, switchHref } = await import("../shell/views.ts");
-		return `${page.origin}${switchHref(BROWSE)}`;
-	};
+	const doorAddress = (page: Page): string => `${page.origin}${switchHref(BROWSE)}`;
 
 	/** The tree's root, which is the base a file's page hangs off: `/code/view/<path>`. */
-	const rootAddress = async (page: Page): Promise<string> => {
-		const { BROWSE, viewHref } = await import("../shell/views.ts");
-		return `${page.origin}${viewHref(BROWSE)}/`;
-	};
+	const rootAddress = (page: Page): string => `${page.origin}${viewHref(BROWSE)}/`;
 
 	/** The page a `/browse` opens: a named file's own view, or the tree's door. */
-	const pageUrlOf = async (page: Page, file: string | undefined): Promise<string> => {
-		if (file === undefined) return await doorAddress(page);
-		const { encodePath } = await import("@gavin-hu/pi-bytefly/lib/base/path.ts");
-		return `${await rootAddress(page)}view/${encodePath(file)}`;
+	const pageUrlOf = (page: Page, file: string | undefined): string => {
+		if (file === undefined) return doorAddress(page);
+		return `${rootAddress(page)}view/${encodePath(file)}`;
 	};
 
 	/**
@@ -212,7 +206,7 @@ export function browseDoor(
 			return;
 		}
 		current.base = nextBase;
-		const address = await doorAddress(current.server);
+		const address = doorAddress(current.server);
 		if (!latest()) return;
 		current.ctx.ui.notify(`browse: followed to ${current.server.root} at ${address}`, "info");
 	};
@@ -240,7 +234,7 @@ export function browseDoor(
 			// The listener lives exactly as long as the page, so a session with no page
 			// open holds no subscription to another extension's channel.
 			running = { server, ctx, config, base, off: pi.events.on(WORKTREE_CHANGED_CHANNEL, () => follow()) };
-			const url = await pageUrlOf(server, file);
+			const url = pageUrlOf(server, file);
 			ctx.ui.notify(`browse: ${server.root} at ${url}`, "info");
 			await openPage(url, autoOpen, ctx);
 		} catch (error) {
@@ -252,7 +246,7 @@ export function browseDoor(
 		const target = args.trim();
 		if (target === "status") {
 			ctx.ui.notify(
-				running ? `browse: ${running.server.root} at ${await doorAddress(running.server)}` : "browse: not running",
+				running ? `browse: ${running.server.root} at ${doorAddress(running.server)}` : "browse: not running",
 				"info",
 			);
 			return;
@@ -276,7 +270,7 @@ export function browseDoor(
 				await openServer(base, resolved, ctx);
 				return;
 			}
-			const url = await pageUrlOf(served, file);
+			const url = pageUrlOf(served, file);
 			ctx.ui.notify(`browse: ${url} (already running)`, "info");
 			// The page is already served, so this is an open and not a restart.
 			await openPage(url, autoOpen, ctx);
