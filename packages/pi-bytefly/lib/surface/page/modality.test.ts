@@ -6,8 +6,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { WEB_RESET_CSS } from "../web/reset.ts";
-import { INPUT_MODALITY_JS, MODALITY_ATTR } from "./modality.ts";
+import { MODALITY_ATTR, WEB_RESET_CSS } from "../web/reset.ts";
+import { INPUT_MODALITY_JS } from "./modality.ts";
 import { THEME_JS } from "./theme.ts";
 
 describe("input modality", () => {

@@ -9,8 +9,6 @@
  * Value-only: the bus is the caller's host object, read and never kept.
  */
 
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-
 /** The two calls a synchronous contribution bus answers on. */
 export interface EventBus {
 	emit?(channel: string, data: unknown): void;
