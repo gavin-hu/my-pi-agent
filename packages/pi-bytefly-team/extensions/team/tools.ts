@@ -9,7 +9,7 @@
  *
  * What a call *does* lives in `card/dispatch.ts`, `card/card-dispatch.ts` and `mail/tools.ts` — so this
  * module is the surface: the name, the schema, the text the prompt budget measures, and the transcript
- * hooks `render.ts` owns.
+ * hooks `tui/render.ts` owns.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -30,7 +30,7 @@ import { renderCardCall, renderCardResult } from "./tui/render.ts";
 /**
  * The card's description: what the noun is, and the verbs that act on it.
  *
- * It opens with the round's rule (`extensions/team/round/round.ts`), because the tool is registered
+ * It opens with the round's rule (`extensions/team/tool/round.ts`), because the tool is registered
  * inactive on a loaded bus until this session joins and a stale call still meets the closed surface.
  * The rule is stated in the description and answered at the call (`card/call.ts`) from the same
  * sentence, so a model that plans against the text and a call that arrives without it are told the

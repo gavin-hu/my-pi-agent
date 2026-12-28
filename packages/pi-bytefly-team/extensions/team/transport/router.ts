@@ -8,7 +8,7 @@
  * the served-page kit's — this module only decides the order and the sentences.
  *
  * Nothing here knows what a board is. The snapshot arrives as `view()` and the document
- * as `page()`, both supplied by `page.ts`, so this file can be tested with a fake store
+ * as `page()`, both supplied by `page/lifecycle.ts`, so this file can be tested with a fake store
  * and no server.
  */
 

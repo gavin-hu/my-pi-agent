@@ -101,7 +101,7 @@ export function registerCommands(
 	/**
 	 * The standing's door, loaded by the first join that asks for it rather than at registration.
 	 *
-	 * `lib/record/workflow/standing.ts` is a store file plus the roster read, and a session that never joins
+	 * `extensions/team/member/standing.ts` is a store file plus the roster read, and a session that never joins
 	 * should not pay for either — the same reason `round.ts` is reached from its handler here. `lazy`
 	 * and not a `??=` closure over the load: this command's path has no entry record to reach, and a
 	 * cached rejection would be this file's for the life of the process (#1206).
@@ -109,7 +109,7 @@ export function registerCommands(
 	const standing = lazy(() => import("./standing.ts"));
 	pi.registerCommand(TEAM_COMMAND, {
 		// The line and the guideline are the same sentence: `/team` is where a lead reads the round, and
-		// `lib/record/workflow/round-text.ts` owns what it is called.
+		// `extensions/team/roster/round-text.ts` owns what it is called.
 		description: TEAM_COMMAND_DESCRIPTION,
 		getArgumentCompletions: async (prefix: string) => {
 			const [typedWord = "", ...rest] = prefix.trimStart().split(/\s+/);
@@ -264,7 +264,7 @@ export function registerCommands(
 }
 
 /**
- * `/team leave`: the leave `lib/record/workflow/leave.ts` asks for, in this door's words.
+ * `/team leave`: the leave `extensions/team/member/leave.ts` asks for, in this door's words.
  *
  * The order — the blockers, the bus, the slot — belongs to the body, so a refusal leaves the team
  * and the standing exactly as they were. What stays here is what only `/team leave` says: the refused

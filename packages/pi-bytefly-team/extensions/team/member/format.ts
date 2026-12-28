@@ -1,8 +1,8 @@
 /**
  * The model-facing text for the `/team` command: the four lines a join or a leave prints.
  *
- * The round itself is `round.ts`'s and the tool is gone: a handoff is `card hand`'s and its sentences
- * live with it in `lib/record/workflow/hand-text.ts`, because a card's text belongs to the card's surface
+ * The round itself is `round/register.ts`'s and the tool is gone: a handoff is `card hand`'s and its sentences
+ * live with it in `extensions/team/card/hand-text.ts`, because a card's text belongs to the card's surface
  * rather than to the command that no longer reaches one.
  */
 

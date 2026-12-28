@@ -2,7 +2,7 @@
  * The page's snapshot: the one shape the browser is allowed to know, assembled from
  * what this session can read.
  *
- * `lib/record/workflow/view.ts` builds the shape; this module is the wiring that feeds it — the
+ * `extensions/team/card/view.ts` builds the shape; this module is the wiring that feeds it — the
  * cards, the bus's records when they are there, the store's size, and the clock. The
  * bus is read as data in its own directory, so the page lists teammates when the bus
  * has recorded them and draws exactly what it drew before when it has not.

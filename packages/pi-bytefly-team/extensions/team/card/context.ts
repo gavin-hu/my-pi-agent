@@ -7,7 +7,7 @@
  * cards this session holds, and what each owes next — and nothing after it, because every
  * later turn already has the claim, the move, or the sign in its own transcript.
  *
- * The sentences come from `lib/record/workflow/reason.ts`, the page's own "what happens next" rule, so
+ * The sentences come from `extensions/team/card/reason.ts`, the page's own "what happens next" rule, so
  * the line a session reads and the line a lead reads on a card face cannot disagree. The cap
  * is a context budget, not a screen: three cards and one "more" line.
  *
@@ -15,7 +15,7 @@
  * the work, and this is the state the work is in. The `context` handler keeps the newest copy
  * so a `/resume` cannot stack them.
  *
- * The seat's own block is the other message a session may be sent, and it is `lead-context.ts`:
+ * The seat's own block is the other message a session may be sent, and it is `lead/context.ts`:
  * two messages, two modules, because they share nothing but `fitLine` (#1285).
  */
 

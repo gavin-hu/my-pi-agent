@@ -5,7 +5,7 @@
  * edited, so it is sanitized here at the boundary that reaches the terminal, and
  * every row is clipped to the width it was given by the shared row helpers.
  *
- * The colours come from `lib/record/workflow/tone.ts` — the table the page reads too — through
+ * The colours come from `extensions/team/card/tone.ts` — the table the page reads too — through
  * `TONE_ROLE`, so a lane's word in the transcript is the lane's colour on the page. Each
  * word is painted on its own, which means the separator between two words is painted as
  * well: a bare ` · ` would fall back to the terminal's default foreground between two

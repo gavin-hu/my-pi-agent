@@ -280,7 +280,7 @@ export async function onTeam(session: JoinSession, ctx: ExtensionContext): Promi
 /**
  * The two doors onto the team, written once — on the floor, and re-exported here.
  *
- * They moved to `extensions/team/round/round.ts` when the tool descriptions became a reader: a description is
+ * They moved to `extensions/team/tool/round.ts` when the tool descriptions became a reader: a description is
  * registered before any store is opened, so it may import a constant from the floor and may not
  * import the roster it was first written beside. Two sentences send a reader at these doors — the
  * refusal a gated door prints, and the line a turn start draws for a session on no team — and the

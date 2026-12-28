@@ -66,14 +66,14 @@ What a card promises before it may be executed, and the actors a write is made a
 before `verify` was required has no such key and must still read. The plan file says how and the contract
 says what and why, so a session picking a card up does not renegotiate it and one finishing it is checked
 against something it did not write. `mergedContract` drops the sign when an edited line arrives, and
-`missingContractFields` / `contractComplete` / `contractApproved` are the gate `workflow/steps.ts` asks;
+`missingContractFields` / `contractComplete` / `contractApproved` are the gate `card/steps.ts` asks;
 `normalizeContractField` and `normalizeInstruction` are the two boundaries a model's arguments pass.
 
 The rest is who writes and what a sign says: `Actor`, the `Verification` and `Handoff` records with
 `isVerification` / `isHandoff` / `isTold`, and `SIGN_WORDS` / `TELL_FIELDS` — the sentences a refusal
-and a notice print, stated beside the sign they are about so `workflow/signs.ts` and `workflow/lead.ts` say them rather than
+and a notice print, stated beside the sign they are about so `card/signs.ts` and `card/lead.ts` say them rather than
 spell them again. `signNext` appends the independent-reviewer clause to a plain review's presentation. It must not drift from [`sign.ts`](./sign.ts), which holds the record and the readers of
-"which sign still speaks", nor from `workflow/steps.ts`, whose gates read the two lists here.
+"which sign still speaks", nor from `card/steps.ts`, whose gates read the two lists here.
 
 ### lane.ts
 
@@ -82,10 +82,10 @@ The five lanes as data — `LANES` / `Lane` / `isLane` — and the one fact the 
 `MAX_BLOCKED`, `normalizeBlock` for a `move`'s `blocker` / `blockedBy`, `blockFields`, and `isBlock`, which
 `isCard` applies. `OWNERLESS_LANES` is the pool, stated here because it is the record's own invariant: the
 lane nobody holds is the card no session owns, so `isCard`'s ownership check needs no rule module, and
-`workflow/transitions.ts` derives its `ownerless` flag from this set rather than restating it.
+`card/steps.ts` derives its `ownerless` flag from this set rather than restating it.
 
-What a lane *prints*, and where it may go, are not here: `workflow/tone.ts` holds the word and the colour,
-and `workflow/transitions.ts` the moves with the gates in front of them. This module is the record's half,
+What a lane *prints*, and where it may go, are not here: `card/tone.ts` holds the word and the colour,
+and `card/steps.ts` the moves with the gates in front of them. This module is the record's half,
 and the block is the one record the domain's move table requires of a card.
 
 ### mark.ts
@@ -99,7 +99,7 @@ after the lane itself. Only the priority has a meaning when absent — a card is
 otherwise — because a default kind would put a word on a face nobody wrote.
 
 `Skip` — the file a pile refused, and why — is declared here and filled by [`pile.ts`](./pile.ts), because
-it is the record of a refusal rather than its sentence: `workflow/skipped.ts` words it. It must not drift
+it is the record of a refusal rather than its sentence: `card/skipped.ts` words it. It must not drift
 from [`card.ts`](./card.ts), which holds the three fields and imports the types: this module owns the
 tables and the boundary, the record owns the shape.
 
@@ -129,7 +129,7 @@ refused (`Skip`) and the bytes they occupy, so a page's frame reads the board on
 `readdirSafe` and `sortForLane` are its pieces.
 
 It must not drift from [`card.ts`](./card.ts): `isCard` and `SUPPORTED_VERSIONS` decide what is a card, and
-this module decides what an older file becomes. It must not drift from `workflow/door.ts` either, which
+this module decides what an older file becomes. It must not drift from `card/door.ts` either, which
 writes: a file is opened here to be read, and nowhere else.
 
 ### settings.ts
@@ -145,8 +145,8 @@ contract under the board's ceiling. A missing key keeps its default and every nu
 cannot freeze a board; a stated team replaces the list whole, `[]` included, because that is a project
 saying nobody is on its team.
 
-The arithmetic is not here: `workflow/limits.ts` spends a limit and words its refusal, and
-`team/card/config.ts` flattens the section for a store. This module is the reader — the floor's, so
+The arithmetic is not here: `card/limits.ts` spends a limit and words its refusal, and
+`card/config.ts` flattens the section for a store. This module is the reader — the floor's, so
 both are read downward rather than copied — and `extensions/bytefly` reads the same sections for its
 settings screen, so the screen shows what the loader keeps rather than a default of its own.
 
@@ -163,6 +163,6 @@ Which sign still speaks is one rule for three readers: `laneReview` asks whether
 all, `signStale` whether the card has been written since, and `currentReview` is both — so the lead's
 queue, a card's reason line and the `done` gate cannot read one stale sign two ways, and
 `CURRENT_REVIEW_JS` is the same bodies as the page receives them. It must not drift from
-`workflow/signs.ts` (the ask and the presentation a person answers) nor `workflow/lead.ts` (the ladder that
+`card/signs.ts` (the ask and the presentation a person answers) nor `card/lead.ts` (the ladder that
 refuses one): those are above it and say their own sentences.
 

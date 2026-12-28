@@ -138,7 +138,7 @@ export interface BusStore {
 	 * never joined passes: mail whose reader is gone ages out on a bus nobody is beating.
 	 */
 	sweepStanding(input: { now: number; ttl?: MailTtl }): Promise<void>;
-	/** End the notes a read told, when the section clears on read: `mail-store.ts` decides which kinds. */
+	/** End the notes a read told, when the section clears on read: `store/mail.ts` decides which kinds. */
 	clearTold(input: { ids: readonly string[]; own: string }): Promise<readonly string[]>;
 }
 

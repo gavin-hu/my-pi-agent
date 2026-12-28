@@ -1,7 +1,7 @@
 /**
  * The seat: a session holds the board's office, and the office is a lease in the store.
  *
- * `<board>/seat.json` (`lib/record/workflow/seat-text.ts`) is the whole record, read live by `who()` and by
+ * `<board>/seat.json` (`extensions/team/card/seat-text.ts`) is the whole record, read live by `who()` and by
  * every door here — there is no session mode behind it and no branch entry beside it (#1133). That
  * is the difference from the mode this replaces: a `/resume` or a `/tree` cannot revive an office
  * nobody holds, because nothing on the branch can say who leads.
@@ -14,8 +14,8 @@
  *   lets a dead one's seat fall free — and stands down for a lease somebody else holds, a record it
  *   cannot read, or a session the bus no longer holds.
  * - The tool set follows the repository, not the seat: `card`, `team` and `git` are offered in every
- *   git repository (`join.ts`'s `createMemberTools`), and nothing but plan mode ever moves the set.
- *   A card's lane is admission, not availability — the gate says why, in words (`write-gate.ts`).
+ *   git repository (`roster/join.ts`'s `createMemberTools`), and nothing but plan mode ever moves the set.
+ *   A card's lane is admission, not availability — the gate says why, in words (`card/write-gate.ts`).
  *
  * The seat is a licence and nothing more (#1173): it removes no tool and refuses no call. A lead is
  * not narrowed — the set is the session's, and only the repository and plan mode move it — so a
@@ -33,8 +33,8 @@
  *
  * The runtime is loaded with `import()` by the extension, so its modules stay outside the entry's
  * static graph; every door that asks the question pays one read of a file that is usually not there.
- * The contracts live in `lead-types.ts`, the footer chip in `lead-chip.ts`, and the lease doors in
- * `lead-doors.ts`; this module composes them around the session's seated and aside state.
+ * The contracts live in `lead/types.ts`, the footer chip in `lead/chip.ts`, and the lease doors in
+ * `lead/doors.ts`; this module composes them around the session's seated and aside state.
  */
 
 import type { LeadDeps, LeadRuntime } from "./types.ts";
@@ -47,8 +47,8 @@ export type { LeadDeps, LeadRuntime, LeaveAnswer, TakeAnswer } from "./types.ts"
 /**
  * The seat's runtime: a lease, a chip, and the doors that write them.
  *
- * It refuses nothing and narrows nothing (#1173). Admission is the card's lane (`write-gate.ts`),
- * availability is the repository's (`join.ts`), and authority is `penRefusal`'s on a board that
+ * It refuses nothing and narrows nothing (#1173). Admission is the card's lane (`card/write-gate.ts`),
+ * availability is the repository's (`roster/join.ts`), and authority is `penRefusal`'s on a board that
  * grants the lead the pen. What is left here is the one thing none of those own: who holds the office.
  */
 export function createLeadRuntime(deps: LeadDeps): LeadRuntime {

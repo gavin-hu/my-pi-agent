@@ -8,7 +8,7 @@
  * publish it, and a session holding a card in `execute` could never take the seat that was the only door;
  * the refusal those two met named a `/lead steal` the second is refused at too.
  *
- * Its own module because `commands.ts` is the surface, and this is one word's body, loaded by that word
+ * Its own module because `command/board.ts` is the surface, and this is one word's body, loaded by that word
  * through the entry's record — a session that never lands pays nothing for the arena or the gate.
  */
 
@@ -86,7 +86,7 @@ export async function landLine(
 /**
  * Put the landing's record in the transcript, and answer whether it went.
  *
- * `display: true` is what makes Pi draw it, and `LANDED_TYPE` is claimed by `landed.ts`'s renderer, which
+ * `display: true` is what makes Pi draw it, and `LANDED_TYPE` is claimed by `tui/landed.ts`'s renderer, which
  * wraps every line under the bytefly rail instead of clipping rows — the shared notice's renderer clips,
  * and the one clause a landing must not cut is the `/reload` list (#1728). A refusal from the host is a
  * throw here and nothing more: the caller falls back to the line it was going to say.

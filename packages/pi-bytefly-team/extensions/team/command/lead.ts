@@ -10,7 +10,7 @@
  * `take` renews on its second call, `drop` with nothing held writes nothing, and the read writes nothing
  * at all, so no retry can mean the opposite of itself.
  *
- * The words are `commands.ts`'s (`LEAD_WORDS`), because the completer answers before this module is
+ * The words are `command/board.ts`'s (`LEAD_WORDS`), because the completer answers before this module is
  * loaded; the runners below are keyed by that table's own type, so a word it adds fails the build until
  * it has an answer here. The body is `import()`ed from the registration in `index.ts`, so a session that
  * never types the word pays nothing for it.

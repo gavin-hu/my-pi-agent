@@ -1,7 +1,7 @@
 /**
  * The one write a retirement takes: `<board>/team.json` under the board's lock.
  *
- * The document — its shape, its parser, its path — is [`../team/retirement.ts`](../team/retirement.ts);
+ * The document — its shape, its parser, its path — is [`./retirement.ts`](./retirement.ts);
  * this module is the rules a write owes it, because a retirement is a person's decision and both files
  * that carry one (`seat-text.ts`) are written the same way:
  *

@@ -1,7 +1,7 @@
 /**
  * The board's rules against the ones this process holds, said where a session can hear it.
  *
- * `lib/record/workflow/stale-rule.ts` answers this for a write, and its timing was the defect (#1172): a peer
+ * `extensions/team/card/stale-rule.ts` answers this for a write, and its timing was the defect (#1172): a peer
  * landed main while a pane was mid-card, and the sentence arrived at `card take` — twenty turns of
  * design after the tree moved. Two things put it earlier. A session takes the baseline at
  * `session_start` ({@link prime}) rather than at its first write, where a tree that had already moved

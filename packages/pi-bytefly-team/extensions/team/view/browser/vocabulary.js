@@ -4,7 +4,7 @@ var board = window.bfBoard || (window.bfBoard = {});
 /**
  * The page holds no lane table: a lane's words, colour, limit, and count arrive with it
  * from the snapshot, so a head, a picker button, and the transcript cannot name one lane
- * two ways — the words are decided once, in lib/record/workflow/tone.ts.
+ * two ways — the words are decided once, in extensions/team/card/tone.ts.
  */
 /** How many placeholder trays the skeleton paints: the lane table's own length, spliced in. */
 var LANE_COUNT = __LANE_COUNT__;
@@ -48,7 +48,7 @@ board.liveStream = liveStream;
 
 /**
  * The queue's order, its colours, and the tone a reason line wears — spliced in from
- * lib/record/workflow/tone.ts, which the terminal reads through extensions/team/tone.ts. One
+ * extensions/team/card/tone.ts, which the terminal reads through extensions/team/tui/tone.ts. One
  * table, so a row cannot be the second-strongest reason and the quietest colour.
  */
 var DECISION_RANK = __DECISION_RANK__;
@@ -297,7 +297,7 @@ board.pathClashes = pathClashes;
  *
  * The Board tab marks the hint rather than the card, because a card names five paths and one of them
  * colliding is the fact a reader acts on. Liveness is the roster's, and only the roster's: a claim
- * file would outlive the card that earned it (this directory's claim-files.ts), so a page drawing
+ * file would outlive the card that earned it (this directory's card/claim-files.ts), so a page drawing
  * one would name a holder for a path its card no longer names -- the gate's own sentence, kept where
  * it decides something. This mark is dropped by the frame that reports the peer quiet.
  */

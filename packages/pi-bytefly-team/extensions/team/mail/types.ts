@@ -2,7 +2,7 @@
  * Shared shapes for the session bus.
  *
  * These describe the files and the tool result only; the file I/O lives in
- * `store.ts` and the lifecycle in `runtime.ts`.
+ * `store/bus.ts` and the lifecycle in `runtime.ts`.
  */
 
 import type { Actor } from "../board/contract.ts";
@@ -64,7 +64,7 @@ export interface UnaccountedPage {
  * The bus's answers are its callers' shapes, and they are declared once, in `lib/`.
  *
  * `ClaimConflict` goes out on `team claim` and `DeliveryFailure` on `team send`, and both are
- * read by a surface that only ever sees the answer — `team`'s result lines, `lib/record/workflow/claims.ts`'
+ * read by a surface that only ever sees the answer — `team`'s result lines, `extensions/team/card/claims.ts`'
  * conflict sentence. A second declaration here would typecheck on both sides and disagree only where
  * a caller reads a field, so this re-exports, as the two blocks above do for a record and a message.
  */

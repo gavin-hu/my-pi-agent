@@ -1,6 +1,6 @@
 /**
  * One ordinary send: settle the words, resolve the role or people it reaches, and write one file
- * per recipient inbox. The runtime loads this module with the call, as `roles-send.ts` and
+ * per recipient inbox. The runtime loads this module with the call, as `role-send.ts` and
  * `remove.ts` are loaded, so the send's protocol and roster reads stay off the entry graph.
  */
 

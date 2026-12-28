@@ -5,7 +5,7 @@
  * cards parked on the pen, and `MORE:` the pool. It is paid every turn by the one session whose
  * work the withheld tool strands — it signs, reviews and lands — so every clause has a ceiling.
  *
- * The turn-start line is the other message, and it is `board-context.ts`: the two share `fitLine`
+ * The turn-start line is the other message, and it is `card/context.ts`: the two share `fitLine`
  * and nothing else, which is why they are two modules (#1285).
  */
 

@@ -7,7 +7,7 @@
  * can turn out to be a sentence about last night's rule. `staleRule` is the door out: it compares the
  * rules this process holds with the ones on disk and names a restart when they differ.
  *
- * A second list, not the landing verb's. `LANDING_SOURCES` decides a merge — `land.ts`, the subject —
+ * A second list, not the landing verb's. `LANDING_SOURCES` decides a merge — `card/land.ts`, the subject —
  * subject — and none of it decides a close; a guard sharing it would refuse a board write the day a
  * changelog module moved, and stay silent the day a lane rule did. It is not derived from imports
  * either: derivation over-includes (`git/read.ts` is data, not rule), and nothing can ask a process

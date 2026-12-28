@@ -8,7 +8,7 @@
  *
  * `board` is optional because a single card's answer sometimes comes without the rest
  * of the board: the ids are still named, and only the lane of each dependency is lost.
- * The rollup's text is `lib/record/workflow/round-text.ts`, because `team` prints it too.
+ * The rollup's text is `extensions/team/roster/round-text.ts`, because `team` prints it too.
  */
 
 import { type Card, CLOSE_BY_INSTRUCTION, dependsOf } from "../board/card.ts";

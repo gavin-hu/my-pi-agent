@@ -11,7 +11,7 @@
  *
  * The blockers are read before the bus is asked, which is the order a leaving session needs: a
  * refusal must leave the team and the standing exactly as they were, never half applied. Joining is
- * `join.ts`'s, next door, and nothing here is added to it: two names, two modules.
+ * `roster/join.ts`'s, next door, and nothing here is added to it: two names, two modules.
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";

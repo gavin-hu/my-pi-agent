@@ -168,7 +168,7 @@ export async function landedChain(
  *
  * One body because the two doors ask both questions from one lazily-loaded module, and because a
  * move to `done` is the only one that needs the second: a caller that is not closing pays nothing
- * for the chain, and `commands.ts` still reaches `provedPlan` directly for the plan alone.
+ * for the chain, and `command/board.ts` still reaches `provedPlan` directly for the plan alone.
  */
 export async function moveProofs(
 	runtime: Pick<BoardSessionBase, "planDir">,

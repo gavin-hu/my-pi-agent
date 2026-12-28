@@ -3,7 +3,7 @@
  *
  * A card's `paths` are what the plan named, and they are two things at once: the boundary the
  * board's write gate refuses a write outside while the card is in `execute`
- * (`extensions/team/write-gate.ts`), and the bus's claims, which are the ownership a peer reads
+ * (`extensions/team/card/write-gate.ts`), and the bus's claims, which are the ownership a peer reads
  * and reports. So the rule here is one sentence: **a card in `execute` holds its paths, and a card
  * anywhere else does not.** Entering `execute` claims them, leaving it — or finishing, or dropping
  * the card — releases them, and an edit that changes them inside `execute` claims the added ones

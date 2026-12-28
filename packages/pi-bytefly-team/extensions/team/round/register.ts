@@ -159,7 +159,7 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 	/**
 	 * The round's tool's one read only this half can answer (#1607): the seat's four sections.
 	 *
-	 * Built in `doors.ts` from the session and the record that are already here, and handed to the mail
+	 * Built in `round/doors.ts` from the session and the record that are already here, and handed to the mail
 	 * half by the entry's wiring — so `team state` and the turn line it is owed by read one `leadFacts`.
 	 */
 	return { doors: roundDoors({ session, defer: deferred, pi }) };

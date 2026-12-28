@@ -34,7 +34,7 @@ export function stateUnreadable(error: string): string {
  *
  * The sentence above is for a read that raised; this one is for the shape a session gets when its
  * modules are halves of two builds — a `/reload` keeps a module another extension already loaded
- * (#672), so this module and `lead-context.ts` can be two vintages of one signature. A field read off
+ * (#672), so this module and `lead/context.ts` can be two vintages of one signature. A field read off
  * the older half is a `TypeError` naming no file, which is what a seat process reported twice at
  * `713b4543`; naming the restart is all that door can honestly say, because the board is fine and
  * this process is not.

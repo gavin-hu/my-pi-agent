@@ -5,7 +5,7 @@
  * everywhere else, so a person learns one word and the record still says which rule it answered. What
  * follows is the op the two old words each built — the plan proof an approval covers, the state machine's
  * refusals, and the notice a sign owes the owner — so this module spells no gate rule of its own. Its own
- * module because `commands.ts` is the surface, and this is one word's body, loaded by that word.
+ * module because `command/board.ts` is the surface, and this is one word's body, loaded by that word.
  */
 
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";

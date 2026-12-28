@@ -16,7 +16,7 @@
  * One row per word (`BOARD_WORDS`) carries its spelling, the card and term slots it takes and the flags
  * it declares, so the description, the mistype line, the completer and the parser cannot spell the
  * vocabulary differently; `LEAD_WORDS` is the same table one command over, for the words `/lead` takes;
- * the lifecycle is `page.ts`'s, so the idle grace and `session_shutdown` close this same server, and the
+ * the lifecycle is `page/lifecycle.ts`'s, so the idle grace and `session_shutdown` close this same server, and the
  * two words that write a pen live in `sign.ts` and `hold.ts`, loaded by the word that needs them.
  */
 

@@ -59,7 +59,7 @@ const BOARD_STREAM = "board";
 /** Largest request body the page accepts: a card and a note are small. */
 const MAX_BODY_BYTES = 64 * 1_024;
 
-/** What the page is built from. The lifecycle (`page.ts`) supplies all of it. */
+/** What the page is built from. The lifecycle (`page/lifecycle.ts`) supplies all of it. */
 export interface BoardServerOptions {
 	/** Where the prefix comes from: the session's server, or a suite's own. */
 	mount: MountSource;
@@ -90,7 +90,7 @@ export interface BoardServerOptions {
 	/**
 	 * The directories whose writes are news, watched while any tab is attached.
 	 *
-	 * Absent or empty, the page scans on {@link TICK_MS} alone. `page.ts` names the pile; this
+	 * Absent or empty, the page scans on {@link TICK_MS} alone. `page/lifecycle.ts` names the pile; this
 	 * module does not know what a store is.
 	 */
 	dirs?: readonly string[];

@@ -6,7 +6,7 @@
  * opened was a second door onto a decision the person had not made (#1053). What the page does instead
  * is read the team and say where the session stands — the clause below, on both of the board's lines.
  *
- * The join itself is `lib/record/workflow/join.ts`'s `joinTeam`, and the board still asks it in one place: the
+ * The join itself is `extensions/team/roster/join.ts`'s `joinTeam`, and the board still asks it in one place: the
  * seat's own reconcile (`index.ts`), which is what a take means. `teamLine` is the pure half — a state
  * and a name into a clause — so a suite can pin the words without a bus; `boardTeamClause` is the read.
  */
@@ -46,7 +46,7 @@ export interface BoardTeamClauseInput {
 	/**
 	 * The team module, from the entry's record through the caller that has it (#1208).
 	 *
-	 * Taken rather than imported: this function has one caller (`commands.ts`), and a second `import()`
+	 * Taken rather than imported: this function has one caller (`command/board.ts`), and a second `import()`
 	 * here would be a second deferred site for a module the record already loads.
 	 */
 	join: typeof import("../roster/join.ts");
@@ -61,10 +61,10 @@ export interface BoardTeamClauseInput {
  * session the bus does not hold is sent to the door, in the pair of doors `NOT_ON_TEAM` already
  * refuses a claim with.
  *
- * The read is here rather than in `commands.ts` because both lines need it, and a second copy of the
+ * The read is here rather than in `command/board.ts` because both lines need it, and a second copy of the
  * three answers is how one board comes to describe its team two ways. `teamStatus` and `JOIN_DOORS`
  * arrive through the caller, from the entry's record: the entry is registered on the page's own words,
- * and `lib/record/workflow/join.ts` is not in its static graph — a sentence must not put it there. The name is
+ * and `extensions/team/roster/join.ts` is not in its static graph — a sentence must not put it there. The name is
  * read for the person's line and the address never drawn, which is the rule #1059 set for every line a
  * person reads.
  */
