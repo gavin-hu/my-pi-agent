@@ -18,7 +18,7 @@
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import type { CodeConfig } from "./config.ts";
 import type { CodeMaintenance } from "./schema.ts";
-import type { CodeResult, RunCode } from "./runner.ts";
+import { failureDetail, type CodeResult, type RunCode } from "./runner.ts";
 import { checkoutRootOf, hasIndexAt, indexPath, inspectWorkspace } from "./workspace.ts";
 import type { CodeAction } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 
@@ -87,10 +87,6 @@ async function runSafely(run: RunCode, argv: string[], options: Parameters<RunCo
 	} catch (error) {
 		return { ok: false, error: messageOf(error) };
 	}
-}
-
-function failureDetail(result: CodeResult): string {
-	return result.stderr.trim() || result.stdout.trim() || `codegraph exited with code ${result.code}`;
 }
 
 function skipRefusal(request: PrepareRequest, root: string): string {

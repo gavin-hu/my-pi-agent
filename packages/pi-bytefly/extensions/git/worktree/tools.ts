@@ -42,7 +42,7 @@ import {
 	worktreeSnapshot,
 } from "./lifecycle.ts";
 import { formatWorktreeStatus, statusMarks, worktreeLabel } from "./status.ts";
-import { getActive, getInactiveOverrides } from "./runtime.ts";
+import type { WorktreeRuntime } from "./runtime.ts";
 import { handoffLines } from "./handoff.ts";
 import {
 	toWorktreeStructured,
@@ -278,7 +278,7 @@ function resultLines(
 	return [...shown, { text: moreHint(theme, rows.length - shown.length) }];
 }
 
-export function registerTools(pi: ExtensionAPI): void {
+export function registerTools(pi: ExtensionAPI, runtime: WorktreeRuntime): void {
 	pi.registerTool<typeof WorktreeParams, unknown>({
 		name: WORKTREE_TOOL,
 		label: "Worktree",
@@ -315,7 +315,7 @@ export function registerTools(pi: ExtensionAPI): void {
 			try {
 				switch (action) {
 					case "enter": {
-						const { state, summary } = await enterWorktree(pi, ctx, { name: params.name, path: params.path });
+						const { state, summary } = await enterWorktree(runtime, ctx, { name: params.name, path: params.path });
 						ctx.ui.notify(enteredWorktree(state), "info");
 						const details: WorktreeDetails = { action: "enter", state };
 						return {
@@ -325,7 +325,7 @@ export function registerTools(pi: ExtensionAPI): void {
 						};
 					}
 					case "exit": {
-						const result = await exitWorktree(pi, ctx, {
+						const result = await exitWorktree(runtime, ctx, {
 							remove: params.remove,
 							keepBranch: params.keepBranch,
 							force: params.force,
@@ -344,7 +344,7 @@ export function registerTools(pi: ExtensionAPI): void {
 						};
 					}
 					case "prune": {
-						const pruned = await pruneWorktreesResult(pi, ctx);
+						const pruned = await pruneWorktreesResult(runtime, ctx);
 						const details: WorktreeDetails = { action: "prune", removed: pruned.removed, kept: pruned.kept };
 						return {
 							content: [{ type: "text", text: pruned.output }],
@@ -353,15 +353,15 @@ export function registerTools(pi: ExtensionAPI): void {
 						};
 					}
 					case "list": {
-						const snapshot = await worktreeSnapshot(pi, ctx);
-						const current = getActive();
+						const snapshot = await worktreeSnapshot(runtime, ctx);
+						const current = runtime.getActive();
 						const root = snapshot.active?.repoRoot ?? ctx.cwd;
 						const details: WorktreeDetails = {
 							action: "list",
 							active: current
 								? { path: current.path, branch: current.branch ?? null, borrowed: !!current.borrowed }
 								: null,
-							inactiveOverrides: getInactiveOverrides(),
+							inactiveOverrides: runtime.getInactiveOverrides(),
 							// The rows the block draws, read once here: a renderer may not shell out, and the
 							// sentence above is the model's copy rather than a table to re-parse.
 							managed: snapshot.managed.map((row) => ({

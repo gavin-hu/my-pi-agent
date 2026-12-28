@@ -137,6 +137,8 @@ async function gitActivation(
 	if (!answer.ok) {
 		return { action: "git", ok: false, message: "Could not initialize git.", error: answer.error };
 	}
+	const { clearRepoMemo } = await import("@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts");
+	clearRepoMemo(pi);
 	return {
 		action: "git",
 		ok: true,

@@ -20,6 +20,21 @@
  * extension's one filesystem read in the extension.
  */
 
+import {
+	bare,
+	nestedShellBodies,
+	normalizeShellSegment,
+	redirectionTargets,
+	SHELL_INTERPRETERS,
+	splitShellSegments,
+	stripHeredocs,
+	unwrapShellCommand,
+	wordsOf,
+	type ShellSegment,
+} from "@gavin-hu/pi-bytefly/lib/host/shell.ts";
+
+export { bare, stripHeredocs, wordsOf };
+
 /** A family of program-shaped call. The name is the refusal's first line, so it reads as prose. */
 export type Family =
 	| "program"
@@ -82,9 +97,6 @@ const WRITERS = new Set(["tee", "truncate", "sponge"]);
 /** Fetchers whose output is code rather than data when a shell is on the other end of the pipe. */
 const FETCHERS = new Set(["curl", "wget", "http", "aria2c", "fetch"]);
 
-/** Shells a pipe can end in: the moment a download becomes an execution. */
-const SHELLS = new Set(["sh", "bash", "zsh", "dash", "ksh", "fish"]);
-
 /** Runners that fetch a package and run it, which is only safe once the package is pinned. */
 const RUNNERS = new Set(["npx", "bunx", "uvx", "pipx"]);
 
@@ -142,27 +154,6 @@ const WHOLE_DISK = new Set(["/", "/Volumes", "~", "~/", "$HOME", "$HOME/", "${HO
 /** A home named by its one directory: `/Users/gavin`, `/home/u`, either with a trailing slash. */
 const HOME_ROOT = /^\/(?:Users|home)\/[^/]+\/?$/;
 
-/** Words that wrap a command without being it; the command starts after them. */
-const WRAPPERS = new Set(["env", "time", "sudo", "nice", "nohup", "command", "exec", "stdbuf", "caffeinate"]);
-
-/** A wrapper's flags that take the next word with them: `sudo -u root node -e …` names `node`. */
-const ARG_FLAGS = new Set([
-	"-u",
-	"--user",
-	"-g",
-	"--group",
-	"-n",
-	"--adjustment",
-	"-C",
-	"--chdir",
-	"-p",
-	"--prompt",
-	"-r",
-	"--role",
-	"-t",
-	"--type",
-]);
-
 /**
  * Redirection targets that are not files, so writing to them edits nothing.
  *
@@ -183,12 +174,6 @@ export interface ShapeOptions {
 	temporary?: (path: string) => boolean;
 }
 
-/** One command between separators, with the operator that followed it. */
-interface Segment {
-	text: string;
-	after: string;
-}
-
 /**
  * The first program-shaped construct in `command`, or `undefined` when every segment is a command.
  *
@@ -203,13 +188,13 @@ export function fragmentOf(command: string, options: ShapeOptions = {}): Fragmen
 /** One pass, with a depth for the wrappers that call back into this function. */
 function firstFragment(command: string, options: ShapeOptions, depth: number): Fragment | undefined {
 	if (depth > 3) return undefined;
-	const segments = segmentsOf(stripHeredocs(command));
+	const segments = splitShellSegments(stripHeredocs(command));
 	for (const [index, segment] of segments.entries()) {
 		const nested = nestedFragment(segment.text, options, depth);
 		if (nested !== undefined) return nested;
-		const cleaned = normalizeSegment(segment.text);
+		const cleaned = normalizeShellSegment(segment.text);
 		if (cleaned === "") continue;
-		const opened = unwrapped(cleaned);
+		const opened = unwrapShellCommand(cleaned);
 		if (opened !== undefined) {
 			const inner = firstFragment(opened, options, depth + 1);
 			if (inner !== undefined) {
@@ -236,161 +221,11 @@ function firstFragment(command: string, options: ShapeOptions, depth: number): F
 	return undefined;
 }
 
-/** A leading assignment, control keyword, group or subshell is syntax, not the command. */
-function normalizeSegment(text: string): string {
-	let current = text.trim();
-	let opened = 0;
-	while (current !== "") {
-		let changed = false;
-		while (current.startsWith("(")) {
-			current = current.slice(1).trimStart();
-			opened += 1;
-			changed = true;
-		}
-		if (current.startsWith("{")) {
-			current = current.slice(1).trimStart();
-			changed = true;
-		}
-		if (current.startsWith("!") && /\s/.test(current[1] ?? "")) {
-			current = current.slice(1).trimStart();
-			changed = true;
-		}
-		const keyword = /^(?:if|then|else|elif|while|until|do|for)\s+/.exec(current);
-		if (keyword !== null) {
-			current = current.slice(keyword[0].length);
-			changed = true;
-		}
-		if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(current)) {
-			const end = firstWordEnd(current);
-			if (end > 0) {
-				current = current.slice(end).trimStart();
-				changed = true;
-			}
-		}
-		if (!changed) break;
-	}
-	if (opened > 0 && current.endsWith(")")) current = current.slice(0, -1).trimEnd();
-	return current;
-}
-
-/** The index just after the first shell word, quote-aware. */
-function firstWordEnd(text: string): number {
-	let quoted: string | undefined;
-	for (let index = 0; index < text.length; index += 1) {
-		const char = text[index];
-		if (quoted !== undefined) {
-			if (char === quoted) quoted = undefined;
-			continue;
-		}
-		if (char === "'" || char === '"') {
-			quoted = char;
-			continue;
-		}
-		if (/\s/.test(char ?? "")) return index;
-	}
-	return text.length;
-}
-
 /** The first refused construct inside `$(…)`, backticks or process substitution. */
 function nestedFragment(text: string, options: ShapeOptions, depth: number): Fragment | undefined {
-	for (const body of nestedBodies(text)) {
+	for (const body of nestedShellBodies(text)) {
 		const found = firstFragment(body, options, depth + 1);
 		if (found !== undefined) return found;
-	}
-	return undefined;
-}
-
-/** Command-substitution bodies in a segment, quote-aware so quoted text stays text. */
-function nestedBodies(text: string): string[] {
-	const bodies: string[] = [];
-	let quote: "'" | '"' | undefined;
-	let index = 0;
-	while (index < text.length) {
-		const char = text[index];
-		if (quote === "'") {
-			if (char === "'") quote = undefined;
-			index += 1;
-			continue;
-		}
-		if (char === "\\") {
-			index += 2;
-			continue;
-		}
-		if (quote === '"' && char === '"') {
-			quote = undefined;
-			index += 1;
-			continue;
-		}
-		if (quote === undefined && (char === "'" || char === '"')) {
-			quote = char;
-			index += 1;
-			continue;
-		}
-		if (char === "`") {
-			const closed = backtickEnd(text, index + 1);
-			if (closed !== undefined) {
-				bodies.push(text.slice(index + 1, closed));
-				index = closed + 1;
-				continue;
-			}
-			index += 1;
-			continue;
-		}
-		if ((char === "$" || char === "<" || char === ">") && text[index + 1] === "(") {
-			const closed = parenEnd(text, index + 1);
-			if (closed !== undefined) {
-				bodies.push(text.slice(index + 2, closed));
-				index = closed + 1;
-				continue;
-			}
-			index += 2;
-			continue;
-		}
-		index += 1;
-	}
-	return bodies;
-}
-
-/** The closing backtick after `start`, or undefined when the quote is unterminated. */
-function backtickEnd(text: string, start: number): number | undefined {
-	for (let index = start; index < text.length; index += 1) {
-		if (text[index] === "\\") {
-			index += 1;
-			continue;
-		}
-		if (text[index] === "`") return index;
-	}
-	return undefined;
-}
-
-/** The closing parenthesis for a substitution opened at `open`, quote-aware. */
-function parenEnd(text: string, open: number): number | undefined {
-	let quote: "'" | '"' | undefined;
-	let depth = 1;
-	for (let index = open + 1; index < text.length; index += 1) {
-		const char = text[index];
-		if (quote === "'") {
-			if (char === "'") quote = undefined;
-			continue;
-		}
-		if (char === "\\") {
-			index += 1;
-			continue;
-		}
-		if (quote === '"' && char === '"') {
-			quote = undefined;
-			continue;
-		}
-		if (quote === undefined && (char === "'" || char === '"')) {
-			quote = char;
-			continue;
-		}
-		if (quote !== undefined) continue;
-		if (char === "(") depth += 1;
-		if (char === ")") {
-			depth -= 1;
-			if (depth === 0) return index;
-		}
 	}
 	return undefined;
 }
@@ -409,7 +244,7 @@ function isEdit(head: string, words: readonly string[], text: string, options: S
 		!isDevice(word) && !word.startsWith("&") && !(options.temporary?.(word) ?? false);
 	if (WRITERS.has(name)) return words.slice(1).some((word) => !word.startsWith("-") && writes(word));
 	if (name === "dd" && words.some((word) => word.startsWith("of=") && writes(word.slice(3)))) return true;
-	return redirectTargets(text).some(writes);
+	return redirectionTargets(text).some((redirect) => redirect.write && writes(redirect.target));
 }
 
 /**
@@ -496,34 +331,8 @@ function scriptOf(name: string, args: readonly string[]): string | undefined {
 	return args.slice(at + 1).find((arg) => !arg.startsWith("-"));
 }
 
-/** Every `>`/`>>` target in a segment, outside quotes; the stream a `2>` names is not the file. */
-function redirectTargets(text: string): string[] {
-	const targets: string[] = [];
-	const chars = [...text];
-	let quoted: string | undefined;
-	for (let index = 0; index < chars.length; index += 1) {
-		const char = chars[index];
-		if (quoted !== undefined) {
-			if (char === quoted) quoted = undefined;
-			continue;
-		}
-		if (char === "'" || char === '"') {
-			quoted = char;
-			continue;
-		}
-		if (char !== ">") continue;
-		let at = index + 1;
-		while (chars[at] === ">") at += 1;
-		while (chars[at] === " ") at += 1;
-		const rest = chars.slice(at).join("");
-		targets.push(rest.split(/[\s|;<>]/)[0] ?? "");
-		index = at;
-	}
-	return targets;
-}
-
 /** A download piped into a shell or an interpreter: the segment after it is what runs the output. */
-function isPiped(segments: readonly Segment[], index: number): boolean {
+function isPiped(segments: readonly ShellSegment[], index: number): boolean {
 	if (segments[index].after !== "|") return false;
 	const sink = segments[index + 1];
 	if (sink === undefined) return false;
@@ -531,11 +340,11 @@ function isPiped(segments: readonly Segment[], index: number): boolean {
 	const target = wordsOf(sink.text)[0];
 	if (head === undefined || target === undefined) return false;
 	const name = bare(target);
-	return FETCHERS.has(bare(head)) && (SHELLS.has(name) || name in CODE_FLAGS);
+	return FETCHERS.has(bare(head)) && (SHELL_INTERPRETERS.has(name) || name in CODE_FLAGS);
 }
 
 /** Whether something is being piped *into* this segment. */
-function pipedIn(segments: readonly Segment[], index: number): boolean {
+function pipedIn(segments: readonly ShellSegment[], index: number): boolean {
 	return index > 0 && segments[index - 1].after === "|";
 }
 
@@ -561,206 +370,8 @@ function pinned(spec: string): boolean {
 	return /^v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(version);
 }
 
-/** Flags that take the next word, per special wrapper. */
-const TIMEOUT_VALUE_FLAGS = new Set(["-k", "--kill-after", "-s", "--signal"]);
-const XARGS_VALUE_FLAGS = new Set(["-I", "-n", "-P", "-d", "-L", "-s", "-E", "-a", "-e"]);
-const SSH_VALUE_FLAGS = new Set([
-	"-p",
-	"-i",
-	"-l",
-	"-o",
-	"-F",
-	"-J",
-	"-L",
-	"-R",
-	"-D",
-	"-W",
-	"-b",
-	"-c",
-	"-m",
-	"-O",
-	"-Q",
-	"-S",
-	"-w",
-	"-e",
-]);
-
-/**
- * The command a wrapper is hiding, when one is: `env A=1 python3 -c …`, `sudo -u x node -e …`,
- * `sh -c '…'`, `eval "…"`, `timeout 5 …`, `xargs …`, `ssh host …`. A wrapper that hides
- * nothing is a command like any other.
- */
-function unwrapped(text: string): string | undefined {
-	const words = wordsOf(text);
-	const first = words[0];
-	if (first === undefined) return undefined;
-	const special = specialWrapper(words);
-	if (special !== undefined) return special;
-	let index = 0;
-	while (index < words.length) {
-		if (!WRAPPERS.has(bare(words[index] ?? ""))) break;
-		index += 1;
-		// The wrapper's own flags and assignments: `sudo -u root`, `env A=1`, `nice -n 5`.
-		while (index < words.length) {
-			const word = words[index] ?? "";
-			if (word.startsWith("-")) {
-				index += ARG_FLAGS.has(word) ? 2 : 1;
-				continue;
-			}
-			if (word.includes("=")) {
-				index += 1;
-				continue;
-			}
-			break;
-		}
-	}
-	const inner = words.slice(index);
-	const head = inner[0];
-	if (head === undefined) return undefined;
-	const name = bare(head);
-	const rest = inner.slice(1);
-	const opens = index > 0 || SHELLS.has(name) || name === "eval";
-	if (!opens) return undefined;
-	const body = name === "eval" ? rest.join(" ") : SHELLS.has(name) ? shellBody(rest) : [head, ...rest].join(" ");
-	return body.trim() === "" ? undefined : body;
-}
-
-/** The body of `timeout`, `xargs` or `ssh`, after its own flags and fixed positional words. */
-function specialWrapper(words: readonly string[]): string | undefined {
-	const name = bare(words[0] ?? "");
-	if (name === "timeout") {
-		const afterOptions = skipOptions(words, 1, TIMEOUT_VALUE_FLAGS);
-		return joinFrom(words, afterOptions + 1);
-	}
-	if (name === "xargs") return joinFrom(words, skipOptions(words, 1, XARGS_VALUE_FLAGS));
-	if (name === "ssh") {
-		const host = skipOptions(words, 1, SSH_VALUE_FLAGS);
-		return joinFrom(words, host + 1);
-	}
-	return undefined;
-}
-
-/** The first word after a wrapper's leading options. */
-function skipOptions(words: readonly string[], start: number, valueFlags: ReadonlySet<string>): number {
-	let index = start;
-	while (index < words.length && (words[index] ?? "").startsWith("-")) {
-		index += valueFlags.has(words[index] ?? "") ? 2 : 1;
-	}
-	return index;
-}
-
-/** The words from `start` joined back into a command, or undefined when nothing is left. */
-function joinFrom(words: readonly string[], start: number): string | undefined {
-	if (start >= words.length) return undefined;
-	const body = words.slice(start).join(" ");
-	return body.trim() === "" ? undefined : body;
-}
-
-/** What `sh -c` was handed: everything after the flag, including a bundled `-lc`/`-ec`. */
-function shellBody(rest: readonly string[]): string {
-	const at = rest.findIndex((word) => word === "-c" || /^-[A-Za-z]*c[A-Za-z]*$/.test(word));
-	return at < 0 ? "" : rest.slice(at + 1).join(" ");
-}
-
-/** The words of one segment, with quotes stripped: `-c 'a b'` is two words. */
-export function wordsOf(segment: string): string[] {
-	const words: string[] = [];
-	let current = "";
-	let quoted: string | undefined;
-	let started = false;
-	for (const char of segment) {
-		if (quoted !== undefined) {
-			if (char === quoted) quoted = undefined;
-			else current += char;
-			continue;
-		}
-		if (char === "'" || char === '"') {
-			quoted = char;
-			started = true;
-			continue;
-		}
-		if (/\s/.test(char)) {
-			if (started) words.push(current);
-			current = "";
-			started = false;
-			continue;
-		}
-		current += char;
-		started = true;
-	}
-	if (started) words.push(current);
-	return words;
-}
-
 /** One line between separators, outside quotes, with the operator that closed it. */
-export function segmentsOf(text: string): Segment[] {
-	const segments: Segment[] = [];
-	let current = "";
-	let quoted: string | undefined;
-	const push = (operator: string) => {
-		if (current.trim() !== "") segments.push({ text: current.trim(), after: operator });
-		current = "";
-	};
-	for (let index = 0; index < text.length; index += 1) {
-		const char = text[index];
-		if (quoted !== undefined) {
-			current += char;
-			if (char === quoted) quoted = undefined;
-			continue;
-		}
-		if (char === "'" || char === '"') {
-			quoted = char;
-			current += char;
-			continue;
-		}
-		const pair = text.slice(index, index + 2);
-		if (pair === "&&" || pair === "||") {
-			push(pair);
-			index += 1;
-			continue;
-		}
-		if (char === "|" || char === ";" || char === "\n") {
-			push(char);
-			continue;
-		}
-		// `2>&1` and `&> f` name a stream, not a second command.
-		if (char === "&" && text[index - 1] !== ">" && text[index + 1] !== ">") {
-			push(char);
-			continue;
-		}
-		current += char;
-	}
-	push("");
-	return segments;
-}
-
-/** The command with every heredoc body removed, so a document's text is never read as a command. */
-export function stripHeredocs(command: string): string {
-	const lines = command.split("\n");
-	const kept: string[] = [];
-	for (let index = 0; index < lines.length; index += 1) {
-		kept.push(lines[index]);
-		const marker = /<<-?\s*['"]?([A-Za-z_][A-Za-z0-9_]*)['"]?/.exec(lines[index])?.[1];
-		if (marker === undefined) continue;
-		let at = index + 1;
-		while (at < lines.length && lines[at].trim() !== marker) at += 1;
-		index = at;
-	}
-	return kept.join("\n");
-}
-
-/**
- * The command name without its path or its Windows executable suffix.
- *
- * `/usr/bin/python3` is `python3`, and so is `C:\Python\python.exe`: the name is what the tables
- * below are keyed on, and Windows spells the same program with a drive letter and a suffix. Both
- * separators are accepted on every platform — a POSIX name containing `\` is priced into this, and
- * it is worth it, because the alternative is a gate that a `.exe` walks around.
- */
-export function bare(word: string): string {
-	const name = word.split(/[\\/]/).pop() ?? word;
-	return name.toLowerCase().replace(/\.(?:exe|com)$/, "");
-}
+export const segmentsOf = splitShellSegments;
 
 /** The offending segment as one line, cut to {@link QUOTE_CHARS}. */
 export function quote(text: string): string {

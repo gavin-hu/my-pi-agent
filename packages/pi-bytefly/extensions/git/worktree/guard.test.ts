@@ -2,7 +2,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { guardToolCwd } from "./guard.ts";
+import { DEFAULT_CONFIG } from "./config.ts";
+import { analyzeBashCommand, guardToolCwd } from "./guard.ts";
 
 const root = realpathSync.native(mkdtempSync(join(tmpdir(), "pi-worktree-guard-")));
 const outside = realpathSync.native(mkdtempSync(join(tmpdir(), "pi-worktree-guard-outside-")));
@@ -32,5 +33,21 @@ describe("guardToolCwd", () => {
 		expect(
 			guardToolCwd("subagent", { steps: [{ id: "one", agent: "worker", task: "x", cwd: "../outside" }] }, root)?.block,
 		).toBe(true);
+	});
+});
+
+describe("analyzeBashCommand", () => {
+	test("blocks git redirection behind a wrapper and allows an in-worktree path", () => {
+		expect(analyzeBashCommand(`doas git -C ${outside} status`, root, DEFAULT_CONFIG)?.block).toBe(true);
+		expect(analyzeBashCommand(`git -C ${outside} status`, root, DEFAULT_CONFIG)?.block).toBe(true);
+		expect(analyzeBashCommand(`git -C ${root} status`, root, DEFAULT_CONFIG)).toBeUndefined();
+	});
+
+	test("blocks a redirection that leaves the worktree", () => {
+		expect(analyzeBashCommand(`echo hi > ${outside}/out.txt`, root, DEFAULT_CONFIG)?.block).toBe(true);
+	});
+
+	test("does not read commands or paths inside a heredoc body", () => {
+		expect(analyzeBashCommand(`cat <<'EOF'\ngit -C ${outside} status\nEOF`, root, DEFAULT_CONFIG)).toBeUndefined();
 	});
 });

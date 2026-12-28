@@ -5,8 +5,8 @@
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { createExecRunner, gitOnPath, revParse } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
+import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { gitOnPath, revParse } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { isInside } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import { linkedWorktreeCheckout } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
@@ -34,18 +34,7 @@ import {
 	worktreePath,
 } from "./git.ts";
 import { upsertRecord, registryFileFor } from "./registry.ts";
-import {
-	applyWorktreeEnv,
-	clearConfigCache,
-	getActive,
-	isGitignoreOffered,
-	lockSelfFor,
-	markGitignoreOffered,
-	publishWorktree,
-	setActive,
-	setBaseCwd,
-	setStatus,
-} from "./runtime.ts";
+import type { WorktreeRuntime } from "./runtime.ts";
 import { persistState, type WorktreeState } from "./state.ts";
 import { stateSummary, worktreeLabel } from "./status.ts";
 
@@ -58,19 +47,19 @@ function generateName(): string {
 
 /** Offer once per session to ignore the managed worktree directory. */
 async function maybeIgnoreWorktreeDir(
-	pi: ExtensionAPI,
+	runtime: WorktreeRuntime,
 	ctx: ExtensionContext,
 	root: string,
 	config: WorktreeConfig,
 ): Promise<void> {
-	if (isGitignoreOffered()) return;
+	if (runtime.isGitignoreOffered()) return;
 	if (!ctx.hasUI) return;
-	markGitignoreOffered();
+	runtime.markGitignoreOffered();
 
 	const entry = `${config.dir.replace(/\/+$/, "")}/`;
 	// Only a definite "not ignored" offers: `undefined` is git declining to answer, and asking the
 	// user to append a line on a guess is what made this repeat every session (#822).
-	if ((await isIgnored(pi, root, entry)) !== false) return;
+	if ((await isIgnored(runtime.runGit, root, entry)) !== false) return;
 
 	const gitignorePath = join(root, ".gitignore");
 	let content = "";
@@ -103,18 +92,19 @@ export interface EnterDeps {
 	readonly gitAvailable?: () => boolean;
 }
 
-async function resolveCommit(pi: ExtensionAPI, dir: string, ref: string): Promise<string | undefined> {
-	return revParse(createExecRunner(pi), dir, ref);
+async function resolveCommit(runtime: WorktreeRuntime, dir: string, ref: string): Promise<string | undefined> {
+	return revParse(runtime.runGit, dir, ref);
 }
 
 /** Create or enter a worktree and rebind the session's effective root. */
 export async function enterWorktree(
-	pi: ExtensionAPI,
+	runtime: WorktreeRuntime,
 	ctx: ExtensionContext,
 	options: EnterOptions,
 	deps: EnterDeps = {},
 ): Promise<{ state: WorktreeState; summary: string }> {
-	const current = getActive();
+	const { pi, runGit } = runtime;
+	const current = runtime.getActive();
 	if (current?.borrowed) {
 		throw new Error("This session inherited a worktree from its parent process; only the parent can change it.");
 	}
@@ -127,13 +117,13 @@ export async function enterWorktree(
 		throw new Error("git is not installed or not on PATH — install git, then restart Pi before `worktree enter`.");
 	}
 
-	const top = await repoRoot(pi, ctx.cwd);
+	const top = await repoRoot(runGit, ctx.cwd);
 	if (!top) throw new Error(`Not a git repository: ${ctx.cwd}`);
 	// A session started inside a linked worktree has that tree as its cwd; entering from there
 	// must still root the repository at the main checkout, or the new worktree nests under the old.
 	const main = linkedWorktreeCheckout(top);
 	const root = main === undefined ? top : realPathOfNearest(main);
-	if (!(await hasCommits(pi, root))) {
+	if (!(await hasCommits(runGit, root))) {
 		if (!ctx.hasUI) {
 			throw new Error("This repository has no commits yet; a worktree needs a commit to branch from.");
 		}
@@ -143,12 +133,11 @@ export async function enterWorktree(
 		);
 		if (!ok) throw new Error("This repository has no commits yet; a worktree needs a commit to branch from.");
 		const { ensureBaselineCommit } = await import("@gavin-hu/pi-bytefly/lib/host/git/activate.ts");
-		const { createExecRunner } = await import("@gavin-hu/pi-bytefly/lib/host/git/runner.ts");
-		const answer = await ensureBaselineCommit(createExecRunner(pi), root);
+		const answer = await ensureBaselineCommit(runGit, root);
 		if (!answer.ok) throw new Error(answer.error);
 	}
 
-	clearConfigCache();
+	runtime.clearConfigCache();
 	const config = loadConfig(root);
 	let name = options.name?.trim() || undefined;
 	const pathArg = options.path?.trim() || undefined;
@@ -175,10 +164,10 @@ export async function enterWorktree(
 			);
 			if (!ok) throw new WorktreeCancelledError("Worktree entry cancelled.");
 		}
-		if (!(await worktreeExists(pi, target))) {
+		if (!(await worktreeExists(runGit, target))) {
 			throw new Error(`No git worktree found at ${target}.`);
 		}
-		branch = await currentBranch(pi, target);
+		branch = await currentBranch(runGit, target);
 		createdByUs = false;
 	} else {
 		if (prRef) name = `pr-${prRef.number}`;
@@ -199,14 +188,14 @@ export async function enterWorktree(
 	let baseRef = "HEAD";
 	let baseRefMode: "fresh" | "head" = "head";
 	let baseCommit: string | undefined;
-	const existed = await worktreeExists(pi, target);
+	const existed = await worktreeExists(runGit, target);
 	// A lock is another session's claim on this checkout, and the reuse rules below can move it
 	// with `reset --hard`: claim it before deciding anything, on the one rule a restore also uses.
 	// A lock whose owner is gone is taken over, as `prune` does, and so is this process's own lock
 	// under an id a `/new` replaced — the reason carries the pair, so the pid is not the question.
-	const self = lockSelfFor(ctx);
+	const self = runtime.lockSelfFor(ctx);
 	const claim = existed
-		? await claimLock(pi, root, target, self, { whenUnlocked: createdByUs ? "claim" : "leave" })
+		? await claimLock(runGit, root, target, self, { whenUnlocked: createdByUs ? "claim" : "leave" })
 		: undefined;
 	if (claim?.status === "refused") {
 		throw new Error(
@@ -217,63 +206,63 @@ export async function enterWorktree(
 
 	if (!existed) {
 		if (prRef) {
-			const fetched = await fetchPrRef(pi, root, prRef, config.fetchTimeoutMs);
+			const fetched = await fetchPrRef(runGit, root, prRef, config.fetchTimeoutMs);
 			if (!fetched.ok) throw new Error(fetched.error);
 			baseRef = "FETCH_HEAD";
 			baseRefMode = "fresh";
 		} else {
-			const base = await resolveBaseRef(pi, root, config);
+			const base = await resolveBaseRef(runGit, root, config);
 			baseRef = base.ref;
 			baseRefMode = base.mode;
 		}
 		const targetBranch = branch ?? `${config.branchPrefix}${basename(target)}`;
 		// A branch kept by an earlier exit already exists; attach it instead of
 		// failing on `-b`, and treat its tip as the base for exit checks.
-		const createBranch = !(await branchExists(pi, root, targetBranch));
+		const createBranch = !(await branchExists(runGit, root, targetBranch));
 		if (!createBranch) {
 			baseRef = targetBranch;
 			baseRefMode = "head";
 		}
-		const created = await worktreeAdd(pi, root, target, targetBranch, baseRef, createBranch);
+		const created = await worktreeAdd(runGit, root, target, targetBranch, baseRef, createBranch);
 		if (!created.ok) {
 			throw new Error(`Failed to create worktree at ${target}:\n${created.error}`);
 		}
-		baseCommit = await resolveCommit(pi, target, baseRef);
+		baseCommit = await resolveCommit(runtime, target, baseRef);
 	} else {
-		branch = branch ?? (await currentBranch(pi, target));
+		branch = branch ?? (await currentBranch(runGit, target));
 		// Reuse rules: a clean worktree still on its generated branch, with no
 		// commits of its own, is reset to the fresh base; otherwise it reopens
 		// at its old tip.
 		if (config.baseRef === "fresh" && name && branch === `${config.branchPrefix}${name}`) {
-			const base = await resolveBaseRef(pi, root, config);
+			const base = await resolveBaseRef(runGit, root, config);
 			baseRef = base.ref;
 			baseRefMode = base.mode;
-			const status = await statusEntries(pi, target);
+			const status = await statusEntries(runGit, target);
 			// A status git refused is not a clean tree: the reset below would discard whatever the
 			// refusal hid, so only a count that came back empty is proof there is nothing there.
 			const clean = status !== undefined && status.length === 0;
-			const ahead = await commitsAhead(pi, target, base.ref);
+			const ahead = await commitsAhead(runGit, target, base.ref);
 			if (clean && ahead === 0) {
-				await resetHard(pi, target, base.ref);
-				baseCommit = await resolveCommit(pi, target, base.ref);
+				await resetHard(runGit, target, base.ref);
+				baseCommit = await resolveCommit(runtime, target, base.ref);
 			} else {
-				baseCommit = await mergeBase(pi, target, base.ref);
+				baseCommit = await mergeBase(runGit, target, base.ref);
 			}
 		} else {
 			// A pre-existing or non-reset worktree keeps its own history. Record
 			// where it forked from the main checkout so exit can see its commits;
 			// using the worktree's own HEAD here would make every commit look
 			// pre-existing and let exit force-delete the branch.
-			const mainHead = await resolveCommit(pi, root, "HEAD");
-			baseCommit = mainHead ? await mergeBase(pi, target, mainHead) : undefined;
+			const mainHead = await resolveCommit(runtime, root, "HEAD");
+			baseCommit = mainHead ? await mergeBase(runGit, target, mainHead) : undefined;
 		}
 	}
 
 	let copiedIncludes: string[] = [];
 	if (!existed) {
 		const { copyIncludes, includePatterns } = await import("./include.ts");
-		copiedIncludes = await copyIncludes(pi, root, target, includePatterns(root, config.include), config.dir);
-		await maybeIgnoreWorktreeDir(pi, ctx, root, config);
+		copiedIncludes = await copyIncludes(runGit, root, target, includePatterns(root, config.include), config.dir);
+		await maybeIgnoreWorktreeDir(runtime, ctx, root, config);
 	}
 
 	const state: WorktreeState = {
@@ -290,10 +279,11 @@ export async function enterWorktree(
 	// A tree that did not exist had nothing to claim before `worktree.add`, so its claim is written
 	// now; one that existed was claimed, or deliberately left, above. The state records the reason
 	// only when the lock is really there.
-	const claimed = claim ?? (await claimLock(pi, root, target, self, { whenUnlocked: createdByUs ? "claim" : "leave" }));
+	const claimed =
+		claim ?? (await claimLock(runGit, root, target, self, { whenUnlocked: createdByUs ? "claim" : "leave" }));
 	if (claimed.status === "held") state.lockReason = claimed.reason;
-	setActive(state);
-	setBaseCwd(ctx.cwd);
+	runtime.setActive(state);
+	runtime.setBaseCwd(ctx.cwd);
 	persistState((customType, data) => pi.appendEntry(customType, data), state);
 	// Best-effort provenance for management (list/prune/switch); never blocks enter.
 	try {
@@ -311,9 +301,9 @@ export async function enterWorktree(
 	} catch {
 		// The registry is a cache; entering must still succeed.
 	}
-	applyWorktreeEnv(state);
-	publishWorktree(pi, state);
-	setStatus(ctx, `${GLYPHS.worktree} ${worktreeLabel(state)}`);
+	runtime.applyWorktreeEnv(state);
+	runtime.publishWorktree(state);
+	runtime.setStatus(ctx, `${GLYPHS.worktree} ${worktreeLabel(state)}`);
 	const summary =
 		`Entered worktree.\n${stateSummary(state)}\n\n` +
 		`Relative paths now resolve inside the worktree. When finished, call \`worktree\` action \`exit\`.` +

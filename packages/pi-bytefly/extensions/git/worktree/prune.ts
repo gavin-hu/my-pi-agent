@@ -5,8 +5,8 @@
  */
 
 import { statSync } from "node:fs";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { createExecRunner, defaultBranch } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
+import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { defaultBranch } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { loadConfig } from "./config.ts";
 import {
 	deleteBranch,
@@ -19,7 +19,7 @@ import {
 	worktreeRemove,
 } from "./git.ts";
 import { reconcileRegistry, removeRecord, type WorktreeRecord, registryFileFor } from "./registry.ts";
-import { getActive, lockSelfFor } from "./runtime.ts";
+import type { WorktreeRuntime } from "./runtime.ts";
 
 /**
  * Age in days from the most recent evidence of use: the registry's
@@ -52,17 +52,18 @@ export interface PruneResult {
 }
 
 /** Remove clean, unused managed worktrees past the prune age. Returns the report and its rows. */
-export async function pruneWorktreesResult(pi: ExtensionAPI, ctx: ExtensionContext): Promise<PruneResult> {
-	const root = await repoRoot(pi, ctx.cwd);
+export async function pruneWorktreesResult(runtime: WorktreeRuntime, ctx: ExtensionContext): Promise<PruneResult> {
+	const { runGit } = runtime;
+	const root = await repoRoot(runGit, ctx.cwd);
 	if (!root) return { output: "Not a git repository.", removed: [], kept: [] };
 	const config = loadConfig(root);
-	const managed = await listManagedWorktrees(pi, root, config);
-	const registryFile = await registryFileFor(pi, root);
+	const managed = await listManagedWorktrees(runGit, root, config);
+	const registryFile = await registryFileFor(runtime.pi, root);
 	const { registry } = reconcileRegistry(registryFile, root, managed);
 	const byPath = new Map<string, WorktreeRecord>(registry.worktrees.map((record) => [record.path, record]));
-	const branch = await defaultBranch(createExecRunner(pi), root);
-	const current = getActive();
-	const self = lockSelfFor(ctx);
+	const branch = await defaultBranch(runGit, root);
+	const current = runtime.getActive();
+	const self = runtime.lockSelfFor(ctx);
 	const removed: string[] = [];
 	const kept: string[] = [];
 
@@ -73,7 +74,7 @@ export async function pruneWorktreesResult(pi: ExtensionAPI, ctx: ExtensionConte
 		}
 		if (entry.locked !== undefined) {
 			if (isStaleLock(entry.locked, self)) {
-				await unlockWorktree(pi, root, entry.path);
+				await unlockWorktree(runGit, root, entry.path);
 			} else {
 				kept.push(`${entry.path} (locked)`);
 				continue;
@@ -83,14 +84,14 @@ export async function pruneWorktreesResult(pi: ExtensionAPI, ctx: ExtensionConte
 			kept.push(`${entry.path} (no default branch)`);
 			continue;
 		}
-		const fork = await mergeBase(pi, entry.path, `origin/${branch}`);
+		const fork = await mergeBase(runGit, entry.path, `origin/${branch}`);
 		if (!fork) {
 			kept.push(`${entry.path} (cannot verify)`);
 			continue;
 		}
 		// Count the branch the removal would delete, not just the checkout: a detached
 		// HEAD or a second branch here would otherwise make the worktree look unused.
-		const { hasWork, unverifiable } = await inspectWork(pi, entry.path, fork, entry.branch);
+		const { hasWork, unverifiable } = await inspectWork(runGit, entry.path, fork, entry.branch);
 		if (hasWork || unverifiable) {
 			kept.push(`${entry.path} (has work)`);
 			continue;
@@ -99,7 +100,7 @@ export async function pruneWorktreesResult(pi: ExtensionAPI, ctx: ExtensionConte
 			kept.push(`${entry.path} (recent)`);
 			continue;
 		}
-		const result = await worktreeRemove(pi, root, entry.path, false);
+		const result = await worktreeRemove(runGit, root, entry.path, false);
 		if (!result.ok) {
 			kept.push(`${entry.path} (${result.error})`);
 			continue;
@@ -107,7 +108,7 @@ export async function pruneWorktreesResult(pi: ExtensionAPI, ctx: ExtensionConte
 		removed.push(entry.path);
 		removeRecord(registryFile, entry.path);
 		if (entry.branch) {
-			const deleted = await deleteBranch(pi, root, entry.branch, false);
+			const deleted = await deleteBranch(runGit, root, entry.branch, false);
 			if (!deleted.ok) kept.push(`branch ${entry.branch} (unmerged, kept)`);
 		}
 	}
@@ -119,6 +120,6 @@ export async function pruneWorktreesResult(pi: ExtensionAPI, ctx: ExtensionConte
 }
 
 /** The same prune as the sentence the command and the list screen print. */
-export async function pruneWorktrees(pi: ExtensionAPI, ctx: ExtensionContext): Promise<string> {
-	return (await pruneWorktreesResult(pi, ctx)).output;
+export async function pruneWorktrees(runtime: WorktreeRuntime, ctx: ExtensionContext): Promise<string> {
+	return (await pruneWorktreesResult(runtime, ctx)).output;
 }

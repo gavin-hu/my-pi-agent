@@ -17,6 +17,7 @@ import { indexPath } from "./code/workspace.ts";
 import { registerReadTool } from "./file-read/tool.ts";
 import fileOpen from "./file-open/index.ts";
 import { GIT_NOT_A_REPOSITORY, registerGitTool } from "./git/tool.ts";
+import { createWorktreeRuntime } from "./git/worktree/runtime.ts";
 import { registerTools as registerWorktreeTools } from "./git/worktree/tools.ts";
 import { registerTools as registerGoalTools } from "./goal/tools.ts";
 import type { GoalRuntime } from "./goal/runtime.ts";
@@ -262,7 +263,7 @@ describe("plan and goal refusal envelopes", () => {
 describe("worktree refusal envelopes", () => {
 	test("an unknown action refuses instead of returning nothing", async () => {
 		const { pi, tools } = capturePi();
-		registerWorktreeTools(pi);
+		registerWorktreeTools(pi, createWorktreeRuntime(pi));
 		const result = await toolOf(tools, "worktree").execute("call", { action: "nope" }, undefined, undefined, cwdCtx);
 		expect(result.isError).toBe(true);
 		expect(result.structuredContent).toEqual({
@@ -273,7 +274,7 @@ describe("worktree refusal envelopes", () => {
 
 	test("a stray field refuses with the action that read none of it", async () => {
 		const { pi, tools } = capturePi();
-		registerWorktreeTools(pi);
+		registerWorktreeTools(pi, createWorktreeRuntime(pi));
 		const result = await toolOf(tools, "worktree").execute(
 			"call",
 			{ action: "list", name: "task" },

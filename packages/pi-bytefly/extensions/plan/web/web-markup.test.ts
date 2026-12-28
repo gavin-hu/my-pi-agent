@@ -18,7 +18,8 @@ import { VIEW_NOTES, reviewNote as viewNote } from "./web-note.ts";
 import { renderFacts, WEB_OUTLINE_JS } from "./web-outline.ts";
 import { renderReviewPage, type ReviewPageData } from "./web-page.ts";
 import { WEB_PLAN_JS, type PlanRenderDeps } from "./web-plan.ts";
-import { KIT_BINDINGS, REVIEW_CLIENT_JS } from "./web-client.ts";
+import { KIT_BINDINGS, KIT_JS_PREFIX, REVIEW_CLIENT_JS, REVIEW_MODULE_FILES } from "./web-client.ts";
+import { kitRoutes, PAGE_KIT_MODULES } from "@gavin-hu/pi-bytefly/lib/surface/page/kit.ts";
 
 /** Where a rail part starts in the page, which is the whole of what its order is. */
 const at = (html: string, part: string): number => {
@@ -615,8 +616,14 @@ describe("the plan's block controls", () => {
 				outlineList: null,
 				focused: null,
 				blocks: () => [
-					{ start: 0, kind: "heading", lines: ["# Add rate limiting"], text: "Add rate limiting" },
-					{ start: 1, kind: "paragraph", lines: ["Start with the token bucket."], section: "context" },
+					{ start: 0, end: 0, kind: "heading", lines: ["# Add rate limiting"], text: "Add rate limiting" },
+					{
+						start: 1,
+						end: 1,
+						kind: "paragraph",
+						lines: ["Start with the token bucket."],
+						section: "context",
+					},
 				],
 				blockElements: () => [],
 				setActive: () => null,
@@ -762,6 +769,10 @@ function importedReferences(node: ts.Node, imports: ReadonlySet<string>): string
 	ts.forEachChild(node, visit);
 	return [...found];
 }
+
+test("serves every shared kit module from the one manifest", () => {
+	expect(REVIEW_MODULE_FILES).toEqual(kitRoutes(KIT_JS_PREFIX, PAGE_KIT_MODULES));
+});
 
 test("no spliced client body reads a runtime import binding the kit does not provide", () => {
 	const violations: string[] = [];

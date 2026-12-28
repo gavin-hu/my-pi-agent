@@ -3,8 +3,8 @@
  * decide whether its branch can be deleted.
  */
 
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { createExecRunner, defaultBranch } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
+import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { defaultBranch, type RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { loadConfig } from "./config.ts";
 import { WorktreeCancelledError } from "./errors.ts";
 import {
@@ -21,7 +21,7 @@ import {
 } from "./git.ts";
 import { handoffLines, type Handoff } from "./handoff.ts";
 import { removeRecord, touchRecord, registryFileFor } from "./registry.ts";
-import { applyWorktreeEnv, clearConfigCache, getActive, publishWorktree, setActive, setStatus } from "./runtime.ts";
+import type { WorktreeRuntime } from "./runtime.ts";
 import { persistState, type WorktreeState } from "./state.ts";
 import { worktreeLabel } from "./status.ts";
 
@@ -62,20 +62,19 @@ interface BranchStanding {
  * Taken before removal, and in the main checkout: the branch ref outlives the worktree directory, and
  * it — not the checkout's `HEAD` — is what a delete takes.
  */
-async function branchStanding(pi: ExtensionAPI, state: WorktreeState): Promise<BranchStanding> {
+async function branchStanding(run: RunGit, state: WorktreeState): Promise<BranchStanding> {
 	const unknown: BranchStanding = { base: null, ref: null, refs: [], ahead: undefined, merged: false };
 	if (!state.branch) return unknown;
 	try {
 		// `origin/HEAD` names the merge target when the repository has a remote; a local-only
 		// repository has none, and the main checkout's own branch is the branch a merge would land on.
-		const base =
-			(await defaultBranch(createExecRunner(pi), state.repoRoot)) ?? (await currentBranch(pi, state.repoRoot)) ?? null;
+		const base = (await defaultBranch(run, state.repoRoot)) ?? (await currentBranch(run, state.repoRoot)) ?? null;
 		if (!base) return unknown;
 		const root = state.repoRoot;
 		const refs: string[] = [];
 		for (const ref of [`origin/${base}`, base]) {
 			if (refs.includes(ref)) continue;
-			if (await refExists(pi, root, ref)) refs.push(ref);
+			if (await refExists(run, root, ref)) refs.push(ref);
 		}
 		// Nothing resolved is no reading at all: a fresh clone with no remote, or a store whose refs
 		// are gone, is a reason to keep the branch rather than a licence to delete it.
@@ -84,8 +83,8 @@ async function branchStanding(pi: ExtensionAPI, state: WorktreeState): Promise<B
 		// a count git refused leaves the branch kept and the number unclaimed.
 		let read: { ref: string; ahead: number | undefined } | undefined;
 		for (const ref of refs) {
-			const ahead = await commitsAheadOf(pi, root, state.branch, ref);
-			if (ahead === 0 && (await isBranchMerged(pi, root, state.branch, ref))) {
+			const ahead = await commitsAheadOf(run, root, state.branch, ref);
+			if (ahead === 0 && (await isBranchMerged(run, root, state.branch, ref))) {
 				return { base, ref, refs, ahead: 0, merged: true };
 			}
 			if (read === undefined || (read.ahead === undefined && ahead !== undefined)) read = { ref, ahead };
@@ -118,22 +117,23 @@ function handoffFrom(state: WorktreeState, standing: BranchStanding, recorded?: 
 }
 
 export async function exitWorktree(
-	pi: ExtensionAPI,
+	runtime: WorktreeRuntime,
 	ctx: ExtensionContext,
 	options: ExitOptions,
 ): Promise<{ state: WorktreeState; removed: boolean; handoff: Handoff; output: string }> {
-	const state = getActive();
+	const { pi, runGit } = runtime;
+	const state = runtime.getActive();
 	if (!state) throw new Error("Not currently in a worktree.");
 	if (state.borrowed) {
 		throw new Error(
 			"This worktree was inherited from the parent session, which owns it. Ask the parent to call `worktree` action `exit`.",
 		);
 	}
-	clearConfigCache();
+	runtime.clearConfigCache();
 	const config = loadConfig(state.repoRoot);
 
 	const { dirty, ahead, sub, unverifiable, hasWork } = await inspectWork(
-		pi,
+		runGit,
 		state.path,
 		state.baseCommit,
 		state.branch,
@@ -141,10 +141,12 @@ export async function exitWorktree(
 	// The commits the branch made since entry, asked of the branch by name: that is the
 	// count the handoff's "created at" line is about, and the checkout's HEAD is not it.
 	const recorded =
-		state.baseCommit && state.branch ? await commitsAheadOf(pi, state.path, state.branch, state.baseCommit) : undefined;
+		state.baseCommit && state.branch
+			? await commitsAheadOf(runGit, state.path, state.branch, state.baseCommit)
+			: undefined;
 	// The branch's standing is read while the directory is still there, so the delete
 	// below and the handoff after it are one reading of the same count.
-	const standing = await branchStanding(pi, state);
+	const standing = await branchStanding(runGit, state);
 	const workSummary =
 		(dirty === undefined ? "its status could not be read" : `${dirty.length} changed file(s)`) +
 		((ahead ?? 0) > 0 ? `, ${ahead} new commit(s)` : "") +
@@ -202,13 +204,13 @@ export async function exitWorktree(
 	// A caller's `remove` is "take it away if nothing is lost", and the gate at the top of the
 	// chain is where that was decided; the rest of the chain is a person's own answer.
 
-	if (state.lockReason) await unlockWorktree(pi, state.repoRoot, state.path);
+	if (state.lockReason) await unlockWorktree(runGit, state.repoRoot, state.path);
 
-	setActive(null);
+	runtime.setActive(null);
 	persistState((customType, data) => pi.appendEntry(customType, data), { ...state, active: false });
-	applyWorktreeEnv(null);
-	publishWorktree(pi, null);
-	setStatus(ctx, undefined);
+	runtime.applyWorktreeEnv(null);
+	runtime.publishWorktree(null);
+	runtime.setStatus(ctx, undefined);
 
 	const lines: string[] = [];
 	const forceRemove = hasWork || unverifiable;
@@ -235,11 +237,11 @@ export async function exitWorktree(
 	const registryFile = await registryFileFor(pi, state.repoRoot);
 
 	if (remove) {
-		const outcome = await worktreeRemove(pi, state.repoRoot, state.path, forceRemove);
+		const outcome = await worktreeRemove(runGit, state.repoRoot, state.path, forceRemove);
 		if (!outcome.ok) {
 			lines.push(`Kept the worktree: ${outcome.error}`);
 			// Re-lock so a concurrent prune cannot sweep a worktree we kept.
-			if (state.lockReason) await lockWorktree(pi, state.repoRoot, state.path, state.lockReason);
+			if (state.lockReason) await lockWorktree(runGit, state.repoRoot, state.path, state.lockReason);
 			touchRecord(registryFile, state.path);
 		} else {
 			removed = true;
@@ -256,7 +258,7 @@ export async function exitWorktree(
 				} else if (standing.ahead !== 0 || !state.baseCommit) {
 					lines.push(`Kept branch ${state.branch} (${keptFor()}; delete it yourself if unwanted)`);
 				} else {
-					const deleted = await deleteBranch(pi, state.repoRoot, state.branch, true);
+					const deleted = await deleteBranch(runGit, state.repoRoot, state.branch, true);
 					lines.push(deleted.ok ? `Deleted branch ${state.branch}` : `Kept branch ${state.branch}: ${deleted.error}`);
 				}
 			}

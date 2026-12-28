@@ -17,7 +17,7 @@ import { WORKTREE_CHANGED_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.t
 import { linkedWorktreeAt } from "./adopt.ts";
 import { registerWorktree } from "./index.ts";
 import type { BuiltinFactory } from "./root-tools.ts";
-import { getActive, setActive } from "./runtime.ts";
+import { createWorktreeRuntime, type WorktreeRuntime } from "./runtime.ts";
 import type { WorktreeState } from "./state.ts";
 
 type ExecResult = { stdout: string; stderr: string; code: number };
@@ -42,6 +42,10 @@ let root = "";
 let main = "";
 let worktree = "";
 let previousEnv: Record<string, string | undefined> = {};
+let currentRuntime: WorktreeRuntime | undefined;
+
+const getActive = (): WorktreeState | null => currentRuntime?.getActive() ?? null;
+const setActive = (state: WorktreeState | null): void => currentRuntime?.setActive(state);
 
 function ok(stdout: string): ExecResult {
 	return { stdout, stderr: "", code: 0 };
@@ -135,7 +139,9 @@ function fakePi(
 			},
 		},
 	} as unknown as ExtensionAPI;
-	registerWorktree(pi, { entryPath: "/entry.ts", createBuiltin });
+	const runtime = createWorktreeRuntime(pi);
+	currentRuntime = runtime;
+	registerWorktree(pi, { entryPath: "/entry.ts", createBuiltin, runtime });
 	const ctx = {
 		mode: "tui",
 		hasUI: true,

@@ -63,6 +63,10 @@ describe("a program in a shell command", () => {
 		["uvx ruff check", "unpinned runner"],
 		["env A=1 python3 -c 'print(1)'", "unwrapped"],
 		["sudo -u root node -e '1'", "unwrapped"],
+		["doas python3 -c 'print(1)'", "unwrapped"],
+		["builtin python3 -c 'print(1)'", "unwrapped"],
+		["stdbuf -oL python3 -c 'print(1)'", "unwrapped"],
+		["caffeinate python3 -c 'print(1)'", "unwrapped"],
 		["nice -n 5 python3 -c '1'", "unwrapped"],
 		["command python3 -c '1'", "unwrapped"],
 		["bash -c 'python3 -c \"1\"'", "unwrapped"],
@@ -247,5 +251,9 @@ describe("a heredoc body is text, not commands", () => {
 
 	test("a program inside a document is not a program", () => {
 		expect(shape("cat <<'EOF'\nnode -e '1'\nEOF")).toBeUndefined();
+	});
+
+	test("a wrapper inside a document is still text", () => {
+		expect(shape("cat <<'EOF'\ndoas python3 -c 'print(1)'\nEOF")).toBeUndefined();
 	});
 });

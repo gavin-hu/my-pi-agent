@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { enterWorktree } from "./enter.ts";
-import { setActive } from "./runtime.ts";
+import { createWorktreeRuntime } from "./runtime.ts";
 
 let dir = "";
 let previousRoot: string | undefined;
@@ -21,7 +21,6 @@ beforeEach(() => {
 	previousCheckout = process.env.PI_WORKTREE_MAIN;
 	delete process.env.PI_WORKTREE_ROOT;
 	delete process.env.PI_WORKTREE_MAIN;
-	setActive(null);
 });
 
 afterEach(() => {
@@ -29,7 +28,6 @@ afterEach(() => {
 	else process.env.PI_WORKTREE_ROOT = previousRoot;
 	if (previousCheckout === undefined) delete process.env.PI_WORKTREE_MAIN;
 	else process.env.PI_WORKTREE_MAIN = previousCheckout;
-	setActive(null);
 	rmSync(dir, { recursive: true, force: true });
 });
 
@@ -53,15 +51,17 @@ function pi(calls: string[][] = []): ExtensionAPI {
 describe("enterWorktree", () => {
 	test("names the install door when git is not on PATH and spawns nothing", async () => {
 		const calls: string[][] = [];
-		await expect(enterWorktree(pi(calls), ctx(), { name: "feat" }, { gitAvailable: () => false })).rejects.toThrow(
-			"git is not installed or not on PATH — install git, then restart Pi before `worktree enter`.",
-		);
+		const host = pi(calls);
+		await expect(
+			enterWorktree(createWorktreeRuntime(host), ctx(), { name: "feat" }, { gitAvailable: () => false }),
+		).rejects.toThrow("git is not installed or not on PATH — install git, then restart Pi before `worktree enter`.");
 		expect(calls).toEqual([]);
 	});
 
 	test("still reports a directory outside git when git is available", async () => {
-		await expect(enterWorktree(pi(), ctx(), { name: "feat" }, { gitAvailable: () => true })).rejects.toThrow(
-			`Not a git repository: ${dir}`,
-		);
+		const host = pi();
+		await expect(
+			enterWorktree(createWorktreeRuntime(host), ctx(), { name: "feat" }, { gitAvailable: () => true }),
+		).rejects.toThrow(`Not a git repository: ${dir}`);
 	});
 });

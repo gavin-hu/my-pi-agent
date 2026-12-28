@@ -7,6 +7,7 @@ import {
 	ENV_ROOT,
 	effectiveRealCwd,
 	resolveEffectiveCwd,
+	withProcessEnv,
 	worktreeBranch,
 	worktreeIsolated,
 	worktreeRoot,
@@ -30,6 +31,43 @@ afterEach(() => {
 	if (previousBranch === undefined) delete process.env[ENV_BRANCH];
 	else process.env[ENV_BRANCH] = previousBranch;
 	rmSync(dir, { recursive: true, force: true });
+});
+
+describe("withProcessEnv", () => {
+	test("overlays a value and restores the previous value", () => {
+		const key = "PI_TEST_OVERLAY";
+		const previous = process.env[key];
+		try {
+			delete process.env[key];
+			const seen = withProcessEnv({ [key]: "overlay" }, () => process.env[key]);
+			expect(seen).toBe("overlay");
+			expect(process.env[key]).toBeUndefined();
+
+			process.env[key] = "base";
+			expect(withProcessEnv({ [key]: "overlay" }, () => process.env[key])).toBe("overlay");
+			expect(process.env[key]).toBe("base");
+		} finally {
+			if (previous === undefined) delete process.env[key];
+			else process.env[key] = previous;
+		}
+	});
+
+	test("restores every key when the call throws", () => {
+		const key = "PI_TEST_OVERLAY";
+		const previous = process.env[key];
+		try {
+			delete process.env[key];
+			expect(() =>
+				withProcessEnv({ [key]: "overlay" }, () => {
+					throw new Error("fail");
+				}),
+			).toThrow("fail");
+			expect(process.env[key]).toBeUndefined();
+		} finally {
+			if (previous === undefined) delete process.env[key];
+			else process.env[key] = previous;
+		}
+	});
 });
 
 describe("workspace environment", () => {

@@ -35,9 +35,15 @@ const REGISTRY = Symbol.for("pi.pack.dock.chromeBelow");
 /** A registration's identity: one named slot per surface, so re-registering replaces rather than adds. */
 const chromeKey = (owner: string): symbol => Symbol.for(`pi.pack.dock.chromeBelow:${owner}`);
 
+/** One registration's rows and identity, so an old unregister cannot remove its replacement. */
+interface ChromeEntry {
+	readonly rows: number;
+	readonly token: object;
+}
+
 /** The process's registry: a named height per surface that draws below the editor slot. */
 interface Registry {
-	readonly entries: Map<symbol, number>;
+	readonly entries: Map<symbol, ChromeEntry>;
 }
 
 /** The registry, created on first use. One per process, whichever module cache asked. */
@@ -58,16 +64,19 @@ function registry(): Registry {
  */
 export function registerChromeBelow(owner: string, rows: number): () => void {
 	const key = chromeKey(owner);
-	registry().entries.set(key, Math.max(0, Math.floor(rows)));
+	const token = {};
+	registry().entries.set(key, { rows: Math.max(0, Math.floor(rows)), token });
 	return () => {
-		registry().entries.delete(key);
+		const entries = registry().entries;
+		if (entries.get(key)?.token !== token) return;
+		entries.delete(key);
 	};
 }
 
 /** The rows drawn below the editor slot right now; `0` when nothing is registered. */
 export function chromeBelow(): number {
 	let total = 0;
-	for (const rows of registry().entries.values()) total += rows;
+	for (const entry of registry().entries.values()) total += entry.rows;
 	return total;
 }
 

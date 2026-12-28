@@ -31,7 +31,7 @@ import {
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { tempPathFor } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import { FILE_MODE, ensurePrivateDir } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { FILE_MODE, ensurePrivateDir, writeTextAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { hasErrorCode } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { isPlanFileName } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
 
@@ -54,18 +54,7 @@ const MAX_REVISIONS = 5;
  * lookup ever mistakes it for a plan.
  */
 export function writeAtomic(path: string, content: string): void {
-	const temp = tempPathFor(path, { hidden: true });
-	try {
-		writeFileSync(temp, content, { encoding: "utf-8", flag: "wx", mode: FILE_MODE });
-		renameSync(temp, path);
-	} catch (error) {
-		try {
-			unlinkSync(temp);
-		} catch {
-			// The temp file was never created, or the rename already moved it.
-		}
-		throw error;
-	}
+	writeTextAtomic(path, content, { mode: FILE_MODE, hidden: true });
 }
 
 /**

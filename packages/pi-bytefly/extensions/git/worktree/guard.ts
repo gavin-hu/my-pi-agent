@@ -18,19 +18,19 @@ import { isInsideReal, realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/r
 import { WORKSPACE_READERS } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import type { WorktreeConfig } from "./config.ts";
 import {
-	COMMAND_WRAPPERS,
 	isAssignment,
-	isUnverifiable,
-	pathEscapes,
 	redirectionTargets,
+	SHELL_WRAPPERS as COMMAND_WRAPPERS,
 	splitSegments,
+	stripHeredocs,
+	tokenizeShell as tokenize,
 	type ShellWord,
-	tokenize,
-} from "./shell.ts";
+} from "@gavin-hu/pi-bytefly/lib/host/shell.ts";
+import { isUnverifiable, pathEscapes } from "./shell.ts";
 
 // The reader's public names, so a caller keeps importing the guards from here.
 export { isUnverifiable };
-export type { Redirect, ShellWord } from "./shell.ts";
+export type { Redirect, ShellWord } from "@gavin-hu/pi-bytefly/lib/host/shell.ts";
 
 export interface GuardBlock {
 	block: true;
@@ -372,21 +372,22 @@ export function guardPowershellTool(config: WorktreeConfig): GuardBlock | undefi
 
 /** Checks 2-4 for a bash command while isolated. */
 export function analyzeBashCommand(command: string, root: string, config: WorktreeConfig): GuardBlock | undefined {
+	const checked = stripHeredocs(command);
 	if (config.guard.blockGitRedirects) {
-		for (const segment of splitSegments(command)) {
+		for (const segment of splitSegments(checked)) {
 			const words = tokenize(segment);
 			const reason = envGitRedirect(root, words) ?? gitRedirect(root, words) ?? cdRedirect(root, words);
 			if (reason) {
 				return { block: true, reason: `${reason} Exit the worktree to operate on the main checkout.` };
 			}
 		}
-		const exported = exportedGitRedirect(root, command);
+		const exported = exportedGitRedirect(root, checked);
 		if (exported) {
 			return { block: true, reason: `${exported} Exit the worktree to operate on the main checkout.` };
 		}
 	}
 
-	const redirect = redirectionEscapes(root, command, config);
+	const redirect = redirectionEscapes(root, checked, config);
 	if (redirect) {
 		return { block: true, reason: `${redirect} Exit the worktree to operate on the main checkout.` };
 	}
