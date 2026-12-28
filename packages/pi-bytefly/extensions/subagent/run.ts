@@ -276,6 +276,7 @@ export async function runSingleAgent(options: RunOptions): Promise<SingleResult>
 
 	if (!agent) {
 		result.exitCode = 1;
+		result.finishedAt = Date.now();
 		result.stderr = `Unknown agent: "${options.agentName}". Available agents: ${formatAgentList(pool)}.`;
 		return result;
 	}

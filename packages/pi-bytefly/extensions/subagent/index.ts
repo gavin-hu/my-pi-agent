@@ -151,11 +151,14 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 				thinkingLevel: ctx.thinkingLevel,
 			};
 
+			// A call naming `steps` is a workflow even when the call is refused: the failure block
+			// must not tell a consumer it asked for a single run.
+			const requestedMode = args.steps !== undefined ? "workflow" : "single";
 			const resolution = resolveMode(args);
 			if ("error" in resolution) {
 				const roster = discoverAgents(root, args.agentScope ?? "user").agents;
 				return failedResult(`${resolution.error} Available agents: ${formatAgentList(roster)}`, {
-					mode: "single",
+					mode: requestedMode,
 					results: [],
 				} satisfies SubagentDetails);
 			}
@@ -167,7 +170,7 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 			if (mode === "workflow") {
 				const planned = planGraph(args.steps ?? []);
 				if ("error" in planned) {
-					return failedResult(planned.error, { mode: "single", results: [] } satisfies SubagentDetails);
+					return failedResult(planned.error, { mode: "workflow", results: [] } satisfies SubagentDetails);
 				}
 				workflow = planned.graph;
 			}

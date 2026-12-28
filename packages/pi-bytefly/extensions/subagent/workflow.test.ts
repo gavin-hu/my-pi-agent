@@ -283,9 +283,9 @@ describe("the slots a workflow reserves", () => {
 
 	test("a fan-out counts its declared width and a later wide wave raises the reservation", () => {
 		const fan = { items: { over: "scan.files", max: 2 } };
-		expect(plannedConcurrency(graphOf([{ ...step("scan"), ...fan }]))).toBe(2);
+		expect(plannedConcurrency(graphOf([step("scan"), { ...step("fan", ["scan"]), ...fan }]))).toBe(2);
 		const wide = { items: { over: "scan.files" } };
-		expect(plannedConcurrency(graphOf([{ ...step("scan"), ...wide }]))).toBe(4);
+		expect(plannedConcurrency(graphOf([step("scan"), { ...step("fan", ["scan"]), ...wide }]))).toBe(4);
 		expect(plannedConcurrency(graphOf([step("a"), step("b", ["a"]), step("c", ["a"]), step("d", ["a"])]))).toBe(3);
 	});
 
@@ -294,6 +294,50 @@ describe("the slots a workflow reserves", () => {
 		expect(plannedConcurrency(roots, { runs: 1 })).toBe(1);
 		expect(plannedConcurrency(roots, { runs: 2 })).toBe(2);
 		expect(plannedConcurrency(roots, { runs: 12 })).toBe(3);
+	});
+});
+
+describe("references the graph cannot resolve", () => {
+	const guard = (field: string) => ({ when: { field, value: true } });
+
+	test("a guard or fan-out needs a parent to read from", () => {
+		const when = planGraph([{ ...step("scan"), ...guard("flag") }]);
+		expect("error" in when && when.error).toContain("`scan` declares a `when` guard but waits on no parent");
+		const items = planGraph([{ ...step("scan"), items: { over: "files" } }]);
+		expect("error" in items && items.error).toContain("`scan` declares an `items` fan-out but waits on no parent");
+	});
+
+	test("a field naming a declared step must name a parent", () => {
+		const nonParent = planGraph([step("a"), step("b"), { ...step("c", ["a"]), ...guard("b.flag") }]);
+		expect("error" in nonParent && nonParent.error).toContain("`b.flag`");
+		expect("error" in nonParent && nonParent.error).toContain("`b` is not a parent of it");
+
+		const ambiguous = planGraph([step("a"), step("b"), { ...step("c", ["a", "b"]), ...guard("flag") }]);
+		expect("error" in ambiguous && ambiguous.error).toContain("`c` reads `flag` from several parents");
+	});
+
+	test("previous, a parent field and item need the relationship that defines them", () => {
+		const previous = planGraph([{ ...step("a"), task: "use {previous}" }]);
+		expect("error" in previous && previous.error).toContain("`{previous}` but waits on no parent");
+
+		const nonParent = planGraph([step("a"), step("b"), { ...step("c", ["a"]), task: "use {b.value}" }]);
+		expect("error" in nonParent && nonParent.error).toContain("`{b.value}`");
+		expect("error" in nonParent && nonParent.error).toContain("`b` is not a parent of it");
+
+		const item = planGraph([{ ...step("a"), task: "do {item}" }]);
+		expect("error" in item && item.error).toContain("`{item}` but is not an `items` fan-out");
+	});
+
+	test("a valid relationship resolves and an unknown brace token stays literal", () => {
+		const valid = planGraph([
+			{ ...step("a"), task: "start" },
+			{ ...step("b", ["a"]), task: "from {a.value} and {previous}" },
+			{ ...step("c", ["b"]), task: "work {item} for {b.name}", items: { over: "b.files" } },
+		]);
+		expect("graph" in valid).toBe(true);
+
+		const literal = planGraph([{ ...step("a"), task: "keep {unknown.value} and {placeholder}" }]);
+		expect("graph" in literal).toBe(true);
 	});
 });
 
