@@ -8,7 +8,7 @@
 
 import { moduleSource } from "../../base/text.ts";
 import { liveStream, next } from "../stream/client.ts";
-import { chipNode, documentOf, drawKeyed, el, tabItemNode } from "./client/dom.ts";
+import { chipNode, documentOf, drawKeyed, el, framesOf, tabItemNode } from "./client/dom.ts";
 import { typing } from "./client/keys.ts";
 import { liveBind, paintLive, paintLiveState, paintStatus } from "./client/status.ts";
 import { getJson, postJson } from "./client/http.ts";
@@ -22,6 +22,7 @@ import { getJson, postJson } from "./client/http.ts";
 const RUNTIME = [
 	el,
 	documentOf,
+	framesOf,
 	chipNode,
 	tabItemNode,
 	drawKeyed,

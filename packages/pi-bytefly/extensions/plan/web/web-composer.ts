@@ -134,11 +134,7 @@ export function reopenComposer(
 	// The document, because the composer's box can sit in the notes column: the caret must find it
 	// wherever the page drew it.
 	const scope = deps.planEl ? (deps.planEl.ownerDocument ?? deps.planEl) : null;
-	const area = scope
-		? (scope.querySelector(".bf-composer textarea") as unknown as {
-				setSelectionRange?(start: number, end: number): void;
-			} | null)
-		: null;
+	const area = scope ? scope.querySelector(".bf-composer textarea") : null;
 	area?.setSelectionRange?.(typing.caret, typing.caret);
 }
 

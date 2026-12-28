@@ -18,14 +18,10 @@
  */
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
+import { type ClientNode, el } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
 import type { BandLine } from "../doc/contract.ts";
 import type { IslandBlock } from "./web-blocks.ts";
 import type { SectionWatch } from "./web-outline.ts";
-
-/** What `el` has to answer for a frame. Spliced beside it; declared for the checker. */
-type Build = (tag: string, className?: string, text?: string | null) => ClientNode;
-declare const el: Build;
 
 /** The quote a click on a block's control is waiting for: the reader's selection. */
 export interface PendingQuote {
@@ -357,31 +353,17 @@ export function renderPlanFrame(
 	return installed;
 }
 
-/** A box as a distance read needs it: the rect, the height it shows, and the content it scrolls. */
-interface ScrollBox {
-	getBoundingClientRect(): { top: number; left: number };
-	clientHeight: number;
-	scrollHeight: number;
-	scrollTop: number;
-}
-
-/** What a pad writes: the one inline property that sets a distance. */
-interface Sized {
-	style: { height: string };
-	previousElementSibling: ClientNode | null;
-}
-
 /**
  * A node's place in its own box's content: the viewport distance folded back through that box's
  * scroll, so neither a viewport origin nor either box's scroll can leak into a distance.
  */
-function contentTop(node: ClientNode, box: ScrollBox): number {
-	const rect = (node as unknown as ScrollBox).getBoundingClientRect();
+function contentTop(node: ClientNode, box: ClientNode): number {
+	const rect = node.getBoundingClientRect();
 	return rect.top - box.getBoundingClientRect().top + box.scrollTop;
 }
 
 /** Whether the column is beside the pane, which is the layout its pads belong to. */
-function besidePane(planEl: ScrollBox, notesList: ScrollBox): boolean {
+function besidePane(planEl: ClientNode, notesList: ClientNode): boolean {
 	return notesList.getBoundingClientRect().left > planEl.getBoundingClientRect().left + 1;
 }
 
@@ -402,15 +384,15 @@ function besidePane(planEl: ScrollBox, notesList: ScrollBox): boolean {
  */
 function measurePads(planEl: ClientNode | null, notesList: ClientNode | null): void {
 	if (!planEl || !notesList) return;
-	const pane = planEl as unknown as ScrollBox;
-	const column = notesList as unknown as ScrollBox;
+	const pane = planEl;
+	const column = notesList;
 	if (column.clientHeight === 0) return;
 	const pads = notesList.querySelectorAll(".bf-notes__pad");
-	const tail = notesList.querySelector(".bf-notes__tail") as unknown as Sized | null;
+	const tail = notesList.querySelector(".bf-notes__tail");
 	if (!besidePane(pane, column)) {
 		for (let flush = 0; flush < pads.length; flush += 1) {
 			const pad = pads[flush];
-			if (pad) (pad as unknown as Sized).style.height = "";
+			if (pad) pad.style.height = "";
 		}
 		if (tail) tail.style.height = "";
 		return;
@@ -420,17 +402,17 @@ function measurePads(planEl: ClientNode | null, notesList: ClientNode | null): v
 	for (let index = 0; index < boxes.length; index += 1) {
 		const box = boxes[index];
 		if (!box) continue;
-		const pad = (box as unknown as Sized).previousElementSibling;
+		const pad = box.previousElementSibling;
 		if (!pad || pad.className !== "bf-notes__pad") continue;
 		// A thread the view hid draws nothing, so it holds no distance: a pad carried over from a
 		// measure of the unfiltered page would open a column of air under the plan's filtered rows.
-		if ((box as unknown as { hidden?: boolean }).hidden === true) {
-			(pad as unknown as Sized).style.height = "";
+		if (box.hidden === true) {
+			pad.style.height = "";
 			continue;
 		}
 		const block = planEl.querySelector('.bf-block[data-line="' + box.getAttribute("data-line") + '"]');
 		if (!block) continue;
-		const padStyle = (pad as unknown as Sized).style;
+		const padStyle = pad.style;
 		const was = Number.parseFloat(padStyle.height) || 0;
 		const want = contentTop(block, pane) - offset;
 		const now = contentTop(box, column);
@@ -461,8 +443,8 @@ function measurePads(planEl: ClientNode | null, notesList: ClientNode | null): v
  */
 function syncColumn(planEl: ClientNode | null, notesList: ClientNode | null): void {
 	if (!planEl || !notesList) return;
-	const pane = planEl as unknown as ScrollBox;
-	const column = notesList as unknown as ScrollBox;
+	const pane = planEl;
+	const column = notesList;
 	if (column.clientHeight === 0) return;
 	// Stacked, there is one box, and the reader scrolls it: nothing to drive.
 	if (!besidePane(pane, column)) return;
@@ -470,7 +452,7 @@ function syncColumn(planEl: ClientNode | null, notesList: ClientNode | null): vo
 }
 
 /** The one write: clamped to the box, and skipped when it would say what it already says. */
-function writeColumn(column: ScrollBox, target: number): void {
+function writeColumn(column: ClientNode, target: number): void {
 	const range = Math.max(0, column.scrollHeight - column.clientHeight);
 	const next = Math.max(0, Math.min(Math.round(target), range));
 	if (next !== column.scrollTop) column.scrollTop = next;

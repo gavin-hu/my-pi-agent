@@ -6,6 +6,13 @@
 
 import type { ChipTone } from "../atoms.ts";
 
+/** The geometry a node measures in the layout: the members every page fragment reads off it. */
+export interface ClientBounds {
+	top: number;
+	left: number;
+	bottom: number;
+}
+
 export interface ClientNode {
 	className: string;
 	textContent: string | null;
@@ -13,9 +20,13 @@ export interface ClientNode {
 	hidden: boolean;
 	href: string;
 	id: string;
-	style: { width: string };
+	style: { width: string; height: string };
 	type: string;
 	scrollTop: number;
+	clientHeight: number;
+	scrollHeight: number;
+	previousElementSibling: ClientNode | null;
+	getBoundingClientRect(): ClientBounds;
 	contains(other: ClientNode | null): boolean;
 	focus(options?: { preventScroll?: boolean }): void;
 	classList: { add(name: string): void; remove(name: string): void; toggle(name: string, on?: boolean): void };
@@ -35,14 +46,31 @@ export interface ClientNode {
 	 * The document this node belongs to, for a rule that must find a field the page draws outside
 	 * the pane — a note card in the notes column. Absent on a stand-in, which is its own scope.
 	 */
-	ownerDocument?: { querySelector(selector: string): ClientNode | null };
+	ownerDocument?: ClientDocument;
+	setSelectionRange?(start: number, end: number): void;
 	scrollIntoView?(options?: { block?: string }): void;
 	addEventListener(type: string, listener: (event: { target?: unknown }) => void): void;
+	removeEventListener(type: string, listener: (event: { target?: unknown }) => void): void;
+}
+
+/** What the page document exposes to a fragment: the one stub the runtime needs. */
+export interface ClientDocument {
+	createElement(tag: string): ClientNode;
+	getElementById(id: string): ClientNode | null;
+	querySelector(selector: string): ClientNode | null;
+	querySelectorAll(selector: string): ArrayLike<ClientNode>;
+	activeElement?: ClientNode | null;
 }
 
 /** What `document.createElement` has to answer for these helpers. */
 interface RuntimeDocument {
 	createElement(tag: string): ClientNode;
+}
+
+/** The animation-frame clock the outline's scroll watch reads. */
+export interface FrameApi {
+	requestAnimationFrame(callback: () => void): number;
+	cancelAnimationFrame(handle: number): void;
 }
 
 /**
@@ -58,8 +86,13 @@ interface RuntimeDocument {
  * caller because a fragment may read only a few members of it. One cast here keeps every caller
  * free of one.
  */
-export function documentOf<T>(): T {
+export function documentOf<T = ClientDocument>(): T {
 	return (globalThis as unknown as { document: T }).document;
+}
+
+/** The animation-frame clock, typed for the fragments that schedule one frame per pass. */
+export function framesOf(): FrameApi {
+	return globalThis as unknown as FrameApi;
 }
 
 export function el(tag: string, className?: string, text?: string | null): ClientNode {

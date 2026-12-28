@@ -84,7 +84,7 @@ export const REVIEW_MODULE_FILES: Readonly<Record<string, string>> = {
  */
 const KIT_IMPORTS = [
 	'import { pageBase } from "./kit/base.js";',
-	'import { documentOf, el, liveBind, paintLive, paintLiveState, paintStatus, postJson, liveStream, typing } from "./kit/runtime.js";',
+	'import { documentOf, el, framesOf, liveBind, paintLive, paintLiveState, paintStatus, postJson, liveStream, typing } from "./kit/runtime.js";',
 	'import { renderInline } from "./kit/inline.js";',
 	'import { shape } from "./kit/shape.js";',
 	'import { checkComposerText, clipQuote, submitOnModEnter } from "./kit/note/composer.js";',
@@ -97,6 +97,7 @@ export const KIT_BINDINGS: ReadonlySet<string> = new Set([
 	"pageBase",
 	"documentOf",
 	"el",
+	"framesOf",
 	"liveBind",
 	"paintLive",
 	"paintLiveState",
