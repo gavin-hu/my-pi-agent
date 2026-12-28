@@ -9,7 +9,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { setChip, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
-import { ENV_CHECKOUT, ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { ENV_BRANCH, ENV_CHECKOUT, ENV_ROOT, worktreeRoot } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { WORKTREE_CHANGED_CHANNEL, type WorktreeChangedEvent } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { loadConfig, type WorktreeConfig } from "./config.ts";
 import { sessionLockReason, type LockSelf } from "./git.ts";
@@ -18,8 +18,7 @@ import type { WorktreeState } from "./state.ts";
 const STATUS_KEY = STATUS_KEYS.worktree;
 
 /** Environment variables a parent session passes to child processes (subagents). */
-export { ENV_ROOT };
-export const ENV_BRANCH = "PI_WORKTREE_BRANCH";
+export { ENV_BRANCH, ENV_ROOT };
 /** Main checkout a borrowed worktree forked from, so a child knows its `repoRoot`. */
 export const ENV_MAIN = ENV_CHECKOUT;
 
@@ -40,9 +39,9 @@ export function setActive(state: WorktreeState | null): void {
 	active = state;
 }
 
-/** Root every path-taking tool resolves against. */
+/** Root every path-taking tool resolves against, from the same published workspace as every extension. */
 export function getRoot(): string {
-	return active ? active.path : baseCwd;
+	return worktreeRoot() ?? baseCwd;
 }
 
 export function setBaseCwd(cwd: string): void {

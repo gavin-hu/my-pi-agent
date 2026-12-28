@@ -11,6 +11,9 @@ import { basename, dirname, join, resolve } from "node:path";
 /** Env var holding the active worktree path, set by the worktree extension. */
 export const ENV_ROOT = "PI_WORKTREE_ROOT";
 
+/** Env var holding the active worktree branch, set alongside {@link ENV_ROOT}. */
+export const ENV_BRANCH = "PI_WORKTREE_BRANCH";
+
 /**
  * Env var holding the main checkout a worktree session belongs to, set by the worktree extension.
  *
@@ -97,10 +100,27 @@ export function isOffline(): boolean {
 	return raw === "1" || raw === "true" || raw === "yes";
 }
 
-/** The active worktree root from the environment, when set and still on disk. */
+/**
+ * The active worktree root from the environment, whether or not it still exists.
+ *
+ * A missing directory stays the answer rather than falling back to the session's checkout: tools
+ * fail on the missing path instead of silently operating on the tree isolation meant to protect.
+ */
 export function worktreeRoot(): string | undefined {
 	const root = process.env[ENV_ROOT];
-	return root && existsSync(root) ? root : undefined;
+	return root && root !== "" ? root : undefined;
+}
+
+/** Whether this process is bound to a published worktree root. */
+export function worktreeIsolated(): boolean {
+	return worktreeRoot() !== undefined;
+}
+
+/** The branch published with the active worktree, absent on a detached or ordinary checkout. */
+export function worktreeBranch(): string | undefined {
+	if (!worktreeIsolated()) return undefined;
+	const branch = process.env[ENV_BRANCH];
+	return branch && branch !== "" ? branch : undefined;
 }
 
 /** `cwd`, or the active worktree root when this session is isolated. */
