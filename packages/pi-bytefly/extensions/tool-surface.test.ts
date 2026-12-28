@@ -826,7 +826,8 @@ describe("first-party tool surface", () => {
 	test("keeps the declared exposure and activation exceptions", () => {
 		const exposures = new Map<string, unknown>([
 			["code", "deferred"],
-			["open_path", "codemode"],
+			["job", "deferred"],
+			["open_path", "deferred"],
 			["question", "model-only"],
 			["read_doc", "deferred"],
 			["web_fetch", "deferred"],

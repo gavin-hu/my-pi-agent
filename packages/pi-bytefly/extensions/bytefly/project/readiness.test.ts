@@ -98,7 +98,9 @@ describe("readiness text", () => {
 		expect(contextDoorOf("git-init")).toContain("project");
 		expect(contextDoorOf("git-install")).toContain("install git");
 		expect(contextDoorOf("set-check")).toContain("project");
+		expect(contextDoorOf("set-check")).toContain("tool_search");
 		expect(contextDoorOf("provide-check")).toContain("command");
+		expect(contextDoorOf("provide-check")).toContain("tool_search");
 	});
 
 	test("notice keeps three blockers and points at doctor for the full check", () => {

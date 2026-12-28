@@ -145,7 +145,7 @@ export function registerReviewTool(pi: Pick<ExtensionAPI, "registerTool">, ensur
 		],
 		parameters: ReviewParams,
 		outputSchema: ReviewOutput,
-		exposure: "codemode",
+		exposure: "deferred",
 		// The tool starts a page and opens a tab, so plan mode's read-only policy must keep it
 		// behind the normal gate; the page answers on loopback only.
 		annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },

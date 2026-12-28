@@ -238,6 +238,7 @@ export function registerProjectTool(pi: ExtensionAPI, deps: ProjectToolDeps = {}
 		],
 		parameters: ProjectParams,
 		outputSchema: ProjectResult,
+		exposure: "deferred",
 		annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
 		executionMode: "sequential",
 

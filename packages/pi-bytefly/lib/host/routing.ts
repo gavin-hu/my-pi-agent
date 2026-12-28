@@ -31,6 +31,7 @@ import {
 	GIT_TOOL,
 	JOB_TOOL,
 	OPEN_PATH_TOOL,
+	PROJECT_TOOL,
 	READ_DOC_TOOL,
 	TOOL_SEARCH_TOOL,
 	WEB_FETCH_TOOL,
@@ -166,7 +167,10 @@ export const ROUTES: readonly Route[] = [
  * A facet's exemptions arrive as its policy contribution (`PolicyContribution.routeExempt`), so base
  * keeps no facet tool name here.
  */
-export const ROUTE_EXEMPT: Readonly<Record<string, string>> = {};
+export const ROUTE_EXEMPT: Readonly<Record<string, string>> = {
+	[PROJECT_TOOL]:
+		"the readiness context names it only when a fact is missing; no shell command or built-in tool does its job, so no rule is injected every turn.",
+};
 
 /** One routed shell command: the route that owns it, the shell words it named, and the action. */
 export interface RouteMatch {
