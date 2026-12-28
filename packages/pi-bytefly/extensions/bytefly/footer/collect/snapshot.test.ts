@@ -4,9 +4,10 @@
  * delegation totals that stay apart from the session's own.
  */
 
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { homedir } from "node:os";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { ENV_BRANCH, ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { createDelegationLedger } from "../delegation.ts";
 import { DEFAULT_BYTEFLY_CONFIG } from "../price/config.ts";
 import type { ByteflyConfig, ModelRates } from "../price/types.ts";
@@ -90,6 +91,23 @@ function footer(overrides: Partial<FooterData> = {}): FooterData {
 	};
 }
 
+let previousRoot: string | undefined;
+let previousBranch: string | undefined;
+
+beforeEach(() => {
+	previousRoot = process.env[ENV_ROOT];
+	previousBranch = process.env[ENV_BRANCH];
+	delete process.env[ENV_ROOT];
+	delete process.env[ENV_BRANCH];
+});
+
+afterEach(() => {
+	if (previousRoot === undefined) delete process.env[ENV_ROOT];
+	else process.env[ENV_ROOT] = previousRoot;
+	if (previousBranch === undefined) delete process.env[ENV_BRANCH];
+	else process.env[ENV_BRANCH] = previousBranch;
+});
+
 describe("createSnapshotReader", () => {
 	test("gathers the snapshot from the context, the footer data and the resolvers", () => {
 		const { ctx } = makeCtx({ entries: [USAGE_ENTRY], contextUsage: { tokens: 10, contextWindow: 1000, percent: 1 } });
@@ -151,6 +169,23 @@ describe("createSnapshotReader", () => {
 		});
 		read(state.ctx, footer());
 		expect(state.counts.entries).toBe(4);
+	});
+
+	test("draws the active worktree root and branch instead of the session checkout", () => {
+		process.env[ENV_ROOT] = "/repo/.pi/worktrees/feature";
+		process.env[ENV_BRANCH] = "worktree-feature";
+		const { ctx } = makeCtx({ cwd: "/repo" });
+		const snapshot = createSnapshotReader(CONFIG, createDelegationLedger())(ctx, footer());
+		expect(snapshot.cwd).toBe("/repo/.pi/worktrees/feature");
+		expect(snapshot.branch).toBe("worktree-feature");
+	});
+
+	test("draws detached for an isolated worktree with no branch", () => {
+		process.env[ENV_ROOT] = "/repo/.pi/worktrees/detached";
+		const { ctx } = makeCtx({ cwd: "/repo" });
+		const snapshot = createSnapshotReader(CONFIG, createDelegationLedger())(ctx, footer());
+		expect(snapshot.cwd).toBe("/repo/.pi/worktrees/detached");
+		expect(snapshot.branch).toBe("detached");
 	});
 
 	test("falls back to the model's window when the host reports no context usage", () => {

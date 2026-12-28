@@ -92,7 +92,8 @@ export default function capability(pi: ExtensionAPI): void {
 		if (!state.gate || state.snippets) return undefined;
 		const command = commandOf(event.toolName, event.input);
 		if (command === undefined) return undefined;
-		const fragment = fragmentOf(command, { exists: existsIn(ctx.cwd), temporary: temporaryIn(ctx.cwd) });
+		const workspace = resolveEffectiveCwd(ctx.cwd);
+		const fragment = fragmentOf(command, { exists: existsIn(workspace), temporary: temporaryIn(workspace) });
 		if (fragment === undefined) return undefined;
 		// The tools this call can actually reach, read per call: a refusal names a reader only when the
 		// session offers it, which is what makes the sentence true rather than a promise (`#1611`).

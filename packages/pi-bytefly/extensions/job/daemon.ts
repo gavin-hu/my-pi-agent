@@ -12,6 +12,7 @@
  * becomes — a row in the cache, an outcome to deliver — and what a load or a start makes of a link.
  */
 
+import { resolve } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
@@ -39,6 +40,12 @@ import { createWaiters, waitFor } from "./waiters.ts";
 
 /** Characters of a job's log a model-facing tail may carry. */
 const LOG_MODEL_CHARS = 16 * 1024;
+
+/** Resolve a job's working directory against the session's effective workspace root. */
+export function resolveJobCwd(baseCwd: string, requested?: string): string {
+	if (requested === undefined || requested === "") return baseCwd;
+	return resolve(baseCwd, requested);
+}
 
 export interface JobsClientOptions {
 	/** The host, for the one call that needs git: which repository's store this session files under. */
@@ -237,7 +244,7 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		const row = await request<JobRecord>(link, {
 			op: "start",
 			command: startOptions.command,
-			cwd: startOptions.cwd ?? effectiveCwd(ctx),
+			cwd: resolveJobCwd(effectiveCwd(ctx), startOptions.cwd),
 			label: startOptions.label,
 			wake: startOptions.wake,
 			detached: startOptions.detached,

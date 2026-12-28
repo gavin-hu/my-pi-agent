@@ -84,11 +84,12 @@ export interface ModelInfo {
 /** Everything the bar needs, gathered once per render. */
 export interface StatusSnapshot {
 	/**
-	 * The directory the session works in, exactly as `ctx.cwd` reports it; the empty string draws no cell.
+	 * The directory the session works in — the active worktree root while isolated, otherwise the
+	 * session's `ctx.cwd`; the empty string draws no cell.
 	 *
 	 * The live directory, never a repository's name: a session in a worktree or a subdirectory is the
-	 * case the cell exists for, and the value is a field of the context rather than a read — so a frame
-	 * asks for it and pays nothing, and a directory that moves inside a run is right on the next frame.
+	 * case the cell exists for, and the value is derived from the published workspace rather than a
+	 * read — so a frame asks for it and pays nothing, and a worktree switch is right on the next frame.
 	 *
 	 * It is drawn as it arrived, without resolving symlinks: resolving is `node:fs`, and the bar's rule
 	 * is that a render touches no file. A cwd Pi handed over unresolved therefore takes the `..`

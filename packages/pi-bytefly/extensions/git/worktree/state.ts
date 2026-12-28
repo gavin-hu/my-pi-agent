@@ -2,8 +2,8 @@
  * Session state for the worktree extension.
  *
  * State is persisted as a custom session entry so it follows the active branch:
- * navigating the session tree to before an `enter` naturally drops isolation,
- * and a resume/fork can restore or refuse the recorded worktree.
+ * navigating the session tree reconciles the binding from the branch just as a
+ * resume/fork does, and can drop, restore, or refuse the recorded worktree.
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";

@@ -93,6 +93,43 @@ export function guardFileTool(
 	return undefined;
 }
 
+/** The explicit working-directory arguments of tools that spawn a child or step. */
+function cwdArguments(name: string, input: Record<string, unknown>): string[] {
+	const cwds: string[] = [];
+	if (name === "job") {
+		if (input.action !== "start") return cwds;
+		if (typeof input.cwd === "string" && input.cwd !== "") cwds.push(input.cwd);
+		return cwds;
+	}
+	if (name !== "subagent") return cwds;
+	if (typeof input.cwd === "string" && input.cwd !== "") cwds.push(input.cwd);
+	if (Array.isArray(input.steps)) {
+		for (const step of input.steps) {
+			if (!step || typeof step !== "object") continue;
+			const cwd = (step as Record<string, unknown>).cwd;
+			if (typeof cwd === "string" && cwd !== "") cwds.push(cwd);
+		}
+	}
+	return cwds;
+}
+
+/** Refuse a job or subagent working directory that leaves the active worktree. */
+export function guardToolCwd(name: string, input: Record<string, unknown>, root: string): GuardBlock | undefined {
+	for (const requested of cwdArguments(name, input)) {
+		const resolved = resolveUnder(root, requested);
+		if (isInside(root, resolved) && isInsideReal(root, resolved)) continue;
+		return {
+			block: true,
+			reason:
+				`Refusing to run ${name} outside the active worktree.\n` +
+				`  requested: ${resolved}\n` +
+				`  worktree:  ${root}\n` +
+				"Use a relative path inside the worktree, or exit the worktree first.",
+		};
+	}
+	return undefined;
+}
+
 /** Refuse an output/input redirection whose target leaves the worktree. */
 function redirectionEscapes(root: string, command: string, config: WorktreeConfig): string | undefined {
 	const checkWrites = config.guard.blockFileEscapes;

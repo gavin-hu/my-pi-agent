@@ -8,6 +8,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { GATE_CHOICES } from "./dialog.ts";
 import capability, { CAPABILITY_CONTEXT_TYPE, existsIn, isCapabilityContext, temporaryIn } from "./index.ts";
 
@@ -138,6 +139,20 @@ describe("the tool_call gate", () => {
 		const gate = harness();
 		expect(await gate.call(bash("bun test"))).toBeUndefined();
 		expect(await gate.call({ toolName: "read", input: { command: "python3 -c '1'" } })).toBeUndefined();
+	});
+
+	test("asks existsIn against the active worktree root", async () => {
+		const main = mkdtempSync(join(tmpdir(), "bytefly-capability-main-"));
+		const previous = process.env[ENV_ROOT];
+		try {
+			process.env[ENV_ROOT] = process.cwd();
+			const gate = harness();
+			expect(await gate.call(bash("python3 package.json"), gate.ctx({ cwd: main }))).toBeUndefined();
+		} finally {
+			if (previous === undefined) delete process.env[ENV_ROOT];
+			else process.env[ENV_ROOT] = previous;
+			rmSync(main, { recursive: true, force: true });
+		}
 	});
 
 	test("judges job start, and not the other job actions", async () => {

@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
-import { SUBAGENT_FINISHED_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import { SUBAGENT_FINISHED_CHANNEL, WORKTREE_CHANGED_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import type { Tracking } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import {
 	FOOTER_REFRESH_CHANNEL,
@@ -296,6 +296,27 @@ describe("registerFooter — install and teardown", () => {
 		expect(p.state.reads).toBe(reads + 1);
 		expect(h.state.renders).toBeGreaterThan(before);
 		expect(h.renderFooter().join("\n")).toContain("Ada");
+	});
+
+	test("a worktree change re-reads tracking and repaints", async () => {
+		const seen: string[] = [];
+		const h = harness({
+			readTracking: async (cwd) => {
+				seen.push(cwd);
+				return { ahead: 1, behind: 0 };
+			},
+		});
+		await h.emit("session_start");
+		await import("./tracking.ts");
+		await flush();
+		h.renderFooter();
+		const reads = seen.length;
+		const before = h.state.renders;
+
+		h.emitBus(WORKTREE_CHANGED_CHANNEL, { active: true, path: tempDir(), branch: "worktree-feature" });
+		await flush();
+		expect(seen).toHaveLength(reads + 1);
+		expect(h.state.renders).toBeGreaterThan(before);
 	});
 
 	test("shutdown stops the tick, resets contributions, and a later tick reads nothing", async () => {

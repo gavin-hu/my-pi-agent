@@ -8,6 +8,7 @@ import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import type { Tracking } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import { createTrackingReader } from "./tracking.ts";
 
@@ -72,5 +73,26 @@ describe("createTrackingReader", () => {
 		await reader.sync(ctxOf(tempDir()));
 		reader.clear();
 		expect(reader.value()).toBeNull();
+	});
+
+	test("reads tracking in the active worktree root", async () => {
+		const main = tempDir();
+		const worktree = tempDir();
+		const previous = process.env[ENV_ROOT];
+		process.env[ENV_ROOT] = worktree;
+		try {
+			const seen: string[] = [];
+			const reader = createTrackingReader(pi, {
+				read: async (asked) => {
+					seen.push(asked);
+					return { ahead: 1, behind: 0 };
+				},
+			});
+			await reader.sync(ctxOf(main));
+			expect(seen).toEqual([worktree]);
+		} finally {
+			if (previous === undefined) delete process.env[ENV_ROOT];
+			else process.env[ENV_ROOT] = previous;
+		}
 	});
 });
