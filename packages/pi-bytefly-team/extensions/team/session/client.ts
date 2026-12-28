@@ -242,34 +242,38 @@ export const NO_BUS_ERROR = "the session bus is not loaded";
  */
 const NO_ANSWER_ERROR = "the session bus did not answer.";
 
+/** The refusal arm every sentence-bearing result union carries. */
+interface Refusal {
+	ok: false;
+	error: string;
+}
+
 /** The three answers a request makes when no listener can answer it. */
-interface Refusals<T> {
+interface Refusals {
 	/** A bus that is off: nobody was listening on the channel. */
-	unclaimed(): T;
+	unclaimed(): Refusal;
 	/** A listener that claimed the request and then threw. */
-	failed(error: unknown): T;
+	failed(error: unknown): Refusal;
 	/** A listener that claimed the request and never answered it, past the handshake's bound. */
-	timedOut(): T;
+	timedOut(): Refusal;
 }
 
 /**
  * The refusal every sentence-bearing verb shares, written once.
  *
- * Six channels answering these three differently would be six sentences a caller cannot compare,
- * and the five that report one all report `{ ok: false, error }`: the guarantee this cast relies on
- * is stated by each of them, so the refusal is spelled here rather than five times.
+ * Each channel's result type carries `{ ok: false, error: string }` as its refusal arm, so the object
+ * spreads into its request without a cast; the sentences stay one copy rather than five.
  */
-function refusals<T>(): Refusals<T> {
-	const refuse = (error: string): T => ({ ok: false, error }) as T;
+function refusals(): Refusals {
 	return {
-		unclaimed: () => refuse(NO_BUS_ERROR),
-		failed: (error) => refuse(messageOf(error)),
-		timedOut: () => refuse(NO_ANSWER_ERROR),
+		unclaimed: () => ({ ok: false, error: NO_BUS_ERROR }),
+		failed: (error) => ({ ok: false, error: messageOf(error) }),
+		timedOut: () => ({ ok: false, error: NO_ANSWER_ERROR }),
 	};
 }
 
 /** The roster's own: a bus that cannot answer is nothing to say, which is not an empty team. */
-function silence(): Refusals<Peer[] | undefined> {
+function silence(): { unclaimed(): undefined; failed(): undefined; timedOut(): undefined } {
 	return { unclaimed: () => undefined, failed: () => undefined, timedOut: () => undefined };
 }
 
@@ -304,7 +308,7 @@ export async function register(
 	return requestOverBus<Registered, RegisterRequest>(pi, {
 		channel: SESSION_REGISTER_REQUEST,
 		payload: (respond) => ({ ctx, input, respond }),
-		...refusals<Registered>(),
+		...refusals(),
 	});
 }
 
@@ -365,7 +369,7 @@ export async function unregister(
 	return requestOverBus<Unregistered, UnregisterRequest>(pi, {
 		channel: SESSION_UNREGISTER_REQUEST,
 		payload: (respond) => ({ ctx, respond }),
-		...refusals<Unregistered>(),
+		...refusals(),
 	});
 }
 
@@ -422,7 +426,7 @@ export async function send(
 	return requestOverBus<SendResult, SessionSendRequest>(pi, {
 		channel: SESSION_SEND_REQUEST,
 		payload: (respond) => ({ ctx, input, respond }),
-		...refusals<SendResult>(),
+		...refusals(),
 	});
 }
 
@@ -487,7 +491,7 @@ export async function claimPaths(
 	return requestOverBus<ClaimPathsResult, SessionClaimRequest>(pi, {
 		channel: SESSION_CLAIM_REQUEST,
 		payload: (respond) => ({ ctx, paths: [...paths], respond }),
-		...refusals<ClaimPathsResult>(),
+		...refusals(),
 	});
 }
 
@@ -502,6 +506,6 @@ export async function releasePaths(
 	return requestOverBus<ReleasePathsResult, SessionReleaseRequest>(pi, {
 		channel: SESSION_RELEASE_REQUEST,
 		payload: (respond) => ({ ctx, paths: [...paths], respond }),
-		...refusals<ReleasePathsResult>(),
+		...refusals(),
 	});
 }
