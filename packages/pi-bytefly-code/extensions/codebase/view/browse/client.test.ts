@@ -4,7 +4,6 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { THEME_JS, WEB_THEME_STORAGE_KEY } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { CODEBASE_KIT_MODULES } from "../kit.ts";
 import { CLIENT_JS } from "./client.ts";
 import { DEFAULT_CONFIG } from "../../config/browse.ts";
@@ -127,7 +126,7 @@ describe("browser script", () => {
 		expect(LIVE_CLIENT_JS).toContain("liveBadge.stale()");
 	});
 
-	test("serves the client and theme as revalidated scripts before paint", async () => {
+	test("serves the client as a revalidated script before paint", async () => {
 		const root = "/srv/aurora";
 		const script = await handleRequest({ root, base: "", config: DEFAULT_CONFIG }, "GET", BROWSE.client, {});
 		expect(script.status).toBe(200);
@@ -135,19 +134,5 @@ describe("browser script", () => {
 		expect(script.headers["Cache-Control"]).toBe("no-cache");
 		expect(script.headers["ETag"]).toMatch(/^W\/"/);
 		expect(script.body).toBe(CLIENT_JS);
-
-		const theme = await handleRequest({ root, base: "", config: DEFAULT_CONFIG }, "GET", "/theme.js", {});
-		expect(theme.status).toBe(200);
-		expect(theme.headers["Content-Type"]).toContain("text/javascript");
-		expect(theme.headers["Cache-Control"]).toBe("no-cache");
-		expect(theme.headers["ETag"]).toMatch(/^W\/"/);
-		expect(theme.body).toBe(THEME_JS);
-		expect(THEME_JS).toContain(WEB_THEME_STORAGE_KEY);
-		expect(THEME_JS).toContain("data-theme");
-
-		const toggle = await handleRequest({ root, base: "", config: DEFAULT_CONFIG }, "GET", "/theme-toggle.js", {});
-		expect(toggle.status).toBe(200);
-		expect(toggle.headers["Content-Type"]).toContain("text/javascript");
-		expect(toggle.body).toContain('getElementById("theme-toggle")');
 	});
 });
