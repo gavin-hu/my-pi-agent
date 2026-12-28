@@ -37,8 +37,3 @@ export interface BoardDeferred {
 	writeGate: Lazy<typeof import("./write-gate.ts")>;
 	writes: Lazy<typeof import("./card/writes.ts")>;
 }
-
-/** One deferred module, as the consumer that named it reads it. */
-export async function moduleOf<T>(lazy: Lazy<T>): Promise<T> {
-	return await lazy.get();
-}

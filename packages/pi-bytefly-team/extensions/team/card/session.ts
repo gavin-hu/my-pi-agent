@@ -30,7 +30,7 @@ import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-path
 import type { HostIdentity } from "../session/hosts.ts";
 import { readHostIdentity } from "../session/hosts.ts";
 import { presenceOf } from "../roster/who.ts";
-import { type BoardDeferred, moduleOf } from "../deferred.ts";
+import type { BoardDeferred } from "../deferred.ts";
 import { normalizeCardId } from "../board/card.ts";
 import type { Claims } from "./claims.ts";
 import { type TeamState, whoAt } from "../roster/who.ts";
@@ -188,18 +188,13 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions)
 			// two records a name and a seat come from. One body in `lib/` answers for both entries.
 			return whoAt(
 				{
-					sessionId: async (context) =>
-						(
-							await moduleOf<typeof import("@gavin-hu/pi-bytefly/lib/record/session/self.ts")>(options.defer.self)
-						).sessionIdOf(context),
+					sessionId: async (context) => (await options.defer.self.get()).sessionIdOf(context),
 					ownRoster: (dir) => session.ownRoster(dir),
 					storeDir: async (dir) => (await session.store(dir)).dir,
-					seatStanding: async (dir, holder) =>
-						(await moduleOf<typeof import("./seat-text.ts")>(options.defer.seatLease)).seatStanding(dir, holder),
+					seatStanding: async (dir, holder) => (await options.defer.seatLease.get()).seatStanding(dir, holder),
 					teammateName: async (details) =>
-						(await moduleOf<typeof import("../roster/name.ts")>(options.defer.teammate)).teammateOf(
-							details as Readonly<Record<string, unknown>> | undefined,
-						)?.name,
+						(await options.defer.teammate.get()).teammateOf(details as Readonly<Record<string, unknown>> | undefined)
+							?.name,
 					...(options.pid === undefined ? {} : { pid: options.pid }),
 				},
 				ctx,
@@ -266,9 +261,9 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions)
 			);
 		},
 		cross: (ctx, result) =>
-			moduleOf<typeof import("./claims.ts")>(options.defer.claims).then((module) =>
-				module.holdPaths(options.claims ?? module.busClaims(pi), ctx, result),
-			),
+			options.defer.claims
+				.get()
+				.then((module) => module.holdPaths(options.claims ?? module.busClaims(pi), ctx, result)),
 		team: {
 			last: () => standing,
 			record: (result) => {

@@ -36,7 +36,7 @@ import { type BoardStore } from "./card/door.ts";
 import type { BoardSession } from "./card/session.ts";
 import { CARDS_DIR_NAME } from "./board/path.ts";
 import { createSnapshot, stampBus } from "./snapshot.ts";
-import { type BoardDeferred, moduleOf } from "./deferred.ts";
+import type { BoardDeferred } from "./deferred.ts";
 import { type BoardServer, createBoardServer } from "./transport/server.ts";
 import { BOARD_CLIENT_JS, BOARD_DESK_JS } from "./view/client.ts";
 import { type PageView, renderBoardPage } from "./view/page.ts";
@@ -263,7 +263,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 			// its record since #1099, so the frame reads no directory for one.
 			// The seat's two functions come off one module resolved here rather than lazily per frame: the
 			// seam was `import()`ed once per read, and a page's ticker asks it once a second for its life.
-			const seatLease = await moduleOf<typeof import("./card/seat-text.ts")>(deps.defer.seatLease);
+			const seatLease = await deps.defer.seatLease.get();
 			// Who is reading, resolved through the served bus row rather than the transcript id: after
 			// `/new` the lease names the stable row, and the page compares this against its holder.
 			const who = await runtime.who(ctx, ctx.cwd).catch(() => undefined);
@@ -279,8 +279,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 				planDir: () => runtime.planDir(ctx.cwd),
 				readSeat: seatLease.readSeat,
 				seatPlaceOf: seatLease.seatPlaceOf,
-				namedRows: async (rows) =>
-					(await moduleOf<typeof import("./roster/name.ts")>(deps.defer.teammate)).namedRows(rows),
+				namedRows: async (rows) => (await deps.defer.teammate.get()).namedRows(rows),
 			});
 			const started = await createBoardServer({
 				mount: deps.mount,

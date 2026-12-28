@@ -15,7 +15,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import type { BoardSession } from "./card/session.ts";
 import { createDeliver } from "./session/client.ts";
 import { actorOf } from "./card/session.ts";
-import { type BoardDeferred, moduleOf } from "./deferred.ts";
+import type { BoardDeferred } from "./deferred.ts";
 import { formatStillOn, leaveBlockers } from "./member/leave.ts";
 import type { TeamDoors } from "./mail/tools.ts";
 import { TEAM_TOOL } from "./names.ts";
@@ -57,7 +57,7 @@ export function createDispatchTrigger(
 		if (!pi.getAllTools().some((tool) => tool.name === TEAM_TOOL)) return;
 		try {
 			const [{ membershipAt }, { runDispatch }, { refileParkedAsk }, { buildRound }, actor] = await Promise.all([
-				moduleOf<typeof import("./roster/join.ts")>(defer.join),
+				defer.join.get(),
 				import("./dispatch/dispatch.ts"),
 				import("./dispatch/role-ask.ts"),
 				import("./board/round.ts"),
@@ -107,10 +107,10 @@ export function roundDoors(input: { session: BoardSession; defer: BoardDeferred;
 	return {
 		afterSend: (ctx) => trigger(ctx, true),
 		state: async (ctx) => {
-			const { readState } = await moduleOf<typeof import("./state-read.ts")>(input.defer.stateRead);
+			const { readState } = await input.defer.stateRead.get();
 			return readState(
 				{ runtime: input.session, ctx, me: actorOf(await input.session.who(ctx, ctx.cwd)) },
-				{ load: () => moduleOf<typeof import("./lead-context.ts")>(input.defer.leadContext) },
+				{ load: () => input.defer.leadContext.get() },
 			);
 		},
 		/**
@@ -121,10 +121,7 @@ export function roundDoors(input: { session: BoardSession; defer: BoardDeferred;
 		 * typing is the authority for a word this session would otherwise invent.
 		 */
 		name: async (ctx, wanted) => {
-			const [{ namePool }, { takeName }] = await Promise.all([
-				moduleOf<typeof import("./roster/join.ts")>(input.defer.join),
-				moduleOf<typeof import("./roster/name.ts")>(input.defer.teammate),
-			]);
+			const [{ namePool }, { takeName }] = await Promise.all([input.defer.join.get(), input.defer.teammate.get()]);
 			// What this session actually wears: a session with no teammate name has no name to keep. The
 			// display label would hand over the id's tail, and the stated door would keep that tail as if the
 			// project had chosen it. The id is the session's own row, so its own name is not a rival and an
