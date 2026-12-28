@@ -59,8 +59,7 @@ answers empty and the base loop runs solo; with facets loaded base never reads t
 | [`surface/browser.ts`](./surface/browser.ts) | Opening a page in the default browser: `browserCommand`, `openPageInBrowser`, `urlLauncher`, `launchDetached`, `$BROWSER`. |
 | [`base/`](./base/) | The floor: values, text and paths. No Pi, no I/O, no domain word, no surface; the layer order holds the rungs. |
 | [`base/copy.ts`](./base/copy.ts) | Refusal sentences: `overLimit`, `tooManyPaths`, `EMPTY_PATH`, `outsideRepository`. |
-| [`base/colour.ts`](./base/colour.ts) | Colour arithmetic: `mix`, `withAlpha`, `ratio`, `hue`/`hueGap`, `oklab`/`distance`, and `simulate` for a deuteranope or protanope reader. The palette law and the face suite measure with it; `surface/web/tokens.ts` reads the themes' `web-*` vars directly. |
-| [`base/theme.ts`](./base/theme.ts) | A theme document and its resolution: `Appearance`, `ThemeDocument`/`ThemeFile`, `asThemeDocument`, `resolve`, `ink`, `inkOn`, `isHex`. |
+| [`base/theme.ts`](./base/theme.ts) | A theme document, its resolution and the colour arithmetic: `Appearance`, `ThemeDocument`/`ThemeFile`, `asThemeDocument`, `resolve`, `ink`, `inkOn`, `isHex`, `channels`, `linear`, `luminance`, `ratio`, `mix`, `withAlpha`, `hue`/`hueGap`, `oklab`/`distance`, and `simulate` for a deuteranope or protanope reader. The palette law and the face suite measure with it; `surface/web/tokens.ts` reads the themes' `web-*` vars directly. |
 | [`base/errors.ts`](./base/errors.ts) | The unknown-throw boundary: `messageOf`, `hasErrorCode`, `attempt`. |
 | [`base/html.ts`](./base/html.ts) | `Html`, `raw`, `escaped`. |
 | [`base/escape.ts`](./base/escape.ts) | `escapeHtml`: the one HTML text/attribute escape, plus `decodeCodePoint`, one numeric character reference as text. |
