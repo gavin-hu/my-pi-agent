@@ -25,7 +25,8 @@ import { type Card, holds } from "./board/card.ts";
 import { cardRef } from "./board/card.ts";
 import { laneFacts } from "./card/view.ts";
 import { reasonFor } from "./card/reason.ts";
-import { actorOf, type BoardSession } from "./card/session.ts";
+import { actorOf } from "./roster/who.ts";
+import type { BoardSessionBase } from "./card/session-base.ts";
 
 /** The marker the model reads, and the custom type the session stores. */
 export const BOARD_CONTEXT_MARKER = "[BOARD]";
@@ -45,7 +46,7 @@ const MORE_RESERVE = "\n- and 99 more".length;
 
 /** The cards this session holds and has not finished, in lane order and then by id. */
 export async function heldCards(
-	session: Pick<BoardSession, "store" | "who">,
+	session: Pick<BoardSessionBase, "store" | "who">,
 	ctx: ExtensionContext,
 ): Promise<Card[] | undefined> {
 	return (await ownedCards(session, ctx))?.filter((card) => card.lane !== "done");
@@ -57,7 +58,7 @@ export async function heldCards(
  * returns one. The line and the write gate take the same walk, filtered.
  */
 export async function ownedCards(
-	session: Pick<BoardSession, "store" | "who">,
+	session: Pick<BoardSessionBase, "store" | "who">,
 	ctx: ExtensionContext,
 ): Promise<Card[] | undefined> {
 	try {

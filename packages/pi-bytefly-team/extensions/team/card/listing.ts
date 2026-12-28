@@ -13,7 +13,7 @@
  */
 
 import type { RosterSession } from "../session/roster.ts";
-import { type BoardDeferred, moduleOf } from "../deferred.ts";
+import type { Lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { planIsGone } from "./artifact.ts";
 import { holds, matchesQuery } from "../board/card.ts";
@@ -29,6 +29,11 @@ import type { CardArgs } from "./params.ts";
 import type { AnyVerb, CardAction } from "../verbs.ts";
 import type { BoardDetails } from "./answer.ts";
 
+/** The one deferred module a listing reads: the roster's team words. */
+export interface ListingDeferred {
+	teammate: Lazy<typeof import("../roster/name.ts")>;
+}
+
 /**
  * The roster as the rows a listing prints, with the team's name where a record carries one.
  *
@@ -38,10 +43,10 @@ import type { BoardDetails } from "./answer.ts";
  */
 async function named(
 	roster: readonly RosterSession[] | undefined,
-	defer: BoardDeferred,
+	defer: ListingDeferred,
 ): Promise<readonly TeammateRow[] | undefined> {
 	if (roster === undefined) return undefined;
-	const { namedRows } = await moduleOf<typeof import("../roster/name.ts")>(defer.teammate);
+	const { namedRows } = await defer.teammate.get();
 	return namedRows(roster);
 }
 
@@ -52,7 +57,7 @@ export async function read(
 	me: BoardDetails["me"],
 	args: CardArgs,
 	roster: () => Promise<readonly RosterSession[] | undefined>,
-	defer: BoardDeferred,
+	defer: ListingDeferred,
 	// The one surface difference on this verb: the board's own command prints a screen a person scans,
 	// while the tool returns the report a model reads. Both are this same scan and these same filters,
 	// which is what keeps the two bodies from disagreeing about which cards exist.
@@ -162,7 +167,7 @@ export async function showCard(
 	now: number,
 	roster: () => Promise<readonly RosterSession[] | undefined>,
 	planDir: () => Promise<string>,
-	defer: BoardDeferred,
+	defer: ListingDeferred,
 ): Promise<ReturnType<typeof textResult<BoardDetails>>> {
 	const arg = cardArg(raw);
 	if ("error" in arg) return refusal(action, me, arg.error);

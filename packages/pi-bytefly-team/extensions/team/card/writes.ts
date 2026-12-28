@@ -16,7 +16,7 @@ import type { BoardStore, MutateResult } from "./door.ts";
 import { formatCard, formatDropped } from "./row.ts";
 import { droppedLine } from "./signs.ts";
 import type { CardOp } from "./answer.ts";
-import type { BoardSession } from "./session.ts";
+import type { BoardSessionBase } from "./session-base.ts";
 import type { HolderFact } from "./answer.ts";
 
 /**
@@ -28,7 +28,7 @@ import type { HolderFact } from "./answer.ts";
  * lead goes through and a peer is refused, which is the rule's answer when nothing is known.
  */
 export async function reclaimOp(
-	session: BoardSession,
+	session: BoardSessionBase,
 	store: BoardStore,
 	raw: string | undefined,
 	cwd: string,
@@ -45,7 +45,7 @@ export async function reclaimOp(
  * about the same card.
  */
 export async function holderFact(
-	session: BoardSession,
+	session: BoardSessionBase,
 	store: BoardStore,
 	raw: string | undefined,
 	cwd: string,

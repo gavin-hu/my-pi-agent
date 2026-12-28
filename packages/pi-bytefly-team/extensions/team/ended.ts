@@ -21,10 +21,10 @@ import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { holds } from "./board/card.ts";
 import { cardRef } from "./board/card.ts";
 import { laneFacts } from "./card/view.ts";
-import { actorOf, type BoardSession } from "./card/session.ts";
+import type { BoardSessionBase } from "./card/session-base.ts";
 import { listOf } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { SESSION_TTL_MS } from "./session/roster.ts";
-import { presenceOf } from "./roster/who.ts";
+import { actorOf, presenceOf } from "./roster/who.ts";
 
 /**
  * How quiet a record has to be before its cards are the board's: three heartbeats.
@@ -37,7 +37,7 @@ import { presenceOf } from "./roster/who.ts";
 const QUIET_GRACE_MS = 3 * SESSION_TTL_MS;
 
 /** What a sweep needs of the session, so a suite drives it without a bus. */
-export type SweepSession = Pick<BoardSession, "store" | "who" | "ownRoster" | "now">;
+export type SweepSession = Pick<BoardSessionBase, "store" | "who" | "ownRoster" | "now">;
 
 /** `a and b`, never `a, and b`: a bullet in the first turn is one sentence, and two is the common case. */
 function listed(items: readonly string[]): string {

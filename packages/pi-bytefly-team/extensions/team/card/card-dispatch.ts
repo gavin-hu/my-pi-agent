@@ -47,7 +47,7 @@ export interface CardInput {
 }
 
 /** One opened `card` call: what the verb helpers below are handed. */
-type CardCall = Opened<CardAction, CardArgs>;
+type CardCall = Opened<CardAction, CardArgs, BoardSession["defer"]>;
 
 /** One action, dispatched: the result the transcript prints, or the refusal that wrote nothing. */
 export async function runCard(input: CardInput): Promise<CallResult> {
