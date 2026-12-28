@@ -13,13 +13,13 @@
  */
 
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { cardRef, normalizeCardId } from "./board/card.ts";
-import { personActor } from "./board/sign.ts";
+import { cardRef, normalizeCardId } from "../board/card.ts";
+import { personActor } from "../board/sign.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import { landCardDoor, landSeatFrom } from "./card/land-door.ts";
-import { type LandNoticeDeps, landNotice } from "./card/land-notice.ts";
-import type { Door, Line, WordParse } from "./command-types.ts";
-import { LANDED_TYPE } from "./landed.ts";
+import { landCardDoor, landSeatFrom } from "../card/land-door.ts";
+import { type LandNoticeDeps, landNotice } from "../card/land-notice.ts";
+import type { Door, Line, WordParse } from "./types.ts";
+import { LANDED_TYPE } from "../tui/landed.ts";
 
 /**
  * Land the card this session's board holds in `execute`, as the person whose keyboard typed the line.

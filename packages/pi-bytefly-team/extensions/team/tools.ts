@@ -14,18 +14,18 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { Deliver } from "./session/client.ts";
-import { createDispatchTrigger } from "./doors.ts";
+import { createDispatchTrigger } from "./round/doors.ts";
 import { CARD_TOOL } from "./tool/names.ts";
 import { ROUND_SCOPE } from "./tool/round.ts";
 import type { BoardSession } from "./card/session.ts";
 import type { BoardDeferred } from "./deferred.ts";
 import type { VerifyRun } from "./card/answer.ts";
-import { CARD_VERBS, verbHelp } from "./verbs.ts";
+import { CARD_VERBS, verbHelp } from "./tool/verbs.ts";
 import { mirrorResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { startToolProgress } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool-clock.ts";
 import { type CardArgs, CardParams } from "./card/params.ts";
 import { CardOutput } from "./card/output.ts";
-import { renderCardCall, renderCardResult } from "./render.ts";
+import { renderCardCall, renderCardResult } from "./tui/render.ts";
 
 /**
  * The card's description: what the noun is, and the verbs that act on it.

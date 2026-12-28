@@ -9,8 +9,8 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { defaultInterval, type RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { GLYPHS, STATUS_KEYS, setChip } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
-import { type SeatHolder, type SeatRead, seatPlaceOf, termText } from "./card/seat-text.ts";
-import { CHIP_TICK_MS } from "./lead-types.ts";
+import { type SeatHolder, type SeatRead, seatPlaceOf, termText } from "../card/seat-text.ts";
+import { CHIP_TICK_MS } from "./types.ts";
 
 /** What a fresh read hands the chip: the record's answer and its holder. */
 export interface SeatChipRead {

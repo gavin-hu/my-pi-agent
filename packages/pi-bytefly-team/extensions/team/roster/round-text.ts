@@ -24,12 +24,12 @@
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 import { clipText, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { recordOf } from "../roster/who.ts";
+import { recordOf } from "./who.ts";
 import { type Card, CLOSE_BY_INSTRUCTION } from "../board/card.ts";
 import { cardRef } from "../board/card.ts";
 import type { Verification } from "../board/contract.ts";
 import type { DecisionKind, RoundSummary } from "../board/round.ts";
-import type { TeamState } from "../roster/who.ts";
+import type { TeamState } from "./who.ts";
 
 /** What the skip needs of a roster row: the page's `ViewTeammate` and the bus's record both answer it. */
 export interface RosterLabel {

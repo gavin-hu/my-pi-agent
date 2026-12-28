@@ -8,7 +8,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import type { Claims } from "../card/claims.ts";
 import type { BoardSession } from "../card/session.ts";
 import type { BoardDeferred } from "../deferred.ts";
-import type { BoardPage } from "../page.ts";
+import type { BoardPage } from "../page/lifecycle.ts";
 import { busLoaded } from "../session/client.ts";
 import type { RoundGate } from "./gate.ts";
 import type { RoundLeadWiring } from "./lead.ts";

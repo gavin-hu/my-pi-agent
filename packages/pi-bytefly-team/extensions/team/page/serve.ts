@@ -15,7 +15,7 @@ import { PAGE_FILE } from "../board/root.ts";
 import type { BoardStore } from "../card/door.ts";
 import { BOARD_BASE, type PagePointer, settlePointer, urlOf } from "../card/page-pointer.ts";
 import type { BoardSession } from "../card/session.ts";
-import { createSnapshot, stampBus } from "../snapshot.ts";
+import { createSnapshot, stampBus } from "./snapshot.ts";
 import { type BoardServer, createBoardServer } from "../transport/server.ts";
 import { BOARD_CLIENT_JS, BOARD_DESK_JS } from "../view/client.ts";
 import { renderBoardPage } from "../view/page.ts";

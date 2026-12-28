@@ -23,7 +23,7 @@ import { CARD_TYPES, PRIORITIES } from "../board/mark.ts";
 import { MAX_CONTRACT } from "../board/contract.ts";
 import { MAX_LABEL } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
-import { CARD_ACTIONS } from "../verbs.ts";
+import { CARD_ACTIONS } from "../tool/verbs.ts";
 
 /** The parameters: the collection's filters, a card's id, and every field the verbs read. */
 export const CardParams = Type.Object({

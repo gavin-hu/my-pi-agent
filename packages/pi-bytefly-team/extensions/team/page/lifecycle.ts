@@ -20,11 +20,11 @@ import { createTeardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
 import { openPageFor } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 import { mintToken } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import type { IdleReason } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
-import type { BoardStore } from "./card/door.ts";
-import { type PagePointer, clearPointer } from "./card/page-pointer.ts";
-import type { BoardSession } from "./card/session.ts";
-import { createPageAttachment } from "./page/attach.ts";
-import { type ServedPage, serveBoardPage } from "./page/serve.ts";
+import type { BoardStore } from "../card/door.ts";
+import { type PagePointer, clearPointer } from "../card/page-pointer.ts";
+import type { BoardSession } from "../card/session.ts";
+import { createPageAttachment } from "./attach.ts";
+import { type ServedPage, serveBoardPage } from "./serve.ts";
 import {
 	type BoardPage,
 	type BoardPageDeps,
@@ -33,8 +33,8 @@ import {
 	IDLE_STOP_MS,
 	type PageStart,
 	type StaleDrop,
-} from "./page/types.ts";
-import type { PageView } from "./view/page.ts";
+} from "./types.ts";
+import type { PageView } from "../view/page.ts";
 
 export { IDLE_FIRST_MS, IDLE_STOP_MS };
 export type { BoardPage, BoardPageDeps, BoardPageStatus, PageStart, StaleDrop };

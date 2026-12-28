@@ -24,7 +24,7 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { GIT_VERBS } from "@gavin-hu/pi-bytefly/lib/host/policy/verbs.ts";
 import { TEAM_POLICY } from "./contribution.ts";
-import { ACTION_JUDGED, TOOL_LANES, type GateDeps, gateRefusal } from "./write-gate.ts";
+import { ACTION_JUDGED, TOOL_LANES, type GateDeps, gateRefusal } from "./card/write-gate.ts";
 
 const sorted = (values: Iterable<string>): string[] => [...values].sort();
 

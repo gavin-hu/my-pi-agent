@@ -18,13 +18,13 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { holds } from "./board/card.ts";
-import { cardRef } from "./board/card.ts";
-import { laneFacts } from "./card/view.ts";
-import type { BoardSessionBase } from "./card/session-base.ts";
+import { holds } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
+import { laneFacts } from "./view.ts";
+import type { BoardSessionBase } from "./session-base.ts";
 import { listOf } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { SESSION_TTL_MS } from "./session/roster.ts";
-import { actorOf, presenceOf } from "./roster/who.ts";
+import { SESSION_TTL_MS } from "../session/roster.ts";
+import { actorOf, presenceOf } from "../roster/who.ts";
 
 /**
  * How quiet a record has to be before its cards are the board's: three heartbeats.

@@ -24,10 +24,10 @@ import {
 	takeRefusedLine,
 	takeSeat,
 	tellDisplaced,
-} from "./card/seat-text.ts";
-import type { LeadChip } from "./lead-chip.ts";
-import { type LeadDeps, type LeaveAnswer, type TakeAnswer, UNREADABLE, noTeamRefusal } from "./lead-types.ts";
-import { wordFor } from "./roster/name.ts";
+} from "../card/seat-text.ts";
+import type { LeadChip } from "./chip.ts";
+import { type LeadDeps, type LeaveAnswer, type TakeAnswer, UNREADABLE, noTeamRefusal } from "./types.ts";
+import { wordFor } from "../roster/name.ts";
 
 /** The board, holder and record one seat read found. */
 export interface SeatSnapshot {

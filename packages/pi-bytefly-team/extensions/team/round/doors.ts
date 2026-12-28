@@ -12,13 +12,13 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { BoardSession } from "./card/session.ts";
-import { createDeliver } from "./session/client.ts";
-import { actorOf } from "./card/session.ts";
-import type { BoardDeferred } from "./deferred.ts";
-import { formatStillOn, leaveBlockers } from "./member/leave.ts";
-import type { TeamDoors } from "./mail/tools.ts";
-import { TEAM_TOOL } from "./tool/names.ts";
+import type { BoardSession } from "../card/session.ts";
+import { createDeliver } from "../session/client.ts";
+import { actorOf } from "../card/session.ts";
+import type { BoardDeferred } from "../deferred.ts";
+import { formatStillOn, leaveBlockers } from "../member/leave.ts";
+import type { TeamDoors } from "../mail/tools.ts";
+import { TEAM_TOOL } from "../tool/names.ts";
 
 /** Why `state` cannot answer here: the cards are the half that is off, and `pi config` is where it is on. */
 const CARDS_OFF =
@@ -36,7 +36,7 @@ const NAMES_OFF =
  */
 export function closedDoors(): TeamDoors {
 	return {
-		state: async () => (await import("./card/answer.ts")).refusal("state", { id: "", label: TEAM_TOOL }, CARDS_OFF),
+		state: async () => (await import("../card/answer.ts")).refusal("state", { id: "", label: TEAM_TOOL }, CARDS_OFF),
 		name: async () => ({ kind: "refused", error: NAMES_OFF }),
 		// The cards are off, so neither the seat nor a card's record exists to hold a session here.
 		blockers: async () => undefined,
@@ -58,9 +58,9 @@ export function createDispatchTrigger(
 		try {
 			const [{ membershipAt }, { runDispatch }, { refileParkedAsk }, { buildRound }, actor] = await Promise.all([
 				defer.join.get(),
-				import("./dispatch/dispatch.ts"),
-				import("./dispatch/role-ask.ts"),
-				import("./board/round.ts"),
+				import("../dispatch/dispatch.ts"),
+				import("../dispatch/role-ask.ts"),
+				import("../board/round.ts"),
 				session.who(ctx, ctx.cwd).then(actorOf),
 			]);
 			const membership = await membershipAt(session, ctx).catch(() => undefined);

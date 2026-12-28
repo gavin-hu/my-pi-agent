@@ -11,12 +11,12 @@
  * spec (`lazySeam`), so a member the page grows is a spec that cannot compile until it is answered.
  */
 
-import type { BoardSession } from "./card/session.ts";
+import type { BoardSession } from "../card/session.ts";
 import { lazy, lazySeam } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
-import type { BoardPage, BoardPageDeps } from "./page.ts";
+import type { BoardPage, BoardPageDeps } from "./lifecycle.ts";
 
 /** The page module, as the proxy loads it. */
-export type BoardPageModule = typeof import("./page.ts");
+export type BoardPageModule = typeof import("./lifecycle.ts");
 
 /** How the proxy reaches the page module; production uses the dynamic import. */
 export type BoardPageLoader = () => Promise<BoardPageModule>;
@@ -24,7 +24,7 @@ export type BoardPageLoader = () => Promise<BoardPageModule>;
 export function createLazyBoardPage(
 	session: BoardSession,
 	deps: BoardPageDeps,
-	load: BoardPageLoader = () => import("./page.ts"),
+	load: BoardPageLoader = () => import("./lifecycle.ts"),
 ): BoardPage {
 	const page = lazy(async () => (await load()).createBoardPage(session, deps));
 	return lazySeam(page, {

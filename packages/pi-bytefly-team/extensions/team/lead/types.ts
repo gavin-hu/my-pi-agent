@@ -6,10 +6,10 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
-import type { SeatHolder } from "./card/seat-text.ts";
-import type { TeammateRow } from "./roster/name.ts";
-import { causeOf } from "./roster/join.ts";
-import type { Membership } from "./session/membership.ts";
+import type { SeatHolder } from "../card/seat-text.ts";
+import type { TeammateRow } from "../roster/name.ts";
+import { causeOf } from "../roster/join.ts";
+import type { Membership } from "../session/membership.ts";
 
 /**
  * Why the seat needs a team, and a bus under it, in the words a model acts on (#1133, #1252).

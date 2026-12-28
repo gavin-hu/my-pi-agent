@@ -16,7 +16,7 @@ import type { Actor } from "@gavin-hu/pi-bytefly-team/extensions/team/board/cont
 import { LEDGER_SCHEMA, renderLedger } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import { personActor } from "@gavin-hu/pi-bytefly-team/extensions/team/board/sign.ts";
 import { openBoardSession } from "@gavin-hu/pi-bytefly-team/extensions/team/card/session.ts";
-import { createDeferred } from "@gavin-hu/pi-bytefly-team/extensions/team/round.ts";
+import { createDeferred } from "@gavin-hu/pi-bytefly-team/extensions/team/round/register.ts";
 import { takeSeat } from "@gavin-hu/pi-bytefly-team/extensions/team/member/seat.ts";
 
 export interface DriverStep {

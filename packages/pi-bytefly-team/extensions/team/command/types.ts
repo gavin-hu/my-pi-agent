@@ -6,11 +6,11 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { VerifyRun } from "./card/answer.ts";
-import type { BoardSession } from "./card/session.ts";
-import type { BoardDeferred } from "./deferred.ts";
-import type { BoardPage } from "./page.ts";
-import type { Deliver } from "./session/client.ts";
+import type { VerifyRun } from "../card/answer.ts";
+import type { BoardSession } from "../card/session.ts";
+import type { BoardDeferred } from "../deferred.ts";
+import type { BoardPage } from "../page/lifecycle.ts";
+import type { Deliver } from "../session/client.ts";
 
 /** One flag a word accepts: its spelling, what it takes, and what a missing value says. */
 export interface BoardFlag {

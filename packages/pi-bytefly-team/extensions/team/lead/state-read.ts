@@ -12,10 +12,10 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
-import type { BoardSessionBase } from "./card/session-base.ts";
-import type { LeadFacts, LeadRead } from "./lead-context.ts";
-import { refusal } from "./card/answer.ts";
-import type { BoardDetails } from "./card/answer.ts";
+import type { BoardSessionBase } from "../card/session-base.ts";
+import type { LeadFacts, LeadRead } from "./context.ts";
+import { refusal } from "../card/answer.ts";
+import type { BoardDetails } from "../card/answer.ts";
 
 /**
  * What `state` says when the seat's read raised: the step it was in, and the error it got.
@@ -101,7 +101,7 @@ export interface StateInput {
 }
 
 /** What the door reads the facts through, so a case can answer a shape this build cannot make. */
-type ReadAnswer = (context: typeof import("./lead-context.ts")) => Promise<unknown>;
+type ReadAnswer = (context: typeof import("./context.ts")) => Promise<unknown>;
 
 /** What a state read needs besides its input: the context module, and the seam a case answers through. */
 export interface StateReadOptions {
@@ -111,7 +111,7 @@ export interface StateReadOptions {
 	 * Taken rather than imported: this module is reached only by the tool's `state` verb, which holds the
 	 * record, and a second `import()` here would be a second deferred site for one module.
 	 */
-	load: () => Promise<typeof import("./lead-context.ts")>;
+	load: () => Promise<typeof import("./context.ts")>;
 	/** What the door reads the facts through; absent, the module's own `leadFacts`. */
 	answer?: ReadAnswer;
 }

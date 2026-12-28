@@ -9,14 +9,14 @@
  */
 
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { cardRef, normalizeCardId } from "./board/card.ts";
-import { createDeliver } from "./session/client.ts";
+import { cardRef, normalizeCardId } from "../board/card.ts";
+import { createDeliver } from "../session/client.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import { landedClause, ranClause } from "./roster/round-text.ts";
-import { personActor, type SignKind, signMark, signWord } from "./board/sign.ts";
-import type { ArtifactProof, CardOp } from "./card/answer.ts";
-import type { BoardStore, MutateResult } from "./card/door.ts";
-import type { Door, Line, WordParse } from "./command-types.ts";
+import { landedClause, ranClause } from "../roster/round-text.ts";
+import { personActor, type SignKind, signMark, signWord } from "../board/sign.ts";
+import type { ArtifactProof, CardOp } from "../card/answer.ts";
+import type { BoardStore, MutateResult } from "../card/door.ts";
+import type { Door, Line, WordParse } from "./types.ts";
 
 /**
  * Sign the one gate the card owes, as the person whose keyboard typed the line.

@@ -40,11 +40,11 @@
 import { resolve } from "node:path";
 import { isInsideReal } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 import { GIT_VERBS } from "@gavin-hu/pi-bytefly/lib/host/policy/verbs.ts";
-import { type Card } from "./board/card.ts";
-import { cardRef } from "./board/card.ts";
-import { speaks } from "./board/sign.ts";
-import { laneFacts } from "./card/view.ts";
-import { worktreeCardRefusal } from "./card/worktree.ts";
+import { type Card } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
+import { speaks } from "../board/sign.ts";
+import { laneFacts } from "./view.ts";
+import { worktreeCardRefusal } from "./worktree.ts";
 import {
 	BASH_TOOL,
 	CODE_TOOL,
@@ -61,7 +61,7 @@ import {
 	WEB_SEARCH_TOOL,
 	WRITE_TOOL,
 } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import { CARD_TOOL, TEAM_TOOL } from "./tool/names.ts";
+import { CARD_TOOL, TEAM_TOOL } from "../tool/names.ts";
 
 /** The Windows shell, which no list admits: the lane judges it as it judges `bash`. */
 export const POWERSHELL_TOOL = "powershell";

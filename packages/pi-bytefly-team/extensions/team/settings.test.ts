@@ -6,7 +6,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { SettingRowContribution } from "@gavin-hu/pi-bytefly/lib/host/settings.ts";
-import { TEAM_SETTINGS } from "./settings.ts";
+import { TEAM_SETTINGS } from "./team-settings.ts";
 
 const TEAM_IDS = [
 	"team.wip.plan",

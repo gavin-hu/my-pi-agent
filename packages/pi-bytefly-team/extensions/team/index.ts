@@ -27,12 +27,12 @@ import { registerReadinessContribution } from "@gavin-hu/pi-bytefly/lib/host/rea
 import { registerSettingsContribution } from "@gavin-hu/pi-bytefly/lib/host/settings.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import { TEAM_POLICY } from "./contribution.ts";
-import { registerTeamFooter } from "./footer.ts";
+import { registerTeamFooter } from "./tui/footer.ts";
 import { registerMail, type SessionBusDeps } from "./mail/register.ts";
 import { teamReadinessRow } from "./readiness.ts";
-import { TEAM_SETTINGS } from "./settings.ts";
+import { TEAM_SETTINGS } from "./team-settings.ts";
 import { registerMember, type TeamDeps } from "./member/register.ts";
-import { type BoardDeps, registerRound } from "./round.ts";
+import { type BoardDeps, registerRound } from "./round/register.ts";
 
 /**
  * What a suite may hand in: each half's own seam, plus nothing of this file's.

@@ -22,25 +22,25 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
-import type { Claims } from "../team/card/claims.ts";
-import { type BoardSession, openBoardSession } from "../team/card/session.ts";
-import { registerCommands } from "../team/commands.ts";
-import type { TeamDoors } from "../team/mail/tools.ts";
-import { closedDoors, roundDoors } from "../team/doors.ts";
-import { createLazyBoardPage } from "../team/lazy-page.ts";
-import type { BoardPage } from "../team/page.ts";
-import { registerTools } from "../team/tools.ts";
-import { registerPlanArtifactProviders } from "./artifact/providers.ts";
-import type { BoardDeferred } from "./deferred.ts";
-export type { BoardDeferred } from "./deferred.ts";
-import { registerLanded } from "./landed.ts";
-import { registerRoundEvents } from "./round/events.ts";
-import { createRoundGate } from "./round/gate.ts";
-import { createRoundLead, outsideGit } from "./round/lead.ts";
+import type { Claims } from "../card/claims.ts";
+import { type BoardSession, openBoardSession } from "../card/session.ts";
+import { registerCommands } from "../command/board.ts";
+import type { TeamDoors } from "../mail/tools.ts";
+import { closedDoors, roundDoors } from "./doors.ts";
+import { createLazyBoardPage } from "../page/lazy.ts";
+import type { BoardPage } from "../page/lifecycle.ts";
+import { registerTools } from "../tools.ts";
+import { registerPlanArtifactProviders } from "../artifact/providers.ts";
+import type { BoardDeferred } from "../deferred.ts";
+export type { BoardDeferred } from "../deferred.ts";
+import { registerLanded } from "../tui/landed.ts";
+import { registerRoundEvents } from "./events.ts";
+import { createRoundGate } from "./gate.ts";
+import { createRoundLead, outsideGit } from "./lead.ts";
 
-export { MOVING_TOOLS } from "./round/gate.ts";
+export { MOVING_TOOLS } from "./gate.ts";
 /** The round's one open: the entry hosts the loader so no area needs a second `import()` of it. */
-export { openRound } from "./card/door.ts";
+export { openRound } from "../card/door.ts";
 
 export interface BoardDeps {
 	/** Test seam: a session with a temp agent directory and a fixed clock. */
@@ -68,31 +68,31 @@ export interface BoardDeps {
  */
 export function createDeferred(): BoardDeferred {
 	return {
-		archive: lazy(() => import("../team/card/archive.ts")),
-		boardContext: lazy(() => import("../team/board-context.ts")),
-		claims: lazy(() => import("../team/card/claims.ts")),
-		dispatch: lazy(() => import("../team/card/dispatch.ts")),
-		ended: lazy(() => import("../team/ended.ts")),
-		join: lazy(() => import("./roster/join.ts")),
-		landing: lazy(() => import("../team/card/landing.ts")),
-		leadContext: lazy(() => import("../team/lead-context.ts")),
-		listing: lazy(() => import("../team/card/listing.ts")),
+		archive: lazy(() => import("../card/archive.ts")),
+		boardContext: lazy(() => import("../card/context.ts")),
+		claims: lazy(() => import("../card/claims.ts")),
+		dispatch: lazy(() => import("../card/dispatch.ts")),
+		ended: lazy(() => import("../card/ended.ts")),
+		join: lazy(() => import("../roster/join.ts")),
+		landing: lazy(() => import("../card/landing.ts")),
+		leadContext: lazy(() => import("../lead/context.ts")),
+		listing: lazy(() => import("../card/listing.ts")),
 		modeState: lazy(() => import("@gavin-hu/pi-bytefly/lib/host/mode-state.ts")),
 		notice: lazy(() => import("@gavin-hu/pi-bytefly/lib/host/notice.ts")),
-		notices: lazy(() => import("../team/card/notices.ts")),
+		notices: lazy(() => import("../card/notices.ts")),
 		policy: lazy(() => import("@gavin-hu/pi-bytefly/lib/host/policy.ts")),
-		proof: lazy(() => import("../team/card/proof.ts")),
+		proof: lazy(() => import("../card/proof.ts")),
 		repoState: lazy(() => import("@gavin-hu/pi-bytefly/lib/host/git/read.ts")),
-		runtime: lazy(() => import("../team/runtime.ts")),
-		seatLease: lazy(() => import("../team/card/seat-text.ts")),
+		runtime: lazy(() => import("../lead/runtime.ts")),
+		seatLease: lazy(() => import("../card/seat-text.ts")),
 		self: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/session/self.ts")),
-		staleNote: lazy(() => import("../team/stale-note.ts")),
-		stateRead: lazy(() => import("../team/state-read.ts")),
+		staleNote: lazy(() => import("../card/stale-note.ts")),
+		stateRead: lazy(() => import("../lead/state-read.ts")),
 		storePaths: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts")),
-		teammate: lazy(() => import("./roster/name.ts")),
-		worktreeGate: lazy(() => import("../team/card/worktree.ts")),
-		writeGate: lazy(() => import("../team/write-gate.ts")),
-		writes: lazy(() => import("../team/card/writes.ts")),
+		teammate: lazy(() => import("../roster/name.ts")),
+		worktreeGate: lazy(() => import("../card/worktree.ts")),
+		writeGate: lazy(() => import("../card/write-gate.ts")),
+		writes: lazy(() => import("../card/writes.ts")),
 	};
 }
 

@@ -21,18 +21,18 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { cardRef, type Card } from "./board/card.ts";
+import { cardRef, type Card } from "../board/card.ts";
 import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { type Deliver } from "./session/client.ts";
-import type { BoardSession } from "./card/session.ts";
-import { type BoardFlag, type Door, HOLD_FLAG, type Line, type WordParse, WHY_FLAG } from "./command-types.ts";
-import type { BoardDeferred } from "./deferred.ts";
+import { type Deliver } from "../session/client.ts";
+import type { BoardSession } from "../card/session.ts";
+import { type BoardFlag, type Door, HOLD_FLAG, type Line, type WordParse, WHY_FLAG } from "./types.ts";
+import type { BoardDeferred } from "../deferred.ts";
 
-export type { BoardFlag, Door, Line, WordParse } from "./command-types.ts";
-export { HOLD_FLAG, WHY_FLAG } from "./command-types.ts";
-import type { VerifyRun } from "./card/answer.ts";
+export type { BoardFlag, Door, Line, WordParse } from "./types.ts";
+export { HOLD_FLAG, WHY_FLAG } from "./types.ts";
+import type { VerifyRun } from "../card/answer.ts";
 import { boardTeamClause } from "./join.ts";
-import type { BoardPage, BoardPageStatus, StaleDrop } from "./page.ts";
+import type { BoardPage, BoardPageStatus, StaleDrop } from "../page/lifecycle.ts";
 
 /** The command's name, which is also the word a user types. */
 export const BOARD_COMMAND = "board";
@@ -426,7 +426,7 @@ export function registerCommands(
 	const door: Door = { pi, session, page, notify: deps.notify, verify: deps.verify, defer: deps.defer };
 	/** The round is a git repository's: one sentence at every command, before any store opens. */
 	const outsideGit = async (ctx: ExtensionCommandContext): Promise<string | undefined> => {
-		const { teamGitRefusal } = await import("./board/open.ts");
+		const { teamGitRefusal } = await import("../board/open.ts");
 		return teamGitRefusal(pi, ctx.cwd);
 	};
 	pi.registerCommand(BOARD_COMMAND, {

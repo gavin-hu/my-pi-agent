@@ -11,7 +11,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { teamNeedsGit } from "../board/open.ts";
 import { openBoardSession } from "./session.ts";
 import { openBoard } from "./door.ts";
-import { createDeferred } from "../round.ts";
+import { createDeferred } from "../round/register.ts";
 
 type Pi = ExtensionAPI;
 

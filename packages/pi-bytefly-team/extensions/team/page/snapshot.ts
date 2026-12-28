@@ -10,17 +10,17 @@
 
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { RosterSession } from "./session/roster.ts";
-import type { TeamRead } from "./session/roster-read.ts";
-import type { Card } from "./board/card.ts";
-import type { Skip } from "./board/mark.ts";
-import { CARDS_DIR_NAME } from "./board/path.ts";
-import { HUMAN_DIR_NAME } from "./board/root.ts";
-import { type BoardStore, plansGone } from "./card/door.ts";
-import type { SeatHolder, SeatPlace, SeatRead } from "./card/seat-text.ts";
-import { type BoardWire, boardWire, buildView, type TeammateRow } from "./card/view.ts";
-import { dispatchFacts, readDispatchLedger } from "./dispatch/dispatch.ts";
-import { wordFor } from "./roster/name.ts";
+import type { RosterSession } from "../session/roster.ts";
+import type { TeamRead } from "../session/roster-read.ts";
+import type { Card } from "../board/card.ts";
+import type { Skip } from "../board/mark.ts";
+import { CARDS_DIR_NAME } from "../board/path.ts";
+import { HUMAN_DIR_NAME } from "../board/root.ts";
+import { type BoardStore, plansGone } from "../card/door.ts";
+import type { SeatHolder, SeatPlace, SeatRead } from "../card/seat-text.ts";
+import { type BoardWire, boardWire, buildView, type TeammateRow } from "../card/view.ts";
+import { dispatchFacts, readDispatchLedger } from "../dispatch/dispatch.ts";
+import { wordFor } from "../roster/name.ts";
 
 /** What a snapshot needs, all of it supplied by the page's lifecycle. */
 export interface SnapshotContext {
@@ -60,7 +60,7 @@ export interface SnapshotContext {
 	 * Taken rather than imported: the page is one of two files in this entry that read the lease, and a
 	 * second `import()` here would be a second deferred site for a module the record already loads.
 	 */
-	readSeat: (dir: string) => ReturnType<typeof import("./card/seat-text.ts").readSeat>;
+	readSeat: (dir: string) => ReturnType<typeof import("../card/seat-text.ts").readSeat>;
 	/**
 	 * The seat's one expiry test, from the same module and the same seam.
 	 *
@@ -108,8 +108,8 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 	// The shared human queue is its own directory, not a session inbox: every pane reads it here so a
 	// person-addressed message reaches the Works band from any session. Loaded by the call that needs it,
 	// because a page with no person mail pays nothing for the module.
-	const { readHumanQueue } = await import("./human/human-queue.ts");
-	const { readEscalations } = await import("./escalation/ledger.ts");
+	const { readHumanQueue } = await import("../human/human-queue.ts");
+	const { readEscalations } = await import("../escalation/ledger.ts");
 	const ledger = await readDispatchLedger(context.store.dir);
 	const dispatchEntries = Object.values(ledger.entries);
 	const dispatch = dispatchFacts(dispatchEntries, (id) => wordFor(id, named ?? []));
@@ -260,7 +260,7 @@ export function createSnapshot(context: SnapshotContext): Snapshot {
  * cadence still builds its frame.
  */
 export async function stampBus(dir: string): Promise<string> {
-	const { busPaths } = await import("./session/layout.ts");
+	const { busPaths } = await import("../session/layout.ts");
 	const paths = busPaths(dir);
 	const parts: string[] = [
 		await stampOfDir(paths.dir),

@@ -8,7 +8,7 @@ import { buildPolicyTable, effectOf, isWork } from "@gavin-hu/pi-bytefly/lib/hos
 import { isPresentedRun, isReadAction, isWorkAction } from "@gavin-hu/pi-bytefly/lib/host/policy/verbs.ts";
 import { TEAM_POLICY } from "./contribution.ts";
 import { CARD_TOOL, TEAM_TOOL } from "./tool/names.ts";
-import { CARD_ACTIONS, CARD_VERBS, TEAM_ACTIONS, TEAM_VERBS } from "./verbs.ts";
+import { CARD_ACTIONS, CARD_VERBS, TEAM_ACTIONS, TEAM_VERBS } from "./tool/verbs.ts";
 
 const TABLE = buildPolicyTable([TEAM_POLICY]);
 

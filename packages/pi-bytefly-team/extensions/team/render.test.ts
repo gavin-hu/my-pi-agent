@@ -11,7 +11,7 @@ import { expandHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { TailResult } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { buildRound } from "./board/round.ts";
 import type { BoardDetails } from "./card/answer.ts";
-import { collapsedLine, renderCardCall, resultInput } from "./render.ts";
+import { collapsedLine, renderCardCall, resultInput } from "./tui/render.ts";
 
 const theme = {
 	fg: (_token: string, text: string) => text,

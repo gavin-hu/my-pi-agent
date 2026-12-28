@@ -37,12 +37,12 @@
  * `lead-doors.ts`; this module composes them around the session's seated and aside state.
  */
 
-import type { LeadDeps, LeadRuntime } from "./lead-types.ts";
-import { createLeadChip } from "./lead-chip.ts";
-import { type LeadSeat, createLeadSeat } from "./lead-doors.ts";
+import type { LeadDeps, LeadRuntime } from "./types.ts";
+import { createLeadChip } from "./chip.ts";
+import { type LeadSeat, createLeadSeat } from "./doors.ts";
 
-export { CHIP_TICK_MS, NO_BUS_REFUSAL, noTeamRefusal } from "./lead-types.ts";
-export type { LeadDeps, LeadRuntime, LeaveAnswer, TakeAnswer } from "./lead-types.ts";
+export { CHIP_TICK_MS, NO_BUS_REFUSAL, noTeamRefusal } from "./types.ts";
+export type { LeadDeps, LeadRuntime, LeaveAnswer, TakeAnswer } from "./types.ts";
 
 /**
  * The seat's runtime: a lease, a chip, and the doors that write them.

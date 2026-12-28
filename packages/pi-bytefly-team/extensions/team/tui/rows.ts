@@ -15,17 +15,17 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { type Card, cardRef, holds } from "./board/card.ts";
-import type { Actor } from "./board/contract.ts";
-import { DEFAULT_PRIORITY, priorityOf } from "./board/mark.ts";
+import { type Card, cardRef, holds } from "../board/card.ts";
+import type { Actor } from "../board/contract.ts";
+import { DEFAULT_PRIORITY, priorityOf } from "../board/mark.ts";
 import { cells, clip, ROW_HOLD, usableWidth } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import type { TailRowLine } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
-import { isUntold } from "./card/answer.ts";
-import { gateOf } from "./board/round.ts";
-import { blockText } from "./card/row.ts";
-import { type BoardTone, DECISION_TONE, GATE_WORD, LANE_WORDS, REASON_TONE } from "./card/tone.ts";
+import { isUntold } from "../card/answer.ts";
+import { gateOf } from "../board/round.ts";
+import { blockText } from "../card/row.ts";
+import { type BoardTone, DECISION_TONE, GATE_WORD, LANE_WORDS, REASON_TONE } from "../card/tone.ts";
 import { TONE_ROLE } from "./tone.ts";
 
 /** One fact the row states about a card, and the tone it wears. */

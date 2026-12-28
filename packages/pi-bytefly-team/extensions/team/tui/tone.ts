@@ -8,7 +8,7 @@
  * extension, because only the transcript speaks the terminal's words.
  */
 
-import type { BoardTone } from "./card/tone.ts";
+import type { BoardTone } from "../card/tone.ts";
 import type { TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 
 /** The role each board tone is painted as, closest first. */

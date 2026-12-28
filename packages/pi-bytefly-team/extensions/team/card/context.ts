@@ -21,12 +21,12 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { type Card, holds } from "./board/card.ts";
-import { cardRef } from "./board/card.ts";
-import { laneFacts } from "./card/view.ts";
-import { reasonFor } from "./card/reason.ts";
-import { actorOf } from "./roster/who.ts";
-import type { BoardSessionBase } from "./card/session-base.ts";
+import { type Card, holds } from "../board/card.ts";
+import { cardRef } from "../board/card.ts";
+import { laneFacts } from "./view.ts";
+import { reasonFor } from "./reason.ts";
+import { actorOf } from "../roster/who.ts";
+import type { BoardSessionBase } from "./session-base.ts";
 
 /** The marker the model reads, and the custom type the session stores. */
 export const BOARD_CONTEXT_MARKER = "[BOARD]";

@@ -15,9 +15,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { busPaths } from "./session/layout.ts";
-import { type ClaimRecord, parseClaimRecord } from "./session/pane.ts";
-import type { SessionName } from "./roster/who.ts";
+import { busPaths } from "../session/layout.ts";
+import { type ClaimRecord, parseClaimRecord } from "../session/pane.ts";
+import type { SessionName } from "../roster/who.ts";
 
 /** What a claim read needs from the session: who it is and where its bus records sit. */
 interface HeldSession {

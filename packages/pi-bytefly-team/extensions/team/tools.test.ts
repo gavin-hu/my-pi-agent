@@ -10,7 +10,7 @@ import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import { Check } from "typebox/value";
 import { CARD_TOOL, TEAM_TOOL } from "./tool/names.ts";
-import { CARD_VERBS, TEAM_VERBS, type Verbs, verbHelp } from "./verbs.ts";
+import { CARD_VERBS, TEAM_VERBS, type Verbs, verbHelp } from "./tool/verbs.ts";
 import { CardOutput } from "./card/output.ts";
 import { CardParams } from "./card/params.ts";
 import type { BoardStore } from "./card/door.ts";
@@ -23,8 +23,8 @@ import {
 	TEAM_SNIPPET,
 	TeamParams,
 } from "./mail/tools.ts";
-import type { BoardDeferred } from "./round.ts";
-import { createDeferred } from "./round.ts";
+import type { BoardDeferred } from "./round/register.ts";
+import { createDeferred } from "./round/register.ts";
 import { CARD_DESCRIPTION, CARD_GUIDELINES, CARD_SNIPPET, registerTools as registerCardTools } from "./tools.ts";
 
 interface CapturedTool {
