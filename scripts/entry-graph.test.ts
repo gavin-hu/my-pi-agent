@@ -181,7 +181,7 @@ const BASELINE: Readonly<Record<string, number>> = {
 	"packages/pi-bytefly/extensions/job/index.ts": 41,
 	"packages/pi-bytefly/extensions/memory/index.ts": 26,
 	"packages/pi-bytefly/extensions/pending/index.ts": 15,
-	"packages/pi-bytefly/extensions/plan/index.ts": 63,
+	"packages/pi-bytefly/extensions/plan/index.ts": 77,
 	"packages/pi-bytefly/extensions/question/index.ts": 17,
 	"packages/pi-bytefly/extensions/serve/index.ts": 20,
 	"packages/pi-bytefly/extensions/subagent/index.ts": 41,
