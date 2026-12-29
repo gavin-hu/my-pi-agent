@@ -216,9 +216,7 @@ export function stack(modes: readonly Mode[], options: { tools?: ToolLookup; tab
 		if (best === undefined) return { tier: "deny", why: notReadOnly(toolName) };
 		const prefix = best.mode.prefix;
 		if (best.verdict.tier !== "deny")
-			return prefix === undefined || best.verdict.tier === "allow"
-				? best.verdict
-				: { ...best.verdict, prefix };
+			return prefix === undefined || best.verdict.tier === "allow" ? best.verdict : { ...best.verdict, prefix };
 		return {
 			tier: "deny",
 			why: hatched(best.mode, best.verdict.why),

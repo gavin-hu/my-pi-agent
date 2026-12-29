@@ -29,13 +29,7 @@ export type EffectClass = (typeof EFFECT_CLASSES)[number];
 export type PathScope = "workspace" | "temp" | "system" | "outside" | "secret";
 
 /** Where the code a process runs came from. */
-export type ProcessOrigin =
-	| "program"
-	| "workspace-script"
-	| "inline"
-	| "external"
-	| "remote-content"
-	| "unknown";
+export type ProcessOrigin = "program" | "workspace-script" | "inline" | "external" | "remote-content" | "unknown";
 
 /** One effect a call has, named by what it touches and where. */
 export type EffectAtom =

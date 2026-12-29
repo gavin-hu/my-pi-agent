@@ -4,7 +4,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { existsIn, scopeOf, temporaryIn } from "./scope.ts";
@@ -29,12 +29,13 @@ describe("path scope", () => {
 	});
 
 	test("accepts a script in the workspace and temp but rejects a path outside it", () => {
-		const file = join(workspace, "script.py");
-		writeFileSync(file, "print(1)");
-		expect(existsIn(workspace)("script.py")).toBe(true);
-		expect(existsIn(workspace)("missing.py")).toBe(false);
-		expect(existsIn(workspace)("../outside.py")).toBe(false);
-		expect(temporaryIn(workspace)(join(tmpdir(), "out.log"))).toBe(true);
-		expect(temporaryIn(workspace)("out.log")).toBe(false);
+		const cwd = process.cwd();
+		expect(existsIn(cwd)("package.json")).toBe(true);
+		expect(existsIn(cwd)("missing.py")).toBe(false);
+		const outside = process.platform === "win32" ? "C:\\Windows\\win.ini" : "/etc/hosts";
+		expect(existsIn(cwd)(outside)).toBe(false);
+		expect(existsIn(workspace)("package.json")).toBe(false);
+		expect(temporaryIn(cwd)(join(tmpdir(), "out.log"))).toBe(true);
+		expect(temporaryIn(cwd)("out.log")).toBe(false);
 	});
 });

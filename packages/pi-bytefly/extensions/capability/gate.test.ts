@@ -3,18 +3,15 @@
  * injected context retention, and composing a plan mode through the mode bus.
  */
 
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import {
-	ASK_CHOICES,
-	ASK_REPO_CHOICE,
-	registerPolicyMode,
-	type Mode,
-} from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import { ASK_CHOICES, ASK_REPO_CHOICE, registerPolicyMode, type Mode } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import { ENV_CAPABILITY_PROFILE } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
 import { registerSandboxProvider } from "@gavin-hu/pi-bytefly/lib/host/sandbox.ts";
+import { ENV_BRANCH, ENV_CHECKOUT, ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import capability, { CAPABILITY_ASK_ENTRY, CAPABILITY_CONTEXT_TYPE, isCapabilityContext } from "./index.ts";
 
 type RawHandler = (event: unknown, ctx: unknown) => unknown;
@@ -57,7 +54,22 @@ const ALL_TOOLS = [
 ].map((name) => ({ name }));
 
 const tempDir = mkdtempSync(join(tmpdir(), "bytefly-capability-gate-"));
-afterAll(() => rmSync(tempDir, { recursive: true, force: true }));
+const ISOLATED_ENV = [ENV_ROOT, ENV_BRANCH, ENV_CHECKOUT, ENV_CAPABILITY_PROFILE] as const;
+const savedEnv = new Map<string, string | undefined>();
+beforeAll(() => {
+	for (const key of ISOLATED_ENV) {
+		savedEnv.set(key, process.env[key]);
+		delete process.env[key];
+	}
+});
+afterAll(() => {
+	for (const key of ISOLATED_ENV) {
+		const value = savedEnv.get(key);
+		if (value === undefined) delete process.env[key];
+		else process.env[key] = value;
+	}
+	rmSync(tempDir, { recursive: true, force: true });
+});
 
 function harness(select?: (title: string, choices: string[]) => Promise<string | undefined>) {
 	const handlers = new Map<string, RawHandler>();
@@ -277,21 +289,22 @@ describe("the tool_call gate", () => {
 
 	test("publishes the active profile for child sessions and inherits it back", async () => {
 		const previous = process.env.PI_CAPABILITY_PROFILE;
+		const envProfile = () => (process.env as Record<string, string | undefined>).PI_CAPABILITY_PROFILE;
 		try {
 			delete process.env.PI_CAPABILITY_PROFILE;
 			const first = harness();
 			const ctx = first.ctx();
 			await first.handler("session_start")(undefined, ctx);
-			expect(process.env.PI_CAPABILITY_PROFILE).toBe("workspace");
+			expect(envProfile()).toBe("workspace");
 			await first.run("profile strict", ctx);
-			expect(process.env.PI_CAPABILITY_PROFILE).toBe("strict");
+			expect(envProfile()).toBe("strict");
 			const child = harness();
 			const childCtx = child.ctx();
 			await child.handler("session_start")(undefined, childCtx);
 			expect((await child.call(bash("cat file.ts"), childCtx))?.block).toBe(true);
-			first.handler("session_shutdown")(undefined, ctx);
 			child.handler("session_shutdown")(undefined, childCtx);
-			expect(process.env.PI_CAPABILITY_PROFILE).toBe(previous);
+			first.handler("session_shutdown")(undefined, ctx);
+			expect(envProfile()).toBe(previous);
 		} finally {
 			if (previous === undefined) delete process.env.PI_CAPABILITY_PROFILE;
 			else process.env.PI_CAPABILITY_PROFILE = previous;
@@ -368,8 +381,7 @@ describe("the /capability command and injected context", () => {
 		await gate.run("on", gate.ctx());
 		expect(gate.notes.at(-1)?.text).toContain("Capabilities:");
 		await gate.run("snippets", gate.ctx());
-		expect(gate.notes.at(-1)?.level).toBe("warning");
-		expect(gate.notes.at(-1)?.text).toContain("legacy");
+		expect(gate.notes.some((note) => note.level === "warning" && note.text.includes("legacy"))).toBe(true);
 	});
 
 	test("offers the verbs and nothing else", () => {

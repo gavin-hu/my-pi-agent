@@ -186,7 +186,18 @@ const AWK_VALUE_FLAGS = new Set(["-f", "--file", "-v", "--assign", "-F", "-i", "
 const PERL_VALUE_FLAGS = new Set(["-e", "-E"]);
 const TRUNCATE_VALUE_FLAGS = new Set(["-s", "--size", "-r", "--reference"]);
 const MKDIR_VALUE_FLAGS = new Set(["-m", "--mode"]);
-const COPY_VALUE_FLAGS = new Set(["-t", "--target-directory", "-S", "--suffix", "-m", "--mode", "-o", "--owner", "-g", "--group"]);
+const COPY_VALUE_FLAGS = new Set([
+	"-t",
+	"--target-directory",
+	"-S",
+	"--suffix",
+	"-m",
+	"--mode",
+	"-o",
+	"--owner",
+	"-g",
+	"--group",
+]);
 const CHMOD_VALUE_FLAGS = new Set(["--reference"]);
 const READ_VALUE_FLAGS = new Set([
 	"-n",
@@ -230,7 +241,12 @@ function scopeFor(options: EffectOptions, path: string): PathScope {
 }
 
 /** Add one file-effect atom for a non-device path. */
-function addPath(atoms: EffectAtom[], kind: "fs.read" | "fs.write" | "fs.delete", path: string, options: EffectOptions): void {
+function addPath(
+	atoms: EffectAtom[],
+	kind: "fs.read" | "fs.write" | "fs.delete",
+	path: string,
+	options: EffectOptions,
+): void {
 	if (!looksLikePath(path) || isDevice(path)) return;
 	atoms.push({ kind, path, scope: scopeFor(options, path) });
 }
@@ -461,7 +477,8 @@ function classify(text: string, options: EffectOptions, context: SegmentContext)
 	}
 
 	if (WRITE_COMMANDS.has(name)) {
-		const values = name === "mkdir" ? MKDIR_VALUE_FLAGS : name === "chmod" || name === "chown" ? CHMOD_VALUE_FLAGS : undefined;
+		const values =
+			name === "mkdir" ? MKDIR_VALUE_FLAGS : name === "chmod" || name === "chown" ? CHMOD_VALUE_FLAGS : undefined;
 		const paths = operands(args, values);
 		const files = name === "chmod" || name === "chown" ? paths.slice(1) : paths;
 		for (const file of files) addPath(atoms, "fs.write", file, options);
@@ -506,12 +523,12 @@ function interpreterOrigin(
 		if (hasCodeFlag(name, args) || hasHeredoc(context.segmentText) || hasStdin(args)) return "inline";
 		const script = scriptOf(name, args);
 		if (script === undefined) return context.pipedIn ? "inline" : "unknown";
-		return options.exists?.(script) ?? false ? "workspace-script" : "external";
+		return (options.exists?.(script) ?? false) ? "workspace-script" : "external";
 	}
 	if (hasShellCode(args)) return "inline";
 	const script = shellScriptOf(args);
 	if (script === undefined) return context.pipedIn ? "inline" : "unknown";
-	return options.exists?.(script) ?? false ? "workspace-script" : "external";
+	return (options.exists?.(script) ?? false) ? "workspace-script" : "external";
 }
 
 function hasCodeFlag(name: string, args: readonly string[]): boolean {
@@ -604,10 +621,20 @@ function isInPlace(name: string, args: readonly string[]): boolean {
 }
 
 function inPlaceFiles(name: string, args: readonly string[]): string[] {
-	const paths = operands(args, name === "sed" || name === "gsed" ? SED_VALUE_FLAGS : name === "perl" || name === "perl5" ? PERL_VALUE_FLAGS : AWK_VALUE_FLAGS);
+	const paths = operands(
+		args,
+		name === "sed" || name === "gsed"
+			? SED_VALUE_FLAGS
+			: name === "perl" || name === "perl5"
+				? PERL_VALUE_FLAGS
+				: AWK_VALUE_FLAGS,
+	);
 	const hasScriptFlag =
 		name === "sed" || name === "gsed"
-			? args.some((arg) => arg === "-e" || arg === "--expression" || arg.startsWith("--expression=") || /^-[A-Za-z]*[ef]/.test(arg))
+			? args.some(
+					(arg) =>
+						arg === "-e" || arg === "--expression" || arg.startsWith("--expression=") || /^-[A-Za-z]*[ef]/.test(arg),
+				)
 			: name === "perl" || name === "perl5"
 				? hasCodeFlag(name, args)
 				: args.some((arg) => arg === "-f" || arg === "--file" || arg.startsWith("--file="));
@@ -646,9 +673,27 @@ function flagValue(args: readonly string[], names: readonly string[]): string | 
 function isNetWrite(_name: string, args: readonly string[]): boolean {
 	for (let index = 0; index < args.length; index++) {
 		const arg = args[index] as string;
-		if (["-d", "--data", "--data-ascii", "--data-binary", "--data-raw", "--data-urlencode", "-F", "--form", "-T", "--upload-file"].includes(arg)) return true;
+		if (
+			[
+				"-d",
+				"--data",
+				"--data-ascii",
+				"--data-binary",
+				"--data-raw",
+				"--data-urlencode",
+				"-F",
+				"--form",
+				"-T",
+				"--upload-file",
+			].includes(arg)
+		)
+			return true;
 		if (arg.startsWith("--data") || arg.startsWith("--form")) return true;
-		if ((arg === "-X" || arg === "--request") && ["POST", "PUT", "PATCH", "DELETE"].includes((args[index + 1] ?? "").toUpperCase())) return true;
+		if (
+			(arg === "-X" || arg === "--request") &&
+			["POST", "PUT", "PATCH", "DELETE"].includes((args[index + 1] ?? "").toUpperCase())
+		)
+			return true;
 	}
 	return false;
 }

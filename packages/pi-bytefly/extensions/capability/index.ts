@@ -42,7 +42,7 @@ import { explainCommand, formatExplanation } from "./explain.ts";
 import { type Failure, repair } from "./missing.ts";
 import { capabilityMode, type CapabilityProfile, type CapabilityRule } from "./profile.ts";
 import { contractText, environmentLine } from "./register.ts";
-import { bare, segmentsOf, stripHeredocs, wordsOf } from "@gavin-hu/pi-bytefly/lib/host/shell.ts";
+import { bare, splitShellSegments, stripHeredocs, wordsOf } from "@gavin-hu/pi-bytefly/lib/host/shell.ts";
 
 export { existsIn, temporaryIn } from "./shell/scope.ts";
 
@@ -78,8 +78,6 @@ export default function capability(pi: ExtensionAPI): void {
 	let policyTable: PolicyTable = buildPolicyTable();
 	/** Effective rules loaded from bytefly.json: user rules, tightened project rules and repo grants. */
 	let rules: CapabilityRule[] = [];
-	/** User grants scoped to this repository, for listing and revoking. */
-	let grants: CapabilityRule[] = [];
 	let askGate: AskGate | undefined;
 	let stopGate: (() => void) | undefined;
 	let profileEnvSaved = false;
@@ -106,7 +104,6 @@ export default function capability(pi: ExtensionAPI): void {
 	const refreshConfig = (root: string) => {
 		const loaded = loadCapabilityState(root);
 		rules = loaded.rules;
-		grants = loaded.grants;
 		return loaded;
 	};
 	const ask = (): AskGate =>
@@ -366,7 +363,7 @@ function subjectOf(toolName: string, input: unknown): string {
 
 /** The first routed command in the bash call, so the result can carry one reminder. */
 function routeOfCommand(command: string): RouteMatch | undefined {
-	for (const segment of segmentsOf(stripHeredocs(command))) {
+	for (const segment of splitShellSegments(stripHeredocs(command))) {
 		const words = wordsOf(segment.text);
 		const head = words[0];
 		if (head === undefined) continue;

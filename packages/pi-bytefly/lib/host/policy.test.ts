@@ -240,7 +240,7 @@ describe("the mode stack", () => {
 		const judged: Mode = {
 			name: "judged",
 			tiers: { none: "allow", process: "allow" },
-			hat: "",
+			hatch: "",
 			prefix: "MODE: ",
 			judge: (toolName, input) =>
 				toolName === BASH_TOOL && typeof (input as { command?: unknown })?.command === "string"

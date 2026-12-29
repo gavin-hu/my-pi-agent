@@ -3,11 +3,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import {
-	notReadOnly,
-	type AskGate,
-	type Policy,
-} from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import { notReadOnly, type AskGate, type Policy } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { PLAN_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { PLAN_REFUSAL_PREFIX, planAskSubject } from "./policy.ts";
 import type { PlanRuntime } from "./runtime.ts";

@@ -3,7 +3,7 @@
  * or deny, only the user layer grants, and a grant applies only inside its repository.
  */
 
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -21,7 +21,22 @@ import {
 import type { Verdict } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 
 const tempRoot = mkdtempSync(join(tmpdir(), "bytefly-capability-config-"));
-afterAll(() => rmSync(tempRoot, { recursive: true, force: true }));
+const WORKTREE_ENV = ["PI_WORKTREE_ROOT", "PI_WORKTREE_BRANCH", "PI_WORKTREE_MAIN"] as const;
+const savedEnv = new Map<string, string | undefined>();
+beforeAll(() => {
+	for (const key of WORKTREE_ENV) {
+		savedEnv.set(key, process.env[key]);
+		delete process.env[key];
+	}
+});
+afterAll(() => {
+	for (const key of WORKTREE_ENV) {
+		const value = savedEnv.get(key);
+		if (value === undefined) delete process.env[key];
+		else process.env[key] = value;
+	}
+	rmSync(tempRoot, { recursive: true, force: true });
+});
 
 function freshDirs(name: string): { root: string; agentDir: string } {
 	const base = join(tempRoot, name);
@@ -48,9 +63,7 @@ describe("reading one layer", () => {
 			grants: [{ effect: "fs.delete", tier: "allow", scope: "outside", repo: "/repo" }],
 		});
 		expect(layer.profile).toBe("strict");
-		expect(layer.rules).toEqual([
-			{ effect: "package.run", tier: "deny", pinned: false, ruleId: "no-unpinned" },
-		]);
+		expect(layer.rules).toEqual([{ effect: "package.run", tier: "deny", pinned: false, ruleId: "no-unpinned" }]);
 		expect(layer.grants).toHaveLength(1);
 	});
 });

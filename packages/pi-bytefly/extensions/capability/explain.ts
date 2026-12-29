@@ -37,7 +37,11 @@ export function explainCommand(command: string, options: ExplainOptions): Explan
 	const toolName = shell === "powershell" ? POWERSHELL_TOOL : BASH_TOOL;
 	const verdict =
 		mode.judge?.(toolName, { command }, undefined) ??
-		({ tier: "allow", why: `The command has no effects under the ${options.profile} profile.`, effects: [] } as Verdict);
+		({
+			tier: "allow",
+			why: `The command has no effects under the ${options.profile} profile.`,
+			effects: [],
+		} as Verdict);
 	return { profile: options.profile, shell, atoms, verdict };
 }
 

@@ -42,18 +42,12 @@ interface PolicyGateEvent extends AddPayload<true> {}
 const POLICY_GATE = defineChannel<PolicyGateEvent>(POLICY_GATE_CHANNEL, decodeAddPayload<true>);
 
 /** Answer mode requests with one provider; returns the unsubscribe. */
-export function registerPolicyMode(
-	pi: Pick<ExtensionAPI, "events">,
-	modes: () => readonly Mode[],
-): () => void {
+export function registerPolicyMode(pi: Pick<ExtensionAPI, "events">, modes: () => readonly Mode[]): () => void {
 	return answerWith(POLICY_MODE, pi, () => ({ modes }));
 }
 
 /** Claim the session's tool-call gate while `active` answers true; the collecting gate answers this channel. */
-export function registerPolicyGate(
-	pi: Pick<ExtensionAPI, "events">,
-	active: () => boolean = () => true,
-): () => void {
+export function registerPolicyGate(pi: Pick<ExtensionAPI, "events">, active: () => boolean = () => true): () => void {
 	return POLICY_GATE.on(pi, (payload) => {
 		if (active()) payload.add(true);
 	});

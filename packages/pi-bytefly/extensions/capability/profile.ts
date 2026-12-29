@@ -366,7 +366,14 @@ export function capabilityMode(options: CapabilityProfileOptions): Mode {
 	const tiers =
 		options.profile === "strict"
 			? ({ none: "allow", session: "ask", record: "ask", tree: "ask", remote: "ask", process: "ask" } as const)
-			: ({ none: "allow", session: "allow", record: "allow", tree: "allow", remote: "allow", process: "allow" } as const);
+			: ({
+					none: "allow",
+					session: "allow",
+					record: "allow",
+					tree: "allow",
+					remote: "allow",
+					process: "allow",
+				} as const);
 	return {
 		name: `capability:${options.profile}`,
 		tiers,
@@ -376,7 +383,8 @@ export function capabilityMode(options: CapabilityProfileOptions): Mode {
 			const mcp = mcpVerdict(toolName, tool, options.profile);
 			if (mcp !== undefined) return mcp;
 			const path = writePathOf(toolName, input);
-			if (path !== undefined) return verdictForAtoms([{ kind: "fs.write", path, scope: scope(path) }], options.profile, rules);
+			if (path !== undefined)
+				return verdictForAtoms([{ kind: "fs.write", path, scope: scope(path) }], options.profile, rules);
 			const command = shellCommandOf(toolName, input);
 			if (command === undefined) return undefined;
 			const shell =

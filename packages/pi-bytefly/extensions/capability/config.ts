@@ -143,11 +143,7 @@ function sameRepo(left: string, right: string): boolean {
 }
 
 /** Merge the user and project layers: project may only tighten, never grant or allow. */
-export function mergeCapabilityLayers(
-	user: CapabilityLayer,
-	project: CapabilityLayer,
-	repo: string,
-): CapabilityState {
+export function mergeCapabilityLayers(user: CapabilityLayer, project: CapabilityLayer, repo: string): CapabilityState {
 	let profile: CapabilitySetting = "workspace";
 	if (user.profile !== undefined) profile = user.profile;
 	if (project.profile !== undefined && PROFILE_RANK[project.profile] > PROFILE_RANK[profile]) profile = project.profile;

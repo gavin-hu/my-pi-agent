@@ -196,7 +196,7 @@ describe("the /bytefly command", () => {
 		const h = await harness();
 		await h.run("");
 		const text = h.notices.at(-1)?.message ?? "";
-		expect(text).toContain("bytefly: Settings · Project · 9 settings");
+		expect(text).toContain("bytefly: Settings · Project · 10 settings");
 		expect(text).toContain("Startup screen: Off");
 		expect(text).toContain("Currency: USD ($)");
 
@@ -228,7 +228,7 @@ describe("the /bytefly command", () => {
 		const h = await harness({ contributions: [contribution] });
 		await h.run("");
 		const text = h.notices.at(-1)?.message ?? "";
-		expect(text).toContain("bytefly: Settings · Project · 10 settings");
+		expect(text).toContain("bytefly: Settings · Project · 11 settings");
 		expect(text).toContain("Extra flag: Off");
 	});
 
