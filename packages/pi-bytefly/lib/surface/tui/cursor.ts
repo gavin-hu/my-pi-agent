@@ -324,6 +324,11 @@ export function isDismissKey(data: string): boolean {
 	return isCloseKey(data) || data === "q";
 }
 
+/** Whether `data` is the key that opens the focused row (`Enter` or `l`). */
+export function isOpenKey(data: string): boolean {
+	return matchesKey(data, Key.enter) || data === "l";
+}
+
 /** Whether `data` is the interrupt key, Ctrl+C, which stops the turn itself. */
 export function isInterruptKey(data: string): boolean {
 	return matchesKey(data, Key.ctrl("c"));

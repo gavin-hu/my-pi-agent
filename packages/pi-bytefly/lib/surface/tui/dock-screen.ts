@@ -36,6 +36,7 @@ import {
 	heldOrdinal,
 	IdCursor,
 	isDismissKey,
+	isOpenKey,
 	isShiftTab,
 	navIntent,
 	wheelDelta,
@@ -162,17 +163,12 @@ export abstract class DockListScreen<T> implements Component {
 	 * back. This screen paints its own marker and needs no hardware cursor.
 	 */
 	protected get focusedRow(): T | undefined {
-		const scope = this.scope();
-		const held = heldIndices(scope);
-		const at = held.indexOf(this.cursor.indexOf(scope.rows, scope.key));
-		return scope.rows[held[at < 0 ? 0 : at]];
+		return this.focusedIn(this.scope());
 	}
 
 	/** The row whose pane is open, while it is still in the list. */
 	protected get detailRow(): T | undefined {
-		const id = this.pane.id;
-		if (!id) return undefined;
-		return this.rows().find((row) => this.idOf(row) === id);
+		return this.detailRowFrom(this.rows());
 	}
 
 	/** Ask for a y/N confirmation before `accept` runs. */
@@ -302,15 +298,13 @@ export abstract class DockListScreen<T> implements Component {
 			this.detailText = contents.text;
 			this.detailWrap = undefined;
 		}
-		const changed =
-			contents.subtitle === undefined
-				? this.pane.update({ title: contents.title, lines: contents.lines, more: contents.more })
-				: this.pane.update({
-						title: contents.title,
-						lines: contents.lines,
-						more: contents.more,
-						subtitle: contents.subtitle,
-					});
+		// `pane.update` ignores an undefined subtitle, so the same call preserves an earlier one.
+		const changed = this.pane.update({
+			title: contents.title,
+			lines: contents.lines,
+			more: contents.more,
+			subtitle: contents.subtitle,
+		});
 		if (changed) this.options.requestRender();
 	}
 
@@ -361,9 +355,28 @@ export abstract class DockListScreen<T> implements Component {
 		return { handled: true };
 	}
 
-	/** The list as the cursor sees it: what to draw, how one is named, and where it may sit. */
+	/** A snapshot of the list as the cursor sees it; one read per render. */
+	private scopeOf(rows: readonly T[]): CursorScope<T> {
+		return { rows, key: (row) => this.idOf(row), holds: (row) => this.selectable(row) };
+	}
+
+	/** The list as the cursor sees it, read fresh for a key or verb. */
 	private scope(): CursorScope<T> {
-		return { rows: this.rows(), key: (row) => this.idOf(row), holds: (row) => this.selectable(row) };
+		return this.scopeOf(this.rows());
+	}
+
+	/** The held row under the cursor within a scope snapshot. */
+	private focusedIn(scope: CursorScope<T>): T | undefined {
+		const held = heldIndices(scope);
+		const at = held.indexOf(this.cursor.indexOf(scope.rows, scope.key));
+		return scope.rows[held[at < 0 ? 0 : at]];
+	}
+
+	/** The row the open pane belongs to within a rows snapshot. */
+	private detailRowFrom(rows: readonly T[]): T | undefined {
+		const id = this.pane.id;
+		if (!id) return undefined;
+		return rows.find((row) => this.idOf(row) === id);
 	}
 
 	/** Focus the row at `ordinal`, counted among the rows the cursor may hold. */
@@ -432,7 +445,7 @@ export abstract class DockListScreen<T> implements Component {
 				this.select(heldIndices(this.scope()).length);
 				return;
 		}
-		if (matchesKey(data, Key.enter) || data === "l") {
+		if (isOpenKey(data)) {
 			const row = this.focusedRow;
 			if (row !== undefined && this.onEnter(row)) return;
 			this.openDetail();
@@ -446,7 +459,7 @@ export abstract class DockListScreen<T> implements Component {
 	private handleDetailKey(data: string): void {
 		// A detail layer closes the pane and not the screen, so it is not a screen whose whole state is on
 		// it: it keeps its own two ways back, and `q` with them because a reader will try it.
-		if (matchesKey(data, Key.escape) || matchesKey(data, Key.backspace) || data === "q") {
+		if (isDismissKey(data) || matchesKey(data, Key.backspace)) {
 			this.closeDetail();
 			this.options.requestRender();
 			return;
@@ -465,7 +478,7 @@ export abstract class DockListScreen<T> implements Component {
 		}
 		// The row's own door is the same one the list presses, so an ask can be answered from its pane
 		// as well as from the row it sits on.
-		if (row !== undefined && (matchesKey(data, Key.enter) || data === "l") && this.onEnter(row)) return;
+		if (row !== undefined && isOpenKey(data) && this.onEnter(row)) return;
 		if (this.pane.handleKey(data)) this.options.requestRender();
 	}
 
@@ -503,13 +516,14 @@ export abstract class DockListScreen<T> implements Component {
 
 	private renderList(w: number): string[] {
 		const rows = this.rows();
+		const scope = this.scopeOf(rows);
 		// A window nobody has measured yet holds everything, so the first frame cannot scroll past a
 		// row: a heading above the first selectable row is drawn with it rather than left above the fold.
 		if (this.cursor.id === undefined) this.cursor.visible = Math.max(1, rows.length);
-		anchorHeld(this.scope(), this.cursor);
-		const index = this.cursor.indexOf(rows, (row: T): string => this.idOf(row));
+		anchorHeld(scope, this.cursor);
+		const index = this.cursor.indexOf(rows, scope.key);
 		this.cursor.ensureVisible(index);
-		const focused = this.focusedRow;
+		const focused = this.focusedIn(scope);
 		const block = focused ? this.detailBlock(focused, w) : [];
 		const strip = this.strip();
 		const lead = this.leadLines(w);
@@ -535,7 +549,7 @@ export abstract class DockListScreen<T> implements Component {
 			hint: this.footer(w, this.listHints(rows, focused)),
 			range: (from, shown) => {
 				// The range counts rows a key can land on, so a heading is not one of them.
-				const at = heldWindow(this.scope(), { start: from, end: from + shown });
+				const at = heldWindow(scope, { start: from, end: from + shown });
 				return at.start > 0 || at.end < at.total ? formatRange(this.theme, w, at) : undefined;
 			},
 			fallback: this.options.fallback ?? SCREEN_DEFAULT_ROWS,
@@ -549,12 +563,13 @@ export abstract class DockListScreen<T> implements Component {
 			this.cursor.ensureVisible(index);
 			return this.cursor.scroll;
 		});
-		anchorHeld(this.scope(), this.cursor);
+		anchorHeld(scope, this.cursor);
 		return lines;
 	}
 
 	private renderDetail(w: number): string[] {
-		this.syncDetail();
+		const rows = this.rows();
+		this.syncDetail(rows);
 		// A live pane whose row is gone has already closed itself: draw the list.
 		if (this.mode !== "detail") return this.renderList(w);
 		this.syncText(w);
@@ -569,7 +584,7 @@ export abstract class DockListScreen<T> implements Component {
 			// leave their rows out of its own body to keep the terminal from overflowing.
 			lead: { rows: facts.length > 0 ? [...facts, ""] : [], line: led },
 			body: { rows: paneLines, line: indented, from: this.pane.scroll, empty: this.options.emptyDetail },
-			hint: this.footer(w, this.detailHints(this.detailRow)),
+			hint: this.footer(w, this.detailHints(this.detailRowFrom(rows))),
 			range: (from, shown) =>
 				from > 0 || from + shown < paneLines.length
 					? formatRange(this.theme, w, { start: from, end: from + shown, total: paneLines.length, label: "line" })
@@ -584,11 +599,11 @@ export abstract class DockListScreen<T> implements Component {
 	}
 
 	/** Re-read a live pane inside a render: a source that disappeared closes it. Prose is `syncText`'s. */
-	private syncDetail(): void {
+	private syncDetail(rows: readonly T[]): void {
 		if (!this.liveDetail()) return;
 		const id = this.pane.id;
 		if (!id) return;
-		const row = this.rows().find((entry) => this.idOf(entry) === id);
+		const row = rows.find((entry) => this.idOf(entry) === id);
 		const source = this.detailById?.(id);
 		if (!row || !source) {
 			this.closeDetail();
