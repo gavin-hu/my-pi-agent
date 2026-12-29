@@ -83,7 +83,7 @@ export function planBlocks(plan: string): PlanBlock[] {
 			case "html":
 				// The plan passes no `htmlEnd`, so the scan cannot yield an `html` block: HTML is prose
 				// here, and the cast names that guarantee rather than widening the plan's own kinds.
-			return { ...base, kind: block.kind as PlanBlockKind };
+				return { ...base, kind: block.kind as PlanBlockKind };
 			default:
 				return { ...base, kind: block.kind };
 		}

@@ -60,18 +60,6 @@ interface ScanOptions {
 	htmlEnd?: (lines: readonly string[], index: number) => number | undefined;
 }
 
-/** How a block is rendered; a caller maps a kind it spells differently (the plan calls a fence `code`). */
-type MarkdownBlockKind =
-	| "heading"
-	| "paragraph"
-	| "list"
-	| "fence"
-	| "quote"
-	| "table"
-	| "hr"
-	| "blank"
-	| "html";
-
 /** A table column's alignment, from its delimiter cell. */
 export type MarkdownAlign = "" | "left" | "center" | "right";
 
@@ -250,9 +238,15 @@ function startsBlock(lines: readonly string[], index: number, options: ScanOptio
  * it — the review points at a step, not at a list — and a caller that renders a list
  * groups a run of them at its emitter.
  */
+type BlockInput = MarkdownBlock extends infer Block
+	? Block extends unknown
+		? Omit<Block, "start" | "end" | "lines">
+		: never
+	: never;
+
 export function scanBlocks(lines: readonly string[], options: ScanOptions = {}): MarkdownBlock[] {
 	const blocks: MarkdownBlock[] = [];
-	const push = (start: number, end: number, block: Omit<MarkdownBlock, "start" | "end" | "lines">): void => {
+	const push = (start: number, end: number, block: BlockInput): void => {
 		blocks.push({ start, end, lines: lines.slice(start, end + 1), ...block } as MarkdownBlock);
 	};
 

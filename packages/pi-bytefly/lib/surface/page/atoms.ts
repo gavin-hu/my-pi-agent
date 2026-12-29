@@ -241,10 +241,7 @@ function liveChip(options: {
 	hidden?: boolean;
 	attrs?: Record<string, string>;
 }): Html {
-	const attrs = attributes([
-		["title", options.title],
-		...Object.entries(options.attrs ?? {}),
-	]);
+	const attrs = attributes([["title", options.title], ...Object.entries(options.attrs ?? {})]);
 	return raw(
 		`<span class="bf-live bf-tone--accent" id="${escapeHtml(options.id)}"${attrs}${options.hidden ? " hidden" : ""}><span class="bf-live__glyph" aria-hidden="true">◉</span><span class="bf-spin bf-live__spin" aria-hidden="true"></span><span class="bf-live__text">${escapeHtml(options.label)}</span></span>`,
 	);

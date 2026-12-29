@@ -13,7 +13,10 @@ describe("INLINE_MODULE_JS", () => {
 	});
 
 	test("has a parseable module body", () => {
-		const body = INLINE_MODULE_JS.slice(INLINE_MODULE_JS.indexOf("\n\n") + 2, INLINE_MODULE_JS.lastIndexOf("\n\nexport { renderInline };"));
+		const body = INLINE_MODULE_JS.slice(
+			INLINE_MODULE_JS.indexOf("\n\n") + 2,
+			INLINE_MODULE_JS.lastIndexOf("\n\nexport { renderInline };"),
+		);
 		expect(() => new Function(body)).not.toThrow();
 	});
 });

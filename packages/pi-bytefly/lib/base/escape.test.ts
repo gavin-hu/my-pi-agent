@@ -23,9 +23,13 @@ describe("jsIdentifier", () => {
 
 describe("attributes", () => {
 	test("renders defined values escaped, omits undefined, and refuses a key outside the grammar", () => {
-		expect(attributes([["data-note", 'a"b'], ["hidden", undefined], ["title", "<x>"]])).toBe(
-			' data-note="a&quot;b" title="&lt;x&gt;"',
-		);
+		expect(
+			attributes([
+				["data-note", 'a"b'],
+				["hidden", undefined],
+				["title", "<x>"],
+			]),
+		).toBe(' data-note="a&quot;b" title="&lt;x&gt;"');
 		expect(() => attributes([["on click", "x"]])).toThrow("not an HTML attribute name");
 	});
 });

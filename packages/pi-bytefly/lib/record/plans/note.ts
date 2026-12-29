@@ -141,7 +141,7 @@ const NOTE_RULES: readonly NoteRule[] = [
 	},
 	{
 		field: "text",
-		read(fields, surface) {
+		read(fields) {
 			const value = fields.text;
 			if (typeof value !== "string" || value.trim() === "") return { why: "must say what it says" };
 			if (value.length > MAX_NOTE_LENGTH) return { why: `is past ${MAX_NOTE_LENGTH} characters` };

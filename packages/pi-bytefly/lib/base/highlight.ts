@@ -26,7 +26,7 @@ import { scanShell } from "./highlight/shell.ts";
 import { scanSql } from "./highlight/sql.ts";
 import { scanYaml } from "./highlight/yaml.ts";
 import type { HighlightLanguage } from "./highlight/languages.ts";
-import { createState, type TokenClass } from "./highlight/markup.ts";
+import { createState } from "./highlight/markup.ts";
 import { createBudget, type ScanBudget } from "./highlight-scan.ts";
 
 /** Which language a file or a fence asks for: `./highlight/languages.ts`. */
@@ -34,7 +34,6 @@ export { detectLanguage, fenceLanguage } from "./highlight/languages.ts";
 export type { HighlightLanguage };
 
 /** The token classes a scan emits: `./highlight/markup.ts`. */
-
 
 /**
  * Highlight a file's lines, carrying state (block comments, template literals,

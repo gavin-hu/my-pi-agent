@@ -9,9 +9,7 @@ import { dirname, isAbsolute, join, resolve } from "node:path";
 import type { RunGit } from "./runner.ts";
 
 /** The outcome of an activation attempt; an error names the git failure in one line. */
-type ActivationAnswer =
-	| { ok: true; root: string; committed: boolean; ignored: boolean }
-	| { ok: false; error: string };
+type ActivationAnswer = { ok: true; root: string; committed: boolean; ignored: boolean } | { ok: false; error: string };
 
 function firstLine(...parts: Array<string | undefined>): string {
 	for (const part of parts) {

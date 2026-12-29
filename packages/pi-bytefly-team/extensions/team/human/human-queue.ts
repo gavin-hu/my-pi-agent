@@ -12,12 +12,7 @@
 
 import { rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import {
-	JSON_SUFFIX,
-	listJson,
-	readJsonAs,
-	writeJsonAtomic,
-} from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { JSON_SUFFIX, listJson, readJsonAs, writeJsonAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { dropIfEmpty } from "../empty-dir.ts";
 import { type BusMessage, isBusMessage, listArrivals } from "../session/mail.ts";
 import { HUMAN_DIR_NAME } from "../board/root.ts";

@@ -21,7 +21,7 @@
  * it — so the first opener in a stored file is always the frame's.
  */
 
-import { MAX_NOTE_LENGTH, MAX_NOTES, MAX_QUOTE_LENGTH, noteRecord, readNote } from "./note.ts";
+import { MAX_NOTES, MAX_QUOTE_LENGTH, noteRecord, readNote } from "./note.ts";
 import type { PlanNote } from "./note.ts";
 import { PLAN_SECTIONS, type SectionId, sectionById } from "./sections.ts";
 
@@ -147,16 +147,7 @@ type LedgerRead =
 	| { ok: false; error: LedgerError };
 
 /** Every key the block may hold, in the order it is written, so an unknown one is named. */
-const LEDGER_KEYS = [
-	"schema",
-	"id",
-	"revision",
-	"sections",
-	"approved",
-	"closed",
-	"deviations",
-	"notes",
-] as const;
+const LEDGER_KEYS = ["schema", "id", "revision", "sections", "approved", "closed", "deviations", "notes"] as const;
 
 /** Whether this text holds a ledger's frame at all, in either opener. */
 export function hasLedger(text: string): boolean {
@@ -169,9 +160,7 @@ export function hasLedger(text: string): boolean {
  * body ends or mistake a body comment for the frame.
  */
 export function bodyOfLedger(text: string): string {
-	const starts = [LEDGER_MARKER, LEGACY_LEDGER_MARKER]
-		.map((marker) => text.indexOf(marker))
-		.filter((at) => at >= 0);
+	const starts = [LEDGER_MARKER, LEGACY_LEDGER_MARKER].map((marker) => text.indexOf(marker)).filter((at) => at >= 0);
 	if (starts.length === 0) return text;
 	const at = Math.min(...starts);
 	const lineStart = text.lastIndexOf("\n", at - 1) + 1;

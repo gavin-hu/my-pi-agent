@@ -22,7 +22,6 @@ import {
 	normalizeHeadingText,
 	sectionBodyOf,
 	sectionRange,
-	sectionText,
 	scanDoc,
 	topLevel,
 	itemsOf,

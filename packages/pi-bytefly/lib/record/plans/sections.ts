@@ -188,8 +188,7 @@ export const REQUIRED_SECTIONS: readonly string[] = SECTION_TABLE.filter((row) =
 export function sectionRule(title: string): SectionRule | undefined {
 	const wanted = title.toLowerCase();
 	return PLAN_SECTIONS.find(
-		(row) =>
-			row.title.toLowerCase() === wanted || (row.aliases ?? []).some((alias) => alias.toLowerCase() === wanted),
+		(row) => row.title.toLowerCase() === wanted || (row.aliases ?? []).some((alias) => alias.toLowerCase() === wanted),
 	);
 }
 

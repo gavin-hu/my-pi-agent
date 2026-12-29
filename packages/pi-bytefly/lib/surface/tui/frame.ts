@@ -97,7 +97,13 @@ function droppedRow(theme: Theme, parts: readonly string[], width: number, inden
 }
 
 export function screenHint(theme: Theme, width: number, hints: readonly ScreenHint[], indent = BODY_INDENT): string {
-	return droppedRow(theme, hints.map((hint) => hintText(theme, hint)), width, indent, "faint");
+	return droppedRow(
+		theme,
+		hints.map((hint) => hintText(theme, hint)),
+		width,
+		indent,
+		"faint",
+	);
 }
 
 /**

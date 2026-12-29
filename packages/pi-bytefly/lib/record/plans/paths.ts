@@ -23,7 +23,7 @@
 
 import { lstatSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, isAbsolute, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { isInside } from "../../base/path.ts";
 import { isInsideReal } from "../../host/real-path.ts";
 

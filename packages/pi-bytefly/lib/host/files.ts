@@ -420,4 +420,3 @@ export async function replaceJson(path: string, value: unknown): Promise<void> {
 		await rm(temp, { force: true }).catch(() => undefined);
 	}
 }
-

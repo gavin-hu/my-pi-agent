@@ -9,7 +9,15 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { scanBlocks, scanDocument, splitLines, splitRow } from "./scan.ts";
+import { scanBlocks, scanDocument, splitLines, splitRow, type MarkdownBlock } from "./scan.ts";
+
+/** Narrow one block to its kind, so the suite can read the payload the kind guarantees. */
+function ofKind<K extends MarkdownBlock["kind"]>(
+	block: MarkdownBlock | undefined,
+	kind: K,
+): Extract<MarkdownBlock, { kind: K }> | undefined {
+	return block?.kind === kind ? (block as Extract<MarkdownBlock, { kind: K }>) : undefined;
+}
 
 /** `start:end:kind` for each block, so a whole scan is one comparable list. */
 function outline(source: string): string[] {
@@ -28,7 +36,7 @@ describe("the block scan", () => {
 	});
 
 	test("keeps a heading's level and text, and needs a space after the hashes", () => {
-		const [heading] = scanDocument("### A `step` for C#");
+		const heading = ofKind(scanDocument("### A `step` for C#")[0], "heading");
 		expect(heading?.kind).toBe("heading");
 		expect(heading?.level).toBe(3);
 		expect(heading?.text).toBe("A `step` for C#");
@@ -43,13 +51,17 @@ describe("the block scan", () => {
 	});
 
 	test("reads an item's marker, its indent and its task box", () => {
-		const [bullet, numbered, done, open] = scanDocument("- a\n2) b\n- [x] c\n- [ ] d");
+		const blocks = scanDocument("- a\n2) b\n- [x] c\n- [ ] d");
+		const bullet = ofKind(blocks[0], "list");
+		const numbered = ofKind(blocks[1], "list");
+		const done = ofKind(blocks[2], "list");
+		const open = ofKind(blocks[3], "list");
 		expect(bullet?.item).toEqual({ ordered: false, indent: 0, marker: "-", content: "a", task: null });
 		expect(numbered?.item).toEqual({ ordered: true, indent: 0, marker: "2)", content: "b", task: null });
-		expect(done?.item?.task).toBe("done");
+		expect(done?.item.task).toBe("done");
 		// The box is structure, not text: the content is what a reader reads.
-		expect(done?.item?.content).toBe("c");
-		expect(open?.item?.task).toBe("open");
+		expect(done?.item.content).toBe("c");
+		expect(open?.item.task).toBe("open");
 	});
 
 	test("a list marker wins over a pipe, so a bullet is not a table header", () => {
@@ -58,14 +70,14 @@ describe("the block scan", () => {
 	});
 
 	test("groups consecutive blockquotes and keeps their text without the markers", () => {
-		const [quote] = scanDocument("> one\n> two");
+		const quote = ofKind(scanDocument("> one\n> two")[0], "quote");
 		expect(quote?.kind).toBe("quote");
 		expect(quote?.quote).toEqual(["one", "two"]);
 		expect(outline("> one\n> two\n\n> three")).toEqual(["0:1:quote", "2:2:blank", "3:3:quote"]);
 	});
 
 	test("groups a table and carries its alignment and cells, header first", () => {
-		const [table] = scanDocument("| risk | fix |\n| :--- | ---: |\n| slow | cache |");
+		const table = ofKind(scanDocument("| risk | fix |\n| :--- | ---: |\n| slow | cache |")[0], "table");
 		expect(table?.kind).toBe("table");
 		expect(table?.align).toEqual(["left", "right"]);
 		// The delimiter row is structure, not a body row.
@@ -78,8 +90,8 @@ describe("the block scan", () => {
 	});
 
 	test("unescapes a pipe inside a cell", () => {
-		const [table] = scanDocument("| a | b |\n| --- | --- |\n| x \\| y | z |");
-		expect(table?.cells?.[1]).toEqual(["x | y", "z"]);
+		const table = ofKind(scanDocument("| a | b |\n| --- | --- |\n| x \\| y | z |")[0], "table");
+		expect(table?.cells[1]).toEqual(["x | y", "z"]);
 	});
 
 	test("keeps a rule as a rule and a bare pipe row as prose", () => {
@@ -93,7 +105,7 @@ describe("the block scan", () => {
 	});
 
 	test("keeps a fence's marker, its info string and its body", () => {
-		const [fence] = scanDocument("~~~sh extra\nrun\n~~~");
+		const fence = ofKind(scanDocument("~~~sh extra\nrun\n~~~")[0], "fence");
 		expect(fence?.fence).toEqual({ char: "~", length: 3, info: "sh extra" });
 		expect(fence?.body).toEqual(["run"]);
 		expect(fence?.lines).toEqual(["~~~sh extra", "run", "~~~"]);

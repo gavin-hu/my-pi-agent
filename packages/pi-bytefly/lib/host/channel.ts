@@ -104,9 +104,12 @@ export function collectOver<T, P extends object>(
 	base: P,
 ): readonly T[] {
 	const collected: T[] = [];
-	channel.emit(host, { ...base, add: (item: T) => {
-		collected.push(item);
-	} });
+	channel.emit(host, {
+		...base,
+		add: (item: T) => {
+			collected.push(item);
+		},
+	});
 	return collected;
 }
 

@@ -8,7 +8,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import type { ServeResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
-import type { LoopbackHandler, LoopbackReply, LoopbackRequest, MountOutcome, MountSpec } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
+import type {
+	LoopbackHandler,
+	LoopbackReply,
+	LoopbackRequest,
+	MountOutcome,
+	MountSpec,
+} from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { DEFAULT_CONFIG } from "./config/browse.ts";
 import { openPage, type ReviewSeam } from "./page.ts";
 

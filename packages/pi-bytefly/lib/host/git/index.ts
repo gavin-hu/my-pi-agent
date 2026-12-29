@@ -18,6 +18,8 @@ export {
 	headSha,
 	repoRoot,
 	repoStateFor,
+	remoteUrl,
+	rootCommit,
 	revParse,
 	revParseMany,
 	type RepoState,

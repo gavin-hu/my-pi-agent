@@ -106,7 +106,10 @@ function walkShell(text: string, visit: ShellVisitor, start = 0, quotes = true):
 			}
 			if (ch === "\\" && i + 1 < text.length && isShellEscapable(text[i + 1] ?? "")) {
 				const next = text[i + 1] ?? "";
-				if (visit({ kind: "char", value: next, raw: text.slice(i, i + 2), at, end: at + 2, quote, escaped: true }) === "stop")
+				if (
+					visit({ kind: "char", value: next, raw: text.slice(i, i + 2), at, end: at + 2, quote, escaped: true }) ===
+					"stop"
+				)
 					return at;
 				i += 2;
 				continue;
@@ -123,7 +126,10 @@ function walkShell(text: string, visit: ShellVisitor, start = 0, quotes = true):
 		}
 		if (ch === "\\" && i + 1 < text.length && isShellEscapable(text[i + 1] ?? "")) {
 			const next = text[i + 1] ?? "";
-			if (visit({ kind: "char", value: next, raw: text.slice(i, i + 2), at, end: at + 2, quote: null, escaped: true }) === "stop")
+			if (
+				visit({ kind: "char", value: next, raw: text.slice(i, i + 2), at, end: at + 2, quote: null, escaped: true }) ===
+				"stop"
+			)
 				return at;
 			i += 2;
 			continue;
@@ -324,19 +330,23 @@ function backtickEnd(text: string, start: number): number | undefined {
 function parenEnd(text: string, open: number): number | undefined {
 	let depth = 1;
 	let closed: number | undefined;
-	walkShell(text, (event) => {
-		if (event.kind === "char" && event.quote === null && !event.escaped) {
-			if (event.value === "(") depth += 1;
-			if (event.value === ")") {
-				depth -= 1;
-				if (depth === 0) {
-					closed = event.at;
-					return "stop";
+	walkShell(
+		text,
+		(event) => {
+			if (event.kind === "char" && event.quote === null && !event.escaped) {
+				if (event.value === "(") depth += 1;
+				if (event.value === ")") {
+					depth -= 1;
+					if (depth === 0) {
+						closed = event.at;
+						return "stop";
+					}
 				}
 			}
-		}
-		return undefined;
-	}, open + 1);
+			return undefined;
+		},
+		open + 1,
+	);
 	return closed;
 }
 

@@ -89,7 +89,9 @@ describe("resolveGoal", () => {
 	});
 
 	test("sanitizes the objective and refuses one past the cap", () => {
-		expect(resolveGoal({ objective: "ship\u0000 it\nnow" })).toEqual({ goal: { objective: "ship it now", status: "active" } });
+		expect(resolveGoal({ objective: "ship\u0000 it\nnow" })).toEqual({
+			goal: { objective: "ship it now", status: "active" },
+		});
 		expect(resolveGoal({ objective: "x".repeat(MAX_OBJECTIVE + 1) })).toEqual({ refusal: "over-limit" });
 	});
 });

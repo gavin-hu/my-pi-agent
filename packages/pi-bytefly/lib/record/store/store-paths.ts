@@ -13,8 +13,8 @@
  * pays nothing for this file.
  */
 
-import { readdir, rm } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { readdir } from "node:fs/promises";
+import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { present } from "../../host/files.ts";
 import { adoptStoreDir } from "./adopt.ts";
