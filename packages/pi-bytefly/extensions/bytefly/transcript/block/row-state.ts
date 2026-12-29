@@ -14,8 +14,6 @@ import type { ListSummary, ShellOutcome, WriteOutcome } from "./outcome.ts";
 export interface RowBase {
 	call?: Component;
 	result?: Component;
-	/** The host call text before the pack appended a suffix, so a repaint cannot double it. */
-	callText?: string;
 }
 
 /** The `edit` handoff: the host-call preview settles into the call frame's own body. */

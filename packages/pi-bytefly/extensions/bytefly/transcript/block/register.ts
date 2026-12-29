@@ -67,7 +67,7 @@ import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { errorLine, messageText, ToolCallText } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { createRailSource, railGlyph, type RailSource } from "../../chrome.ts";
 import { createPadStore, type PadSource } from "../../pad.ts";
-import { ToolBlock } from "./component.ts";
+import { SuffixedCall, ToolBlock } from "./component.ts";
 import { BLOCK_CONFIG, RESULT_PREVIEW_LINES, type BlockStatus } from "./config.ts";
 import { callFallback, resultFallback } from "./fallback.ts";
 import {
@@ -120,17 +120,6 @@ function countSuffix(theme: Theme, summary: ListSummary | undefined): string {
 	return paint(theme, "meta", `${SEPARATORS.item}${summary.count} ${label}`);
 }
 
-/** The host renderer's `Text`: its text is private in the type but public on the class. */
-interface HostText extends Component {
-	text: string;
-	setText(text: string): void;
-}
-
-/** Read a component as the host `Text` a built-in call line lives in. */
-function asHostText(value: Component): HostText | undefined {
-	return value instanceof Text ? (value as unknown as HostText) : undefined;
-}
-
 /** One tool's call-line suffix in the active theme, from the row's settled or running state. */
 function callSuffix(policy: ReturnType<typeof policyFor>, row: RowState, theme: Theme): string {
 	if (policy.compacted) return countSuffix(theme, row.list);
@@ -139,17 +128,6 @@ function callSuffix(policy: ReturnType<typeof policyFor>, row: RowState, theme: 
 	}
 	if (policy.write) return outcomeSuffix(theme, writeOutcomeParts(row.write));
 	return "";
-}
-
-/** Put `base` plus a trailing suffix on a host call component, the suffix on the headline row only. */
-function applySuffix(inner: HostText | undefined, base: string, suffix: string): void {
-	if (inner === undefined) return;
-	if (suffix === "") {
-		inner.setText(base);
-		return;
-	}
-	const newline = base.indexOf("\n");
-	inner.setText(newline === -1 ? `${base}${suffix}` : `${base.slice(0, newline)}${suffix}${base.slice(newline)}`);
 }
 
 /** The path an `edit` call names, from either spelling the host accepts. */
@@ -219,17 +197,6 @@ function statusRail(theme: Theme, context: { isPartial: boolean; isError: boolea
 }
 
 /**
- * A theme whose `bg` is inert. Pi's `edit` paints its own `Box` from a tool
- * background role; the transcript has no bands, so the base must not paint one.
- * Every other method is inherited unchanged.
- */
-function withoutBackground(theme: Theme): Theme {
-	const suppressed = Object.create(theme) as Theme;
-	suppressed.bg = (_color: ThemeBg, text: string) => text;
-	return suppressed;
-}
-
-/**
  * Call the base renderer, falling back to the frame's own line when it throws.
  *
  * A base can throw on a partial (still-streaming) argument. Catching it here
@@ -250,6 +217,18 @@ export function registerToolBlocks(
 	pad: PadSource = createPadStore(),
 	rail: RailSource = createRailSource(),
 ): void {
+	const inertThemes = new WeakMap<Theme, Theme>();
+	/** A theme whose `bg` is inert, cached per theme: the transcript has no bands. */
+	const inertTheme = (theme: Theme): Theme => {
+		let suppressed = inertThemes.get(theme);
+		if (suppressed === undefined) {
+			const facade = Object.create(theme) as Theme;
+			facade.bg = (_color: ThemeBg, text: string) => text;
+			inertThemes.set(theme, facade);
+			suppressed = facade;
+		}
+		return suppressed;
+	};
 	pi.registerToolRenderer((toolName, next) => {
 		const base = next();
 		return {
@@ -285,12 +264,13 @@ export function registerToolBlocks(
 							toolName,
 							theme,
 							rail: statusRail(theme, context, rail.resolve()),
+							bodyClip: "…",
 						},
 					);
 				}
 				const inner = frameBase(
 					() =>
-						base?.renderCall?.(args, resultOnCall ? withoutBackground(theme) : theme, {
+						base?.renderCall?.(args, resultOnCall ? inertTheme(theme) : theme, {
 							...context,
 							outputPad: 0,
 							lastComponent: row.base.call,
@@ -298,17 +278,14 @@ export function registerToolBlocks(
 					() => new ToolCallText(callFallback(toolName, args, theme, context.expanded)),
 				);
 				row.base.call = inner;
-				if (policy.compacted || policy.shell || policy.write) {
-					const hostCall = asHostText(inner);
-					if (hostCall !== undefined) {
-						row.base.callText = hostCall.text;
-						applySuffix(hostCall, hostCall.text, callSuffix(policy, row, theme));
-					}
-				}
+				const framed =
+					policy.compacted || policy.shell || policy.write
+						? new SuffixedCall(inner, () => callSuffix(policy, row, theme))
+						: inner;
 				// The call's own first line is the block's headline; the frame drops the
 				// blank edges a self-shell `Box` (`edit`) pads itself with. A tool whose
 				// call body is its result (`edit`, `write`) rails that body.
-				return new ToolBlock(inner, pad.resolve(context.outputPad), {
+				return new ToolBlock(framed, pad.resolve(context.outputPad), {
 					headline: true,
 					trimLeading: true,
 					toolName,
@@ -364,16 +341,6 @@ export function registerToolBlocks(
 						isError: context.isError,
 					});
 				}
-				if (policy.compacted || policy.shell || policy.write) {
-					if (row.base.call !== undefined && row.base.callText !== undefined) {
-						applySuffix(
-							asHostText(row.base.call),
-							row.base.callText,
-							callSuffix(policy, row, theme),
-						);
-					}
-				}
-
 				const isShell = policy.shell;
 				const shown = isShell ? shellResultForBase(result, options.isPartial) : result;
 				const baseContext = isShell
@@ -393,7 +360,7 @@ export function registerToolBlocks(
 				// the frame own the one cap, so the note counts the rendered rows at this width.
 				const baseOptions = compacted ? { ...options, expanded: true } : options;
 				const inner = frameBase(
-					() => base?.renderResult?.(shown, baseOptions, resultOnCall ? withoutBackground(theme) : theme, baseContext),
+					() => base?.renderResult?.(shown, baseOptions, resultOnCall ? inertTheme(theme) : theme, baseContext),
 					() => new Text(resultFallback(shown.content, theme, options.expanded), 0, 0),
 				);
 				row.base.result = inner;

@@ -37,13 +37,14 @@
 
 import { homedir } from "node:os";
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { type Component, stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
+import { type Component, stripTerminalSequences, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { displayPath, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { BODY_INDENT, clip, indentBlockLines, isBlank } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import { bodyLines } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
 import { expandHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { RenderCache } from "@gavin-hu/pi-bytefly/lib/surface/tui/render-cache.ts";
-import { boldClose, paint, paintPrefix, type TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { paint, type TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { respellAnsiLine, retypeAnsiCall } from "./ansi.ts";
 import { BLOCK_CONFIG } from "./config.ts";
 
 /** How one tool-block frame is drawn. */
@@ -90,12 +91,12 @@ export interface ToolBlockOptions {
 	path?: string;
 	/** The session's effective cwd, which {@link ToolBlockOptions.path} is spelled against. */
 	cwd?: string;
+	/**
+	 * Suffix appended when a body line is clipped. Default empty: a body is clipped silently.
+	 * The headline always clips with `…`; a pack-drawn body sets `…` so a cut code row reads as cut.
+	 */
+	bodyClip?: string;
 }
-
-/** A shell call's prompt: `$ <command>`, `> <command>` in PowerShell, or `PS> <command>`. */
-const SHELL_PROMPT = /^\s*(?:PS>|[$>]) /;
-/** The prompt and the space after it, so the tool name can take its place. */
-const SHELL_PROMPT_SPAN = /(?:PS>|[$>]) /;
 
 /**
  * The roles Pi's own renderers paint a call line's subject in: `accent` for a
@@ -108,94 +109,16 @@ const CALL_ACCENTS: readonly TuiRole[] = ["accent", "toolTitle", "toolOutput"];
 /** The role everything after the name spends, from the block's tuning. */
 const SUBJECT_ROLE: TuiRole = BLOCK_CONFIG.call.subjectRole;
 
-/** Replace every `open` at or after `from` with `next`, leaving text before it alone. */
-function swapOpenings(text: string, open: string, next: string, from: number): string {
-	if (!open || open === next) return text;
-	const parts: string[] = [];
-	let index = 0;
-	let hit = text.indexOf(open, index);
-	while (hit !== -1) {
-		parts.push(text.slice(index, hit));
-		parts.push(hit >= from ? next : open);
-		index = hit + open.length;
-		hit = text.indexOf(open, index);
-	}
-	parts.push(text.slice(index));
-	return parts.join("");
-}
-
-/**
- * Repaint a run in the subject role: every call accent opening at or after
- * `from`, and nothing else. Only the headline is edited this way — the `warning` a
- * `read` line range spends and the OSC 8 pair around a linked path are not call
- * accents, so both survive.
- */
-function subjectFrom(text: string, from: number, theme: Theme): string {
-	let out = text;
-	for (const role of CALL_ACCENTS) {
-		out = swapOpenings(out, paintPrefix(theme, role), paintPrefix(theme, SUBJECT_ROLE), from);
-	}
-	return out;
-}
-
-/**
- * Whether the subject opens a paint of its own after the name.
- *
- * `read` and `edit` give the subject its own `accent` run, so the name's run has
- * already ended and there is nothing to split. A shell call paints `$ cmd` as one
- * `toolTitle` run, so the next visible character is the command itself and the run
- * has to be ended at the name.
- */
-function subjectPaintsItself(line: string, from: number): boolean {
-	for (let index = from; index < line.length; index++) {
-		const char = line[index] ?? "";
-		if (char === " ") continue;
-		return char === "\u001b";
-	}
-	return false;
-}
-
-/** Where the tool name ends in `line`, or -1 when the line does not name its tool. */
-function nameEnd(line: string, name: string): number {
-	const at = line.indexOf(name);
-	return at === -1 ? -1 : at + name.length;
-}
-
 /**
  * The call's lines with the tool name as their only accent.
  *
  * `lines` is the headline followed by whatever is still the call — a subject Pi
- * wrapped onto the body, a shell command's tail. A line that does not name the
- * tool is returned untouched: Pi's compact `read` form for a skill opens `[skill]`,
+ * wrapped onto the body, a shell command's tail. A line that does not start with the
+ * tool name is returned untouched: Pi's compact `read` form for a skill opens `[skill]`,
  * and demoting it would invert the rule instead of skipping it.
- *
- * A theme that paints nothing makes every swap a no-op, so the plain prompt rewrite
- * is all that is left; the caller may also pass no theme at all.
  */
 export function retypeCall(lines: readonly string[], toolName: string | undefined, theme?: Theme): string[] {
-	if (lines.length === 0) return [];
-	const name = sanitizeLine(toolName ?? "");
-	if (!name) return [...lines];
-	const first = lines[0] ?? "";
-	// The prompt is Pi's, not the name's: `$ ls` becomes `bash ls` before anything
-	// measures the name's end.
-	const head = SHELL_PROMPT.test(stripTerminalSequences(first)) ? first.replace(SHELL_PROMPT_SPAN, `${name} `) : first;
-	const end = nameEnd(head, name);
-	if (end === -1) return [...lines];
-	// The space between the name and its subject belongs to the name's side of the
-	// split, so a shell command's first word starts where the subject role does.
-	const from = head[end] === " " && head[end + 1] !== "\u001b" ? end + 1 : end;
-	if (!theme) return [head, ...lines.slice(1)];
-	const run = subjectFrom(head, from, theme);
-	// Where the subject carries no paint of its own, the name's run is split here —
-	// which is also what ends its bold, so a shell command stops reading as a title.
-	const split = subjectPaintsItself(head, from)
-		? run
-		: `${run.slice(0, from)}${boldClose(theme)}${paintPrefix(theme, SUBJECT_ROLE)}${run.slice(from)}`;
-	// A wrapped tail is all subject: Pi re-emits it as one combined SGR per line
-	// (`1;38;2;…`), which no opening can be swapped inside, so it is repainted whole.
-	// The headline above keeps what the base drew; a tail loses a hyperlink it carried.
-	return [split, ...lines.slice(1).map((line) => paint(theme, SUBJECT_ROLE, stripTerminalSequences(line)))];
+	return retypeAnsiCall(lines, toolName, theme, SUBJECT_ROLE, CALL_ACCENTS);
 }
 
 /**
@@ -234,29 +157,6 @@ function callTailCount(body: readonly string[]): number {
 		index++;
 	}
 	return count;
-}
-
-/** One OSC sequence: `ESC ]` payload, terminated by BEL or `ESC \\`. */
-const OSC_SEQUENCE = /\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)/g;
-
-/**
- * `line` with the path a call names drawn the short way, and every other byte kept.
- *
- * The subject is the argument, so this is a substring swap — except inside an OSC 8 payload,
- * where the same text is the link's target: rewriting that would point the row at a path no
- * file has. An SGR sequence carries digits and semicolons, never a path, so it needs no scan.
- */
-function respell(line: string, from: string, to: string): string {
-	if (from === "" || from === to || !line.includes(from)) return line;
-	const parts: string[] = [];
-	let last = 0;
-	for (const match of line.matchAll(OSC_SEQUENCE)) {
-		const at = match.index ?? 0;
-		parts.push(line.slice(last, at).split(from).join(to), match[0]);
-		last = at + match[0].length;
-	}
-	parts.push(line.slice(last).split(from).join(to));
-	return parts.join("");
 }
 
 /**
@@ -358,7 +258,7 @@ function frameLines(
 		// line the base drew rather than on a string this frame rebuilt.
 		const drawn = shortSpelling(options);
 		const named = options.path ?? "";
-		const spelled = drawn === undefined ? run : run.map((line) => respell(line, named, drawn));
+		const spelled = drawn === undefined ? run : run.map((line) => respellAnsiLine(line, named, drawn));
 		retyped.splice(start, spelled.length, ...spelled);
 	}
 	return indentBlockLines(retyped, w, {
@@ -366,6 +266,7 @@ function frameLines(
 		rail: options.rail,
 		headline: options.headline,
 		trimLeading: options.trimLeading,
+		bodyClip: options.bodyClip,
 		// A railed call body starts at the result, never at the tail of a wrapped
 		// call line.
 		railAfterCall: options.rail !== undefined && isBareHeadline(shown, options.toolName),
@@ -388,6 +289,41 @@ export function toolBlockLines(
 	return frameLines(bodyLines(inner, w, indent), w, outputPad, options);
 }
 
+/**
+ * A host call component with the pack's outcome suffix on its headline.
+ *
+ * The inner is rendered at the width the suffix leaves, so the suffix participates in the
+ * call's own clip instead of forcing a host `Text` to be mutated through `instanceof`.
+ * The suffix is read lazily because the result renderer updates the row state after the call
+ * renderer has already built this frame.
+ */
+export class SuffixedCall implements Component {
+	private readonly cache = new RenderCache();
+
+	constructor(
+		private readonly inner: Component,
+		private readonly suffix: () => string,
+	) {}
+
+	invalidate(): void {
+		this.inner.invalidate();
+		this.cache.invalidate();
+	}
+
+	render(width: number): string[] {
+		const w = Math.max(1, Math.floor(width));
+		const suffix = this.suffix();
+		return this.cache.keyed([w, suffix], () => {
+			const lines = [...this.inner.render(w)];
+			if (suffix === "" || lines.length === 0) return lines;
+			const [first = "", ...rest] = lines;
+			// Host `Text` pads its lines to the render width; the suffix goes after the call,
+			// not after that padding, and wraps with the call at the same width the host would.
+			const combined = `${first.trimEnd()}${suffix}`;
+			return [...wrapTextWithAnsi(combined, w), ...rest];
+		});
+	}
+}
 /**
  * The frame Pi mounts in place of its background box for a tool row.
  *
