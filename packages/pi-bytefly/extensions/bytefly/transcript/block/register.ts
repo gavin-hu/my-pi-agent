@@ -77,58 +77,10 @@ import {
 	shellResultForBase,
 	writeOutcome,
 	writeOutcomeParts,
-	type ShellOutcome,
-	type WriteOutcome,
+	type ListSummary,
 } from "./outcome.ts";
-
-/**
- * Per-row memory of the base renderer's own components, stored in the `state`
- * Pi creates for one tool row and hands to both its call and its result
- * renderer. Keeping the base components there is what lets the row keep them
- * while `lastComponent` points at this frame instead.
- */
-interface BlockMemory {
-	byteflyBaseCall?: Component;
-	byteflyBaseResult?: Component;
-	/** The host call text before the pack appended a suffix, so a repaint cannot double it. */
-	byteflyCallBase?: string;
-	/** The settled list count the call line names, read on every repaint. */
-	byteflyCount?: ListSummary;
-	/** The shell outcome the call line names, read on every repaint. */
-	byteflyShell?: ShellOutcome;
-	/** The write summary the call line names, read on every repaint. */
-	byteflyWrite?: WriteOutcome;
-	/** The diff an `edit` result carried, as the host wrote it: the pack draws it. */
-	byteflyEditDiff?: string;
-	/** The settled edit failure, folded in the block's body. */
-	byteflyEditError?: string;
-	/** The file that diff belongs to, so a frame drawn without args still names it. */
-	byteflyEditPath?: string;
-}
-
-/** The tools whose call body carries the result: the two that mutate a file. */
-const RESULT_ON_CALL = new Set(["edit", "write"]);
-
-/**
- * The tools whose result is a list: a search draws one row per hit and a listing one per
- * entry, so a single call can fill a screen with rows nobody reads at rest. Only these three
- * are capped, and only at rest: expanding shows the whole body, which is what the note names.
- */
-const COMPACTED = new Set(["grep", "find", "ls"]);
-
-/** The shell tools: their exit status and duration live in the result, their prompt is the host's. */
-const SHELL_TOOLS = new Set(["bash", "powershell"]);
-
-/** The one tool whose body this package draws: its diff needs both fields. */
-const PACK_DRAWN = "edit";
-
-/** What a list result's call line names beside the call itself. */
-interface ListSummary {
-	/** The hits or entries the result returned, ignoring host notices and context rows. */
-	count: number;
-	/** What one item is called on the call line. */
-	noun: string;
-}
+import { policyFor } from "./policy.ts";
+import { rowStateOf, type RowState } from "./row-state.ts";
 
 /** The plain text of a result's text blocks, as the host renderer reads it. */
 function resultText(result: { content: readonly { type: string; text?: string }[] }): string {
@@ -157,7 +109,7 @@ function listSummary(
 	} else {
 		count = output === "(empty directory)" ? 0 : listLines.length;
 	}
-	return { count, noun: toolName === "grep" ? "hit" : "entry" };
+	return { count, noun: policyFor(toolName).listNoun ?? "entry" };
 }
 
 /** The suffix a settled list result puts on its call line, in the subject role. */
@@ -179,13 +131,13 @@ function asHostText(value: Component): HostText | undefined {
 	return value instanceof Text ? (value as unknown as HostText) : undefined;
 }
 
-/** One tool's call-line suffix in the active theme, from the row's settled or running memory. */
-function callSuffix(toolName: string, memory: BlockMemory, theme: Theme): string {
-	if (COMPACTED.has(toolName)) return countSuffix(theme, memory.byteflyCount);
-	if (SHELL_TOOLS.has(toolName)) {
-		return memory.byteflyShell === undefined ? "" : outcomeSuffix(theme, shellOutcomeParts(memory.byteflyShell));
+/** One tool's call-line suffix in the active theme, from the row's settled or running state. */
+function callSuffix(policy: ReturnType<typeof policyFor>, row: RowState, theme: Theme): string {
+	if (policy.compacted) return countSuffix(theme, row.list);
+	if (policy.shell) {
+		return row.shell === undefined ? "" : outcomeSuffix(theme, shellOutcomeParts(row.shell));
 	}
-	if (toolName === "write") return outcomeSuffix(theme, writeOutcomeParts(memory.byteflyWrite));
+	if (policy.write) return outcomeSuffix(theme, writeOutcomeParts(row.write));
 	return "";
 }
 
@@ -230,15 +182,15 @@ function editDiff(result: unknown): string | undefined {
 
 /** What the pack's own `edit` body reads each frame. */
 function editSource(
-	memory: BlockMemory,
+	row: RowState,
 	context: { expanded: boolean; isPartial: boolean; durationMs: number | undefined },
 	preview: EditPreview | undefined,
 ): EditBlockSource {
 	return {
-		diff: () => memory.byteflyEditDiff,
+		diff: () => row.edit.diff,
 		preview: () => (context.isPartial ? preview : undefined),
-		error: () => (context.isPartial ? undefined : memory.byteflyEditError),
-		path: () => memory.byteflyEditPath ?? "",
+		error: () => (context.isPartial ? undefined : row.edit.error),
+		path: () => row.edit.path ?? "",
 		expanded: () => context.expanded,
 		durationMs: () => (context.isPartial ? undefined : context.durationMs),
 	};
@@ -303,28 +255,29 @@ export function registerToolBlocks(
 		return {
 			renderShell: "self",
 			renderCall: (args, theme, context) => {
-				const memory = context.state as BlockMemory;
-				const resultOnCall = RESULT_ON_CALL.has(toolName);
-				if (toolName === PACK_DRAWN) {
+				const row = rowStateOf(context.state);
+				const policy = policyFor(toolName);
+				const resultOnCall = policy.resultOnCall;
+				if (policy.packDrawn) {
 					// The pack draws this header itself, so the spelling is applied here rather than
 					// on a line the base rendered — one rule, two drawings. The host renderer still
 					// runs for its live preview, which the pack draws through its own grid.
 					const raw = editPath(args);
-					memory.byteflyEditPath = raw === "" ? "" : displayPath(raw, context.cwd, homedir());
+					row.edit.path = raw === "" ? "" : displayPath(raw, context.cwd, homedir());
 					let hostCall: Component | undefined;
 					try {
 						hostCall = base?.renderCall?.(args, theme, {
 							...context,
 							outputPad: 0,
-							lastComponent: memory.byteflyBaseCall,
+							lastComponent: row.base.call,
 						});
 					} catch {
 						hostCall = undefined;
 					}
-					memory.byteflyBaseCall = hostCall;
+					row.base.call = hostCall;
 					const preview = editPreviewOf(hostCall);
 					return new ToolBlock(
-						new EditBlock(theme, editSource(memory, context, preview)),
+						new EditBlock(theme, editSource(row, context, preview)),
 						pad.resolve(context.outputPad),
 						{
 							headline: true,
@@ -340,16 +293,16 @@ export function registerToolBlocks(
 						base?.renderCall?.(args, resultOnCall ? withoutBackground(theme) : theme, {
 							...context,
 							outputPad: 0,
-							lastComponent: memory.byteflyBaseCall,
+							lastComponent: row.base.call,
 						}),
 					() => new ToolCallText(callFallback(toolName, args, theme, context.expanded)),
 				);
-				memory.byteflyBaseCall = inner;
-				if (COMPACTED.has(toolName) || SHELL_TOOLS.has(toolName) || toolName === "write") {
+				row.base.call = inner;
+				if (policy.compacted || policy.shell || policy.write) {
 					const hostCall = asHostText(inner);
 					if (hostCall !== undefined) {
-						memory.byteflyCallBase = hostCall.text;
-						applySuffix(hostCall, hostCall.text, callSuffix(toolName, memory, theme));
+						row.base.callText = hostCall.text;
+						applySuffix(hostCall, hostCall.text, callSuffix(policy, row, theme));
 					}
 				}
 				// The call's own first line is the block's headline; the frame drops the
@@ -366,26 +319,27 @@ export function registerToolBlocks(
 				});
 			},
 			renderResult: (result, options, theme, context) => {
-				const memory = context.state as BlockMemory;
-				const resultOnCall = RESULT_ON_CALL.has(toolName);
-				if (toolName === PACK_DRAWN) {
+				const row = rowStateOf(context.state);
+				const policy = policyFor(toolName);
+				const resultOnCall = policy.resultOnCall;
+				if (policy.packDrawn) {
 					// The call frame draws the grid or the folded error and is rebuilt from this
 					// state; a copy under it would be the same change twice.
 					if (!options.isPartial) {
 						if (context.isError) {
-							memory.byteflyEditError = messageText(result).trim() || undefined;
-							memory.byteflyEditDiff = undefined;
+							row.edit.error = messageText(result).trim() || undefined;
+							row.edit.diff = undefined;
 						} else {
 							const settled = editDiff(result);
 							if (settled !== undefined) {
-								memory.byteflyEditDiff = settled;
-								memory.byteflyEditError = undefined;
+								row.edit.diff = settled;
+								row.edit.error = undefined;
 							}
 						}
 					}
 					return new Container();
 				}
-				if (toolName === "read" && context.isError) {
+				if (policy.foldedError && context.isError) {
 					const inner = new Text(errorLine(theme, messageText(result), options.expanded), 0, 0);
 					return new ToolBlock(inner, pad.resolve(context.outputPad), {
 						trimLeading: true,
@@ -394,46 +348,46 @@ export function registerToolBlocks(
 					});
 				}
 
-				const compacted = COMPACTED.has(toolName);
+				const compacted = policy.compacted;
 				const summary = compacted && !options.isPartial && !context.isError ? listSummary(toolName, result) : undefined;
-				if (compacted) memory.byteflyCount = summary;
-				if (SHELL_TOOLS.has(toolName)) {
-					memory.byteflyShell = shellOutcome(result, {
+				if (compacted) row.list = summary;
+				if (policy.shell) {
+					row.shell = shellOutcome(result, {
 						isPartial: options.isPartial,
 						isError: context.isError,
 						durationMs: context.durationMs,
 					});
 				}
-				if (toolName === "write") {
-					memory.byteflyWrite = writeOutcome(context.args, {
+				if (policy.write) {
+					row.write = writeOutcome(context.args, {
 						isPartial: options.isPartial,
 						isError: context.isError,
 					});
 				}
-				if (COMPACTED.has(toolName) || SHELL_TOOLS.has(toolName) || toolName === "write") {
-					if (memory.byteflyBaseCall !== undefined && memory.byteflyCallBase !== undefined) {
+				if (policy.compacted || policy.shell || policy.write) {
+					if (row.base.call !== undefined && row.base.callText !== undefined) {
 						applySuffix(
-							asHostText(memory.byteflyBaseCall),
-							memory.byteflyCallBase,
-							callSuffix(toolName, memory, theme),
+							asHostText(row.base.call),
+							row.base.callText,
+							callSuffix(policy, row, theme),
 						);
 					}
 				}
 
-				const isShell = SHELL_TOOLS.has(toolName);
+				const isShell = policy.shell;
 				const shown = isShell ? shellResultForBase(result, options.isPartial) : result;
 				const baseContext = isShell
 					? {
 							...context,
 							outputPad: 0,
-							lastComponent: memory.byteflyBaseResult,
+							lastComponent: row.base.result,
 							state: timerlessState(context.state),
 							durationMs: undefined,
 						}
 					: {
 							...context,
 							outputPad: 0,
-							lastComponent: memory.byteflyBaseResult,
+							lastComponent: row.base.result,
 						};
 				// A compacted list's base draws its cap, not the frame's: render it expanded and let
 				// the frame own the one cap, so the note counts the rendered rows at this width.
@@ -442,7 +396,7 @@ export function registerToolBlocks(
 					() => base?.renderResult?.(shown, baseOptions, resultOnCall ? withoutBackground(theme) : theme, baseContext),
 					() => new Text(resultFallback(shown.content, theme, options.expanded), 0, 0),
 				);
-				memory.byteflyBaseResult = inner;
+				row.base.result = inner;
 				// A tool's own leading spacer would open the body with a gap, so drop it. A list
 				// result draws its preview and names the rest; expanding lifts the cap.
 				return new ToolBlock(inner, pad.resolve(context.outputPad), {

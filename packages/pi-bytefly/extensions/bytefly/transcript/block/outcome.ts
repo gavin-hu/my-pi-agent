@@ -32,6 +32,14 @@ export interface OutcomePart {
 	role: TuiRole;
 }
 
+/** What a list result's call line names beside the call itself. */
+export interface ListSummary {
+	/** The hits or entries the result returned, ignoring host notices and context rows. */
+	count: number;
+	/** What one item is called on the call line. */
+	noun: string;
+}
+
 /** What a settled (or running) shell call's call line names beside the command. */
 export interface ShellOutcome {
 	/** The exit code, when it is known: 0 on success, parsed from an error's status line. */

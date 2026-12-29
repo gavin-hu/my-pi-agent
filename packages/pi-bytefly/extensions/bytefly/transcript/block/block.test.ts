@@ -9,6 +9,7 @@ import type { ExtensionAPI, Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, Container, stripTerminalSequences, Text, visibleWidth } from "@earendil-works/pi-tui";
 import { expandHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { diffBody, readDiff } from "./diff.ts";
+import { policyFor } from "./policy.ts";
 import { registerToolBlocks } from "./register.ts";
 
 const CODE: Record<string, number> = {
@@ -417,6 +418,44 @@ describe("grep/find/ls list blocks", () => {
 			{ isError: true },
 		);
 		expect(plain(failed.call).trim()).not.toContain("hits");
+	});
+});
+
+describe("tool policy and row state", () => {
+	test("classifies the special tools and leaves an unknown tool generic", () => {
+		expect(policyFor("edit")).toMatchObject({ resultOnCall: true, packDrawn: true });
+		expect(policyFor("write")).toMatchObject({ resultOnCall: true, write: true });
+		expect(policyFor("grep")).toMatchObject({ compacted: true, listNoun: "hit" });
+		expect(policyFor("find")).toMatchObject({ compacted: true, listNoun: "entry" });
+		expect(policyFor("ls")).toMatchObject({ compacted: true, listNoun: "entry" });
+		expect(policyFor("bash")).toMatchObject({ shell: true });
+		expect(policyFor("powershell")).toMatchObject({ shell: true });
+		expect(policyFor("read")).toMatchObject({ foldedError: true });
+		expect(policyFor("mcp__fresh")).toEqual(policyFor("some_unknown_tool"));
+	});
+
+	test("hands the host its own component back across repaints through the row state", () => {
+		const seen: unknown[] = [];
+		let created: Component | undefined;
+		const base: Renderer = {
+			renderCall(_args, active, context) {
+				const previous = context.lastComponent;
+				seen.push(previous);
+				const text = (previous as Text | undefined) ?? new Text("", 0, 0);
+				if (previous === undefined) created = text;
+				text.setText(active.fg("toolTitle", active.bold("grep")));
+				return text;
+			},
+			renderResult() {
+				return new Container();
+			},
+		};
+		const resolver = resolverFor("grep", base);
+		const session: Session = { state: {} };
+		draw(resolver, { pattern: "x" }, undefined, {}, session);
+		draw(resolver, { pattern: "x" }, undefined, {}, session);
+		expect(seen[0]).toBeUndefined();
+		expect(seen[1]).toBe(created);
 	});
 });
 
