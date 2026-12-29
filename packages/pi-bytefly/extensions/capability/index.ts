@@ -26,9 +26,6 @@
  * a tool owns gets one advisory reminder after the output, never a block.
  */
 
-import { realpathSync, statSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { resolve, sep } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
@@ -40,6 +37,9 @@ import { type Failure, repair } from "./missing.ts";
 import { refusal } from "./packet.ts";
 import { contractText, environmentLine, hintFor } from "./register.ts";
 import { bare, fragmentOf, segmentsOf, stripHeredocs, wordsOf } from "./shape.ts";
+import { existsIn, temporaryIn } from "./shell/scope.ts";
+
+export { existsIn, temporaryIn };
 
 /** The custom type the injected index carries, so a stale copy can be pruned and a quotation kept. */
 export const CAPABILITY_CONTEXT_TYPE = "capability-context";
@@ -257,83 +257,4 @@ function exitCodeOf(structured: unknown): number | undefined {
 	return typeof code === "number" ? code : undefined;
 }
 
-/** Case folding for path comparison, per platform. */
-function foldPath(platform: NodeJS.Platform): (value: string) => string {
-	return (value) => (platform === "win32" ? value.toLowerCase() : value);
-}
 
-/** The existing spelling of a path, or the path itself when it cannot be read yet. */
-function realOr(path: string): string {
-	try {
-		return realpathSync(path);
-	} catch {
-		return path;
-	}
-}
-
-/** Whether `path` is `root` or sits below it, after the given fold. */
-function within(path: string, root: string, fold: (value: string) => string): boolean {
-	const key = fold(path);
-	const base = fold(root);
-	return key === base || key.startsWith(`${base}${sep}`);
-}
-
-/** Temp roots on this platform: `tmpdir`, POSIX `/tmp`, and their resolved spellings. */
-function tempRoots(platform: NodeJS.Platform): string[] {
-	const fold = foldPath(platform);
-	const candidates = [tmpdir(), ...(platform === "win32" ? [] : ["/tmp"])];
-	const roots = new Set<string>();
-	for (const candidate of candidates) {
-		const resolved = fold(resolve(candidate));
-		roots.add(resolved);
-		roots.add(fold(realOr(resolved)));
-	}
-	return [...roots];
-}
-
-/**
- * Whether a script an interpreter names is a runnable file inside the checkout.
- *
- * A script in the tree is a program someone can review, and it is allowed. Anything outside the
- * resolved checkout, a symlink escaping it, or any path under a temporary root answers "no": the
- * temp script is the fragment with a detour, and a script outside the checkout is not the reviewed
- * file.
- *
- * The comparison is case-folded on Windows, whose paths are: `C:\USERS\…\Temp\x.py` is the same
- * directory as `%TEMP%`, and a byte comparison would let its spelling walk out of the rule.
- */
-export function existsIn(cwd: string, platform: NodeJS.Platform = process.platform): (path: string) => boolean {
-	const fold = foldPath(platform);
-	const root = resolve(cwd);
-	const realRoot = realOr(root);
-	const temps = tempRoots(platform);
-	return (path) => {
-		if (path.startsWith("-") || path.trim() === "") return false;
-		const full = resolve(root, path);
-		if (!within(full, root, fold)) return false;
-		if (temps.some((temp) => within(full, temp, fold))) return false;
-		let real: string;
-		try {
-			if (!statSync(full).isFile()) return false;
-			real = realpathSync(full);
-		} catch {
-			return false;
-		}
-		if (!within(real, realRoot, fold)) return false;
-		if (temps.some((temp) => within(real, temp, fold))) return false;
-		return true;
-	};
-}
-
-/** Whether a path is under a temporary root, where shell output is not an in-place edit. */
-export function temporaryIn(cwd: string, platform: NodeJS.Platform = process.platform): (path: string) => boolean {
-	const fold = foldPath(platform);
-	const root = resolve(cwd);
-	const temps = tempRoots(platform);
-	return (path) => {
-		if (path.trim() === "") return false;
-		const full = resolve(root, path);
-		const real = realOr(full);
-		return temps.some((temp) => within(full, temp, fold) || within(real, temp, fold));
-	};
-}
