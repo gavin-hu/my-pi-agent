@@ -247,9 +247,7 @@ export function registerTools(pi: ExtensionAPI, runtime: PlanRuntime, options: P
 				case "present":
 					// The verdict and its expanded body are built at the width the block is drawn at,
 					// so a narrow heading drops whole summary cells and prose wraps.
-					return reuseBuilding(context?.lastComponent, (width) =>
-						verdictText(found, options.expanded, theme, width),
-					);
+					return reuseBuilding(context?.lastComponent, (width) => verdictText(found, options.expanded, theme, width));
 				case "exit":
 					text.setText(textExit(found, theme));
 					break;

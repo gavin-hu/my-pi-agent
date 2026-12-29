@@ -172,11 +172,7 @@ async function catchUpCloses(
  * exists, `PlanFiles.dirFor` resolves its directory once and both passes receive that same path,
  * so neither re-resolves repository identity.
  */
-export async function runStartPasses(
-	runtime: PlanRuntime,
-	ctx: ExtensionContext,
-	pi?: ExtensionAPI,
-): Promise<void> {
+export async function runStartPasses(runtime: PlanRuntime, ctx: ExtensionContext, pi?: ExtensionAPI): Promise<void> {
 	const { planStoresPresent, sweepQuietly } = await runtime.deferred.prune.get();
 	if (!(await planStoresPresent(getAgentDir()))) return;
 	const storeDir = await runtime.plans.dirFor(ctx.cwd);

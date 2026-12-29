@@ -44,11 +44,7 @@ function doorFor(
 			deferred: {
 				prune: {
 					get: async () => ({
-						pruneAll: async (
-							_pi: unknown,
-							_cwd: string,
-							options: { reviews?: ReadonlySet<string> },
-						) => {
+						pruneAll: async (_pi: unknown, _cwd: string, options: { reviews?: ReadonlySet<string> }) => {
 							captured.machine = options.reviews;
 							return report;
 						},
