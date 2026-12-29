@@ -26,7 +26,7 @@ import { type ArmTimer, defaultInterval, type RepeatTimer } from "@gavin-hu/pi-b
 import type { InteractionLanguage } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 import { createTeardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
 import type { PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
-import { PlanStore, StoredPlan } from "../plans.ts";
+import { type PlanReviewStore, type StoredPlan } from "../plans.ts";
 import { pageRevision, SectionDigest } from "../doc/digest.ts";
 import { ReviewFrame } from "../types.ts";
 import type { ApprovalEffects } from "../types.ts";
@@ -213,7 +213,7 @@ function awaiting(): { promise: Promise<PlanReviewResult>; resolve(result: PlanR
 	return { promise, resolve: (result) => answer(result) };
 }
 
-export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): PlanWebReview {
+export function createPlanWebReview(store: PlanReviewStore, deps: PlanWebReviewDeps): PlanWebReview {
 	const sessions = new Set<PlanReviewSession>();
 	/**
 	 * How a parked page answers the next ask, per session: a review, never a view, which cannot park.

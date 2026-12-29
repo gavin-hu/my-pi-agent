@@ -17,7 +17,7 @@
  */
 
 import { lazy, lazySeam } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
-import type { PlanStore } from "../plans.ts";
+import type { PlanReviewStore } from "../plans.ts";
 import type { PlanWebReview, PlanWebReviewDeps } from "./server.ts";
 
 /** The review module, as the proxy loads it. */
@@ -38,7 +38,7 @@ export const NO_SERVER_DEPS: PlanWebReviewDeps = {
 };
 
 export function createLazyPlanWebReview(
-	store: PlanStore,
+	store: PlanReviewStore,
 	deps: PlanWebReviewDeps,
 	load: PlanWebLoader = () => import("./server.ts"),
 ): PlanWebReview {

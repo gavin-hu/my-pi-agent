@@ -35,7 +35,7 @@ async function openStore(door: StoreDoor): Promise<void> {
 	const dir = await runtime.plans.dirFor(ctx.cwd);
 	// A store an older version kept in the checkout was just moved in; the list is where a
 	// person notices their plans are somewhere else.
-	const moved = runtime.plans.takeNotice();
+	const moved = runtime.takeNotice();
 	if (moved) ctx.ui.notify(moved, "info");
 	const summarise = (): Promise<PlanSummary[]> => runtime.plans.index(ctx.cwd);
 	// The loop's copy of the walk: `r` on the screen replaces it, so a list re-mounted after a read
@@ -126,7 +126,10 @@ async function openStore(door: StoreDoor): Promise<void> {
 export function registerPlansCommand(
 	pi: ExtensionAPI,
 	runtime: PlanRuntime,
-	web: PlanWebReview = createLazyPlanWebReview(runtime.plans, NO_SERVER_DEPS),
+	web: PlanWebReview = createLazyPlanWebReview(
+		{ read: runtime.plans.read, saveFeedback: runtime.ledger.saveFeedback },
+		NO_SERVER_DEPS,
+	),
 ): void {
 	pi.registerCommand("plans", {
 		description: "Manage the stored plans: /plans opens the list.",

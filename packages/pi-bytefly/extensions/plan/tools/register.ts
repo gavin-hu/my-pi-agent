@@ -193,7 +193,9 @@ export interface PlanToolsOptions {
 }
 
 export function registerTools(pi: ExtensionAPI, runtime: PlanRuntime, options: PlanToolsOptions = {}): void {
-	const web = options.web ?? createLazyPlanWebReview(runtime.plans, NO_SERVER_DEPS);
+	const web =
+		options.web ??
+		createLazyPlanWebReview({ read: runtime.plans.read, saveFeedback: runtime.ledger.saveFeedback }, NO_SERVER_DEPS);
 	const actions = options.actions ?? ACTIONS;
 	const policy = options.policy ?? createPlanPolicy(pi);
 	pi.registerTool<typeof PlanParams, PlanDetails>({

@@ -24,7 +24,7 @@ import {
 import { FULL_SCREEN_OVERLAY } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
 import type { PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import { briefNotes, noteKindOf } from "./doc/notes.ts";
-import { PlanStore, StoredPlan } from "./plans.ts";
+import { type PlanFiles, type PlanLedger, type StoredPlan } from "./plans.ts";
 import { SectionDigest } from "./doc/digest.ts";
 import { ApprovalEffects } from "./types.ts";
 import {
@@ -101,7 +101,7 @@ export interface ReviewPlanOptions {
 	ctx: ExtensionToolContext;
 	web: PlanWebReview;
 	/** Re-read the plan after a browser review that may have changed it. */
-	plans: Pick<PlanStore, "read"> & Partial<Pick<PlanStore, "saveFeedback">>;
+	plans: Pick<PlanFiles, "read"> & Partial<Pick<PlanLedger, "saveFeedback">>;
 	baselines: ReviewBaselines;
 	plan: StoredPlan;
 	/**

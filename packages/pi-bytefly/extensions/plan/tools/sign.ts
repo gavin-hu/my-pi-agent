@@ -44,7 +44,7 @@ export async function signApproved(
 	ctx: ExtensionToolContext,
 	file: StoredPlan,
 ): Promise<Signed> {
-	const stamped = await runtime.plans.setApproval(ctx.cwd, file.path, new Date().toISOString());
+	const stamped = await runtime.ledger.setApproval(ctx.cwd, file.path, new Date().toISOString());
 	runtime.disable(ctx);
 	const { steps, merged, error } = await seedTodos(
 		pi,

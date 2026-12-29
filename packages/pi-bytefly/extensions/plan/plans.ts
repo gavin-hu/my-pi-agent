@@ -21,6 +21,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import type { LedgerClose } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
+import type { PlanStateRead } from "@gavin-hu/pi-bytefly/lib/record/plans/plan-file.ts";
 import { join } from "node:path";
 import {
 	CONFIG_DIR_NAME,
@@ -75,6 +76,11 @@ export interface StoredPlan {
 	bytes: number;
 }
 
+/** A plan read from disk, with the state its own record puts it in. */
+export interface StoredPlanRead extends StoredPlan {
+	state: PlanStateRead;
+}
+
 /**
  * A save refused because the plan is not the revision the page rendered.
  *
@@ -111,12 +117,13 @@ export interface WritePlanInput {
 	planPath?: string;
 }
 
-export interface PlanStore {
+/** The plan files a session reads and writes: paths, files, and the directory read model. */
+export interface PlanFiles {
 	/** Directory plans are written to for `cwd`. */
 	dirFor(cwd: string): Promise<string>;
 	write(cwd: string, input: WritePlanInput): Promise<WrittenPlan>;
-	/** Read a plan inside the plans directory, or undefined when missing/outside. */
-	read(cwd: string, planPath: string): Promise<StoredPlan | undefined>;
+	/** Read a plan inside the plans directory, with its state, or undefined when missing/outside. */
+	read(cwd: string, planPath: string): Promise<StoredPlanRead | undefined>;
 	/**
 	 * Remove a plan inside the plans directory, with the revision chain it wrote, or undefined
 	 * when the path is missing or outside the store.
@@ -127,6 +134,10 @@ export interface PlanStore {
 	 * this is one `readdir`, one `stat` per file, and one bounded read per plan.
 	 */
 	index(cwd: string): Promise<PlanSummary[]>;
+}
+
+/** The mutations a plan's ledger and body take after it is written. */
+export interface PlanLedger {
 	/**
 	 * Record that a person approved the promise this file holds now, and when.
 	 *
@@ -166,6 +177,10 @@ export interface PlanStore {
 		notes: readonly PlanNote[],
 		options?: { expect?: string; claims?: readonly NoteOutcomeClaim[] },
 	): Promise<StoredPlan>;
+}
+
+/** Both halves, plus the one-time migration notice a store keeps. */
+export interface PlanStore extends PlanFiles, PlanLedger {
 	/**
 	 * The line a one-time migration wants reported, or undefined.
 	 *
@@ -174,6 +189,9 @@ export interface PlanStore {
 	 */
 	takeNotice(): string | undefined;
 }
+
+/** The narrow slice a browser review needs: read a plan and write its notes. */
+export type PlanReviewStore = Pick<PlanFiles, "read"> & Pick<PlanLedger, "saveFeedback">;
 
 /** Human title for a plan file name, re-exported from the listing read model. */
 export { planTitle } from "./plan-listing.ts";
@@ -205,7 +223,7 @@ export function createPlanStore(
 	// The store's own record: `saveFeedback` has an `options` of that call's, so this is held here.
 	const deferred = options.deferred;
 	// One `git rev-parse` per effective root; a worktree switch changes that root.
-	const dirCache = new Map<string, { dir: string; root: string | undefined }>();
+	const dirCache = new Map<string, string>();
 	let notice: string | undefined;
 
 	const takeNotice = (): string | undefined => {
@@ -225,13 +243,13 @@ export function createPlanStore(
 	 */
 	const baseOf = (cwd: string): string => resolveEffectiveCwd(cwd);
 
-	const resolve = async (cwd: string): Promise<{ dir: string; root: string | undefined }> => {
+	const resolve = async (cwd: string): Promise<string> => {
 		// The repository key needs `git`, the heaviest thing a planning start could pay for: no plan
 		// is read or written before this call, so the cluster loads here rather than at import.
 		const { repoStoreDirFor } = await deferred.storePaths.get();
 		const base = baseOf(cwd);
 		const cached = dirCache.get(base);
-		if (cached) return cached;
+		if (cached !== undefined) return cached;
 		const agentDir = getAgentDir();
 		// The store is filed under the identity two machines agree on, inside the one layout, and a
 		// store an older build wrote at the flat spelling is taken across once — one body shared
@@ -244,7 +262,7 @@ export function createPlanStore(
 			(found) => plansDirFor(agentDir, found),
 			options.repo === undefined ? {} : { repo: options.repo },
 		);
-		dirCache.set(base, { dir, root: repo.fromGit ? repo.root : undefined });
+		dirCache.set(base, dir);
 		if (repo.fromGit) {
 			// A second migration, and the one the shared helper cannot express: a store an older
 			// version left in the checkout moves in *file by file*, with a fresh name for a
@@ -254,20 +272,24 @@ export function createPlanStore(
 			const moved = migrateLegacyStore(dir, join(base, CONFIG_DIR_NAME, "plans"));
 			if (moved > 0) notice = `Moved ${moved} plan${moved === 1 ? "" : "s"} to ${shortenPath(dir, homedir())}.`;
 		}
-		return { dir, root: repo.fromGit ? repo.root : undefined };
+		return dir;
 	};
 
-	const dirFor = async (cwd: string): Promise<string> => (await resolve(cwd)).dir;
+	const dirFor = resolve;
+
+	/** Measure a body, refusing one past the store's cap before it can be written. */
+	const checkedBytes = (content: string): number => {
+		const bytes = Buffer.byteLength(content, "utf-8");
+		if (bytes > MAX_PLAN_BYTES) throw new PlanTooLargeError(bytes);
+		return bytes;
+	};
 
 	const write = async (cwd: string, input: WritePlanInput): Promise<WrittenPlan> => {
 		const { createAtomic, ensurePlanDir, keepRevision, writeAtomic } = await deferred.planFiles.get();
 		const base = baseOf(cwd);
 		const title = input.title.trim();
 		if (!title) throw new Error("A plan title is required.");
-		const bytes = Buffer.byteLength(input.content, "utf-8");
-		if (bytes > MAX_PLAN_BYTES) {
-			throw new PlanTooLargeError(bytes);
-		}
+		const bytes = checkedBytes(input.content);
 
 		const dir = await dirFor(base);
 		ensurePlanDir(dir);
@@ -277,16 +299,12 @@ export function createPlanStore(
 		// replacing the first.
 		if (input.planPath === undefined) {
 			const content = input.content;
-			const nextBytes = Buffer.byteLength(content, "utf-8");
-			if (nextBytes > MAX_PLAN_BYTES) {
-				throw new PlanTooLargeError(nextBytes);
-			}
 			const path = createAtomic(dir, `${stamp(now())}-${slugify(title)}`, content);
 			// A name can still land on a dangling symlink; refuse to write through it.
 			if (!isContainedPlan(dir, path)) {
 				throw new Error("The plan path is not writable inside the plans directory.");
 			}
-			return { path, relativePath: shortenPath(path, homedir()), title, content, bytes: nextBytes };
+			return { path, relativePath: shortenPath(path, homedir()), title, content, bytes };
 		}
 
 		const path = resolvePlanArg(dir, input.planPath);
@@ -307,10 +325,7 @@ export function createPlanStore(
 					? { content: input.content, dropped: 0 }
 					: (await import("./plan-note.ts")).carryNotes(previous, input.content);
 			const content = carried.content;
-			const nextBytes = Buffer.byteLength(content, "utf-8");
-			if (nextBytes > MAX_PLAN_BYTES) {
-				throw new PlanTooLargeError(nextBytes);
-			}
+			const nextBytes = checkedBytes(content);
 
 			// Both are kept: the plan is what the review and the model read from now on, and the
 			// revision is what they read before this call — the only thing a diff, or a comment
@@ -332,18 +347,20 @@ export function createPlanStore(
 		});
 	};
 
-	const read = async (cwd: string, planPath: string): Promise<StoredPlan | undefined> => {
+	const read = async (cwd: string, planPath: string): Promise<StoredPlanRead | undefined> => {
 		const base = baseOf(cwd);
 		const dir = await dirFor(base);
 		const resolved = resolvePlanArg(dir, planPath);
 		if (!isContainedPlan(dir, resolved) || !existsSync(resolved)) return undefined;
 		try {
 			const content = readFileSync(resolved, "utf-8");
+			const { stateOf } = await deferred.planFile.get();
 			return {
 				path: resolved,
 				relativePath: shortenPath(resolved, homedir()),
 				content,
 				bytes: Buffer.byteLength(content, "utf-8"),
+				state: stateOf(content),
 			};
 		} catch {
 			return undefined;
@@ -388,13 +405,16 @@ export function createPlanStore(
 		return withFileMutationQueue(resolved, async () => {
 			const plan = await read(cwd, planPath);
 			if (!plan) throw new Error(missing);
+			// Cap every body write after the transform, so an approval, a close or a page's notes
+			// cannot grow a plan past the limit `write` keeps.
 			const content = await transform(plan);
+			const bytes = checkedBytes(content);
 			writeAtomic(plan.path, content);
 			return {
 				path: plan.path,
 				relativePath: plan.relativePath,
 				content,
-				bytes: Buffer.byteLength(content, "utf-8"),
+				bytes,
 			};
 		});
 	};
@@ -465,16 +485,9 @@ export function createPlanStore(
 			// A claim is the ledger's own note answered, so it is written over the plan's list rather
 			// than replacing it — and it is not held to `withPlanNotes`' rule that a note names a
 			// section the body still holds: a note whose section a revision deleted keeps its outcome.
-			const content =
-				options.claims === undefined
-					? withPlanNotes(plan.content, notes)
-					: answerNotes(plan.content, options.claims, actual);
-			// The same cap `write` keeps: a page can hold more notes than a plan may carry, and a
-			// file past this limit is one `write` then refuses to refine — the plan would be stuck
-			// behind its own notes. Checked here, inside the queue and before the write.
-			const bytes = Buffer.byteLength(content, "utf-8");
-			if (bytes > MAX_PLAN_BYTES) throw new PlanTooLargeError(bytes);
-			return content;
+			return options.claims === undefined
+				? withPlanNotes(plan.content, notes)
+				: answerNotes(plan.content, options.claims, actual);
 		});
 
 	/**

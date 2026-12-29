@@ -185,7 +185,7 @@ async function closeFromLanding(
 	// answers nothing — a merge this build cannot read is not evidence of a deviation.
 	const deviation = await filesDeviationAt(options.pi, ctx.cwd, file.content, landed.merge);
 	try {
-		await runtime.plans.close(
+		await runtime.ledger.close(
 			ctx.cwd,
 			landed.name,
 			{
@@ -336,7 +336,9 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	let sessionId = "";
 	/** The context a landing's answer writes through, captured at the session start. */
 	let sessionCtx: ExtensionContext | undefined;
-	const web = createLazyPlanWebReview(runtime.plans, {
+	const web = createLazyPlanWebReview(
+		{ read: runtime.plans.read, saveFeedback: runtime.ledger.saveFeedback },
+		{
 		// Reached when a review starts, never at registration: a session that never opens a
 		// page pays nothing for the server it would have asked for.
 		mount:
@@ -471,7 +473,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 			const marks = unmarkedSteps(path, extractPlanSteps(file.content), todos);
 			if (marks.length === 0) continue;
 			try {
-				await runtime.plans.markSteps(ctx.cwd, file.path, marks);
+				await runtime.ledger.markSteps(ctx.cwd, file.path, marks);
 			} catch (error) {
 				const message = error instanceof Error ? error.message : String(error);
 				ctx.ui.notify(`plan: could not mark ${marks.length} step(s) in ${file.relativePath}: ${message}`, "warning");
@@ -504,7 +506,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		const marks = checkMarks(file.content, command);
 		if (marks.length === 0) return;
 		try {
-			await runtime.plans.markChecks(ctx.cwd, file.path, marks);
+			await runtime.ledger.markChecks(ctx.cwd, file.path, marks);
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			ctx.ui.notify(`plan: could not tick ${marks.length} claim(s) in ${file.relativePath}: ${message}`, "warning");
