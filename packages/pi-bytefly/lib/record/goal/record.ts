@@ -39,7 +39,7 @@ export interface Goal {
 }
 
 /** What a write would store, before it is validated. */
-export interface GoalDraft {
+interface GoalDraft {
 	/** The objective text; the gate sanitizes it to one line and enforces its cap. */
 	objective: string;
 	/** The state to record; absent means `active`. */
@@ -47,7 +47,7 @@ export interface GoalDraft {
 }
 
 /** One reason a write is refused. */
-export type GoalRefusal = "blank-done" | "over-limit";
+type GoalRefusal = "blank-done" | "over-limit";
 
 const STATUS_SET: ReadonlySet<string> = new Set(GOAL_STATUSES);
 

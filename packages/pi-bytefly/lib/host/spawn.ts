@@ -70,10 +70,10 @@ export type SpawnFn = (command: string, options: SpawnOptions) => SpawnedProcess
 export type KillTreeFn = (pid: number, signal: NodeJS.Signals, force?: boolean) => void;
 
 /** The `stdio` triple a spawn needs: stdin, stdout, stderr. Output may be an inherited descriptor. */
-export type SpawnStdio = ["pipe" | "ignore", "pipe" | "ignore" | number, "pipe" | "ignore" | number];
+type SpawnStdio = ["pipe" | "ignore", "pipe" | "ignore" | number, "pipe" | "ignore" | number];
 
 /** The `child_process.spawn` options this seam produces. */
-export interface NodeSpawnOptions {
+interface NodeSpawnOptions {
 	cwd: string;
 	shell: boolean;
 	detached: boolean;
@@ -103,7 +103,7 @@ export function spawnOptions(options: SpawnOptions, platform: NodeJS.Platform = 
 }
 
 /** What killing a pid's tree means on this platform. */
-export interface KillPlan {
+interface KillPlan {
 	/** A program to run instead of signalling (Windows has no process group). */
 	command?: { file: string; args: string[] };
 	/**
@@ -123,7 +123,7 @@ export function killPlan(pid: number, force: boolean, platform: NodeJS.Platform 
 }
 
 /** A signal-0 probe; injectable so the EPERM branch is testable. */
-export type KillProbe = (pid: number, signal: number) => unknown;
+type KillProbe = (pid: number, signal: number) => unknown;
 
 /** Whether a pid is alive on this host. EPERM means it exists but is not ours. */
 export function isPidAlive(pid: number, probe: KillProbe = process.kill): boolean {
@@ -168,7 +168,7 @@ export const startTokenOf: StartTokenFn = (pid) => {
 };
 
 /** The host seams {@link applyKillPlan} runs through. */
-export interface KillSeams {
+interface KillSeams {
 	/** Signal one pid; throws when the pid is gone or not ours. */
 	kill(pid: number, signal: NodeJS.Signals): unknown;
 	/** Run a program (the Windows `taskkill`). */
@@ -221,7 +221,7 @@ export const defaultKillTree: KillTreeFn = (pid, signal, force = false) => {
 };
 
 /** What a tree kill needs of a spawned child: its pid, and a direct kill without one. */
-export interface TreeChild {
+interface TreeChild {
 	pid?: number;
 	kill(signal?: NodeJS.Signals): boolean;
 }

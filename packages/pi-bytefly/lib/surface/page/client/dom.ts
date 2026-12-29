@@ -7,7 +7,7 @@
 import type { ChipTone } from "../atoms.ts";
 
 /** The geometry a node measures in the layout: the members every page fragment reads off it. */
-export interface ClientBounds {
+interface ClientBounds {
 	top: number;
 	left: number;
 	bottom: number;
@@ -125,7 +125,7 @@ export function chipNode(options: { label: string; tone?: ChipTone }): ClientNod
 }
 
 /** Options for {@link tabItemNode}: one filter cell a page builds after a frame. */
-export interface TabItemNodeOptions {
+interface TabItemNodeOptions {
 	/** Element id, which the page derives from its strip and the value. */
 	id: string;
 	/** Visible label, set as text. */
@@ -141,7 +141,7 @@ export interface TabItemNodeOptions {
 /**
  * A filter cell as a node: the kit's item, the value it selects, and the count in its own slot.
  *
- * The string twin is `tabStrip` (`../atoms.ts`), which no bundle can call: a page that builds its
+ * The string twin is `tabStrip` (`../tabs.ts`), which no bundle can call: a page that builds its
  * strip from a frame asks here rather than spelling `bf-tabs__item` in a string no type checker
  * reads. The count is a child node with `textContent`, so a lane's `3/12` cannot become markup.
  */
@@ -156,7 +156,7 @@ export function tabItemNode(options: TabItemNodeOptions): ClientNode {
 }
 
 /** What {@link drawKeyed} may ask of the page that owns the list. */
-export interface DrawKeyedOptions {
+interface DrawKeyedOptions {
 	/** Focus a replaced node that held the reader's focus, once the new node is in place. */
 	refocus?: (node: ClientNode) => void;
 	/**

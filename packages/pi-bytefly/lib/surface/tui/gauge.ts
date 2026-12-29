@@ -13,7 +13,7 @@ import { GLYPHS } from "./glyphs.ts";
 import { paint, type TuiRole } from "./tokens.ts";
 
 /** The percentages at which a gauge changes tone. */
-export interface GaugeThresholds {
+interface GaugeThresholds {
 	/** Above this (exclusive), the gauge warns. */
 	warn: number;
 	/** Above this (exclusive), the gauge is in error. */
@@ -21,7 +21,7 @@ export interface GaugeThresholds {
 }
 
 /** The package default: warn past 70%, error past 90%. */
-export const DEFAULT_GAUGE_THRESHOLDS: GaugeThresholds = { warn: 70, danger: 90 };
+const DEFAULT_GAUGE_THRESHOLDS: GaugeThresholds = { warn: 70, danger: 90 };
 
 /**
  * Filled and empty block counts for a percentage across `blocks` cells.
@@ -33,7 +33,7 @@ export const DEFAULT_GAUGE_THRESHOLDS: GaugeThresholds = { warn: 70, danger: 90 
  * nothing, leaving the caller to decide whether to draw the empty track; a known
  * `0` draws it.
  */
-export function computeGauge(percent: number | null, blocks: number): { filled: number; empty: number } {
+function computeGauge(percent: number | null, blocks: number): { filled: number; empty: number } {
 	if (blocks <= 0) return { filled: 0, empty: 0 };
 	if (percent === null) return { filled: 0, empty: blocks };
 	const clamped = Math.max(0, Math.min(100, percent));
@@ -52,7 +52,7 @@ export function gaugeRole(percent: number | null, thresholds: GaugeThresholds = 
 }
 
 /** A gauge bar's content. */
-export interface GaugeBarOptions {
+interface GaugeBarOptions {
 	/** The percentage, or `null` when it is unknown. */
 	percent: number | null;
 	/** Cells the track occupies. */

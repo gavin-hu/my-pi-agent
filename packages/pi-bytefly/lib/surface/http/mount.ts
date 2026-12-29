@@ -26,10 +26,10 @@ import type { EventSink } from "../stream/server.ts";
 import type { ServeResponse } from "./response.ts";
 
 /** EventBus channel on which a page asks the session's server for a prefix. */
-export const HTTP_MOUNT_CHANNEL = "my-pi-agent/http/mount";
+const HTTP_MOUNT_CHANNEL = "my-pi-agent/http/mount";
 
 /** The refusal a page shows when nothing owns the session's socket. */
-export const NO_SERVER_REASON = "the serve extension is not loaded, so this session has no port";
+const NO_SERVER_REASON = "the serve extension is not loaded, so this session has no port";
 
 /** One request as a route sees it: the envelope, and a body already capped. */
 export interface LoopbackRequest {

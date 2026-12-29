@@ -13,7 +13,7 @@ import { moduleSource } from "../../../base/page-source.ts";
  * time rather than cached at load, because a fragment runs in whatever order the bundle
  * lists it and none of them may depend on another having run first.
  */
-export function pageBase(): string {
+function pageBase(): string {
 	// Cast for the same reason as `el`: this project compiles without a DOM lib, and the
 	// page guarantees a document with a root element.
 	const root = (

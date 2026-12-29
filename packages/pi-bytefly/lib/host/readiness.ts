@@ -12,7 +12,7 @@ import { answerWith, collectOver } from "./channel.ts";
 import { READINESS_COLLECT, type ReadinessCollectFacts } from "./events.ts";
 
 /** One pack's answer: the row it owns for the facts base already read, or nothing. */
-export type ReadinessContributor = (facts: ReadinessCollectFacts) => ReadinessItem | undefined;
+type ReadinessContributor = (facts: ReadinessCollectFacts) => ReadinessItem | undefined;
 
 /** Ask every loaded extension for its readiness rows, synchronously over `pi.events`. */
 export function collectReadinessContributions(

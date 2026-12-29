@@ -43,7 +43,7 @@ const MIN_BODY_ROWS = 3;
  * declares more than one is paid for rather than clipped, and no row is drawn twice to measure it.
  * A pane is this same shape over its lines: the row is a line, and `line` is what indents it.
  */
-export interface DrawnRows<Row> {
+interface DrawnRows<Row> {
 	readonly rows: readonly Row[];
 	line: (row: Row, width: number, selected: boolean) => string | readonly string[];
 }
@@ -68,7 +68,7 @@ export interface DrawnBody<Row> extends DrawnRows<Row> {
 }
 
 /** The key-hint row: the hints to fit, or a line the screen already built (a field, a prompt). */
-export type ScreenFooter = readonly ScreenHint[] | string;
+type ScreenFooter = readonly ScreenHint[] | string;
 
 /** What a surface describes: no width, no theme, no escape code. */
 export interface Screen<Row, Lead = Row> {
@@ -104,7 +104,7 @@ export interface Screen<Row, Lead = Row> {
 }
 
 /** A placed screen: its lines, what the body showed, and the index it showed from. */
-export interface PlacedScreen {
+interface PlacedScreen {
 	lines: string[];
 	/** Rows drawn from the body. */
 	shown: number;
@@ -244,7 +244,7 @@ export function placeScreen<Row, Lead = Row>(
 }
 
 /** A mountable screen: the component a surface hands Pi, and what the last render showed. */
-export interface MountedScreen extends Component {
+interface MountedScreen extends Component {
 	/** The placement of the last render, so a screen can move its cursor to what was drawn. */
 	readonly placed: PlacedScreen | undefined;
 }

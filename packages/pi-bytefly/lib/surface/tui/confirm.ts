@@ -14,9 +14,9 @@
 import { isDismissKey } from "./cursor.ts";
 
 /** What a resolved key asked for. */
-export type ConfirmOutcome = "accept" | "dismiss";
+type ConfirmOutcome = "accept" | "dismiss";
 
-export interface ConfirmRequest {
+interface ConfirmRequest {
 	/** The question, ending in `y/N`. */
 	prompt: string;
 	/** Runs when the user accepts. */

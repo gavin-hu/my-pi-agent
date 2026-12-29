@@ -6,7 +6,7 @@
 import { moduleSource } from "../../../base/page-source.ts";
 
 /** The slice of `sessionStorage` a draft store reads and writes. */
-export interface DraftStorage {
+interface DraftStorage {
 	getItem(key: string): string | null;
 	setItem(key: string, value: string): void;
 	removeItem(key: string): void;

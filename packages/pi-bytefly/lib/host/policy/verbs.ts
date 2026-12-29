@@ -9,7 +9,7 @@
 import { GIT_TOOL } from "../tool-names.ts";
 
 /** Whether a verb reads the surface or writes it. */
-export type VerbKind = "read" | "write";
+type VerbKind = "read" | "write";
 
 /**
  * What a verb's call can do to the working tree.
@@ -19,7 +19,7 @@ export type VerbKind = "read" | "write";
  * alone: a presentation runs its contract's command only at the review gate, so the result's own
  * `sign` decides it.
  */
-export type VerbEffect = "none" | "state" | "work" | "depends";
+type VerbEffect = "none" | "state" | "work" | "depends";
 
 /** One tool's verbs, and every answer each of them owes. */
 export interface Verbs<Action extends string> {
@@ -130,7 +130,7 @@ export const GIT_ACTIONS = [
 ] as const;
 
 /** One `git` verb. */
-export type GitAction = (typeof GIT_ACTIONS)[number];
+type GitAction = (typeof GIT_ACTIONS)[number];
 
 /**
  * The `git` tool: eighteen verbs, ten of them reads.

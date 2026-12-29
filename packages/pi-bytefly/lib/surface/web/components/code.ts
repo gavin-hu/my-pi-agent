@@ -18,7 +18,7 @@
  * would scroll out of sight inside the panel that is left. The query is on the viewport because a
  * media query cannot read a pane, which is why the two numbers read as one and are not (#1496).
  */
-export const CODE_WRAP_MAX_PX = 720;
+const CODE_WRAP_MAX_PX = 720;
 
 export const WEB_CODE_CSS = `.bf-code{margin:0;padding:var(--space-3) 0 var(--space-4);flex:1 1 auto;min-height:0;overflow:auto;font:var(--fs-code)/1.55 var(--font-mono);counter-reset:line;tab-size:4;background:var(--canvas)}
 .bf-code__line{display:block;padding:0 var(--space-4) 0 0;white-space:pre;min-height:1.55em}

@@ -11,7 +11,7 @@ import { escapeHtml, jsIdentifier, jsString } from "../../base/escape.ts";
 import { type Html, raw } from "../../base/html.ts";
 
 /** Options for {@link dialog}: the dialog's own ids and the body inside its panel. */
-export interface DialogOptions {
+interface DialogOptions {
 	/** Id of the dialog root. */
 	id: string;
 	/** Id of the heading that names it, through `aria-labelledby`. */
@@ -34,7 +34,7 @@ export function dialog(options: DialogOptions): Html {
 }
 
 /** Options for {@link dialogScript}. */
-export interface DialogScriptOptions {
+interface DialogScriptOptions {
 	/** Id of the dialog root: the element carrying `.bf-dialog` and `hidden`. */
 	dialogId: string;
 	/** Id of the dialog's own close button, when the markup has one. */

@@ -173,7 +173,7 @@ export function narrowShell(maxWidth: number): string {
  * meant to reach. Derived from the shell's constant rather than spelled again, so the warning and
  * the collapse it speaks for cannot drift apart.
  */
-export function narrowWarning(maxWidth: number): string {
+function narrowWarning(maxWidth: number): string {
 	return `.bf-app__width-warning{display:none;padding:var(--space-2) var(--space-6);background:var(--search-soft);color:var(--text);border-bottom:1px solid var(--border)}
 @media (max-width:${maxWidth - 0.02}px){.bf-app__width-warning{display:block}}`;
 }

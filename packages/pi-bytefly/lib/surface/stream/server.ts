@@ -37,7 +37,7 @@ export interface EventSink {
 }
 
 /** One stream's caller: what kind of page it is, and the token that names it when it has one. */
-export interface StreamRecord {
+interface StreamRecord {
 	readonly key: string;
 	readonly token?: string;
 }
@@ -59,7 +59,7 @@ export function eventFrame(payload: string, event?: string): string {
 }
 
 /** Which streams a frame is for; absent means every open page. */
-export interface StreamFilter {
+interface StreamFilter {
 	readonly key?: string;
 	readonly token?: string;
 	/** The frame's own name, for a broadcast that carries a named event. */
@@ -73,7 +73,7 @@ export interface StreamFilter {
  * rejects writes nothing and the next tick tries again, because a feed that cannot read must
  * never be able to fail the page it feeds.
  */
-export interface StreamTick {
+interface StreamTick {
 	/** How far apart the frames are, in ms. */
 	readonly intervalMs: number;
 	/** The frame's event name; absent is an unnamed `data:` frame. */
@@ -85,7 +85,7 @@ export interface StreamTick {
 }
 
 /** What a consumer may tell the registry about the session it serves. */
-export interface StreamRegistryDeps {
+interface StreamRegistryDeps {
 	/** A cadence the registry keeps while at least one page is attached; absent is event-driven only. */
 	tick?: StreamTick;
 }

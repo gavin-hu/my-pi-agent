@@ -66,10 +66,10 @@ export interface SettingsContribution {
 }
 
 /** Payload on {@link SETTINGS_CONTRIBUTION_CHANNEL}: the one door a facet answers through. */
-export interface SettingsContributionEvent extends AddPayload<SettingsContribution> {}
+interface SettingsContributionEvent extends AddPayload<SettingsContribution> {}
 
 /** Settings contribution channel: `/bytefly` asks every loaded extension for its rows. */
-export const SETTINGS_CONTRIBUTION = defineChannel<SettingsContributionEvent>(
+const SETTINGS_CONTRIBUTION = defineChannel<SettingsContributionEvent>(
 	SETTINGS_CONTRIBUTION_CHANNEL,
 	decodeAddPayload<SettingsContribution>,
 );

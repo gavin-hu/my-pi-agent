@@ -7,7 +7,7 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { ArmTimer, RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import type { Launch } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
-import type { MountSource } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { MountSource } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import type { ProbeFetch } from "../card/page-pointer.ts";
 import type { BoardDeferred } from "../deferred.ts";
 import type { PageView } from "../view/page.ts";

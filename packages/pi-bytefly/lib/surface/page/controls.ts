@@ -37,7 +37,7 @@ export interface MenuItem {
 }
 
 /** The trigger a {@link menu} opens with: its content and the button shape it wears. */
-export interface MenuTrigger {
+interface MenuTrigger {
 	/** Visible text, escaped; absent when `content` carries trusted markup. */
 	text?: string;
 	/** Trusted trigger markup, for a trigger with its own spans (the review's compare row). */
@@ -55,7 +55,7 @@ export interface MenuTrigger {
 }
 
 /** Options for {@link menu}. */
-export interface MenuOptions {
+interface MenuOptions {
 	/** The disclosure's id. */
 	id?: string;
 	/** Anchor modifiers (`bf-menu--left`, `--right`, `--up`) and a page's own class. */
@@ -120,7 +120,7 @@ export function menu(options: MenuOptions): Html {
 }
 
 /** Options for {@link outline}: the list a page's sections are read from. */
-export interface OutlineOptions {
+interface OutlineOptions {
 	/** Visible title, escaped. */
 	title: string;
 	/** Element id on the title and the anchor `aria-labelledby` names; absent writes neither. */

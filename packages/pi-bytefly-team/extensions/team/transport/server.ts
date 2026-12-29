@@ -9,14 +9,8 @@
  * receives it, and what stops the signal.
  */
 
-import {
-	type HttpMount,
-	LOOPBACK_HOSTS,
-	type MountSource,
-	type MountSpec,
-	mintToken,
-	tokenMatches,
-} from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { LOOPBACK_HOSTS, mintToken, tokenMatches } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { type HttpMount, type MountSource, type MountSpec } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import type { IdleReason } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { type ArmTimer, defaultInterval, type RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { createStreams, eventFrame } from "@gavin-hu/pi-bytefly/lib/surface/stream/server.ts";

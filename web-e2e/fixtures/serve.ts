@@ -6,7 +6,7 @@
  * hold their prefix for the worker's whole life; only the worker fixture closes the host.
  */
 
-import { type HttpMount, type MountSource, type MountSpec } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { type HttpMount, type MountSource, type MountSpec } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { type ServedServer, serveHttp } from "@gavin-hu/pi-bytefly/extensions/serve/serve.ts";
 
 /** One worker's mount source, and the close that ends its socket. */

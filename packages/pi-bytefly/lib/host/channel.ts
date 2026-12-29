@@ -10,13 +10,13 @@
  */
 
 /** The two calls a synchronous contribution bus answers on. */
-export interface EventBus {
+interface EventBus {
 	emit?(channel: string, data: unknown): void;
 	on?(channel: string, handler: (data: unknown) => void): () => void;
 }
 
 /** The event bus of a host, narrowed, or undefined when the host has none. */
-export function eventBusOf(pi: { events?: unknown } | undefined): EventBus | undefined {
+function eventBusOf(pi: { events?: unknown } | undefined): EventBus | undefined {
 	return pi?.events as unknown as EventBus | undefined;
 }
 
@@ -24,7 +24,7 @@ export function eventBusOf(pi: { events?: unknown } | undefined): EventBus | und
 export type Decoded<T> = { readonly ok: true; readonly value: T } | { readonly ok: false };
 
 /** The shape check one channel runs on every arriving payload. */
-export type ChannelDecoder<T> = (data: unknown) => Decoded<T>;
+type ChannelDecoder<T> = (data: unknown) => Decoded<T>;
 
 /** One broadcast channel on `pi.events`. */
 export interface Channel<T> {

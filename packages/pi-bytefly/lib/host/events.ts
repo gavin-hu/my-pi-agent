@@ -42,7 +42,7 @@ export interface ReadinessCollectFacts {
 }
 
 /** Payload on {@link READINESS_COLLECT_CHANNEL}: the one door a pack answers through. */
-export interface ReadinessCollectEvent extends AddPayload<ReadinessItem> {
+interface ReadinessCollectEvent extends AddPayload<ReadinessItem> {
 	facts: ReadinessCollectFacts;
 }
 
@@ -123,7 +123,7 @@ export const JOB_FINISHED_CHANNEL = "my-pi-agent/job-finished";
  * `lib/` cannot import from an extension, so the subset is restated. A `running`
  * job never appears on this channel.
  */
-export type FinishedJobStatus = "exited" | "failed" | "killed" | "unknown";
+type FinishedJobStatus = "exited" | "failed" | "killed" | "unknown";
 
 /** EventBus channel: one subagent run finished (a child `pi` process exited). */
 export const SUBAGENT_FINISHED_CHANNEL = "my-pi-agent/subagent-finished";

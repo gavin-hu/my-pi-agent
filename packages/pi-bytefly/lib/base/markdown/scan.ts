@@ -49,7 +49,7 @@ const TABLE_ROW = /\|/;
 const TABLE_DELIM = /^ {0,3}\|? *:?-+:? *(?:\| *:?-+:? *)*\|? *$/;
 
 /** What a caller may tell the scan that the text alone cannot say. */
-export interface ScanOptions {
+interface ScanOptions {
 	/**
 	 * How far a raw-HTML block runs from `index`, or `undefined` when this line opens none.
 	 *
@@ -61,7 +61,7 @@ export interface ScanOptions {
 }
 
 /** How a block is rendered; a caller maps a kind it spells differently (the plan calls a fence `code`). */
-export type MarkdownBlockKind =
+type MarkdownBlockKind =
 	| "heading"
 	| "paragraph"
 	| "list"
@@ -151,7 +151,7 @@ export function splitLines(source: string): string[] {
 }
 
 /** Leading spaces and tabs of a line, in columns (tab = 4). */
-export function indentOf(line: string): number {
+function indentOf(line: string): number {
 	let width = 0;
 	for (const char of line) {
 		if (char === " ") width += 1;

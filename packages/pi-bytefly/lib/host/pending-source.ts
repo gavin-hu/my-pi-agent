@@ -55,7 +55,7 @@ const REFUSAL_HEADLINE = "could not report what it owes";
 const REFUSAL_ROW = "reporting failed";
 
 /** What one source owes, and how it settles: the whole contract with the drain. */
-export interface PendingSourceOptions {
+interface PendingSourceOptions {
 	/** The extension's name, stamped on every burst this source answers with. */
 	source: string;
 	/**
@@ -94,13 +94,13 @@ export interface PendingSourceRuntime {
 }
 
 /** What a source keeps: the one call its runtime callbacks make. */
-export interface PendingSource {
+interface PendingSource {
 	/** "I have something": ask the drain to raise a turn, if one was asked for. */
 	nudge(): void;
 }
 
 /** The seams a source is wired through: the host, plus its runtime. */
-export interface PendingSourceOptionsWithRuntime extends PendingSourceOptions {
+interface PendingSourceOptionsWithRuntime extends PendingSourceOptions {
 	/** The runtime whose state the burst describes. */
 	runtime: PendingSourceRuntime;
 }

@@ -367,7 +367,7 @@ export function nestedShellBodies(text: string): string[] {
 }
 
 /** Read a shell word starting at `start`, skipping leading blanks, unquoting the result. */
-export function readShellWord(text: string, start: number): { raw: string; end: number } {
+function readShellWord(text: string, start: number): { raw: string; end: number } {
 	let i = start;
 	while (i < text.length && (text[i] === " " || text[i] === "\t")) i++;
 	let raw = "";

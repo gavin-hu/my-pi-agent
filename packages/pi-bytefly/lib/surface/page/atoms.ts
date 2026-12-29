@@ -17,7 +17,7 @@ import { defaultWebTokens } from "../web/tokens.ts";
 import { PAGE_CSS_PATH, THEME_JS_PATH } from "./paths.ts";
 
 /** Options for {@link docHead}. */
-export interface DocHeadOptions {
+interface DocHeadOptions {
 	/** Page title, escaped. */
 	title: string;
 	/**
@@ -216,7 +216,7 @@ export function themeToggle(): Html {
  * name that reads right to left still does.
  */
 /** What the identity row's subject says: the label, and the whole value it stands for. */
-export interface PageSubjectOptions {
+interface PageSubjectOptions {
 	/** Element id, for a client that repaints the label. */
 	id?: string;
 	/** Visible label, escaped. */
@@ -258,7 +258,7 @@ function reloadChip(options: { title: string }): Html {
 }
 
 /** Options for {@link liveBadge}: the chip's start state and the reload control beside it. */
-export interface LiveBadgeOptions {
+interface LiveBadgeOptions {
 	id: string;
 	label: string;
 	title?: string;
@@ -372,7 +372,7 @@ export function pageFooter(options: PageFooterOptions): Html {
 export type ChipTone = "accent" | "success" | "warn" | "danger" | "dim" | "muted";
 
 /** Options for {@link chip}. */
-export interface ChipOptions {
+interface ChipOptions {
 	/** Visible text, escaped. */
 	label: string;
 	/** Optional tone modifier. */
@@ -398,7 +398,7 @@ export function chip(options: ChipOptions): Html {
 export type ButtonVariant = "primary" | "ghost" | "icon";
 
 /** Options for {@link button}. */
-export interface ButtonOptions {
+interface ButtonOptions {
 	/** Visible text, escaped. */
 	label: string;
 	/** Optional variant modifier. */
@@ -425,7 +425,7 @@ export function button(options: ButtonOptions): Html {
 	return raw(`<button type="button" class="${classes}"${rendered}>${escapeHtml(options.label)}</button>`);
 }
 
-export type NoticeTone = "warn" | "danger" | "accent";
+type NoticeTone = "warn" | "danger" | "accent";
 type NoticeText = { tone?: NoticeTone; caption?: string; captionId?: string; sentence?: string; sentenceId?: string };
 type NoticeShape = { action?: Html; body?: Html; id?: string; hidden?: boolean; className?: string };
 function noticeImpl(o: NoticeText & NoticeShape): Html {

@@ -12,16 +12,8 @@
  * did not.
  */
 
-import {
-	envelopeRefusal,
-	jsonError,
-	LOOPBACK_HOSTS,
-	type LoopbackHandler,
-	type LoopbackReply,
-	type LoopbackRequest,
-	parseRequestUrl,
-	scriptResponse,
-} from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { envelopeRefusal, jsonError, LOOPBACK_HOSTS, parseRequestUrl, scriptResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { type LoopbackHandler, type LoopbackReply, type LoopbackRequest } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { THEME_TOGGLE_JS, themeScript } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/paths.ts";
 import { CODEBASE, LANDING_PATH, REVIEW, switchHref, THEME_TOGGLE_PATH, VIEWS } from "../shell/views.ts";

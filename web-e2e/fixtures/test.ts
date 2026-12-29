@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test as base, expect } from "@playwright/test";
 import type { Browser, BrowserContext, BrowserContextOptions, Page } from "@playwright/test";
-import type { MountSource } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { MountSource } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { VIEWPORT } from "../playwright.config.ts";
 import { createMountSource, type MountHost } from "./serve.ts";
 import { STREAM_STUB_INIT, TRACKED_STREAM_STUB_INIT } from "./stream.ts";

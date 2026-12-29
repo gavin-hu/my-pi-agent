@@ -33,7 +33,7 @@ export interface PolicyContribution {
 export interface PolicyContributionEvent extends AddPayload<PolicyContribution> {}
 
 /** Policy contribution channel: base asks every loaded extension at session start. */
-export const POLICY_CONTRIBUTION = defineChannel<PolicyContributionEvent>(
+const POLICY_CONTRIBUTION = defineChannel<PolicyContributionEvent>(
 	POLICY_CONTRIBUTION_CHANNEL,
 	decodeAddPayload<PolicyContribution>,
 );

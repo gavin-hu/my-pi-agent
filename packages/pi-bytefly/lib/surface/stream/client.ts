@@ -32,7 +32,7 @@ export interface StreamEvent {
 }
 
 /** The part of an `EventSource` the stream client uses, and the whole of what it needs. */
-export interface EventStream {
+interface EventStream {
 	onopen: ((event: StreamEvent) => void) | null;
 	onerror: ((event: StreamEvent) => void) | null;
 	onmessage: ((event: StreamEvent) => void) | null;
@@ -78,16 +78,16 @@ export interface LiveStreamOptions {
 }
 
 /** A running stream: the page's one way to end it. */
-export interface LiveStream {
+interface LiveStream {
 	/** Stop listening. A late state is never painted, and the socket is released. */
 	close(): void;
 }
 
 /** What one attempt did: the socket opened or a frame arrived, or it failed. */
-export type LiveEvent = "open" | "failed";
+type LiveEvent = "open" | "failed";
 
 /** The state and the run of failures the next attempt starts from. */
-export interface LiveFold {
+interface LiveFold {
 	readonly state: LiveState;
 	readonly misses: number;
 }

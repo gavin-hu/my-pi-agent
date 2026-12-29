@@ -41,7 +41,7 @@ import {
 import { GIT_ACTIONS } from "./policy/verbs.ts";
 
 /** One domain a tool owns, and the shell command whose invocation of it is the tool's. */
-export interface Route {
+interface Route {
 	/** The tool that owns the domain. */
 	tool: string;
 	/** The shell program whose subcommands this route reads, when a shell command can reach it. */
@@ -190,7 +190,7 @@ const GIT_INLINE_FLAGS: readonly string[] = [
 ];
 
 /** The first non-option word in a word list, after any leading options it can follow. */
-export function firstSubcommand(args: readonly string[]): string | undefined {
+function firstSubcommand(args: readonly string[]): string | undefined {
 	for (const word of args) {
 		if (word === "--" || word.startsWith("-")) continue;
 		return word;
@@ -205,7 +205,7 @@ export function firstSubcommand(args: readonly string[]): string | undefined {
  * nothing. The walk stops at the first word that is not an option, the same rule the worktree guard
  * reads so `git log -C` (copy detection) is never mistaken for a global `-C`.
  */
-export function gitSubcommand(args: readonly string[]): string | undefined {
+function gitSubcommand(args: readonly string[]): string | undefined {
 	for (let index = 0; index < args.length; index += 1) {
 		const word = args[index] ?? "";
 		if (word === "--") continue;
@@ -256,7 +256,7 @@ export function routeRule(tool: string): string {
 }
 
 /** What the route composer reads from the session: every offered tool, the active set, and the loader. */
-export interface RouteToolsInfo {
+interface RouteToolsInfo {
 	all: readonly { name: string; exposure?: string }[];
 	active: readonly string[];
 	hidden?: readonly string[];

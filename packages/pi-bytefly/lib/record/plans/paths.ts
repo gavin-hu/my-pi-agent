@@ -31,7 +31,7 @@ import { isInsideReal } from "../../host/real-path.ts";
 export const PLANS_DIR_NAME = "plans";
 
 /** The legacy plan store: `<agent-dir>/plans`, or `<agent-dir>/plans/<key>` inside a repository. */
-export function plansDir(agentDir: string, key?: string): string {
+function plansDir(agentDir: string, key?: string): string {
 	return key === undefined ? join(agentDir, PLANS_DIR_NAME) : join(agentDir, PLANS_DIR_NAME, key);
 }
 

@@ -147,7 +147,7 @@ export interface FooterSegment {
  * contribution naming a column. A missing anchor appends to the end of the zone. When both are named,
  * `before` wins; naming neither appends.
  */
-export interface FooterSlot {
+interface FooterSlot {
 	line: 1 | 2;
 	zone: "left" | "right";
 	/** Insert before this cell id. */
@@ -166,7 +166,7 @@ export interface FooterCell {
 }
 
 /** What a contribution may read to paint a frame, held from the bar's own snapshot. */
-export interface FooterRenderFacts {
+interface FooterRenderFacts {
 	theme: Theme;
 	/** The extension statuses published for this session, for a cell that states one. */
 	statuses: ReadonlyMap<string, string>;
@@ -191,19 +191,19 @@ export interface FooterContribution {
 }
 
 /** The payload a footer bar collects contributions through. */
-export interface FooterContributionEvent {
+interface FooterContributionEvent {
 	/** Add one pack's contribution; the bar decides order from the cells' slots. */
 	add(contribution: FooterContribution): void;
 }
 
 /** Footer contribution channel: a bar asks every loaded extension for its cells. */
-export const FOOTER_CONTRIBUTION = defineChannel<FooterContributionEvent>(FOOTER_CONTRIBUTION_CHANNEL, (data) => {
+const FOOTER_CONTRIBUTION = defineChannel<FooterContributionEvent>(FOOTER_CONTRIBUTION_CHANNEL, (data) => {
 	if (!isRecord(data) || typeof data.add !== "function") return refused();
 	return accepted(data as unknown as FooterContributionEvent);
 });
 
 /** Footer refresh channel: contributed facts changed; listeners re-read their held state. */
-export const FOOTER_REFRESH = defineChannel<void>(FOOTER_REFRESH_CHANNEL, decodeVoid);
+const FOOTER_REFRESH = defineChannel<void>(FOOTER_REFRESH_CHANNEL, decodeVoid);
 
 /** Ask every loaded extension for its footer contribution, synchronously over `pi.events`. */
 export function collectFooterContributions(pi: Partial<Pick<ExtensionAPI, "events">>): readonly FooterContribution[] {

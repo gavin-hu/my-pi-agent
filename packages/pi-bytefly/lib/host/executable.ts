@@ -11,7 +11,7 @@ import { accessSync, constants, statSync } from "node:fs";
 import { delimiter, join } from "node:path";
 
 /** What a caller knows about the host whose PATH it asks; each field defaults to this process. */
-export interface PathSearch {
+interface PathSearch {
 	/** The environment holding PATH (and PATHEXT on Windows). */
 	env?: NodeJS.ProcessEnv;
 	/** The platform whose executable naming applies. */

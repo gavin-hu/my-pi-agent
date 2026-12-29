@@ -35,7 +35,7 @@ import { present } from "../../host/files.ts";
 import { moveDir } from "./move.ts";
 
 /** What one pass did, in the four answers a caller may report. */
-export type AdoptStatus =
+type AdoptStatus =
 	/** At least one entry crossed, and none failed. */
 	| "moved"
 	/** Nothing crossed because every entry's destination already held something: a later release. */
@@ -60,7 +60,7 @@ function namesOf(entry: AdoptEntry): { from: string; to: string } {
 }
 
 /** The pass, entry by entry — which is also what a failure prints. */
-export interface AdoptOutcome {
+interface AdoptOutcome {
 	status: AdoptStatus;
 	/** The entries this pass carried into the shared root. */
 	moved: readonly string[];

@@ -20,7 +20,7 @@
  */
 
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
-import type { HttpMount, MountOutcome, MountRequest } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { HttpMount, MountOutcome, MountRequest } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import type { Mount, ServedMount, ServedServer } from "./serve.ts";
 
 /** One prefix as this session's server holds it: the mount, and the spec that remounts it. */

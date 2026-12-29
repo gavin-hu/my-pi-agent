@@ -34,7 +34,7 @@ export { detectLanguage, fenceLanguage } from "./highlight/languages.ts";
 export type { HighlightLanguage };
 
 /** The token classes a scan emits: `./highlight/markup.ts`. */
-export type { TokenClass };
+
 
 /**
  * Highlight a file's lines, carrying state (block comments, template literals,

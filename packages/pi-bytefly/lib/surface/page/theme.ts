@@ -23,7 +23,7 @@ import { INPUT_MODALITY_JS } from "./modality.ts";
 export const WEB_THEME_STORAGE_KEY = "pi-web-theme";
 
 /** One page's palette slots: the light and dark CSS palette keys, and an optional pinned appearance. */
-export interface WebThemeSlots {
+interface WebThemeSlots {
 	/** The palette key painted for the light appearance. */
 	readonly light: string;
 	/** The palette key painted for the dark appearance. */

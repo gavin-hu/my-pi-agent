@@ -8,7 +8,8 @@
  */
 
 import type { ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
-import type { MountSource, ServeResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { ServeResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { MountSource } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import type { ReviewComment, ReviewPageState, ReviewStore } from "../comment/types.ts";
 import type { ServeConfig } from "../config/browse.ts";
 import type { ReviewReader, SnapshotOutcome } from "../diff/model.ts";

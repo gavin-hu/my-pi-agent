@@ -37,10 +37,10 @@ export function withProcessEnv<T>(overlay: Readonly<Record<string, string>>, run
 export const ENV_DISABLED_EXTENSIONS = "PI_DISABLED_EXTENSIONS";
 
 /** Env var that turns off Pi's automatic network activity, including our own. */
-export const ENV_OFFLINE = "PI_OFFLINE";
+const ENV_OFFLINE = "PI_OFFLINE";
 
 /** What the environment says about one extension this session. */
-export type ExtensionEnablement = "on" | "disabled";
+type ExtensionEnablement = "on" | "disabled";
 
 /** The names in an extension-list variable, lowercased; empty when it is unset. */
 function listedExtensions(variable: string): Set<string> {
@@ -58,7 +58,7 @@ function listedExtensions(variable: string): Set<string> {
  * How this session treats `name`: `disabled` when `PI_DISABLED_EXTENSIONS`
  * names it, and `on` otherwise.
  */
-export function extensionEnablement(name: string): ExtensionEnablement {
+function extensionEnablement(name: string): ExtensionEnablement {
 	return listedExtensions(ENV_DISABLED_EXTENSIONS).has(name.toLowerCase()) ? "disabled" : "on";
 }
 

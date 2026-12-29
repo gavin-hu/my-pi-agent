@@ -217,7 +217,7 @@ export function browseDoor(
 	const openServer = async (base: string, resolved: ResolvedPage, ctx: ExtensionContext): Promise<void> => {
 		const { root, file, config, autoOpen } = resolved;
 		const create = deps.createServer ?? pages.ensure;
-		const { requestMount } = await import("@gavin-hu/pi-bytefly/lib/surface/http/index.ts");
+		const { requestMount } = await import("@gavin-hu/pi-bytefly/lib/surface/http/mount.ts");
 		const { WORKTREE_CHANGED } = await import("@gavin-hu/pi-bytefly/lib/host/events.ts");
 		try {
 			const outcome = await create({

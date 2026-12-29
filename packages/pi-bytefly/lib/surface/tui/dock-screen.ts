@@ -18,8 +18,8 @@ import { type DetailContents, type DetailSource, paneText, paneTextWidth } from 
 import { DockList } from "./dock-list.ts";
 import { LinePane } from "./line-pane.ts";
 
-export type { DockListScreenOptions } from "./dock-list.ts";
-export type { DetailContents, DetailSource } from "./detail-pane.ts";
+
+export type { DetailContents } from "./detail-pane.ts";
 import { paint } from "./tokens.ts";
 
 /**

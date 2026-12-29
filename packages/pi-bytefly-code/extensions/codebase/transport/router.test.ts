@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { LoopbackRequest } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { LoopbackRequest } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { PAGE_CSS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/paths.ts";
 import { REVIEW } from "../shell/views.ts";
 import { createPageHandler, EVENTS_PATH } from "./router.ts";
