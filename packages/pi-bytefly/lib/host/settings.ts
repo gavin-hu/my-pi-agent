@@ -8,10 +8,10 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { accepted, defineChannel, isRecord, refused } from "./channel.ts";
+import { type AddPayload, answerWith, collectOver, decodeAddPayload, defineChannel } from "./channel.ts";
+import { SETTINGS_CONTRIBUTION_CHANNEL } from "./events.ts";
 
-/** EventBus channel: `/bytefly` asks every loaded extension for its settings rows. */
-export const SETTINGS_CONTRIBUTION_CHANNEL = "my-pi-agent/settings-contribution";
+export { SETTINGS_CONTRIBUTION_CHANNEL };
 
 /** One curated value a row can take. */
 export interface SettingOption {
@@ -66,28 +66,19 @@ export interface SettingsContribution {
 }
 
 /** Payload on {@link SETTINGS_CONTRIBUTION_CHANNEL}: the one door a facet answers through. */
-export interface SettingsContributionEvent {
-	/** Add one facet's settings contribution. */
-	add(contribution: SettingsContribution): void;
-}
+export interface SettingsContributionEvent extends AddPayload<SettingsContribution> {}
 
 /** Settings contribution channel: `/bytefly` asks every loaded extension for its rows. */
-export const SETTINGS_CONTRIBUTION = defineChannel<SettingsContributionEvent>(SETTINGS_CONTRIBUTION_CHANNEL, (data) => {
-	if (!isRecord(data) || typeof data.add !== "function") return refused();
-	return accepted(data as unknown as SettingsContributionEvent);
-});
+export const SETTINGS_CONTRIBUTION = defineChannel<SettingsContributionEvent>(
+	SETTINGS_CONTRIBUTION_CHANNEL,
+	decodeAddPayload<SettingsContribution>,
+);
 
 /** Ask every loaded extension for its settings rows, synchronously over `pi.events`. */
 export function collectSettingsContributions(
 	pi: Partial<Pick<ExtensionAPI, "events">>,
 ): readonly SettingsContribution[] {
-	const collected: SettingsContribution[] = [];
-	SETTINGS_CONTRIBUTION.emit(pi, {
-		add: (contribution: SettingsContribution) => {
-			collected.push(contribution);
-		},
-	});
-	return collected;
+	return collectOver(SETTINGS_CONTRIBUTION, pi, {});
 }
 
 /** Answer settings collect requests with one pack's rows; returns the unsubscribe. */
@@ -95,7 +86,5 @@ export function registerSettingsContribution(
 	pi: Partial<Pick<ExtensionAPI, "events">>,
 	contribution: SettingsContribution,
 ): () => void {
-	return SETTINGS_CONTRIBUTION.on(pi, (payload) => {
-		payload.add(contribution);
-	});
+	return answerWith(SETTINGS_CONTRIBUTION, pi, () => contribution);
 }

@@ -80,3 +80,44 @@ export function refused<T>(): Decoded<T> {
 export function decodeVoid(_data: unknown): Decoded<void> {
 	return { ok: true, value: undefined };
 }
+
+/** The door a synchronous collect payload carries: listeners add what they contribute. */
+export interface AddPayload<T> {
+	add(item: T): void;
+}
+
+/** Decode a payload that carries the `add` door a collect expects. */
+export function decodeAddPayload<T>(data: unknown): Decoded<AddPayload<T>> {
+	if (!isRecord(data) || typeof data.add !== "function") return refused();
+	return accepted(data as unknown as AddPayload<T>);
+}
+
+/**
+ * Ask every loaded extension for its contribution on one channel, synchronously.
+ *
+ * `base` carries the payload's own fields (none for settings/policy; the facts for readiness); the
+ * collector supplies the `add` door.
+ */
+export function collectOver<T, P extends object>(
+	channel: Channel<AddPayload<T> & P>,
+	host: { events?: unknown } | undefined,
+	base: P,
+): readonly T[] {
+	const collected: T[] = [];
+	channel.emit(host, { ...base, add: (item: T) => {
+		collected.push(item);
+	} });
+	return collected;
+}
+
+/** Answer collect requests on one channel with a contribution; returns the unsubscribe. */
+export function answerWith<T, P extends object>(
+	channel: Channel<AddPayload<T> & P>,
+	host: { events?: unknown } | undefined,
+	contribute: (base: P) => T | undefined,
+): () => void {
+	return channel.on(host, (payload) => {
+		const item = contribute(payload);
+		if (item !== undefined) payload.add(item);
+	});
+}
