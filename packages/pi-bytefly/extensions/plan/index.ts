@@ -45,7 +45,7 @@ import { createPlanPolicy } from "./policy.ts";
 import { createPlanRuntime } from "./runtime.ts";
 import { registerToolTicks } from "./tool-ticks.ts";
 import { registerTools } from "./tools/register.ts";
-import { createLazyPlanWebReview } from "./web/web-lazy.ts";
+import { createLazyPlanWebReview, reviewStoreOf } from "./web/web-lazy.ts";
 
 import type { MountSource } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 
@@ -146,18 +146,15 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	let sessionId = "";
 	/** The context a landing's answer writes through, captured at the session start. */
 	let sessionCtx: ExtensionContext | undefined;
-	const web = createLazyPlanWebReview(
-		{ read: runtime.plans.read, saveFeedback: runtime.ledger.saveFeedback },
-		{
-			// Reached when a review starts, never at registration: a session that never opens a
-			// page pays nothing for the server it would have asked for.
-			mount:
-				deps.mount ??
-				((spec) =>
-					import("@gavin-hu/pi-bytefly/lib/surface/http/mount.ts").then(({ requestMount }) => requestMount(pi, spec))),
-			session: () => sessionId,
-		},
-	);
+	const web = createLazyPlanWebReview(reviewStoreOf(runtime.plans, runtime.ledger), {
+		// Reached when a review starts, never at registration: a session that never opens a
+		// page pays nothing for the server it would have asked for.
+		mount:
+			deps.mount ??
+			((spec) =>
+				import("@gavin-hu/pi-bytefly/lib/surface/http/mount.ts").then(({ requestMount }) => requestMount(pi, spec))),
+		session: () => sessionId,
+	});
 
 	registerTools(pi, runtime, { web, policy: policyView });
 	registerCommands(pi, runtime);

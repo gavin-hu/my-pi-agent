@@ -17,7 +17,7 @@
  */
 
 import { lazy, lazySeam } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
-import type { PlanReviewStore } from "../plans.ts";
+import type { PlanFiles, PlanLedger, PlanReviewStore } from "../plans.ts";
 import type { PlanWebReview, PlanWebReviewDeps } from "./server.ts";
 
 /** The review module, as the proxy loads it. */
@@ -36,6 +36,24 @@ export const NO_SERVER_DEPS: PlanWebReviewDeps = {
 	mount: async () => ({ kind: "refused", reason: "this review has no server wired" }),
 	session: () => "",
 };
+
+/**
+ * The review's narrow store view, read lazily so registration never dereferences a runtime surface
+ * a caller's stub does not carry.
+ */
+export function reviewStoreOf(
+	plans: Pick<PlanFiles, "read">,
+	ledger: Pick<PlanLedger, "saveFeedback">,
+): PlanReviewStore {
+	return {
+		get read() {
+			return plans.read;
+		},
+		get saveFeedback() {
+			return ledger.saveFeedback;
+		},
+	};
+}
 
 export function createLazyPlanWebReview(
 	store: PlanReviewStore,

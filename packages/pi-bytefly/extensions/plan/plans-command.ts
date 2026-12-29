@@ -22,7 +22,7 @@ import type { PlanRuntime } from "./runtime.ts";
 import type { StoreDoor } from "./store-actions.ts";
 import type { PlanWebReview } from "./web/server.ts";
 import { askViewSurface } from "./surface-choice.ts";
-import { createLazyPlanWebReview, NO_SERVER_DEPS } from "./web/web-lazy.ts";
+import { createLazyPlanWebReview, NO_SERVER_DEPS, reviewStoreOf } from "./web/web-lazy.ts";
 
 /** The one sentence a typed word gets: where the verb it wanted actually lives. */
 const NO_WORDS = "/plans takes no words — the list is the screen.";
@@ -126,10 +126,7 @@ async function openStore(door: StoreDoor): Promise<void> {
 export function registerPlansCommand(
 	pi: ExtensionAPI,
 	runtime: PlanRuntime,
-	web: PlanWebReview = createLazyPlanWebReview(
-		{ read: runtime.plans.read, saveFeedback: runtime.ledger.saveFeedback },
-		NO_SERVER_DEPS,
-	),
+	web: PlanWebReview = createLazyPlanWebReview(reviewStoreOf(runtime.plans, runtime.ledger), NO_SERVER_DEPS),
 ): void {
 	pi.registerCommand("plans", {
 		description: "Manage the stored plans: /plans opens the list.",

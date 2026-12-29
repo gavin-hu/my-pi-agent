@@ -48,7 +48,7 @@ import { createPlanPolicy, hiddenToolError } from "../policy.ts";
 import { PlanToolResult, toPlanStructured } from "../result.ts";
 import { planRefusal } from "./refusal.ts";
 import type { PlanDetails } from "../types.ts";
-import { createLazyPlanWebReview, NO_SERVER_DEPS } from "../web/web-lazy.ts";
+import { createLazyPlanWebReview, NO_SERVER_DEPS, reviewStoreOf } from "../web/web-lazy.ts";
 import { callEnter, executeEnter, textEnter } from "./enter.ts";
 import { callWrite, executeWrite, textWrite } from "./write.ts";
 import { callPresent, executePresent, verdictText } from "./present.ts";
@@ -129,9 +129,7 @@ export interface PlanToolsOptions {
 }
 
 export function registerTools(pi: ExtensionAPI, runtime: PlanRuntime, options: PlanToolsOptions = {}): void {
-	const web =
-		options.web ??
-		createLazyPlanWebReview({ read: runtime.plans.read, saveFeedback: runtime.ledger.saveFeedback }, NO_SERVER_DEPS);
+	const web = options.web ?? createLazyPlanWebReview(reviewStoreOf(runtime.plans, runtime.ledger), NO_SERVER_DEPS);
 	const policy = options.policy ?? createPlanPolicy(pi);
 	pi.registerTool<typeof PlanParams, PlanDetails>({
 		name: PLAN_TOOL,
