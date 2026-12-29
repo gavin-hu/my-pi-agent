@@ -27,7 +27,9 @@ export function browserSource(name: string): string {
 
 const SLOT = /^__[A-Z][A-Z0-9_]*__$/;
 const HOLE = /__[A-Z][A-Z0-9_]*__/;
-const NAMESPACE = /(?:^|[^\w$.])_[A-Za-z$][\w$]*\.[A-Za-z$][\w$]*/m;
+// A transpiler's module namespace (`_clientState.byId`) never carries a `$`; the `$` names the
+// temporary bindings an optional-chain transform emits (`_nodes$index.textContent`).
+const NAMESPACE = /(?:^|[^\w$.])_[A-Za-z][\w]*\.[A-Za-z$][\w$]*/m;
 
 /** Fill one template's named slots, refusing any drift in either direction or a stray namespace read. */
 export function composeClient(template: string, slots: Readonly<Record<string, string>>): string {

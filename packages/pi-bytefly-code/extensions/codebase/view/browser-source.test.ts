@@ -18,6 +18,12 @@ describe("the client composer", () => {
 		);
 	});
 
+	test("allows a transform's own optional-chain temporary", () => {
+		expect(composeClient("var x = __A__;", { __A__: "_nodes$index.textContent" })).toContain(
+			"_nodes$index.textContent",
+		);
+	});
+
 	test("reads browser source on demand and caches the same text", () => {
 		const first = browserSource("browse-landing.js");
 		expect(browserSource("browse-landing.js")).toBe(first);
