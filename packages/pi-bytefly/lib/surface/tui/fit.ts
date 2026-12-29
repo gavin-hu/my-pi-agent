@@ -363,18 +363,19 @@ function isBlankBody(line: string): boolean {
 	return !IMAGE_LINE.test(line) && isBlank(line);
 }
 
+/** Plain printable ASCII: one column per code unit, so its length is its width. */
+const SINGLE_WIDTH_ASCII = /^[\x20-\x7e]*$/;
+
 /**
  * Whether a placed line already fits its width.
  *
- * A tab expands to three columns, so a line carrying one always needs measuring.
- * Otherwise a string no longer than the width cannot be wider — painted text only
- * inflates `length` — so only a longer one is measured, which is worth doing
- * because `visibleWidth` falls back to grapheme segmentation for the non-ASCII
- * glyphs a transcript uses.
+ * `length` is only a safe stand-in for terminal columns on plain single-width ASCII.
+ * Tabs expand, escapes inflate `length`, and wide glyphs (CJK, emoji) make `length`
+ * underestimate `visibleWidth`, so every other line is measured.
  */
 function fitsWidth(placed: string, width: number): boolean {
-	if (placed.includes("\t")) return visibleWidth(placed) <= width;
-	return placed.length <= width || visibleWidth(placed) <= width;
+	if (SINGLE_WIDTH_ASCII.test(placed)) return placed.length <= width;
+	return visibleWidth(placed) <= width;
 }
 
 /**

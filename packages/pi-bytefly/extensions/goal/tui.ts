@@ -61,7 +61,7 @@ export class GoalHeader implements Component {
 
 	render(width: number): string[] {
 		const w = Math.max(1, width);
-		return this.cache.lines(w, undefined, () => this.build(w));
+		return this.cache.keyed([w, this.goal, this.theme], () => this.build(w));
 	}
 
 	private build(w: number): string[] {

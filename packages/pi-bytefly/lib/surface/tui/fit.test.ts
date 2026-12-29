@@ -198,6 +198,12 @@ describe("indentBlockLines", () => {
 		expect(indentBlockLines([image], 4, { indent: 2 })).toEqual([image]);
 	});
 
+	test("measures wide glyphs in columns instead of string length", () => {
+		const lines = indentBlockLines(["漢字漢字漢字漢字"], 10, { indent: 2 });
+		expect(lines).toHaveLength(1);
+		expect(visibleWidth(lines[0] ?? "")).toBeLessThanOrEqual(10);
+	});
+
 	test("clips a body line with the caller's mark and a headline with the ellipsis", () => {
 		const lines = indentBlockLines(["a long body line", "headline that runs long"], 12, {
 			indent: 2,

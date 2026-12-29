@@ -101,7 +101,9 @@ export class LandedComponent implements Component {
 
 	render(width: number): string[] {
 		const w = Math.max(1, width);
-		return this.cache.lines(w, undefined, () => landedLines(this.text, this.theme, w, this.pad));
+		return this.cache.keyed([w, this.text, this.theme, this.pad], () =>
+			landedLines(this.text, this.theme, w, this.pad),
+		);
 	}
 }
 

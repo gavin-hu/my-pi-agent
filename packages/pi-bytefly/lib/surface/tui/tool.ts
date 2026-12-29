@@ -390,7 +390,7 @@ export class TailResult<Row> implements Component {
 
 	render(width: number): string[] {
 		const w = Math.max(1, width);
-		return this.cache.lines(w, undefined, () => this.build(w));
+		return this.cache.keyed([w, this.input, this.theme], () => this.build(w));
 	}
 
 	private build(w: number): string[] {

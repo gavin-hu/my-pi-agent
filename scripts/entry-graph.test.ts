@@ -176,13 +176,15 @@ function staticClosureOf(entry: string, packs: readonly Pack[]): string[] {
  * `host/env.ts` split into `environment.ts`, `worktree.ts` and `session-context.ts` (the worktree
  * module now reaches `process-state.ts` through its typed slot), when `surface/page/paths.ts` and
  * `surface/web/breakpoints.ts` became pure leaves off the look modules, and when the team store's
- * empty-dir helper moved into the extension.
+ * empty-dir helper moved into the extension. Raised by three for `bytefly` when the transcript
+ * block split its per-tool policy, typed row state and ANSI call rewriting into `policy.ts`,
+ * `row-state.ts` and `ansi.ts`, replacing its tool-name sets and escaped-string surgery.
  */
 const BASELINE: Readonly<Record<string, number>> = {
 	"packages/pi-bytefly-code/extensions/codebase/index.ts": 38,
 	"packages/pi-bytefly-team/extensions/team/index.ts": 125,
 	"packages/pi-bytefly-wechat/extensions/wechat/index.ts": 48,
-	"packages/pi-bytefly/extensions/bytefly/index.ts": 108,
+	"packages/pi-bytefly/extensions/bytefly/index.ts": 111,
 	"packages/pi-bytefly/extensions/capability/index.ts": 15,
 	"packages/pi-bytefly/extensions/code/index.ts": 39,
 	"packages/pi-bytefly/extensions/context/index.ts": 9,

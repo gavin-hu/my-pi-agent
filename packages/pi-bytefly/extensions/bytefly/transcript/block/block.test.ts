@@ -6,8 +6,11 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI, Theme } from "@earendil-works/pi-coding-agent";
-import { type Component, Container, stripTerminalSequences, Text } from "@earendil-works/pi-tui";
+import { type Component, Container, stripTerminalSequences, Text, visibleWidth } from "@earendil-works/pi-tui";
 import { expandHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { diffBody, readDiff } from "./diff.ts";
+import { listSummary, shellOutcome } from "./outcome.ts";
+import { policyFor } from "./policy.ts";
 import { registerToolBlocks } from "./register.ts";
 
 const CODE: Record<string, number> = {
@@ -35,6 +38,7 @@ const theme = {
 	fg: (token: string, text: string) => `${open(token)}${text}\u001b[39m`,
 	bold: (text: string) => `\u001b[1m${text}\u001b[22m`,
 	bg: (_token: string, text: string) => text,
+	inverse: (text: string) => text,
 } as unknown as Theme;
 
 /** The kit's expand hint in this theme, stripped for containment checks. */
@@ -57,14 +61,16 @@ interface Renderer {
 
 type Resolver = (toolName: string, next: () => Renderer | undefined) => Renderer;
 
-function resolverFor(toolName: string, base: Renderer): Renderer {
+type ReportFailure = (toolName: string, phase: "call" | "result", error: unknown) => void;
+
+function resolverFor(toolName: string, base: Renderer, reportFailure?: ReportFailure): Renderer {
 	let resolver: Resolver | undefined;
 	const pi = {
 		registerToolRenderer: (fn: Resolver) => {
 			resolver = fn;
 		},
 	} as unknown as ExtensionAPI;
-	registerToolBlocks(pi);
+	registerToolBlocks(pi, undefined, undefined, reportFailure);
 	const wrapped = resolver?.(toolName, () => base);
 	if (wrapped === undefined) throw new Error(`no renderer for ${toolName}`);
 	return wrapped;
@@ -321,6 +327,19 @@ describe("grep/find/ls list blocks", () => {
 		expect(plain(expanded.call).match(/30 hits/g)).toHaveLength(1);
 	});
 
+	test("counts hidden rows from the rendered body when wrapped rows grow", () => {
+		const resolver = resolverFor("grep", hostListBase(GREP_CALL, 15, undefined));
+		const lines = Array.from({ length: 14 }, (_, index) => `src/file${index}.ts:${index + 1}: ${"word ".repeat(12)}`);
+		const result: HostResult = { content: [{ type: "text", text: lines.join("\n") }] };
+		const session: Session = { state: {} };
+		const collapsed = draw(resolver, { pattern: "needle", path: "src" }, result, { width: 24 }, session);
+		const expanded = draw(resolver, { pattern: "needle", path: "src" }, result, { width: 24, expanded: true }, session);
+		const match = /… (\d+) more lines/.exec(plain(collapsed.body));
+		expect(match).not.toBeNull();
+		const hidden = Number(match?.[1]);
+		expect(hidden).toBe(textLines(expanded.body).length - (textLines(collapsed.body).length - 1));
+	});
+
 	test("grep counts match rows, not context rows", () => {
 		const resolver = resolverFor("grep", hostListBase(GREP_CALL, 15, undefined));
 		const result: HostResult = {
@@ -402,6 +421,124 @@ describe("grep/find/ls list blocks", () => {
 			{ isError: true },
 		);
 		expect(plain(failed.call).trim()).not.toContain("hits");
+	});
+});
+
+describe("tool policy and row state", () => {
+	test("classifies the special tools and leaves an unknown tool generic", () => {
+		expect(policyFor("edit")).toMatchObject({ resultOnCall: true, packDrawn: true });
+		expect(policyFor("write")).toMatchObject({ resultOnCall: true, write: true });
+		expect(policyFor("grep")).toMatchObject({ compacted: true, listNoun: "hit" });
+		expect(policyFor("find")).toMatchObject({ compacted: true, listNoun: "entry" });
+		expect(policyFor("ls")).toMatchObject({ compacted: true, listNoun: "entry" });
+		expect(policyFor("bash")).toMatchObject({ shell: true });
+		expect(policyFor("powershell")).toMatchObject({ shell: true });
+		expect(policyFor("read")).toMatchObject({ foldedError: true });
+		expect(policyFor("mcp__fresh")).toEqual(policyFor("some_unknown_tool"));
+	});
+
+	test("reads list counts and shell outcomes through the typed adapters", () => {
+		expect(listSummary("grep", { content: [{ type: "text", text: "No matches found" }] })).toEqual({
+			count: 0,
+			noun: "hit",
+		});
+		expect(listSummary("ls", { content: [{ type: "text", text: "(empty directory)" }] })).toEqual({
+			count: 0,
+			noun: "entry",
+		});
+		expect(listSummary("read", { content: [{ type: "text", text: "a file" }] })).toBeUndefined();
+		const failed = shellOutcome(
+			{ content: [{ type: "text", text: "\n\nCommand exited with code 7" }], details: undefined },
+			{ isPartial: false, isError: true },
+		);
+		expect(failed).toMatchObject({ exit: 7, failed: true });
+		const warning = shellOutcome(
+			{
+				content: [{ type: "text", text: "out" }],
+				details: { truncation: { truncated: true, truncatedBy: "lines", outputLines: 2, totalLines: 9 } },
+			},
+			{ isPartial: false, isError: false, durationMs: 100 },
+		);
+		expect(warning.warnings).toEqual(["Truncated: showing 2 of 9 lines"]);
+	});
+
+	test("tolerates streaming base failures and reports unexpected ones", () => {
+		const failures: Array<{ tool: string; phase: string; message: string }> = [];
+		const report: ReportFailure = (tool, phase, error) => {
+			failures.push({ tool, phase, message: error instanceof Error ? error.message : String(error) });
+		};
+		const base: Renderer = {
+			renderCall() {
+				throw new Error("call failed");
+			},
+			renderResult() {
+				return new Container();
+			},
+		};
+		const resolver = resolverFor("bash", base, report);
+		const streaming = draw(resolver, { command: "x" }, undefined, { isPartial: true }, { state: {} });
+		expect(plain(streaming.call)).toContain("bash x");
+		expect(failures).toEqual([]);
+		const settled = draw(resolver, { command: "x" }, undefined, { isPartial: false }, { state: {} });
+		expect(plain(settled.call)).toContain("bash x");
+		expect(failures).toEqual([{ tool: "bash", phase: "call", message: "call failed" }]);
+
+		const resultFailures: Array<{ tool: string; phase: string; message: string }> = [];
+		const resultBase: Renderer = {
+			renderCall(_args, active, context) {
+				const text = (context.lastComponent as Text | undefined) ?? new Text("", 0, 0);
+				text.setText(active.fg("toolTitle", active.bold("grep")));
+				return text;
+			},
+			renderResult() {
+				throw new Error("result failed");
+			},
+		};
+		const resultResolver = resolverFor("grep", resultBase, (tool, phase, error) => {
+			resultFailures.push({ tool, phase, message: error instanceof Error ? error.message : String(error) });
+		});
+		const partial = draw(
+			resultResolver,
+			{ pattern: "x" },
+			{ content: [{ type: "text", text: "hit" }] },
+			{ isPartial: true },
+			{ state: {} },
+		);
+		expect(plain(partial.body)).toContain("hit");
+		expect(resultFailures).toEqual([]);
+		const final = draw(
+			resultResolver,
+			{ pattern: "x" },
+			{ content: [{ type: "text", text: "hit" }] },
+			{},
+			{ state: {} },
+		);
+		expect(plain(final.body)).toContain("hit");
+		expect(resultFailures).toEqual([{ tool: "grep", phase: "result", message: "result failed" }]);
+	});
+
+	test("hands the host its own component back across repaints through the row state", () => {
+		const seen: unknown[] = [];
+		let created: Component | undefined;
+		const base: Renderer = {
+			renderCall(_args, active, context) {
+				const previous = context.lastComponent;
+				seen.push(previous);
+				const text = (previous as Text | undefined) ?? new Text("", 0, 0);
+				if (previous === undefined) created = text;
+				text.setText(active.fg("toolTitle", active.bold("grep")));
+				return text;
+			},
+			renderResult() {
+				return new Container();
+			},
+		};
+		const resolver = resolverFor("grep", base);
+		const session: Session = { state: {} };
+		draw(resolver, { pattern: "x" }, undefined, {}, session);
+		draw(resolver, { pattern: "x" }, undefined, {}, session);
+		expect(seen[0]).toBeUndefined();
+		expect(seen[1]).toBe(created);
 	});
 });
 
@@ -586,5 +723,15 @@ describe("built-in command and file blocks", () => {
 		expect(plain(quick.call)).not.toContain("400ms");
 		expect(plain(quick.call)).toContain("const settled = true");
 		expect(plain(quick.call)).not.toContain("stale = true");
+	});
+
+	test("edit diff wraps wide glyphs by terminal columns and fits narrow widths", () => {
+		const doc = readDiff("+1 const 漢字漢字漢字漢字漢字 = 1");
+		for (const width of [20, 12, 8, 5]) {
+			const lines = diffBody(doc, width, theme, { expanded: true });
+			for (const line of lines) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
+		}
+		const wrapped = diffBody(doc, 20, theme, { expanded: true });
+		expect(textLines(wrapped).some((line) => line.includes("\\"))).toBe(true);
 	});
 });
