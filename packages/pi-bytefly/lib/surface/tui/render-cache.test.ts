@@ -31,6 +31,14 @@ describe("RenderCache.lines", () => {
 		expect(built).toBe(3);
 	});
 
+	test("never serves keyed lines from a lines build or the reverse", () => {
+		const cache = new RenderCache();
+		expect(cache.lines(40, undefined, () => ["L"])).toEqual(["L"]);
+		expect(cache.keyed([40], () => ["K"])).toEqual(["K"]);
+		expect(cache.lines(40, undefined, () => ["L2"])).toEqual(["L2"]);
+		expect(cache.keyed([40], () => ["K2"])).toEqual(["K2"]);
+	});
+
 	test("invalidate drops the memo", () => {
 		const cache = new RenderCache();
 		let built = 0;

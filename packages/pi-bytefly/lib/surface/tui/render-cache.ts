@@ -29,6 +29,8 @@
 
 /** A memoized line set: the last width and source, and what they produced. */
 export class RenderCache {
+	/** Which form built `cached`, so one mode can never serve the other's lines. */
+	private mode: "lines" | "keyed" | undefined;
 	private width: number | null = null;
 	private source: readonly string[] | undefined;
 	/** The last key's parts, for the value-keyed form; `undefined` until one is set. */
@@ -42,10 +44,12 @@ export class RenderCache {
 	 * output is derived from state the caller invalidates instead.
 	 */
 	lines(width: number, source: readonly string[] | undefined, build: () => string[]): string[] {
-		if (this.width === width && this.source === source) return this.cached;
+		if (this.mode === "lines" && this.width === width && this.source === source) return this.cached;
 		this.cached = build();
+		this.mode = "lines";
 		this.width = width;
 		this.source = source;
+		this.parts = undefined;
 		return this.cached;
 	}
 
@@ -64,6 +68,7 @@ export class RenderCache {
 	keyed(parts: readonly unknown[], build: () => string[]): string[] {
 		const previous = this.parts;
 		if (
+			this.mode === "keyed" &&
 			previous !== undefined &&
 			previous.length === parts.length &&
 			previous.every((part, at) => part === parts[at])
@@ -71,13 +76,18 @@ export class RenderCache {
 			return this.cached;
 		}
 		this.cached = build();
+		this.mode = "keyed";
 		this.parts = [...parts];
+		this.width = null;
+		this.source = undefined;
 		return this.cached;
 	}
 
 	/** Drop the memo; call from the component's `invalidate()`. */
 	invalidate(): void {
+		this.mode = undefined;
 		this.width = null;
+		this.source = undefined;
 		this.parts = undefined;
 		this.cached = [];
 	}
