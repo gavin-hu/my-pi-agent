@@ -4,9 +4,10 @@
  * Every tool call is composed through the shared policy stack — the capability profile mode plus any
  * active mode another extension contributes (plan mode collects through the same bus) — and answers
  * `allow`, `ask` or `deny`. The ask tier uses the policy kit's gate: one dialog per call, a yes that
- * lives for the session on the branch, and a fail-closed refusal with no UI. Each session's prompt
- * carries this extension's contract, environment, active policy and sandbox status, retained to its
- * newest copy; advisory tool guidance and missing-program repair live in `tool-guide`.
+ * lives for the session on the branch, and a fail-closed refusal with no UI. The profile the user
+ * chose rides the branch as a custom entry, so `/resume` and `/tree` follow it, while `process.env`
+ * is only the derived value a child session inherits. The session's prompt carries this extension's
+ * brief, retained to its newest copy; advisory tool guidance lives in `tool-guide`.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -25,6 +26,7 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { collectSandboxBackend } from "@gavin-hu/pi-bytefly/lib/host/sandbox.ts";
 import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
+import { createEnvironmentSource, modelBrief, statusBrief, type CapabilityBrief } from "./brief.ts";
 import {
 	addCapabilityGrant,
 	capabilityRepoRoot,
@@ -35,9 +37,9 @@ import {
 } from "./config.ts";
 import { explainCommand, formatExplanation } from "./explain.ts";
 import { capabilityMode, type CapabilityProfile, type CapabilityRule } from "./profile.ts";
-import { contractText, environmentLine } from "./register.ts";
+import { existsIn, scopeResolver, temporaryIn } from "./shell/scope.ts";
 
-export { existsIn, temporaryIn } from "./shell/scope.ts";
+export { existsIn, temporaryIn };
 
 /** The custom type the injected index carries, so a stale copy can be pruned and a quotation kept. */
 export const CAPABILITY_CONTEXT_TYPE = "capability-context";
@@ -45,26 +47,47 @@ export const CAPABILITY_CONTEXT_TYPE = "capability-context";
 /** The custom entry a capability session yes is recorded in. */
 export const CAPABILITY_ASK_ENTRY = "capability-ask";
 
+/** The custom entry the person's chosen profile is recorded in, so the branch carries the setting. */
+export const CAPABILITY_PROFILE_ENTRY = "capability-profile";
+
 /** The command's words, besides asking for the state. */
 const VERBS = ["on", "off", "snippets", "status", "profile", "explain", "grants", "revoke"] as const;
 
-/** What the gate remembers for one session: the profile and the legacy snippets toggle. */
-interface State {
+const PROFILE_SETTINGS: ReadonlySet<string> = new Set(["workspace", "strict", "off"]);
+
+interface BranchProfile {
 	profile: CapabilitySetting;
-	snippets: boolean;
+	/** The last non-off setting on the branch, which `/capability on` restores. */
+	saved?: CapabilityProfile;
+}
+
+/** Replay a branch's profile entries: the last valid entry wins, malformed entries are skipped. */
+function branchProfileOf(entries: readonly unknown[]): BranchProfile | undefined {
+	let profile: CapabilitySetting | undefined;
+	let saved: CapabilityProfile | undefined;
+	for (const raw of entries) {
+		if (typeof raw !== "object" || raw === null) continue;
+		const entry = raw as { type?: unknown; customType?: unknown; data?: unknown };
+		if (entry.type !== "custom" || entry.customType !== CAPABILITY_PROFILE_ENTRY) continue;
+		const value = (entry.data as { profile?: unknown } | undefined)?.profile;
+		if (typeof value !== "string" || !PROFILE_SETTINGS.has(value)) continue;
+		profile = value as CapabilitySetting;
+		if (value !== "off") saved = value as CapabilityProfile;
+	}
+	if (profile === undefined) return undefined;
+	return saved === undefined ? { profile } : { profile, saved };
 }
 
 /** The factory: it only registers. Every hook reads the state the command sets. */
 export default function capability(pi: ExtensionAPI): void {
 	if (!isExtensionEnabled("capability")) return;
-	let state: State = { profile: "workspace", snippets: false };
+	/** The effective session setting: a profile or `off`. */
+	let profile: CapabilitySetting = "workspace";
 	/** The profile `/capability off` suspended, restored by `/capability on`. */
 	let savedProfile: CapabilityProfile = "workspace";
-	/**
-	 * The environment line, kept only while the answer is a commit-bearing repository: an unborn or
-	 * non-git directory may become a repository mid-session, so those are asked again next turn.
-	 */
-	let envCache: { root: string; line: string } | undefined;
+	/** The session's default setting, used when the branch carries no profile entry. */
+	let baseProfile: CapabilitySetting = "workspace";
+	const environment = createEnvironmentSource(pi);
 	/** The policy table facets contribute at session start; base rows answer until then. */
 	let policyTable: PolicyTable = buildPolicyTable();
 	/** Effective rules loaded from bytefly.json: user rules, tightened project rules and repo grants. */
@@ -74,13 +97,25 @@ export default function capability(pi: ExtensionAPI): void {
 	let profileEnvSaved = false;
 	let previousProfileEnv: string | undefined;
 	let sessionActive = false;
-	const publishProfile = (profile: CapabilitySetting): void => {
+	const sessionPaths = (root: string) => ({
+		root,
+		scope: scopeResolver({ root, platform: process.platform }),
+		exists: existsIn(root, process.platform),
+	});
+	/** The session's scope resolver and script check, cached until its root changes. */
+	let cachedPaths: ReturnType<typeof sessionPaths> | undefined;
+	const pathsFor = (root: string) => {
+		if (cachedPaths !== undefined && cachedPaths.root === root) return cachedPaths;
+		cachedPaths = sessionPaths(root);
+		return cachedPaths;
+	};
+	const publishProfile = (next: CapabilitySetting): void => {
 		if (!sessionActive) return;
 		if (!profileEnvSaved) {
 			previousProfileEnv = process.env[ENV_CAPABILITY_PROFILE];
 			profileEnvSaved = true;
 		}
-		process.env[ENV_CAPABILITY_PROFILE] = profile;
+		process.env[ENV_CAPABILITY_PROFILE] = next;
 	};
 	const restoreProfileEnv = (): void => {
 		if (!profileEnvSaved) return;
@@ -88,6 +123,11 @@ export default function capability(pi: ExtensionAPI): void {
 		else process.env[ENV_CAPABILITY_PROFILE] = previousProfileEnv;
 		profileEnvSaved = false;
 	};
+	/**
+	 * The profile a child session inherits through the process env. It is a derived mirror of the
+	 * active session's setting, passed only so a child process starts on its parent's profile; the
+	 * branch entry is this session's truth once it exists.
+	 */
 	const inheritedProfile = (): CapabilitySetting | undefined => {
 		const raw = process.env[ENV_CAPABILITY_PROFILE]?.trim().toLowerCase();
 		return raw === "workspace" || raw === "strict" || raw === "off" ? raw : undefined;
@@ -116,36 +156,54 @@ export default function capability(pi: ExtensionAPI): void {
 		}));
 	const claimGate = (): void => {
 		stopGate?.();
-		stopGate = registerPolicyGate(pi, () => state.profile !== "off");
+		stopGate = registerPolicyGate(pi, () => profile !== "off");
 	};
 	claimGate();
 
-	const environmentFor = async (ctx: { cwd: string }): Promise<string> => {
-		const root = effectiveCwdOf(ctx);
-		if (envCache !== undefined && envCache.root === root) return envCache.line;
-		try {
-			const { repoStateFor } = await import("@gavin-hu/pi-bytefly/lib/host/git/read.ts");
-			const found = await repoStateFor(pi, root);
-			const line = environmentLine(found);
-			envCache = found.kind === "repo" ? { root, line } : undefined;
-			return line;
-		} catch {
-			return "env      unknown";
-		}
+	const initialSaved = (next: CapabilitySetting): CapabilityProfile => (next === "off" ? "workspace" : next);
+	const installProfile = (next: CapabilitySetting, saved: CapabilityProfile, record: boolean): void => {
+		profile = next;
+		savedProfile = saved;
+		publishProfile(next);
+		if (record) pi.appendEntry(CAPABILITY_PROFILE_ENTRY, { profile: next });
 	};
+	const changeProfile = (next: CapabilitySetting): void => {
+		if (next === profile) return;
+		const saved = next === "off" ? (profile === "off" ? savedProfile : profile) : next;
+		installProfile(next, saved, true);
+	};
+	const restoreBranchProfile = (ctx: { sessionManager?: { getBranch?: () => unknown[] } } | undefined): void => {
+		const entries = ctx?.sessionManager?.getBranch?.() ?? [];
+		const found = branchProfileOf(entries);
+		const fallback = baseProfile === "off" ? "workspace" : baseProfile;
+		if (found === undefined) {
+			installProfile(baseProfile, initialSaved(baseProfile), false);
+			return;
+		}
+		const saved = found.profile === "off" ? (found.saved ?? fallback) : found.profile;
+		installProfile(found.profile, saved, false);
+	};
+	const briefFor = async (ctx: { cwd: string }): Promise<CapabilityBrief> => ({
+		profile,
+		environment: await environment.lineFor(effectiveCwdOf(ctx)),
+		sandbox: collectSandboxBackend(pi),
+	});
 
 	pi.on("session_start", (_event, ctx) => {
 		const cwd = (ctx as { cwd?: string } | undefined)?.cwd;
 		const loaded = refreshConfig(cwd === undefined ? process.cwd() : effectiveCwdOf({ cwd }));
-		const profile = inheritedProfile() ?? loaded.profile;
-		state = { profile, snippets: false };
-		savedProfile = profile === "off" ? "workspace" : profile;
+		baseProfile = inheritedProfile() ?? loaded.profile;
 		sessionActive = true;
-		publishProfile(profile);
-		envCache = undefined;
+		environment.reset();
+		cachedPaths = undefined;
 		policyTable = buildPolicyTable(collectPolicyContributions(pi));
 		askGate = undefined;
 		claimGate();
+		restoreBranchProfile(ctx);
+	});
+
+	pi.on("session_tree", (_event, ctx) => {
+		restoreBranchProfile(ctx);
 	});
 
 	pi.on("session_shutdown", () => {
@@ -154,15 +212,22 @@ export default function capability(pi: ExtensionAPI): void {
 		stopGate = undefined;
 		askGate?.clear();
 		restoreProfileEnv();
+		environment.reset();
+		cachedPaths = undefined;
 	});
 
 	pi.on("tool_call", async (event, ctx) => {
-		if (state.profile === "off") return undefined;
+		const active = profile;
+		if (active === "off") return undefined;
+		const root = effectiveCwdOf(ctx);
+		const paths = pathsFor(root);
 		const profileMode = capabilityMode({
-			profile: state.profile,
-			root: effectiveCwdOf(ctx),
+			profile: active,
+			root,
 			platform: process.platform,
 			rules,
+			scope: paths.scope,
+			exists: paths.exists,
 		});
 		const policy = stack([...collectPolicyModes(pi), profileMode], {
 			tools: (name) => pi.getAllTools().find((tool) => tool.name === name),
@@ -180,12 +245,12 @@ export default function capability(pi: ExtensionAPI): void {
 	// The index is one message per session, so the model has the policy and environment before it
 	// reaches for a shell.
 	pi.on("before_agent_start", async (_event, ctx) => {
-		if (state.profile === "off") return undefined;
-		const env = await environmentFor(ctx);
+		if (profile === "off") return undefined;
+		const brief = await briefFor(ctx);
 		return {
 			message: {
 				customType: CAPABILITY_CONTEXT_TYPE,
-				content: `${contractText()}\n${env}\npolicy   ${state.profile}\nsandbox  ${collectSandboxBackend(pi) ?? "none"}`,
+				content: modelBrief(brief),
 				display: false,
 			},
 		};
@@ -193,7 +258,7 @@ export default function capability(pi: ExtensionAPI): void {
 
 	// `before_agent_start` injects one per session; a `/resume` replays the old ones, so keep the newest.
 	pi.on("context", (event) => {
-		const kept = retainNewest(event.messages, isCapabilityContext, { active: state.profile !== "off" });
+		const kept = retainNewest(event.messages, isCapabilityContext, { active: profile !== "off" });
 		return kept ? { messages: kept } : undefined;
 	});
 
@@ -212,16 +277,10 @@ export default function capability(pi: ExtensionAPI): void {
 			const verb = (space < 0 ? text : text.slice(0, space)).toLowerCase();
 			const rest = space < 0 ? "" : text.slice(space + 1).trim();
 			if (verb === "off") {
-				if (state.profile !== "off") {
-					savedProfile = state.profile;
-					state = { ...state, profile: "off" };
-					publishProfile("off");
-				}
+				changeProfile("off");
 			} else if (verb === "on") {
-				state = { ...state, profile: savedProfile };
-				publishProfile(savedProfile);
+				if (profile === "off") changeProfile(savedProfile);
 			} else if (verb === "snippets") {
-				state = { ...state, snippets: !state.snippets };
 				ctx.ui.notify(
 					`capability: \`snippets\` is a legacy no-op — shell forms are no longer blocked; use \`/capability profile\` or an allow answer.`,
 					"warning",
@@ -229,9 +288,7 @@ export default function capability(pi: ExtensionAPI): void {
 			} else if (verb === "profile") {
 				const next = rest.toLowerCase();
 				if (next === "workspace" || next === "strict" || next === "off") {
-					if (next === "off") savedProfile = state.profile === "off" ? savedProfile : state.profile;
-					state = { ...state, profile: next };
-					publishProfile(next);
+					changeProfile(next);
 				} else {
 					ctx.ui.notify(`\`/capability profile\` takes workspace, strict or off — not "${rest}".`, "warning");
 					return;
@@ -241,12 +298,17 @@ export default function capability(pi: ExtensionAPI): void {
 					ctx.ui.notify("`/capability explain` needs a command.", "warning");
 					return;
 				}
-				const profile = state.profile === "off" ? "workspace" : state.profile;
+				const active = profile === "off" ? "workspace" : profile;
+				const root = effectiveCwdOf(ctx);
+				const paths = pathsFor(root);
 				const explanation = explainCommand(rest, {
-					profile,
-					root: effectiveCwdOf(ctx),
+					profile: active,
+					root,
+					platform: process.platform,
 					shell: process.platform === "win32" ? "powershell" : "posix",
 					rules,
+					scope: paths.scope,
+					exists: paths.exists,
 				});
 				ctx.ui.notify(`${rest}\n${formatExplanation(explanation)}`, "info");
 				return;
@@ -284,11 +346,7 @@ export default function capability(pi: ExtensionAPI): void {
 				);
 				return;
 			}
-			const how = `profile ${state.profile}, snippets ${state.snippets ? "allowed" : "refused"}`;
-			const env = await environmentFor(ctx);
-			const status = `${how}\n${env}\npolicy   ${state.profile}\nsandbox  ${collectSandboxBackend(pi) ?? "none"}`;
-			const notice = state.profile === "off" ? status : `${status}\n\n${contractText()}`;
-			ctx.ui.notify(notice, "info");
+			ctx.ui.notify(statusBrief(await briefFor(ctx)), "info");
 		},
 	});
 }
