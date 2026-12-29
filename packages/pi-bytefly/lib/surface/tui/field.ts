@@ -112,8 +112,16 @@ export class Field {
 	handle(data: string): FieldOutcome {
 		// The editor takes every key, `Esc` included: it leaves the edit rather than the screen.
 		if (this.editor !== undefined) {
-			if (matchesKey(data, Key.escape)) this.editor.cancel();
-			else this.editor.editor.handleInput(data);
+			if (matchesKey(data, Key.escape)) {
+				const { editor, cancel } = this.editor;
+				// Drop ownership before the callback runs, so a cancel that only cleans up the
+				// screen's own state cannot leave the field swallowing every later key.
+				editor.focused = false;
+				this.editor = undefined;
+				cancel();
+			} else {
+				this.editor.editor.handleInput(data);
+			}
 			this.requestRender();
 			return "consumed";
 		}
