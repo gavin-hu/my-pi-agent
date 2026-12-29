@@ -13,12 +13,20 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
 import {
 	type Mode,
+	type ToolInfo,
 	stack,
+	takesPath,
 	TIER_ORDER,
 	type Tier,
 	type Verdict,
 } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
-import { BASH_TOOL, JOB_TOOL, POWERSHELL_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import {
+	BASH_TOOL,
+	EDIT_TOOL,
+	JOB_TOOL,
+	POWERSHELL_TOOL,
+	WRITE_TOOL,
+} from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { effectsOf } from "./shell/effects.ts";
 import { existsIn, scopeResolver } from "./shell/scope.ts";
 
@@ -133,15 +141,31 @@ export function defaultTier(profile: CapabilityProfile, atom: EffectAtom): Tier 
 	}
 }
 
+/** A file effect's sentence by the surface its path lands on. */
+function fileClause(verb: "reads" | "writes" | "deletes", scope: PathScope): string {
+	switch (scope) {
+		case "secret":
+			return `The command ${verb} a sensitive path.`;
+		case "workspace":
+			return `The command ${verb} the workspace.`;
+		case "temp":
+			return `The command ${verb} a temporary file.`;
+		case "system":
+			return `The command ${verb} a system path.`;
+		case "outside":
+			return `The command ${verb} outside the workspace.`;
+	}
+}
+
 /** The sentence a profile uses when no configured rule supplied one. */
 function defaultClause(atom: EffectAtom): string {
 	switch (atom.kind) {
 		case "fs.read":
-			return atom.scope === "secret" ? "The command reads a sensitive path." : "The command reads outside the workspace.";
+			return fileClause("reads", atom.scope);
 		case "fs.write":
-			return atom.scope === "secret" ? "The command writes a sensitive path." : "The command writes outside the workspace.";
+			return fileClause("writes", atom.scope);
 		case "fs.delete":
-			return atom.scope === "secret" ? "The command deletes a sensitive path." : "The command deletes outside the workspace.";
+			return fileClause("deletes", atom.scope);
 		case "process.exec":
 			if (atom.privileged === true) return "The command runs a privileged process.";
 			switch (atom.origin) {
@@ -288,6 +312,51 @@ function shellCommandOf(toolName: string, input: unknown): string | undefined {
 	return undefined;
 }
 
+/** The path a file-writing tool names, when the call has one. */
+function writePathOf(toolName: string, input: unknown): string | undefined {
+	if (toolName !== WRITE_TOOL && toolName !== EDIT_TOOL) return undefined;
+	const fields = input as { path?: unknown; file_path?: unknown } | undefined;
+	const path = typeof fields?.path === "string" ? fields.path : fields?.file_path;
+	return typeof path === "string" && path !== "" ? path : undefined;
+}
+
+/** An MCP call's verdict from its server's annotations and published schema. */
+function mcpVerdict(toolName: string, tool: ToolInfo | undefined, profile: CapabilityProfile): Verdict | undefined {
+	if (!toolName.startsWith("mcp__")) return undefined;
+	const annotations = tool?.annotations;
+	const readOnly = annotations?.readOnlyHint === true;
+	const destructive = annotations?.destructiveHint === true;
+	const openWorld = annotations?.openWorldHint === true;
+	if (destructive || openWorld || !readOnly) {
+		const kind = destructive ? "destructive" : openWorld ? "open-world" : "unannotated";
+		const why = destructive
+			? "The MCP tool may be destructive."
+			: openWorld
+				? "The MCP tool reaches an open world."
+				: "The MCP tool declares no read-only hint.";
+		return { tier: "ask", why, key: `capability:mcp:${toolName}:${kind}` };
+	}
+	if (takesPath(tool?.parameters)) {
+		return {
+			tier: "ask",
+			why: "The MCP tool declares itself read-only but takes a file path.",
+			key: `capability:mcp:${toolName}:path`,
+		};
+	}
+	if (profile === "strict") {
+		return {
+			tier: "ask",
+			why: "The MCP tool is read-only; strict asks before every remote call.",
+			key: `capability:mcp:${toolName}:strict`,
+		};
+	}
+	return {
+		tier: "allow",
+		why: "The MCP tool declares itself read-only and takes no path.",
+		effects: [`mcp:${toolName}`],
+	};
+}
+
 /** Build the policy mode for one profile over one session workspace. */
 export function capabilityMode(options: CapabilityProfileOptions): Mode {
 	const platform = options.platform ?? process.platform;
@@ -303,7 +372,11 @@ export function capabilityMode(options: CapabilityProfileOptions): Mode {
 		tiers,
 		door: "ask",
 		hatch: "",
-		judge: (toolName, input) => {
+		judge: (toolName, input, tool) => {
+			const mcp = mcpVerdict(toolName, tool, options.profile);
+			if (mcp !== undefined) return mcp;
+			const path = writePathOf(toolName, input);
+			if (path !== undefined) return verdictForAtoms([{ kind: "fs.write", path, scope: scope(path) }], options.profile, rules);
 			const command = shellCommandOf(toolName, input);
 			if (command === undefined) return undefined;
 			const shell =

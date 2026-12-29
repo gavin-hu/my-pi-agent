@@ -5,7 +5,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { PathScope } from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
-import { stack } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import { stack, type ToolInfo } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { BASH_TOOL, POWERSHELL_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { capabilityMode, type CapabilityProfileOptions } from "./profile.ts";
 
@@ -71,6 +71,50 @@ describe("the workspace profile", () => {
 		const answer = policy.verdict(POWERSHELL_TOOL, { command: "Get-ChildItem" });
 		expect(answer.tier).toBe("ask");
 		expect(answer.why).toContain("could not be classified");
+	});
+});
+
+describe("file-writing tools and MCP", () => {
+	test("asks when a write or edit lands outside the workspace, and strict asks inside too", () => {
+		const workspacePolicy = stack([capabilityMode(options("workspace"))]);
+		expect(workspacePolicy.verdict("write", { path: "src/a.ts" }).tier).toBe("allow");
+		expect(workspacePolicy.verdict("write", { path: "/etc/hosts" }).tier).toBe("ask");
+		expect(workspacePolicy.verdict("edit", { path: "~/x.ts" }).tier).toBe("ask");
+		const strictPolicy = stack([capabilityMode(options("strict"))]);
+		const strict = strictPolicy.verdict("write", { path: "src/a.ts" });
+		expect(strict.tier).toBe("ask");
+		expect(strict.why).toContain("writes the workspace");
+	});
+
+	test("judges MCP tools by annotations and schema", () => {
+		const tools = new Map<string, ToolInfo>([
+			[
+				"mcp__ok",
+				{
+					annotations: { readOnlyHint: true },
+					parameters: { type: "object", properties: { query: { type: "string" } } },
+				},
+			],
+			[
+				"mcp__path",
+				{
+					annotations: { readOnlyHint: true },
+					parameters: { type: "object", properties: { path: { type: "string" } } },
+				},
+			],
+			["mcp__danger", { annotations: { destructiveHint: true } }],
+			["mcp__world", { annotations: { openWorldHint: true } }],
+			["mcp__bare", {}],
+		]);
+		const lookup = (name: string) => tools.get(name);
+		const workspacePolicy = stack([capabilityMode(options("workspace"))], { tools: lookup });
+		expect(workspacePolicy.verdict("mcp__ok").tier).toBe("allow");
+		expect(workspacePolicy.verdict("mcp__path").tier).toBe("ask");
+		expect(workspacePolicy.verdict("mcp__danger").tier).toBe("ask");
+		expect(workspacePolicy.verdict("mcp__world").tier).toBe("ask");
+		expect(workspacePolicy.verdict("mcp__bare").tier).toBe("ask");
+		const strictPolicy = stack([capabilityMode(options("strict"))], { tools: lookup });
+		expect(strictPolicy.verdict("mcp__ok").tier).toBe("ask");
 	});
 });
 

@@ -105,7 +105,7 @@ describe("the catalogue", () => {
 				id: `extra.${index}`,
 			})),
 		};
-		expect(() => settingRows([tooMany])).toThrow(/at most 14 rows/);
+		expect(() => settingRows([tooMany])).toThrow(/at most 15 rows/);
 		const duplicate: SettingsContribution = {
 			rows: [{ ...(CONTRIBUTED.rows[0] as SettingRowContribution), id: "byteflyUi" }],
 		};

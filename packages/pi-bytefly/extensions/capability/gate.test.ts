@@ -188,6 +188,16 @@ describe("the tool_call gate", () => {
 		expect(await gate.call({ toolName: "job", input: { action: "status" } })).toBeUndefined();
 	});
 
+	test("asks when write or edit leaves the workspace", async () => {
+		const gate = harness();
+		expect(await gate.call({ toolName: "write", input: { path: "src/a.ts" } })).toBeUndefined();
+		const outside = await gate.call({ toolName: "write", input: { path: "/etc/hosts" } });
+		expect(outside?.block).toBe(true);
+		expect(outside?.reason).toContain("writes a system path");
+		const edit = await gate.call({ toolName: "edit", input: { path: "~/x.ts" } });
+		expect(edit?.block).toBe(true);
+	});
+
 	test("uses the shared ask gate in the TUI, remembers once per turn, and records session yes on the branch", async () => {
 		let calls = 0;
 		const gate = harness(async () => {
@@ -228,10 +238,12 @@ describe("the tool_call gate", () => {
 			expect(second.notes.at(-1)?.text).toContain("capability:package.run:unpinned:npx");
 			await second.run("revoke capability:package.run:unpinned:npx", second.ctx());
 			expect(second.notes.at(-1)?.text).toContain("revoked");
+			second.handler("session_shutdown")(undefined, second.ctx());
 
 			const third = harness();
 			await third.handler("session_start")(undefined, third.ctx());
 			expect((await third.call(bash("npx pkg")))?.block).toBe(true);
+			third.handler("session_shutdown")(undefined, third.ctx());
 		} finally {
 			if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
 			else process.env.PI_CODING_AGENT_DIR = previous;
@@ -253,11 +265,35 @@ describe("the tool_call gate", () => {
 			const answer = await gate.call(bash("cat file.ts"), ctx);
 			expect(answer?.block).toBe(true);
 			expect(answer?.reason).toContain("starts `cat`");
+			gate.handler("session_shutdown")(undefined, ctx);
 		} finally {
 			if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
 			else process.env.PI_CODING_AGENT_DIR = previous;
 			rmSync(workspace, { recursive: true, force: true });
 			rmSync(agentDir, { recursive: true, force: true });
+		}
+	});
+
+	test("publishes the active profile for child sessions and inherits it back", async () => {
+		const previous = process.env.PI_CAPABILITY_PROFILE;
+		try {
+			delete process.env.PI_CAPABILITY_PROFILE;
+			const first = harness();
+			const ctx = first.ctx();
+			await first.handler("session_start")(undefined, ctx);
+			expect(process.env.PI_CAPABILITY_PROFILE).toBe("workspace");
+			await first.run("profile strict", ctx);
+			expect(process.env.PI_CAPABILITY_PROFILE).toBe("strict");
+			const child = harness();
+			const childCtx = child.ctx();
+			await child.handler("session_start")(undefined, childCtx);
+			expect((await child.call(bash("cat file.ts"), childCtx))?.block).toBe(true);
+			first.handler("session_shutdown")(undefined, ctx);
+			child.handler("session_shutdown")(undefined, childCtx);
+			expect(process.env.PI_CAPABILITY_PROFILE).toBe(previous);
+		} finally {
+			if (previous === undefined) delete process.env.PI_CAPABILITY_PROFILE;
+			else process.env.PI_CAPABILITY_PROFILE = previous;
 		}
 	});
 

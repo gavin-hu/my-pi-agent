@@ -13,7 +13,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
+import { ENV_CAPABILITY_PROFILE, isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
 import { retainNewest } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
 import {
 	buildPolicyTable,
@@ -35,6 +35,7 @@ import {
 	grantForVerdict,
 	loadCapabilityState,
 	removeCapabilityGrant,
+	type CapabilitySetting,
 } from "./config.ts";
 import { explainCommand, formatExplanation } from "./explain.ts";
 import { type Failure, repair } from "./missing.ts";
@@ -55,7 +56,7 @@ const VERBS = ["on", "off", "snippets", "status", "profile", "explain", "grants"
 
 /** What the gate remembers for one session: the profile and the legacy snippets toggle. */
 interface State {
-	profile: CapabilityProfile | "off";
+	profile: CapabilitySetting;
 	snippets: boolean;
 }
 
@@ -80,6 +81,27 @@ export default function capability(pi: ExtensionAPI): void {
 	let grants: CapabilityRule[] = [];
 	let askGate: AskGate | undefined;
 	let stopGate: (() => void) | undefined;
+	let profileEnvSaved = false;
+	let previousProfileEnv: string | undefined;
+	let sessionActive = false;
+	const publishProfile = (profile: CapabilitySetting): void => {
+		if (!sessionActive) return;
+		if (!profileEnvSaved) {
+			previousProfileEnv = process.env[ENV_CAPABILITY_PROFILE];
+			profileEnvSaved = true;
+		}
+		process.env[ENV_CAPABILITY_PROFILE] = profile;
+	};
+	const restoreProfileEnv = (): void => {
+		if (!profileEnvSaved) return;
+		if (previousProfileEnv === undefined) delete process.env[ENV_CAPABILITY_PROFILE];
+		else process.env[ENV_CAPABILITY_PROFILE] = previousProfileEnv;
+		profileEnvSaved = false;
+	};
+	const inheritedProfile = (): CapabilitySetting | undefined => {
+		const raw = process.env[ENV_CAPABILITY_PROFILE]?.trim().toLowerCase();
+		return raw === "workspace" || raw === "strict" || raw === "off" ? raw : undefined;
+	};
 	const refreshConfig = (root: string) => {
 		const loaded = loadCapabilityState(root);
 		rules = loaded.rules;
@@ -126,8 +148,11 @@ export default function capability(pi: ExtensionAPI): void {
 	pi.on("session_start", (_event, ctx) => {
 		const cwd = (ctx as { cwd?: string } | undefined)?.cwd;
 		const loaded = refreshConfig(cwd === undefined ? process.cwd() : effectiveCwdOf({ cwd }));
-		state = { profile: loaded.profile, snippets: false };
-		savedProfile = loaded.profile === "off" ? "workspace" : loaded.profile;
+		const profile = inheritedProfile() ?? loaded.profile;
+		state = { profile, snippets: false };
+		savedProfile = profile === "off" ? "workspace" : profile;
+		sessionActive = true;
+		publishProfile(profile);
 		envCache = undefined;
 		nudged.clear();
 		policyTable = buildPolicyTable(collectPolicyContributions(pi));
@@ -136,10 +161,12 @@ export default function capability(pi: ExtensionAPI): void {
 	});
 
 	pi.on("session_shutdown", () => {
+		sessionActive = false;
 		nudged.clear();
 		stopGate?.();
 		stopGate = undefined;
 		askGate?.clear();
+		restoreProfileEnv();
 	});
 
 	pi.on("tool_call", async (event, ctx) => {
@@ -248,9 +275,11 @@ export default function capability(pi: ExtensionAPI): void {
 				if (state.profile !== "off") {
 					savedProfile = state.profile;
 					state = { ...state, profile: "off" };
+					publishProfile("off");
 				}
 			} else if (verb === "on") {
 				state = { ...state, profile: savedProfile };
+				publishProfile(savedProfile);
 			} else if (verb === "snippets") {
 				state = { ...state, snippets: !state.snippets };
 				ctx.ui.notify(
@@ -262,6 +291,7 @@ export default function capability(pi: ExtensionAPI): void {
 				if (next === "workspace" || next === "strict" || next === "off") {
 					if (next === "off") savedProfile = state.profile === "off" ? savedProfile : state.profile;
 					state = { ...state, profile: next };
+					publishProfile(next);
 				} else {
 					ctx.ui.notify(`\`/capability profile\` takes workspace, strict or off — not "${rest}".`, "warning");
 					return;
