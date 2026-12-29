@@ -153,6 +153,10 @@ ${WEB_LAYER_CSS}
 /* A comment field under 16px makes iOS zoom the whole page on focus. The kit's textarea inherits
    the document's body size, so this page names the one size a field on a phone needs. */
 .bf-composer .bf-textarea,.bf-comment .bf-textarea{font-size:16px}
+/* The refine dialog's field: the kit's own textarea, under a label the dialog's sentence introduces,
+   so the direction a reader types is a field with a name rather than an anonymous box (#1685). */
+.bf-dialog__label{display:block;margin:0 0 6px;color:var(--muted);font:var(--fs-sm) var(--font-ui)}
+.bf-dialog__text{min-height:88px}
 /* Sharing and closing are the two actions a narrow page can afford to put away — a comment in a
    served sheet is shipped text, so it names the role rather than a button's words. Above 640 the
    details is transparent, so the row is still every action it was; at and below it, the panel
@@ -175,7 +179,8 @@ ${WEB_LAYER_CSS}
 }
 /* The reader's shortcut switch: the sheet documents the keys, so its off state is a row
    under them rather than a setting elsewhere. The list dims; the buttons still act. */
-.bf-keys__toggle{display:flex;align-items:center;gap:var(--space-2);margin:var(--space-2) 0 0;padding:var(--space-2) 0 0;border-top:1px solid var(--border);color:var(--muted);font:var(--fs-sm) var(--font-ui);cursor:pointer}
+.bf-keys:has(+.bf-keys__toggle){border-bottom:1px solid var(--border)}
+.bf-keys__toggle{display:flex;align-items:center;gap:var(--space-2);margin:0;padding:var(--space-2) 0 0;color:var(--muted);font:var(--fs-sm) var(--font-ui);cursor:pointer}
 .bf-keys__toggle input{accent-color:var(--accent);margin:0}
 .bf-keys--off{opacity:.55}
 /* The promise, above the body: the same measure as the document, one line per check, its command
@@ -272,8 +277,8 @@ ${WEB_LAYER_CSS}
    was opened on. A thread that belongs to the notes column takes the shell's row rule instead. */
 .bf-comments{display:flex;flex-direction:column;gap:8px;width:100%;max-width:var(--review-measure);margin:0 auto 14px;padding-left:var(--review-gutter)}
 .bf-comments:empty{display:none}
-.bf-comments--orphans{margin-top:26px;padding:var(--space-3) 0 0 var(--review-gutter);border-top:1px dashed var(--border)}
-.bf-comments--orphans>p{margin:0 0 8px;color:var(--muted);font-size:var(--fs-sm)}
+.bf-comments--orphans{margin-top:26px;padding:var(--space-1) 0 0 var(--review-gutter)}
+.bf-comments--orphans>p{margin:0 0 8px;padding-bottom:var(--space-1);border-bottom:2px dashed var(--border);color:var(--muted);font-size:var(--fs-sm)}
 /* The comment is the kit's record: its body, rail, label and quote are the kit's, and this page
    adds only what its own card carries — the head row its controls sit in, the badge a moved note
    wears, and the quiet plane a settled one takes. */
@@ -390,10 +395,6 @@ ${hoverless(".bf-block__add{opacity:1}\n.bf-comment__actions{opacity:1}")}
 .bf-block[hidden]{display:block!important}
 .bf-comments[hidden]{display:flex!important}
 .bf-block:hover,.bf-block--active{background:none;box-shadow:none}
-/* The refine dialog's field: the kit's own textarea, under a label the dialog's sentence introduces,
-   so the direction a reader types is a field with a name rather than an anonymous box (#1685). */
-.bf-dialog__label{display:block;margin:0 0 6px;color:var(--muted);font:var(--fs-sm) var(--font-ui)}
-.bf-dialog__text{min-height:88px}
 .bf-comments{padding-left:0}
 /* The band keeps the screen's rail in its own rule, so paper owes it the same cut the blocks and the
    threads take above: without it a printed promise sits 34px right of the body it belongs to (#1720). */
