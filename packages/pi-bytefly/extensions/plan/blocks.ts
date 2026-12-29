@@ -2,9 +2,9 @@
  * Block model for a plan document (pure).
  *
  * The browser review page anchors comments to source lines, and the plan's
- * existing section parser (`steps.ts`) only splits at headings, so it cannot
- * say where a paragraph or a step begins. This module is the one place that
- * maps markdown to source-line ranges: `planBlocks` splits a plan into
+ * grammar scanner (`doc/scan.ts`) records headings and list items rather than
+ * the block ranges a page renders. This module maps markdown to source-line
+ * ranges over the shared block scanner: `planBlocks` splits a plan into
  * fence-aware blocks (heading, paragraph, list item, code, quote, blank), and
  * the renderer, the feedback codec, and their tests all agree on that shape.
  *
@@ -15,13 +15,13 @@
  */
 
 import {
+	FENCE,
 	type MarkdownAlign,
 	type MarkdownFence,
 	type MarkdownListItem,
 	scanBlocks,
 	splitLines,
 } from "@gavin-hu/pi-bytefly/lib/base/markdown/scan.ts";
-import { FENCE } from "./doc/scan.ts";
 
 /** How a block is rendered and grouped. */
 export type PlanBlockKind = "heading" | "paragraph" | "list" | "code" | "quote" | "table" | "hr" | "blank";

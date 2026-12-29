@@ -26,6 +26,7 @@ import {
 	scanDoc,
 	topLevel,
 	itemsOf,
+	withItemStatus,
 	type DocItem,
 } from "./scan.ts";
 import { sectionAliasHeadings, sectionHeadings, sectionTitle } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
@@ -117,9 +118,6 @@ export type DocumentRead = { ok: true; document: PlanDocument } | { ok: false; e
 export const MAX_STEPS = 50;
 /** Longest seeded step text; longer lines are elided. */
 export const MAX_STEP_LENGTH = 200;
-
-/** A step's own checkbox, which an edit replaces rather than reading through the scan. */
-const CHECKBOX = /^\[[ xX]\]\s*(.*)$/;
 
 /** The first paragraph of a section: the one line a band has room for. */
 function firstParagraph(text: string | undefined): string {
@@ -304,10 +302,7 @@ export function setStepStatuses(plan: string, updates: readonly StepEdit[]): str
 	for (const update of updates) {
 		const target = items[update.step - 1];
 		if (target === undefined) return undefined;
-		const existing = target.raw.match(CHECKBOX);
-		const text = existing === null ? target.raw : existing[1];
-		const checkbox = update.status === "completed" ? "[x]" : "[ ]";
-		lines[target.line] = `${" ".repeat(target.indent)}${target.lead}${checkbox} ${text}`;
+		lines[target.line] = withItemStatus(target, update.status);
 	}
 	return lines.join("\n");
 }
@@ -345,9 +340,7 @@ export function setCheckStatuses(content: string, marks: readonly number[]): str
 	for (const mark of marks) {
 		const target = items[mark - 1];
 		if (target === undefined) return undefined;
-		const existing = target.raw.match(CHECKBOX);
-		const text = existing === null ? target.raw : existing[1];
-		lines[target.line] = `${" ".repeat(target.indent)}${target.lead}[x] ${text}`;
+		lines[target.line] = withItemStatus(target, "completed");
 	}
 	return lines.join("\n");
 }

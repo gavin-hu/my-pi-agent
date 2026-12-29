@@ -298,6 +298,14 @@ export function scanDoc(markdown: string): DocScan {
 	return { lines, headings, sections: sectionsBetween(lines, headings), items };
 }
 
+/** The item's first line with its checkbox rewritten to `status`, preserving the rest verbatim. */
+export function withItemStatus(item: DocItem, status: DocItem["status"]): string {
+	const marker = status === "completed" ? "[x]" : "[ ]";
+	const match = CHECKBOX.exec(item.raw);
+	const text = match === null ? item.raw : (match[2] ?? "");
+	return `${" ".repeat(item.indent)}${item.lead}${marker} ${text}`;
+}
+
 /** One key per section that tells two identically titled headings apart, in document order. */
 export function sectionKeys(sections: readonly { title: string }[]): string[] {
 	const seen = new Map<string, number>();
