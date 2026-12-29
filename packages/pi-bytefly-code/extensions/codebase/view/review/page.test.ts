@@ -387,10 +387,13 @@ describe("the review page", () => {
 		expect(REVIEW_CSS).toContain(
 			".rv-thread{display:block;margin:0 var(--space-4) var(--space-1) calc(var(--diff-gutter) + var(--space-6));max-width:820px;background:var(--raised);border-radius:var(--radius-md);overflow:hidden;font-family:var(--font-ui);white-space:normal}",
 		);
-		// The kit's .bf-comment owns the rail: the wrapper draws no second one and the sent state
-		// stays a colour step on the comment's own rail, never an opacity that dims its text.
+		// The kit's .bf-comment owns the ring and the rule under it: the wrapper draws no edge beside
+		// the thread and the sent state stays a success rule under it, never an opacity that dims its text.
 		expect(REVIEW_CSS).not.toMatch(/\.rv-thread\{[^}]*border-left/);
-		expect(REVIEW_CSS).toContain('.rv-thread[data-state="sent"] .bf-comment{border-left-color:var(--success)}');
+		expect(REVIEW_CSS).toContain(
+			'.rv-thread[data-state="sent"] .bf-comment{box-shadow:inset 0 0 0 1px var(--inset-container),inset 0 -2px 0 var(--success)}',
+		);
+		expect(REVIEW_CSS).not.toMatch(/border-(?:left|top)\s*:/);
 		expect(REVIEW_CSS).not.toContain("opacity:.86");
 		expect(REVIEW_CSS).toContain(".rv-thread .bf-comment__quote{font-family:var(--font-mono)}");
 		expect(REVIEW_CSS).toContain(

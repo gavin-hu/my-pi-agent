@@ -89,13 +89,13 @@ export const REVIEW_CSS = `${RAIL_CSS}
 .rv-thread{display:block;margin:0 var(--space-4) var(--space-1) calc(var(--diff-gutter) + var(--space-6));max-width:820px;background:var(--raised);border-radius:var(--radius-md);overflow:hidden;font-family:var(--font-ui);white-space:normal}
 /* The one thing in a thread that is code: the lines it quotes, in the face a diff line wears. */
 .rv-thread .bf-comment__quote{font-family:var(--font-mono)}
-.rv-thread[data-state="sent"] .bf-comment{border-left-color:var(--success)}
+.rv-thread[data-state="sent"] .bf-comment{box-shadow:inset 0 0 0 1px var(--inset-container),inset 0 -2px 0 var(--success)}
 .rv-thread[data-parent]{margin-left:calc(var(--diff-gutter) + var(--space-6) + var(--space-5))}
 .rv-compose{display:block;margin:0 var(--space-4) var(--space-1) calc(var(--diff-gutter) + var(--space-6));max-width:820px;font-family:var(--font-ui);white-space:normal}
 .rv-selbar{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);display:none;align-items:center;gap:var(--space-2);padding:var(--space-2);background:var(--raised);border:1px solid var(--border-strong);border-radius:var(--radius-lg);box-shadow:var(--shadow-2);z-index:60}
 .rv-selbar[data-open="true"]{display:flex}
 .rv-selbar__ref{font:var(--fs-sm)/1.5 var(--font-mono);color:var(--text);padding:0 var(--space-2);max-width:48vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rv-toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 32px));padding:var(--space-2) var(--space-4);background:var(--raised);border:1px solid var(--border-strong);border-left:2px solid var(--success);border-radius:var(--radius-md);box-shadow:var(--shadow-2);z-index:70;font-size:var(--fs-sm);opacity:0;pointer-events:none;transition:opacity var(--motion-base) var(--motion-ease)}
+.rv-toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 32px));padding:var(--space-2) var(--space-4);background:var(--raised);border:0;border-radius:var(--radius-md);box-shadow:inset 0 0 0 1px var(--border-strong),inset 0 -2px 0 var(--success),var(--shadow-2);z-index:70;font-size:var(--fs-sm);opacity:0;pointer-events:none;transition:opacity var(--motion-base) var(--motion-ease)}
 .rv-toast[data-open="true"]{opacity:1}
 /* The page rules the diff's line as one row, which is more specific than the kit's narrow
    wrap; below the fold a line wraps here too, because a path or a call is a fact the reader
