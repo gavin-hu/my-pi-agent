@@ -8,7 +8,7 @@
  * mode still reads the repository's state and history. The one permitted write is
  * the `plan` tool's `write` action, which saves the plan in the agent directory. The
  * model investigates, saves the plan, and calls `plan` action `present` to show it
- * back and `approve` to sign the answer.
+ * back and sign the answer.
  *
  * Toggle with `/plan` (or Shift+Tab, which bytefly's editor binds), or start with
  * `--plan`. The state is

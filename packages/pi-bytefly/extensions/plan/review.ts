@@ -4,7 +4,7 @@
  * A review has three presentations — the scrollable TUI screen, a dialog-only
  * editor, and a remote turn's compact editor prompt — and one optional browser
  * server. This module owns the loop that switches between
- * them, so the `plan` tool's `approve` action owns the one lifecycle and only maps the
+ * them, so the `plan` tool's `present` action owns the one lifecycle and only maps the
  * returned {@link ReviewDecision} to its own result.
  *
  * It also owns the review baseline: a review marks the content the human was

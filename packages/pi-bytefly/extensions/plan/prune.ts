@@ -106,7 +106,7 @@ export type SweepScope = "store" | "machine";
 /**
  * One bounded pass over this repository's store, for a trigger nobody asked about.
  *
- * The directory is the caller's, resolved once by `PlanStore.dirFor` — this holds no second
+ * The directory is the caller's, resolved once by `PlanFiles.dirFor` — this holds no second
  * resolver, the rule #789 left behind. Nothing is reported and nothing throws: the caller is a
  * write that already succeeded or a session that is starting, so a sweep is not allowed to become
  * the failure they see. It is also the one place `plan.enabled` is read — the person's own passes
@@ -209,7 +209,7 @@ function finishReport(report: PruneReport, kinds: Map<string, StoreArtefact>): P
 /**
  * Sweep one store, reported: the pass behind the screen's `s`.
  *
- * The directory is the caller's, resolved by the body that owns it (`PlanStore.dirFor`), so this
+ * The directory is the caller's, resolved by the body that owns it (`PlanFiles.dirFor`), so this
  * holds no second resolver — the rule #789 left behind. The switch is overridden for the same
  * reason the machine-wide pass does it: `enabled` governs the automatic passes, and this is a
  * person asking.

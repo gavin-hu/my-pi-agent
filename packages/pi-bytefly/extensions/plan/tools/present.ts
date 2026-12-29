@@ -10,7 +10,7 @@
  * plan stamps its own ledger from it (`lib/host/artifacts.ts`). What became of the review's notes is
  * `write`'s record, not this verb's.
  *
- * The block both verbs draw lives here rather than in two files: the sign shows the same document
+ * The block the verdict draws lives here: the answer and its approval stamp show the same document
  * and the same path, and one drawing is one answer to what a verdict looks like.
  */
 
@@ -39,7 +39,7 @@ export interface PresentPlanArgs {
 	file?: string;
 }
 
-/** One of the two verbs' results: one block, drawn for whichever verb answered. */
+/** The `present` verb's result: one block, drawn for the answer it settled. */
 export type VerdictDetails = PresentDetails;
 
 /**
