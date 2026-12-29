@@ -323,7 +323,8 @@ export default function capability(pi: ExtensionAPI): void {
 					return;
 				}
 				try {
-					if (!removeCapabilityGrant(rest)) {
+					const repo = capabilityRepoRoot(effectiveCwdOf(ctx));
+					if (!removeCapabilityGrant(repo, rest)) {
 						ctx.ui.notify(`capability: no grant named "${rest}".`, "warning");
 						return;
 					}

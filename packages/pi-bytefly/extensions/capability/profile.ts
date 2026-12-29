@@ -28,10 +28,19 @@ import {
 	WRITE_TOOL,
 } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { effectsOf } from "./shell/effects.ts";
-import { existsIn, scopeResolver } from "./shell/scope.ts";
+import { existsIn, normalizeEffectPath, scopeResolver } from "./shell/scope.ts";
 
 /** The two session profiles; `off` disables the gate instead of building a Mode. */
 export type CapabilityProfile = "workspace" | "strict";
+
+/** The shell grammar a command is written in. */
+export type ShellFlavor = "posix" | "powershell" | "cmd";
+
+/** Root and platform used to normalize effect paths when matching rules and selectors. */
+export interface PathIdentityOptions {
+	root?: string;
+	platform?: NodeJS.Platform;
+}
 
 /** One configured rule: a tier for the atoms that match every stated selector. */
 export interface CapabilityRule {
@@ -71,14 +80,18 @@ export interface CapabilityProfileOptions {
 }
 
 /** Whether a configured rule matches one effect atom. */
-export function ruleMatches(rule: CapabilityRule, atom: EffectAtom): boolean {
+export function ruleMatches(rule: CapabilityRule, atom: EffectAtom, options: PathIdentityOptions = {}): boolean {
 	if (rule.effect !== atom.kind) return false;
 	switch (atom.kind) {
 		case "fs.read":
 		case "fs.write":
-		case "fs.delete":
+		case "fs.delete": {
 			if (rule.scope !== undefined && rule.scope !== atom.scope) return false;
-			return rule.path === undefined || rule.path === atom.path;
+			if (rule.path === undefined) return true;
+			const root = options.root ?? process.cwd();
+			const platform = options.platform ?? process.platform;
+			return normalizeEffectPath(rule.path, root, platform) === normalizeEffectPath(atom.path, root, platform);
+		}
 		case "process.exec":
 			if (rule.origin !== undefined && rule.origin !== atom.origin) return false;
 			if (rule.program !== undefined && rule.program !== atom.program) return false;
@@ -205,13 +218,19 @@ function defaultClause(atom: EffectAtom): string {
 	}
 }
 
-/** The selector a rule or a repository grant would need to allow one atom. */
-export function selectorOf(atom: EffectAtom): Readonly<Record<string, unknown>> {
+/** The selector a rule or a repository grant would need to allow one atom, when it is grantable at all. */
+export function selectorOf(
+	atom: EffectAtom,
+	options: PathIdentityOptions = {},
+): Readonly<Record<string, unknown>> | undefined {
 	switch (atom.kind) {
 		case "fs.read":
 		case "fs.write":
-		case "fs.delete":
-			return { effect: atom.kind, scope: atom.scope, path: atom.path };
+		case "fs.delete": {
+			const root = options.root ?? process.cwd();
+			const platform = options.platform ?? process.platform;
+			return { effect: atom.kind, scope: atom.scope, path: normalizeEffectPath(atom.path, root, platform) };
+		}
 		case "process.exec":
 			return {
 				effect: "process.exec",
@@ -223,15 +242,14 @@ export function selectorOf(atom: EffectAtom): Readonly<Record<string, unknown>> 
 			return { effect: "package.run", program: atom.program, pinned: atom.pinned };
 		case "net.read":
 		case "net.write":
-			return { effect: atom.kind, ...(atom.host === undefined ? {} : { host: atom.host }) };
+			return atom.host === undefined ? undefined : { effect: atom.kind, host: atom.host };
 		case "git.remote":
 			return { effect: "git.remote", ...(atom.forced === true ? { forced: true } : {}) };
 		case "git.destructive":
 			return { effect: "git.destructive", verb: atom.verb };
 		case "resource.walk":
-			return { effect: "resource.walk" };
 		case "unknown":
-			return { effect: "unknown" };
+			return undefined;
 	}
 }
 
@@ -265,13 +283,14 @@ export function verdictForAtoms(
 	atoms: readonly EffectAtom[],
 	profile: CapabilityProfile,
 	rules: readonly CapabilityRule[] = [],
+	options: PathIdentityOptions = {},
 ): Verdict {
 	let worst: Tier = "allow";
 	let deciding: EffectAtom | undefined;
 	let decidingClause = `The command's effects fit the ${profile} profile.`;
 	let decidingRule: string | undefined;
 	for (const atom of atoms) {
-		const matched = rules.filter((rule) => ruleMatches(rule, atom));
+		const matched = rules.filter((rule) => ruleMatches(rule, atom, options));
 		let tier: Tier;
 		let clause: string;
 		let ruleId: string | undefined;
@@ -296,7 +315,7 @@ export function verdictForAtoms(
 	}
 	const effects = atoms.map(atomLabel);
 	if (worst === "allow") return { tier: "allow", why: `The command's effects fit the ${profile} profile.`, effects };
-	const selector = deciding === undefined ? undefined : selectorOf(deciding);
+	const selector = deciding === undefined ? undefined : selectorOf(deciding, options);
 	const hint =
 		worst === "ask" && selector !== undefined
 			? `To allow it in bytefly.json: ${JSON.stringify({ capability: { rules: [{ ...selector, tier: "allow" }] } })}`
@@ -310,6 +329,36 @@ export function verdictForAtoms(
 		...(selector === undefined ? {} : { selector }),
 		...(hint === undefined ? {} : { hint }),
 	};
+}
+
+/** The shell grammar a tool's command is written in. */
+export function shellOfTool(toolName: string, platform: NodeJS.Platform = process.platform): ShellFlavor {
+	if (toolName === POWERSHELL_TOOL) return "powershell";
+	if (toolName === JOB_TOOL && platform === "win32") return "powershell";
+	return "posix";
+}
+
+/** One command's extracted atoms and verdict, shared by the gate and `/capability explain`. */
+export interface CommandDecision {
+	atoms: readonly EffectAtom[];
+	verdict: Verdict;
+}
+
+/** Extract one command's atoms once and return the verdict the profile and rules give them. */
+export function judgeCommand(
+	command: string,
+	options: CapabilityProfileOptions & { shell?: ShellFlavor },
+): CommandDecision {
+	const platform = options.platform ?? process.platform;
+	const scope = options.scope ?? scopeResolver({ root: options.root, platform });
+	const exists = options.exists ?? existsIn(options.root, platform);
+	const rules = options.rules ?? [];
+	const atoms = effectsOf(command, { scope, exists, shell: options.shell ?? "posix" });
+	const verdict: Verdict =
+		atoms.length === 0
+			? { tier: "allow", why: `The command has no effects under the ${options.profile} profile.`, effects: [] }
+			: verdictForAtoms(atoms, options.profile, rules, { root: options.root, platform });
+	return { atoms, verdict };
 }
 
 /** The command field a process tool carries, when the call starts a shell. */
@@ -396,14 +445,21 @@ export function capabilityMode(options: CapabilityProfileOptions): Mode {
 			if (mcp !== undefined) return mcp;
 			const path = writePathOf(toolName, input);
 			if (path !== undefined)
-				return verdictForAtoms([{ kind: "fs.write", path, scope: scope(path) }], options.profile, rules);
+				return verdictForAtoms([{ kind: "fs.write", path, scope: scope(path) }], options.profile, rules, {
+					root: options.root,
+					platform,
+				});
 			const command = shellCommandOf(toolName, input);
 			if (command === undefined) return undefined;
-			const shell =
-				toolName === POWERSHELL_TOOL || (toolName === JOB_TOOL && platform === "win32") ? "powershell" : "posix";
-			const atoms = effectsOf(command, { scope, exists, shell });
-			if (atoms.length === 0) return undefined;
-			return verdictForAtoms(atoms, options.profile, rules);
+			const decision = judgeCommand(command, {
+				...options,
+				shell: shellOfTool(toolName, platform),
+				scope,
+				exists,
+				rules,
+			});
+			if (decision.atoms.length === 0) return undefined;
+			return decision.verdict;
 		},
 	};
 }

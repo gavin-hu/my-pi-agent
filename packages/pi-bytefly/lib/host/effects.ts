@@ -25,11 +25,40 @@ const EFFECT_CLASSES = ["none", "session", "record", "tree", "remote", "process"
 /** One surface a call can land on. */
 export type EffectClass = (typeof EFFECT_CLASSES)[number];
 
+/** Every effect kind an atom can carry, for runtime validation of configured rules. */
+export const EFFECT_KINDS = [
+	"fs.read",
+	"fs.write",
+	"fs.delete",
+	"process.exec",
+	"package.run",
+	"net.read",
+	"net.write",
+	"git.remote",
+	"git.destructive",
+	"resource.walk",
+	"unknown",
+] as const;
+
+/** One effect kind. */
+export type EffectKind = (typeof EFFECT_KINDS)[number];
+
 /** Where a path argument lands, for a policy that reads effects rather than spellings. */
-export type PathScope = "workspace" | "temp" | "system" | "outside" | "secret";
+export const PATH_SCOPES = ["workspace", "temp", "system", "outside", "secret"] as const;
+
+export type PathScope = (typeof PATH_SCOPES)[number];
 
 /** Where the code a process runs came from. */
-export type ProcessOrigin = "program" | "workspace-script" | "inline" | "external" | "remote-content" | "unknown";
+export const PROCESS_ORIGINS = [
+	"program",
+	"workspace-script",
+	"inline",
+	"external",
+	"remote-content",
+	"unknown",
+] as const;
+
+export type ProcessOrigin = (typeof PROCESS_ORIGINS)[number];
 
 /** One effect a call has, named by what it touches and where. */
 export type EffectAtom =
