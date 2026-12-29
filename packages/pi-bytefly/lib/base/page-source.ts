@@ -17,7 +17,8 @@
  * served as written, or — what the board's page did — refused after assembly under the *host's*
  * name, because the scan that catches it reads the host's source. The case that produced it was a
  * comment, and no `bun` suite sees one: `bun` strips a body's comments out of `String(fn)` and the
- * host (node, stripping types) keeps them.
+ * host (node, stripping types) keeps them. `scripts/page-source-holes.test.ts` scans declaration
+ * text from source with comments intact so that case fails the gate rather than a browser page.
  */
 const HOLE = /__(?!PROTO__)[A-Z][A-Z0-9_]*__/;
 
