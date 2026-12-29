@@ -127,14 +127,24 @@ function decodeLanded(payload: unknown): Decoded<ArtifactLandedEvent> {
 }
 
 function decodeHeldCollect(data: unknown): Decoded<ArtifactHeldCollect> {
-	if (!isRecord(data) || typeof data.kind !== "string" || typeof data.dir !== "string" || typeof data.report !== "function") {
+	if (
+		!isRecord(data) ||
+		typeof data.kind !== "string" ||
+		typeof data.dir !== "string" ||
+		typeof data.report !== "function"
+	) {
 		return refused();
 	}
 	return accepted(data as unknown as ArtifactHeldCollect);
 }
 
 function decodeLandedCollect(data: unknown): Decoded<ArtifactLandedCollect> {
-	if (!isRecord(data) || typeof data.kind !== "string" || typeof data.dir !== "string" || typeof data.report !== "function") {
+	if (
+		!isRecord(data) ||
+		typeof data.kind !== "string" ||
+		typeof data.dir !== "string" ||
+		typeof data.report !== "function"
+	) {
 		return refused();
 	}
 	return accepted(data as unknown as ArtifactLandedCollect);

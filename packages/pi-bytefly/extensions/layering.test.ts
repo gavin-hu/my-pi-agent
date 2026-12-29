@@ -36,12 +36,24 @@ const RULES: Readonly<Record<string, readonly LayerRule[]>> = {
 	],
 	bytefly: [
 		{ from: "settings", forbid: ["panel", "header", "update", "transcript", "composer", "project"] },
-		{ from: "transcript", forbid: ["settings", "panel", "header", "footer", "update", "notify", "project", "composer"] },
+		{
+			from: "transcript",
+			forbid: ["settings", "panel", "header", "footer", "update", "notify", "project", "composer"],
+		},
 		{ from: "header", forbid: ["panel", "footer", "transcript", "composer", "project", "notify"] },
 		{ from: "footer", forbid: ["panel", "header", "transcript", "composer", "project"] },
-		{ from: "composer", forbid: ["panel", "header", "footer", "transcript", "update", "notify", "project", "settings"] },
-		{ from: "notify", forbid: ["settings", "panel", "header", "footer", "update", "transcript", "composer", "project"] },
-		{ from: "update", forbid: ["settings", "panel", "header", "footer", "transcript", "composer", "notify", "project"] },
+		{
+			from: "composer",
+			forbid: ["panel", "header", "footer", "transcript", "update", "notify", "project", "settings"],
+		},
+		{
+			from: "notify",
+			forbid: ["settings", "panel", "header", "footer", "update", "transcript", "composer", "project"],
+		},
+		{
+			from: "update",
+			forbid: ["settings", "panel", "header", "footer", "transcript", "composer", "notify", "project"],
+		},
 		{ from: "project", forbid: ["panel", "header", "transcript", "composer", "notify", "update"] },
 	],
 };

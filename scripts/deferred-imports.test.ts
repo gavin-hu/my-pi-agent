@@ -105,7 +105,7 @@ describe("deferred imports", () => {
 			"pack-a/extensions/a/index.ts": [
 				'export const found = () => import("./here.ts");',
 				'export const gone = () => import("./missing.ts");',
-				'export const dynamic = (name: string) => import(name);',
+				"export const dynamic = (name: string) => import(name);",
 				'export const packageImport = () => import("some-package");',
 			].join("\n"),
 			"pack-a/extensions/a/here.ts": "export const here = 1;\n",

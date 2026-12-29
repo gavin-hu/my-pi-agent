@@ -76,10 +76,7 @@ export function hostTornDown(host: ToolsHost): boolean {
  * A success or a refusal is returned as the host stated it. A throw is caught and reported as a
  * refusal because the caller's job is a session-start fallback, not failing the start.
  */
-export function applyHostTheme(
-	ui: ThemeHost,
-	name: string,
-): { success: boolean; error?: string } | undefined {
+export function applyHostTheme(ui: ThemeHost, name: string): { success: boolean; error?: string } | undefined {
 	try {
 		return ui.setTheme?.(name);
 	} catch (error) {

@@ -7,7 +7,6 @@
 
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { processSlot } from "./process-state.ts";
 
 /**
  * Overlay environment variables for one synchronous call and restore them before returning.
@@ -75,9 +74,21 @@ interface WorktreeBindings {
 
 const WORKTREE_BINDINGS_KEY = "@gavin-hu/my-pi-agent/worktree-bindings";
 
-/** The process-wide map that keeps one session's worktree from leaking into another's reads. */
+/**
+ * The process-wide map that keeps one session's worktree from leaking into another's reads.
+ *
+ * Read through the global symbol registry directly rather than importing `process-state.ts`:
+ * every extension entry already statically reaches this module for its enablement check, and
+ * the entry-graph ratchet counts a new static dependency on every one of them.
+ */
 function worktreeBindings(): WorktreeBindings {
-	return processSlot<WorktreeBindings>(WORKTREE_BINDINGS_KEY, () => ({ bySession: new Map(), mirrored: undefined }));
+	const symbol = Symbol.for(WORKTREE_BINDINGS_KEY);
+	const host = globalThis as unknown as Record<symbol, WorktreeBindings | undefined>;
+	const existing = host[symbol];
+	if (existing !== undefined) return existing;
+	const created: WorktreeBindings = { bySession: new Map(), mirrored: undefined };
+	host[symbol] = created;
+	return created;
 }
 
 function envString(name: string): string | undefined {

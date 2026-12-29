@@ -169,26 +169,29 @@ function staticClosureOf(entry: string, packs: readonly Pack[]): string[] {
  * The baseline closure sizes, repo-relative entry → modules.
  *
  * Raised by one for every entry reaching the TUI kit when `host/process-state.ts` became the
- * typed home for the chip and dock-chrome slots shared across Pi's module caches.
+ * typed home for the chip and dock-chrome slots shared across Pi's module caches. Raised again for
+ * `bytefly` when `host/capabilities.ts` became its one host-probe module, and for `goal`, `question`
+ * and `serve` when `host/channel.ts` replaced the narrower `host/event-bus.ts` they reach through
+ * rails and the mount contract (the other entries already carried that module).
  */
 const BASELINE: Readonly<Record<string, number>> = {
 	"packages/pi-bytefly-code/extensions/codebase/index.ts": 37,
 	"packages/pi-bytefly-team/extensions/team/index.ts": 122,
 	"packages/pi-bytefly-wechat/extensions/wechat/index.ts": 45,
-	"packages/pi-bytefly/extensions/bytefly/index.ts": 107,
+	"packages/pi-bytefly/extensions/bytefly/index.ts": 108,
 	"packages/pi-bytefly/extensions/capability/index.ts": 11,
 	"packages/pi-bytefly/extensions/code/index.ts": 38,
 	"packages/pi-bytefly/extensions/context/index.ts": 9,
 	"packages/pi-bytefly/extensions/file-open/index.ts": 15,
 	"packages/pi-bytefly/extensions/file-read/index.ts": 31,
 	"packages/pi-bytefly/extensions/git/index.ts": 84,
-	"packages/pi-bytefly/extensions/goal/index.ts": 25,
+	"packages/pi-bytefly/extensions/goal/index.ts": 26,
 	"packages/pi-bytefly/extensions/job/index.ts": 42,
 	"packages/pi-bytefly/extensions/memory/index.ts": 27,
 	"packages/pi-bytefly/extensions/pending/index.ts": 15,
 	"packages/pi-bytefly/extensions/plan/index.ts": 78,
-	"packages/pi-bytefly/extensions/question/index.ts": 18,
-	"packages/pi-bytefly/extensions/serve/index.ts": 21,
+	"packages/pi-bytefly/extensions/question/index.ts": 19,
+	"packages/pi-bytefly/extensions/serve/index.ts": 22,
 	"packages/pi-bytefly/extensions/subagent/index.ts": 42,
 	"packages/pi-bytefly/extensions/todo/index.ts": 37,
 	"packages/pi-bytefly/extensions/web-access/index.ts": 43,

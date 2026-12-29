@@ -123,8 +123,8 @@ describe("event channels", () => {
 		const packages = syntheticPackages({
 			"pack-a/extensions/a/one.ts": [
 				'const NAME = "my-pi-agent/duplicated";',
-				"export const bad = (pi: any) => pi.events.emit(\"my-pi-agent/raw\", { ok: true });",
-				'export const good = (pi: any) => pi.events.emit(NAME, { ok: true });',
+				'export const bad = (pi: any) => pi.events.emit("my-pi-agent/raw", { ok: true });',
+				"export const good = (pi: any) => pi.events.emit(NAME, { ok: true });",
 				"export const channel = defineChannel(NAME, decodeVoid);",
 			].join("\n"),
 			"pack-a/extensions/a/two.ts": [
@@ -135,7 +135,9 @@ describe("event channels", () => {
 		});
 		expect(channelFaults(packages)).toEqual({
 			rawCalls: ["packages/pack-a/extensions/a/one.ts -> my-pi-agent/raw"],
-			duplicateNames: ["my-pi-agent/duplicated -> packages/pack-a/extensions/a/one.ts, packages/pack-a/extensions/a/two.ts"],
+			duplicateNames: [
+				"my-pi-agent/duplicated -> packages/pack-a/extensions/a/one.ts, packages/pack-a/extensions/a/two.ts",
+			],
 		});
 	});
 });

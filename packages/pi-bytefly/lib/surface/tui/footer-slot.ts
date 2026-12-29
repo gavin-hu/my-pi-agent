@@ -197,13 +197,10 @@ export interface FooterContributionEvent {
 }
 
 /** Footer contribution channel: a bar asks every loaded extension for its cells. */
-export const FOOTER_CONTRIBUTION = defineChannel<FooterContributionEvent>(
-	FOOTER_CONTRIBUTION_CHANNEL,
-	(data) => {
-		if (!isRecord(data) || typeof data.add !== "function") return refused();
-		return accepted(data as unknown as FooterContributionEvent);
-	},
-);
+export const FOOTER_CONTRIBUTION = defineChannel<FooterContributionEvent>(FOOTER_CONTRIBUTION_CHANNEL, (data) => {
+	if (!isRecord(data) || typeof data.add !== "function") return refused();
+	return accepted(data as unknown as FooterContributionEvent);
+});
 
 /** Footer refresh channel: contributed facts changed; listeners re-read their held state. */
 export const FOOTER_REFRESH = defineChannel<void>(FOOTER_REFRESH_CHANNEL, decodeVoid);

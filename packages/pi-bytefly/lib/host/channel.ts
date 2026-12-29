@@ -9,7 +9,16 @@
  * Value-only, as `lib/` must be: the state is the caller's bus and its closures.
  */
 
-import { eventBusOf } from "./event-bus.ts";
+/** The two calls a synchronous contribution bus answers on. */
+export interface EventBus {
+	emit?(channel: string, data: unknown): void;
+	on?(channel: string, handler: (data: unknown) => void): () => void;
+}
+
+/** The event bus of a host, narrowed, or undefined when the host has none. */
+export function eventBusOf(pi: { events?: unknown } | undefined): EventBus | undefined {
+	return pi?.events as unknown as EventBus | undefined;
+}
 
 /** A decoded bus payload, or the refusal that keeps it out of a listener. */
 export type Decoded<T> = { readonly ok: true; readonly value: T } | { readonly ok: false };
