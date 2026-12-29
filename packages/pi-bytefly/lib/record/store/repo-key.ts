@@ -18,7 +18,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { resolveEffectiveCwd } from "../../host/env.ts";
+import { resolveEffectiveCwd } from "../../host/worktree.ts";
 import type { RepoHint } from "../../host/git/read.ts";
 
 /** Hex characters kept from the digest: collision-free in practice and short enough for a path. */

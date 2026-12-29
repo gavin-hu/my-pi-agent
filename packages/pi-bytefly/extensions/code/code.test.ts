@@ -8,7 +8,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { ENV_GIT_READ_ONLY, ENV_ROOT, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { ENV_GIT_READ_ONLY, ENV_ROOT, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { effectOf } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { CODE_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { CODEGRAPH_NOT_INSTALLED, codeArgv, registerCodeTool, type CodeToolDeps } from "./tool.ts";

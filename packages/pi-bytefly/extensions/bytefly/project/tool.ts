@@ -13,7 +13,7 @@ import type { JsonValue } from "@earendil-works/pi-ai";
 import { Type, type Static } from "typebox";
 import { MAX_PROJECT_CHECK, PROJECT_CHECK_KEY, PROJECT_SECTION } from "@gavin-hu/pi-bytefly/lib/base/project.ts";
 import { projectDocumentRoot, writeConfigValueAt } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
-import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { detectCheckCommand, probeRepo } from "@gavin-hu/pi-bytefly/lib/host/project.ts";
 import {
 	ensureBaselineCommit,

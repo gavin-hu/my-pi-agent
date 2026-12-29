@@ -28,7 +28,7 @@ export function repoStateNote(state: Pick<RepoState, "kind" | "branch">): string
 export async function repoStateNoteFor(pi: Pick<ExtensionAPI, "exec">, cwd: string): Promise<string | undefined> {
 	const [{ repoStateFor }, { resolveEffectiveCwd }] = await Promise.all([
 		import("../../host/git/read.ts"),
-		import("../../host/env.ts"),
+		import("../../host/worktree.ts"),
 	]);
 	return repoStateNote(await repoStateFor(pi, resolveEffectiveCwd(cwd)));
 }

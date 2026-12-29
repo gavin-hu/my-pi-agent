@@ -15,7 +15,7 @@
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, posix, resolve } from "node:path";
-import { linkedWorktreeCheckout, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { linkedWorktreeCheckout, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 
 /** The default directory CodeGraph keeps inside a project root. */
 export const CODEGRAPH_DIR = ".codegraph";

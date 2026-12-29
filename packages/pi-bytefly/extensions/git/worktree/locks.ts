@@ -26,7 +26,8 @@
 import { basename } from "node:path";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isInside } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
-import { sessionIdOf, worktreeRoot } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { sessionIdOf } from "@gavin-hu/pi-bytefly/lib/host/session-context.ts";
+import { worktreeRoot } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { settingsRootFor } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 import { loadConfig } from "./config.ts";
 import { claimLock, listManagedWorktrees, replacedSessionOf, unlockWorktree } from "./git.ts";

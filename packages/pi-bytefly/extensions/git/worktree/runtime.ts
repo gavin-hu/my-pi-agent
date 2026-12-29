@@ -10,7 +10,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { createExecRunner, type RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { setChip, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
-import { bindWorktree, ENV_BRANCH, ENV_CHECKOUT, ENV_ROOT, worktreeRoot } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { bindWorktree, ENV_BRANCH, ENV_CHECKOUT, ENV_ROOT, worktreeRoot } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { WORKTREE_CHANGED, type WorktreeChangedEvent } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { loadConfig, type WorktreeConfig } from "./config.ts";
 import { sessionLockReason, type LockSelf } from "./git.ts";

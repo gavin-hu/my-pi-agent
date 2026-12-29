@@ -22,7 +22,8 @@
 
 import { existsSync } from "node:fs";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionAreaEnabled, sessionIdOf } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { isExtensionAreaEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
+import { sessionIdOf } from "@gavin-hu/pi-bytefly/lib/host/session-context.ts";
 import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import type { Teardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";

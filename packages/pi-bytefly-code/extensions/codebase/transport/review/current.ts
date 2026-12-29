@@ -7,7 +7,7 @@
  * three facts, and a copy in each is how they drift apart.
  */
 
-import { effectiveRealCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { effectiveRealCwd } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import type { RepoHint } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { lastSegment } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import type { ReviewConfig } from "../../config/review.ts";

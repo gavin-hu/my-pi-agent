@@ -19,7 +19,7 @@
 import { join } from "node:path";
 import { CONFIG_DIR_NAME, getAgentDir } from "@earendil-works/pi-coding-agent";
 import { asRecord } from "../base/value.ts";
-import { checkoutRoot } from "./env.ts";
+import { checkoutRoot } from "./worktree.ts";
 import { fileStamp, readJson, readJsonResult, sameStamp, type FileStamp, writeJsonFile } from "./files.ts";
 
 /**

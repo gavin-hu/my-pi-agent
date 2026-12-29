@@ -9,7 +9,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { loadConfig, type RewindConfig } from "../config/config.ts";
 import { createRewindRunner, repoRoot, revParse, type RunGit } from "../transport/git.ts";
 import { createOperationQueue } from "../transport/queue.ts";
