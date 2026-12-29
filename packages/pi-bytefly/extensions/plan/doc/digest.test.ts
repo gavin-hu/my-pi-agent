@@ -99,7 +99,7 @@ describe("plan block model", () => {
 	});
 
 	test("treats a tab-indented fence as prose, the same as the section parser", () => {
-		// The fence rule is shared with `steps.ts` and allows up to three spaces; a
+		// The fence rule is shared with `doc/scan.ts` and allows up to three spaces; a
 		// tab-indented fence must not shift annotation anchors by being code here
 		// and prose in the review screen.
 		expect(planBlocks("\t```\n- [ ] inside\n\t```\n").some((block) => block.kind === "code")).toBe(false);

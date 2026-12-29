@@ -41,20 +41,20 @@ import { type StoreArtefact, type SweepResult, sweepPlanStore } from "./retentio
 const QUIET_BATCH = 200;
 
 /**
- * The names one store's pass may not take: what a provider reports it still holds, and the plan a
- * review is serving. The review's path is this extension's own fact, not a provider's.
+ * The names one store's pass may not take: what a provider reports it still holds, and every plan
+ * a review page is serving. The review paths are this extension's own fact, not a provider's.
  */
 async function heldNames(
 	events: Pick<ExtensionAPI, "events"> | undefined,
 	storeDir: string,
-	reviewPath?: string,
+	reviewPaths?: ReadonlySet<string>,
 ): Promise<ArtifactHeld> {
 	const answer = await collectArtifactHeld(events, { kind: "plan", dir: storeDir });
 	if ("refused" in answer) return answer;
 	// A facet's written marks outlive its session: with no provider loaded they are the only record
 	// that a card still names a plan, so the store's own bound does not take it blind.
 	const names = new Set([...answer, ...(await readArtifactHeldMarks(storeDir, "plan"))]);
-	if (reviewPath !== undefined) {
+	for (const reviewPath of reviewPaths ?? []) {
 		const settled = resolvePlanArg(storeDir, reviewPath);
 		if (isContainedPlan(storeDir, settled)) names.add(relative(storeDir, settled));
 	}
@@ -106,7 +106,7 @@ export type SweepScope = "store" | "machine";
 /**
  * One bounded pass over this repository's store, for a trigger nobody asked about.
  *
- * The directory is the caller's, resolved once by `PlanStore.dirFor` — this holds no second
+ * The directory is the caller's, resolved once by `PlanFiles.dirFor` — this holds no second
  * resolver, the rule #789 left behind. Nothing is reported and nothing throws: the caller is a
  * write that already succeeded or a session that is starting, so a sweep is not allowed to become
  * the failure they see. It is also the one place `plan.enabled` is read — the person's own passes
@@ -209,7 +209,7 @@ function finishReport(report: PruneReport, kinds: Map<string, StoreArtefact>): P
 /**
  * Sweep one store, reported: the pass behind the screen's `s`.
  *
- * The directory is the caller's, resolved by the body that owns it (`PlanStore.dirFor`), so this
+ * The directory is the caller's, resolved by the body that owns it (`PlanFiles.dirFor`), so this
  * holds no second resolver — the rule #789 left behind. The switch is overridden for the same
  * reason the machine-wide pass does it: `enabled` governs the automatic passes, and this is a
  * person asking.
@@ -220,7 +220,7 @@ export async function sweepOne(
 		config: PlanConfig;
 		dryRun?: boolean;
 		nowMs?: number;
-		review?: string;
+		reviews?: ReadonlySet<string>;
 		pi?: Pick<ExtensionAPI, "events">;
 	},
 ): Promise<PruneReport> {
@@ -235,7 +235,7 @@ export async function sweepOne(
 			config,
 			nowMs,
 			dryRun: options.dryRun,
-			held: () => heldNames(options.pi, dir, options.review),
+			held: () => heldNames(options.pi, dir, options.reviews),
 		}),
 	);
 	return finishReport(report, kinds);
@@ -250,7 +250,7 @@ export async function sweepOne(
 export async function pruneAll(
 	pi: ExtensionAPI,
 	cwd: string,
-	options: { dryRun?: boolean; nowMs?: number; review?: string; agentDir?: string } = {},
+	options: { dryRun?: boolean; nowMs?: number; reviews?: ReadonlySet<string>; agentDir?: string } = {},
 ): Promise<PruneReport> {
 	const config = { ...loadPlanConfig(cwd), enabled: true };
 	const nowMs = options.nowMs ?? Date.now();
@@ -291,7 +291,7 @@ export async function pruneAll(
 				config,
 				nowMs,
 				dryRun: options.dryRun,
-				held: () => heldNames(pi, store, options.review),
+				held: () => heldNames(pi, store, options.reviews),
 			}),
 		);
 	}

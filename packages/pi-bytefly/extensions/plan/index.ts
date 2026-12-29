@@ -8,7 +8,7 @@
  * mode still reads the repository's state and history. The one permitted write is
  * the `plan` tool's `write` action, which saves the plan in the agent directory. The
  * model investigates, saves the plan, and calls `plan` action `present` to show it
- * back and `approve` to sign the answer.
+ * back and sign the answer.
  *
  * Toggle with `/plan` (or Shift+Tab, which bytefly's editor binds), or start with
  * `--plan`. The state is
@@ -18,10 +18,9 @@
  */
 
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
-import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { fileURLToPath } from "node:url";
 import { answerOn } from "@gavin-hu/pi-bytefly/lib/host/bus-request.ts";
-import type { ArtifactLandedEvent } from "@gavin-hu/pi-bytefly/lib/host/artifacts.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { assertDeferredPresent } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
@@ -32,28 +31,21 @@ import {
 	PLAN_TOGGLE_REQUEST,
 	type PlanModeRequest,
 } from "@gavin-hu/pi-bytefly/lib/host/mode-entry.ts";
-import { collectPolicyContributions, notReadOnly, type Policy } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
-import { BASH_TOOL, PLAN_TOOL, QUESTION_TOOL, TODO_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { collectPolicyContributions, type Policy } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import { QUESTION_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { clip } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import { setChip, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { planModeNotice, registerCommands } from "./commands.ts";
-import type { AskGate } from "./ask.ts";
 import { contractBullets } from "./doc/contract.ts";
 import { PLAN_APPROVAL_SENTENCE } from "./doc/verbs.ts";
-import { declaredFiles, filesDeviation, LANDING_FILES_ARGV, markedFiles } from "./doc/files.ts";
-import {
-	checkMarks,
-	extractPlanSteps,
-	unprovenClaimTexts,
-	unprovenClaims,
-	unprovenSummary,
-} from "./doc/projections.ts";
+import { createToolGate } from "./gate.ts";
+import { closeFromLanding, runStartPasses } from "./landing.ts";
 import { registerPlansCommand } from "./plans-command.ts";
-import { createPlanPolicy, PLAN_REFUSAL_PREFIX, planAskSubject } from "./policy.ts";
+import { createPlanPolicy } from "./policy.ts";
 import { createPlanRuntime } from "./runtime.ts";
+import { registerToolTicks } from "./tool-ticks.ts";
 import { registerTools } from "./tools/register.ts";
-import { branchTodos, unmarkedSteps } from "./todos.ts";
-import { createLazyPlanWebReview } from "./web/web-lazy.ts";
+import { createLazyPlanWebReview, reviewStoreOf } from "./web/web-lazy.ts";
 
 import type { MountSource } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 
@@ -94,184 +86,6 @@ export function planModeContext(goal?: Goal | null): string {
 		lines.push(`- Current session goal: ${clip(sanitizeLine(goal.objective), GOAL_CONTEXT_CHARS)}`);
 	}
 	return lines.join("\n");
-}
-
-/**
- * What a landing's close wrote: the file it stamped, and the checks it left open, in words.
- *
- * The sentence that reports a close is the caller's, because the two callers report differently: an
- * announced landing names one plan, and a catch-up that repairs a store's backlog says how many.
- */
-interface LandedClose {
-	/** How the plan reads to a person — `~`-shortened, outside the project. */
-	relativePath: string;
-	/** `every check proven`, or the unproven claims in the plan's own words. */
-	left: string;
-}
-
-/**
- * Stamp the close a landing answered, into the ledger of the plan it names.
- *
- * The answer is derived from the body, not asked again: a claim the person ticked is proven, and
- * every claim still unticked is what the close names — by digest, so the record survives the list
- * being reordered. A plan that is not there, or that a write refuses, is one warning; a plan this
- * close has nothing to say to is silence, and undefined.
- *
- * A plan that already carries a close is left exactly as it is, which is what makes the catch-up
- * below idempotent: a close is one landing's answer, and a second pass over the same landing — or an
- * event for a plan a catch-up already stamped — owes the file no write.
- *
- * A caught-up close also asks for `approved`, because that is the state a missing seam produces. An
- * unsigned plan is another story — a plan closed by instruction, or a plan written by a build before
- * approval existed — and stamping one closed would change what `/plans` says about a plan nobody
- * signed.
- */
-/**
- * The deviation a landing's own file list earns against the plan's declared one.
- *
- * The declared paths come from the file the person signed; the landed ones from the merge's own
- * diff, read through the host's exec because a landing is the only moment both exist. The plan's
- * own marks travel with them, so a file the plan never landed is named with the surface that
- * promised it — or as one no surface claimed. Every path in between is silent: no `pi`, no merge
- * this build can read, or a git that answers nothing is not evidence that the plan was wrong — and
- * a fabricated deviation is worse than a missing one.
- */
-export async function filesDeviationAt(
-	pi: ExtensionAPI | undefined,
-	cwd: string,
-	content: string,
-	sha: string,
-): Promise<{ section: string; did: string; because: string } | undefined> {
-	const declared = declaredFiles(content);
-	if (pi === undefined || declared.length === 0) return undefined;
-	try {
-		const { createExecRunner, runGitOrThrow } = await import("@gavin-hu/pi-bytefly/lib/host/git/runner.ts");
-		const runGit = createExecRunner(pi);
-		const out = await runGitOrThrow(runGit, LANDING_FILES_ARGV(sha), { cwd });
-		const landed = out
-			.split("\n")
-			.map((line) => line.trim())
-			.filter((line) => line !== "");
-		return filesDeviation(declared, landed, sha, markedFiles(content));
-	} catch {
-		return undefined;
-	}
-}
-
-async function closeFromLanding(
-	runtime: ReturnType<typeof createPlanRuntime>,
-	ctx: ExtensionContext,
-	landed: ArtifactLandedEvent,
-	options: { caughtUp?: boolean; pi?: ExtensionAPI } = {},
-): Promise<LandedClose | undefined> {
-	const file = await runtime.plans.read(ctx.cwd, landed.name);
-	if (!file) {
-		// A catch-up walks a history, where most landings name plans the store has swept:
-		// news worth a line for one announced landing is noise for a pass over the archive.
-		if (options.caughtUp !== true) {
-			ctx.ui.notify(`plan: landing ${landed.name} names a plan that is not in the store`, "warning");
-		}
-		return undefined;
-	}
-	// The record's own answer, asked before anything is written: a closed plan is a plan this close
-	// has nothing to add to, and rewriting one would restate an answer a landing already gave.
-	const { stateOf } = await runtime.deferred.planFile.get();
-	const { state } = stateOf(file.content);
-	if (state === "closed" || (options.caughtUp === true && state !== "approved")) return undefined;
-	const unproven = unprovenClaims(file.content);
-	const unprovenWords = unprovenClaimTexts(file.content);
-	// What the plan declared it would touch, against what the merge's own diff touched: the one
-	// comparison that makes "what will be different" checkable after the fact. Silent when git
-	// answers nothing — a merge this build cannot read is not evidence of a deviation.
-	const deviation = await filesDeviationAt(options.pi, ctx.cwd, file.content, landed.merge);
-	try {
-		await runtime.plans.close(
-			ctx.cwd,
-			landed.name,
-			{
-				at: new Date(landed.at).toISOString(),
-				merge: landed.merge,
-				...(landed.by === undefined ? {} : { by: landed.by }),
-				unproven,
-			},
-			deviation,
-		);
-	} catch (error) {
-		const message = error instanceof Error ? error.message : String(error);
-		ctx.ui.notify(`plan: could not close ${file.relativePath} from landing ${landed.name}: ${message}`, "warning");
-		return undefined;
-	}
-	return {
-		relativePath: file.relativePath,
-		left: unprovenSummary(unproven, unprovenWords),
-	};
-}
-
-/**
- * Close the plans whose landing this build never heard.
- *
- * The close is an event, and an event is only heard by a build that has the seam: a pane older than
- * the merge that added it closes its card and leaves the plan `approved` for ever, which is #1303's
- * record and #1362's bug. The landed-artifact provider still names the plan and the merge for a
- * historical landing, so the repair needs no event — it asks the neutral provider for the rows it
- * remembers and stamps what a landing would have.
- *
- * The backlog this repairs is real: on the board this was written against, 87 plans sat approved and
- * never closed under landed cards. So the pass reports once, with the count, rather than a line per
- * plan: a start is not the place to scroll.
- *
- * Two costs, both bounded: the provider's historical read and one plan read per landing whose plan
- * the store still holds. A plan already closed, unsigned, or one this build cannot read, is skipped
- * silently.
- */
-async function catchUpCloses(
-	runtime: ReturnType<typeof createPlanRuntime>,
-	ctx: ExtensionContext,
-	storeDir: string,
-	pi?: ExtensionAPI,
-): Promise<void> {
-	const { landedPlans } = await runtime.deferred.prune.get();
-	const closed: LandedClose[] = [];
-	for (const landed of await landedPlans(storeDir, pi)) {
-		if (landed.kind !== "plan") continue;
-		const stamped = await closeFromLanding(runtime, ctx, landed, {
-			caughtUp: true,
-			...(pi === undefined ? {} : { pi }),
-		});
-		if (stamped !== undefined) closed.push(stamped);
-	}
-	if (closed.length === 0) return;
-	const first = closed[0];
-	if (closed.length === 1 && first !== undefined) {
-		ctx.ui.notify(`plan: ${first.relativePath} closed by its landing — ${first.left}; caught up at this start`, "info");
-		return;
-	}
-	ctx.ui.notify(
-		`plan: ${closed.length} plans closed by their landings — caught up at this start after landings this build could not hear`,
-		"info",
-	);
-}
-
-/**
- * The two passes a session start runs over this repository's plan store, sharing one directory.
- *
- * A machine with no plan store anywhere has nothing either pass could read, so the check runs
- * before identity is resolved and a fresh agent directory pays no git exec at all. When a store
- * exists, `PlanStore.dirFor` resolves its directory once and both passes receive that same path,
- * so neither re-resolves repository identity.
- */
-export async function runStartPasses(
-	runtime: ReturnType<typeof createPlanRuntime>,
-	ctx: ExtensionContext,
-	pi?: ExtensionAPI,
-): Promise<void> {
-	const { planStoresPresent, sweepQuietly } = await runtime.deferred.prune.get();
-	if (!(await planStoresPresent(getAgentDir()))) return;
-	const storeDir = await runtime.plans.dirFor(ctx.cwd);
-	await Promise.all([
-		sweepQuietly(storeDir, { cwd: ctx.cwd, ...(pi === undefined ? {} : { pi }) }).catch(() => undefined),
-		catchUpCloses(runtime, ctx, storeDir, pi).catch(() => undefined),
-	]);
 }
 
 /** This extension entry file, as Pi records it for our tool registrations. */
@@ -320,15 +134,11 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		allows: (name) => policy.allows(name),
 		verdict: (name, input) => policy.verdict(name, input),
 	};
-	// The ask tier's own gate: one dialog per call, a no that holds for the turn, and a yes a person may
-	// make outlive it. Loaded on the first call that needs it, so a session that never reaches the ask
-	// tier pays nothing for the dialog and the extension's static graph keeps its budget.
-	let askGate: Promise<AskGate> | undefined;
-	const ask = (): Promise<AskGate> => (askGate ??= import("./ask.ts").then((module) => module.createAskGate(pi)));
 	const runtime = createPlanRuntime(pi, policyView, {
 		entryPath: extensionEntryPath(),
 		...(deps.repo === undefined ? {} : { repo: deps.repo }),
 	});
+	const gate = createToolGate(pi, runtime, () => policy);
 	// The retention rule, loaded by the first request that needs it: a `context`
 	// filter is not a surface a session start should pay for.
 	let retention: Promise<typeof import("@gavin-hu/pi-bytefly/lib/host/notice.ts")> | undefined;
@@ -336,7 +146,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	let sessionId = "";
 	/** The context a landing's answer writes through, captured at the session start. */
 	let sessionCtx: ExtensionContext | undefined;
-	const web = createLazyPlanWebReview(runtime.plans, {
+	const web = createLazyPlanWebReview(reviewStoreOf(runtime.plans, runtime.ledger), {
 		// Reached when a review starts, never at registration: a session that never opens a
 		// page pays nothing for the server it would have asked for.
 		mount:
@@ -349,6 +159,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	registerTools(pi, runtime, { web, policy: policyView });
 	registerCommands(pi, runtime);
 	registerPlansCommand(pi, runtime, web);
+	registerToolTicks(pi, runtime);
 
 	pi.registerFlag("plan", {
 		description: "Start in plan mode (read-only exploration)",
@@ -450,69 +261,8 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		}
 	});
 	pi.on("session_tree", (_event, ctx) => runtime.restore(ctx));
-	/**
-	 * The tick follows the list.
-	 *
-	 * A plan's step boxes are written from the todo rows that completed them, so the file says how far
-	 * a run got after the session that ran it is gone. Additive, and only for a plan this build
-	 * approved: nothing here clears a box, so a tick another session wrote is never erased by this
-	 * one's list, and nothing here wakes an unsigned plan. The branch fold is loaded inside the
-	 * handler, so registration does not pay a module for a list most sessions never complete.
-	 */
-	pi.on("tool_execution_end", async (event, ctx) => {
-		if (event.isError || event.toolName !== TODO_TOOL || runtime.isEnabled()) return;
-		const todos = await branchTodos(ctx.sessionManager.getBranch());
-		const paths = new Set(todos.flatMap((todo) => (todo.planStep === undefined ? [] : [todo.planStep.path])));
-		if (paths.size === 0) return;
-		const { stateOf } = await runtime.deferred.planFile.get();
-		for (const path of paths) {
-			const file = await runtime.plans.read(ctx.cwd, path);
-			if (file === undefined || stateOf(file.content).state !== "approved") continue;
-			const marks = unmarkedSteps(path, extractPlanSteps(file.content), todos);
-			if (marks.length === 0) continue;
-			try {
-				await runtime.plans.markSteps(ctx.cwd, file.path, marks);
-			} catch (error) {
-				const message = error instanceof Error ? error.message : String(error);
-				ctx.ui.notify(`plan: could not mark ${marks.length} step(s) in ${file.relativePath}: ${message}`, "warning");
-			}
-		}
-	});
-
-	// The command a bash call is running, by call id: the end event carries the result and not the
-	// args, so the ask is recorded where it is made and the tick judged where it returns.
-	const bashCommands = new Map<string, string>();
-	pi.on("tool_execution_start", (event) => {
-		if (event.toolName !== BASH_TOOL) return;
-		const command = (event.args as { command?: unknown } | undefined)?.command;
-		if (typeof command === "string" && command.trim() !== "") bashCommands.set(event.toolCallId, command);
-	});
-	// The claim's own `-- run:` command ticks it once it has run: the evidence the plan named was
-	// run, which is what the line asserts — never that the claim holds. Judged claims have no
-	// command, so they stay a person's tick. The session's own plan only: a store walk per command
-	// would be a hundred reads for one box.
-	pi.on("tool_execution_end", async (event, ctx) => {
-		const command = bashCommands.get(event.toolCallId);
-		if (command === undefined) return;
-		bashCommands.delete(event.toolCallId);
-		if (event.isError || event.toolName !== BASH_TOOL || runtime.isEnabled()) return;
-		const path = runtime.lastPlanPath();
-		if (path === undefined) return;
-		const file = await runtime.plans.read(ctx.cwd, path);
-		const { stateOf } = await runtime.deferred.planFile.get();
-		if (file === undefined || stateOf(file.content).state !== "approved") return;
-		const marks = checkMarks(file.content, command);
-		if (marks.length === 0) return;
-		try {
-			await runtime.plans.markChecks(ctx.cwd, file.path, marks);
-		} catch (error) {
-			const message = error instanceof Error ? error.message : String(error);
-			ctx.ui.notify(`plan: could not tick ${marks.length} claim(s) in ${file.relativePath}: ${message}`, "warning");
-		}
-	});
 
 	pi.on("session_shutdown", (_event, ctx) => {
-		bashCommands.clear();
 		// The close is bounded and backgrounded; the host gets nothing to await (#1201).
 		void web.closeAll().catch(() => {});
 		for (const unsubscribe of unsubscribes) unsubscribe();
@@ -520,34 +270,12 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		setChip(ctx.ui, STATUS_KEYS.planMode, undefined);
 	});
 
-	/**
-	 * Why a tool call is blocked while planning, or undefined when it may proceed. One answer: the record's
-	 * tier — the classes, the door read beside the tool's own schema, the rules a class cannot express —
-	 * and, for `ask`, the human's.
-	 */
-	const blockedReason = async (
-		toolName: string,
-		input: unknown,
-		ctx: ExtensionContext,
-	): Promise<string | undefined> => {
-		// Plan's own tool stays sanctioned: its actions decide for themselves whether they apply, and each
-		// refuses outside its mode. The record answers `allow` for the name, and this check is the identity
-		// that makes the answer this extension's — a same-named tool from another entry borrows nothing.
-		if (runtime.isOwnTool(toolName)) return undefined;
-		if (toolName === PLAN_TOOL) return `${PLAN_REFUSAL_PREFIX}${notReadOnly(toolName)} ${policy.hatch()}`;
-		const verdict = policy.verdict(toolName, input);
-		if (verdict.tier === "allow") return undefined;
-		if (verdict.tier === "deny") return `${PLAN_REFUSAL_PREFIX}${verdict.why}`;
-		const declined = await (await ask()).allow(ctx, planAskSubject(toolName, input), verdict);
-		return declined === undefined ? undefined : `${PLAN_REFUSAL_PREFIX}${declined}`;
-	};
-
 	// Answer every call by its tier while planning: `allow` runs, `ask` prompts, `deny` is refused with the
 	// hatch. The active-set gating above hides the deny tier; this is the guard for a tool already declared
 	// in an in-flight request, and for the tools nobody knew about when the extension loaded.
 	pi.on("tool_call", async (event, ctx) => {
 		if (!runtime.isEnabled()) return undefined;
-		const reason = await blockedReason(event.toolName, event.input, ctx);
+		const reason = await gate.blockedReason(event.toolName, event.input, ctx);
 		return reason ? { block: true, reason } : undefined;
 	});
 

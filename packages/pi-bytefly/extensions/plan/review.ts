@@ -4,7 +4,7 @@
  * A review has three presentations — the scrollable TUI screen, a dialog-only
  * editor, and a remote turn's compact editor prompt — and one optional browser
  * server. This module owns the loop that switches between
- * them, so the `plan` tool's `approve` action owns the one lifecycle and only maps the
+ * them, so the `plan` tool's `present` action owns the one lifecycle and only maps the
  * returned {@link ReviewDecision} to its own result.
  *
  * It also owns the review baseline: a review marks the content the human was
@@ -24,7 +24,7 @@ import {
 import { FULL_SCREEN_OVERLAY } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
 import type { PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import { briefNotes, noteKindOf } from "./doc/notes.ts";
-import { PlanStore, StoredPlan } from "./plans.ts";
+import { type PlanFiles, type PlanLedger, type StoredPlan } from "./plans.ts";
 import { SectionDigest } from "./doc/digest.ts";
 import { ApprovalEffects } from "./types.ts";
 import {
@@ -101,7 +101,7 @@ export interface ReviewPlanOptions {
 	ctx: ExtensionToolContext;
 	web: PlanWebReview;
 	/** Re-read the plan after a browser review that may have changed it. */
-	plans: Pick<PlanStore, "read"> & Partial<Pick<PlanStore, "saveFeedback">>;
+	plans: Pick<PlanFiles, "read"> & Partial<Pick<PlanLedger, "saveFeedback">>;
 	baselines: ReviewBaselines;
 	plan: StoredPlan;
 	/**

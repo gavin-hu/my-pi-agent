@@ -32,6 +32,7 @@ function testDeferred(): PlanDeferred {
 		prune: lazy(() => import("./prune.ts")),
 		storePaths: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts")),
 		planConfig: lazy(() => import("./config.ts")),
+		planNote: lazy(() => import("./plan-note.ts")),
 	};
 }
 

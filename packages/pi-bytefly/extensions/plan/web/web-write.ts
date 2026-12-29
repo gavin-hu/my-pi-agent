@@ -14,13 +14,13 @@ import type { PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import { NoteRefused, withDraftNote } from "../plan-note.ts";
 import { readPlanDocument } from "../doc/projections.ts";
 import { pageRevision, reviewText } from "../doc/digest.ts";
-import { PlanMovedError, PlanTooLargeError, type PlanStore, type StoredPlan } from "../plans.ts";
+import { PlanMovedError, PlanTooLargeError, type PlanReviewStore, type StoredPlan } from "../plans.ts";
 import type { SaveResult } from "./route.ts";
 
 /** What a write path reads: the store, and the anchor a save is validated against. */
 export interface WriteDeps {
 	/** The plan store the notes are written through. */
-	store: PlanStore;
+	store: PlanReviewStore;
 	/** The directory the store resolves its paths against. */
 	cwd: string;
 	/** The plan's path, as the store knows it. */

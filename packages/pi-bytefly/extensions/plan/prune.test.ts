@@ -92,6 +92,17 @@ describe("plan sweep artifact providers", () => {
 		expect(existsSync(older)).toBe(true);
 	});
 
+	test("spares every plan an open review page is serving", async () => {
+		const newest = seedPlan(dir, "newest.md");
+		const older = seedPlan(dir, "older.md");
+		const report = await sweepOne(dir, { config: CONFIG, nowMs: NOW_MS, reviews: new Set([older, newest]) });
+		expect(report.removed).toBe(0);
+		expect(report.spared).toBe(2);
+		expect(report.kept).toBe(2);
+		expect(existsSync(newest)).toBe(true);
+		expect(existsSync(older)).toBe(true);
+	});
+
 	test("unions the provider's names with the stored marks", async () => {
 		const newest = seedPlan(dir, "newest.md");
 		const older = seedPlan(dir, "older.md");

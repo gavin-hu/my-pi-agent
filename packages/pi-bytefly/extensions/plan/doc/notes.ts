@@ -31,6 +31,7 @@ import type { PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import { NOTE_OUTCOMES, type NoteIntent, type NoteOutcomeState } from "@gavin-hu/pi-bytefly/lib/record/plans/note.ts";
 import { PLAN_SECTIONS, sectionIdOf, type SectionId } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 import { scanDoc } from "./scan.ts";
+import { plainInline } from "./words.ts";
 
 export {
 	MAX_NOTE_LENGTH,
@@ -69,10 +70,7 @@ export interface PlacedNote {
  * and the drawing is the markup the page drew and the selection did not carry.
  */
 function plain(text: string): string {
-	return text
-		.replace(/[`*_~>]/g, "")
-		.replace(/\s+/g, " ")
-		.trim();
+	return plainInline(text).replace(/[~>]/g, "");
 }
 
 /** One heading section's reach: the line it opens on, and the last line it governs. */

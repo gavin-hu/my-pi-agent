@@ -26,7 +26,7 @@ import { type ArmTimer, defaultInterval, type RepeatTimer } from "@gavin-hu/pi-b
 import type { InteractionLanguage } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 import { createTeardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
 import type { PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
-import { PlanStore, StoredPlan } from "../plans.ts";
+import { type PlanReviewStore, type StoredPlan } from "../plans.ts";
 import { pageRevision, SectionDigest } from "../doc/digest.ts";
 import { ReviewFrame } from "../types.ts";
 import type { ApprovalEffects } from "../types.ts";
@@ -134,8 +134,8 @@ export interface PlanReviewOptions {
 /** Starts and tracks review sessions. */
 export interface PlanWebReview {
 	start(cwd: string, plan: StoredPlan, options?: PlanReviewOptions): Promise<PlanStart>;
-	/** The session currently serving a review, if any. */
-	current(): PlanReviewSession | undefined;
+	/** Every plan path a page is currently serving, reviews and views alike. */
+	openPaths(): ReadonlySet<string>;
 	/**
 	 * Whether a page a save parked is still open: a reader waiting for a revision, which the next
 	 * `present` for that file answers rather than re-asking in the terminal. Required, because the
@@ -213,7 +213,7 @@ function awaiting(): { promise: Promise<PlanReviewResult>; resolve(result: PlanR
 	return { promise, resolve: (result) => answer(result) };
 }
 
-export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): PlanWebReview {
+export function createPlanWebReview(store: PlanReviewStore, deps: PlanWebReviewDeps): PlanWebReview {
 	const sessions = new Set<PlanReviewSession>();
 	/**
 	 * How a parked page answers the next ask, per session: a review, never a view, which cannot park.
@@ -547,7 +547,11 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		return { kind: "open", session };
 	};
 
-	const current = (): PlanReviewSession | undefined => [...sessions].at(-1);
+	const openPaths = (): ReadonlySet<string> => {
+		const paths = new Set<string>();
+		for (const session of sessions) if (session.path !== undefined) paths.add(session.path);
+		return paths;
+	};
 
 	/** Whether a parked page is still open on this plan, which is what a publish asks first. */
 	const parkedFor = (path: string): boolean => parkedOn(path) !== undefined;
@@ -569,7 +573,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 
 	return {
 		start,
-		current,
+		openPaths,
 		parkedFor,
 		closeFor,
 		closeAll: async () => {
