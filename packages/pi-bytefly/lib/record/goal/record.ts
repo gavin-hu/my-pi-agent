@@ -40,14 +40,14 @@ export interface Goal {
 
 /** What a write would store, before it is validated. */
 export interface GoalDraft {
-	/** The objective, already sanitized to one line. */
+	/** The objective text; the gate sanitizes it to one line and enforces its cap. */
 	objective: string;
 	/** The state to record; absent means `active`. */
 	status?: GoalStatus;
 }
 
 /** One reason a write is refused. */
-export type GoalRefusal = "blank-done";
+export type GoalRefusal = "blank-done" | "over-limit";
 
 const STATUS_SET: ReadonlySet<string> = new Set(GOAL_STATUSES);
 
@@ -119,6 +119,8 @@ export function isPursued(goal: Goal | null): goal is Goal {
  */
 export function resolveGoal(draft: GoalDraft): { goal: Goal | null } | { refusal: GoalRefusal } {
 	const status = draft.status ?? "active";
-	if (!draft.objective) return status === "done" ? { refusal: "blank-done" } : { goal: null };
-	return { goal: { objective: draft.objective, status } };
+	const objective = sanitizeLine(draft.objective);
+	if (!objective) return status === "done" ? { refusal: "blank-done" } : { goal: null };
+	if (objective.length > MAX_OBJECTIVE) return { refusal: "over-limit" };
+	return { goal: { objective, status } };
 }

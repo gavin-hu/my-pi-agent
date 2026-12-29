@@ -147,8 +147,8 @@ answers empty and the base loop runs solo; with facets loaded base never reads t
 | [`record/session/who.ts`](./record/session/who.ts) | The one identity base tools need: `Who`, `sameWho`, `sameWord`, `labelKey`, `shortId`, `normalizeLabel`, `MAX_LABEL`. |
 | [`record/session/self.ts`](./record/session/self.ts) | This process's own session, from the host: `sessionNameOf`, `sessionIdOf`. |
 | [`record/session/label.ts`](./record/session/label.ts) | The session-label contract: `SESSION_LABEL_REQUEST`, `SessionLabelRequest`, `ANONYMOUS_SESSION_LABEL`, `defaultSessionLabel`, `resolveSessionLabel`. |
-| [`record/goal/record.ts`](./record/goal/record.ts) | Row: `Goal`, `GoalStatus`, `GOAL_STATUSES`, `MAX_OBJECTIVE`, `readGoal`, `isGoal`, `isPursued`, `resolveGoal`. |
-| [`record/goal/replay.ts`](./record/goal/replay.ts) | Branch fold: `GOAL_ENTRY_TYPE`, `entryOf`, `lastGoal`. |
+| [`record/goal/record.ts`](./record/goal/record.ts) | Row: `Goal`, `GoalStatus`, `GOAL_STATUSES`, `MAX_OBJECTIVE`, `GOAL_ENTRY_TYPE`, `entryOf`, `readGoal`, `isGoal`, `isPursued`, `resolveGoal`. |
+| [`record/goal/replay.ts`](./record/goal/replay.ts) | Branch fold: `lastGoal`. |
 | [`record/todo/item.ts`](./record/todo/item.ts) | Row: `TodoItem`, `TodoStatus`, `TODO_STATUSES`, `MAX_TODOS`, `MAX_CONTENT`, `readStatus`, `itemKey`, `isOpen`, `labelOf`. |
 | [`record/todo/read.ts`](./record/todo/read.ts) | Boundary: `ListRefusal`, `ListRead`, `readList`, `refusalText`. |
 | [`record/todo/replay.ts`](./record/todo/replay.ts) | Fold: `lastList`. |
