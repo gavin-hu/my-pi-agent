@@ -147,7 +147,6 @@ function harness(select?: (title: string, choices: string[]) => Promise<string |
 		handler,
 		call: async (event: unknown, context: Ctx = ctx()) =>
 			(await Promise.resolve(handler("tool_call")(event, context))) as ToolResult | undefined,
-		result: (event: unknown) => handler("tool_result")(event, undefined) as unknown,
 		context: (messages: unknown[]) =>
 			handler("context")({ messages }, undefined) as { messages: unknown[] } | undefined,
 		before: (event: unknown, context: Ctx = ctx()) =>

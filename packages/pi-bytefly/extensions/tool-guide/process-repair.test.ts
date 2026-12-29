@@ -1,12 +1,12 @@
 /**
- * The capability repair reaches the three surfaces that can run a program: bash and
+ * The tool-guide repair reaches the three surfaces that can run a program: bash and
  * PowerShell directly, and the job log tails whose record reports a
  * completed non-zero exit.
  */
 
 import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import capability from "./index.ts";
+import toolGuide from "./index.ts";
 
 interface ToolResultEvent {
 	toolName: string;
@@ -29,14 +29,14 @@ function toolResultHandler(): (event: ToolResultEvent) => ToolResultPatch | unde
 		},
 		registerCommand: () => {},
 	} as unknown as ExtensionAPI;
-	capability(pi);
-	if (handler === undefined) throw new Error("capability registered no tool_result handler");
+	toolGuide(pi);
+	if (handler === undefined) throw new Error("tool-guide registered no tool_result handler");
 	return handler;
 }
 
 const missing = "/bin/sh: 1: ffmpeg: not found";
 
-describe("capability repair for background logs", () => {
+describe("tool-guide repair for background logs", () => {
 	test("appends the install line to a job log whose record exited 127", () => {
 		const structured = { action: "logs", job: { exitCode: 127, status: "exited" }, logs: missing };
 		const patch = toolResultHandler()({

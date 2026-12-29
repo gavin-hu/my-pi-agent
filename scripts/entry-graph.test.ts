@@ -178,14 +178,15 @@ function staticClosureOf(entry: string, packs: readonly Pack[]): string[] {
  * `surface/web/breakpoints.ts` became pure leaves off the look modules, and when the team store's
  * empty-dir helper moved into the extension. Raised by three for `bytefly` when the transcript
  * block split its per-tool policy, typed row state and ANSI call rewriting into `policy.ts`,
- * `row-state.ts` and `ansi.ts`, replacing its tool-name sets and escaped-string surgery.
+ * `row-state.ts` and `ansi.ts`, replacing its tool-name sets and escaped-string surgery. Lowered
+ * `capability` by one and added `tool-guide` when the advisory hooks split into their own extension.
  */
 const BASELINE: Readonly<Record<string, number>> = {
 	"packages/pi-bytefly-code/extensions/codebase/index.ts": 40,
 	"packages/pi-bytefly-team/extensions/team/index.ts": 127,
 	"packages/pi-bytefly-wechat/extensions/wechat/index.ts": 50,
 	"packages/pi-bytefly/extensions/bytefly/index.ts": 111,
-	"packages/pi-bytefly/extensions/capability/index.ts": 30,
+	"packages/pi-bytefly/extensions/capability/index.ts": 29,
 	"packages/pi-bytefly/extensions/code/index.ts": 41,
 	"packages/pi-bytefly/extensions/context/index.ts": 9,
 	"packages/pi-bytefly/extensions/file-open/index.ts": 18,
@@ -200,6 +201,7 @@ const BASELINE: Readonly<Record<string, number>> = {
 	"packages/pi-bytefly/extensions/serve/index.ts": 25,
 	"packages/pi-bytefly/extensions/subagent/index.ts": 45,
 	"packages/pi-bytefly/extensions/todo/index.ts": 42,
+	"packages/pi-bytefly/extensions/tool-guide/index.ts": 9,
 	"packages/pi-bytefly/extensions/web-access/index.ts": 46,
 };
 

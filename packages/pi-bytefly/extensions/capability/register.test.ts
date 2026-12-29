@@ -1,10 +1,10 @@
 /**
- * The register's own invariants: the install lines are usable and the contract is a short index
- * naming the policy door, the programs worth installing, and no session tool roster.
+ * The capability register's own invariants: the contract is a short index naming the policy door
+ * and the escape hatches, and the environment line names what a tool may assume before a gate.
  */
 
 import { describe, expect, test } from "bun:test";
-import { COMMANDS, contractText, environmentLine, installLine } from "./register.ts";
+import { contractText, environmentLine } from "./register.ts";
 
 describe("the environment line", () => {
 	test("names the non-git directory as still open to plan and todo", () => {
@@ -42,9 +42,9 @@ describe("the contract", () => {
 		expect(text.length).toBeLessThanOrEqual(1_100);
 	});
 
-	test("is the header, the policy row, the installs and the door — and nothing else", () => {
-		expect(lines.length).toBe(5);
-		for (const label of ["policy", "missing", "escape"]) {
+	test("is the header, the policy row and the door — and nothing else", () => {
+		expect(lines.length).toBe(4);
+		for (const label of ["policy", "escape"]) {
 			expect(lines.filter((line) => line.startsWith(label)).length).toBe(1);
 		}
 	});
@@ -53,78 +53,12 @@ describe("the contract", () => {
 		expect(lines.some((line) => line.startsWith("tools"))).toBe(false);
 	});
 
-	test("names every install line the register carries", () => {
-		for (const command of COMMANDS) expect(text.includes(command.name)).toBe(true);
-	});
-
 	test("names the profile and explain doors", () => {
 		expect(text.includes("/capability profile")).toBe(true);
 		expect(text.includes("/capability explain")).toBe(true);
 	});
-});
 
-describe("the install lines", () => {
-	/** Each platform, and the package manager its column must name. */
-	const COLUMNS: readonly (readonly [NodeJS.Platform, string])[] = [
-		["darwin", "brew install "],
-		["linux", "apt install "],
-		["win32", "winget install "],
-	];
-
-	test("give every program one line per package manager", () => {
-		for (const command of COMMANDS) {
-			for (const [platform, manager] of COLUMNS) {
-				const line = installLine(command, platform);
-				expect(line).toBe(command.install[platform as "darwin"]);
-				expect(line.startsWith(manager)).toBe(true);
-				expect(line.length).toBeGreaterThan(command.name.length);
-			}
-		}
-	});
-
-	test("are three different lines, so a platform never reads another's manager", () => {
-		for (const command of COMMANDS) {
-			const lines = COLUMNS.map(([platform]) => installLine(command, platform));
-			expect(new Set(lines).size).toBe(lines.length);
-		}
-	});
-
-	test("answer an unlisted platform with the Linux column, never with nothing", () => {
-		for (const command of COMMANDS) {
-			const line = installLine(command, "freebsd");
-			expect(line).toBe(command.install.linux);
-			expect(line.startsWith("apt install ")).toBe(true);
-		}
-	});
-
-	test("keep the six macOS lines the page stated before this card, byte for byte", () => {
-		const before: Record<string, string> = {
-			magick: "brew install imagemagick",
-			ffmpeg: "brew install ffmpeg",
-			jq: "brew install jq",
-			pandoc: "brew install pandoc",
-			"7z": "brew install p7zip",
-			tesseract: "brew install tesseract",
-		};
-		for (const [name, line] of Object.entries(before)) {
-			const row = COMMANDS.find((command) => command.name === name);
-			expect(row).toBeDefined();
-			if (row !== undefined) expect(installLine(row, "darwin")).toBe(line);
-		}
-	});
-
-	test("non-empty on every column, because a row with no way to install it is a dead end", () => {
-		for (const command of COMMANDS) {
-			for (const [platform] of COLUMNS) expect(installLine(command, platform).trim()).not.toBe("");
-		}
-	});
-
-	test("no program is listed twice", () => {
-		const names = COMMANDS.map((command) => command.name);
-		expect(new Set(names).size).toBe(names.length);
-	});
-
-	test("every verb is one line, because it is read in a repair", () => {
-		expect(COMMANDS.filter((row) => row.verb.includes("\n"))).toEqual([]);
+	test("leaves install and missing-program guidance to tool-guide", () => {
+		expect(lines.some((line) => line.startsWith("missing"))).toBe(false);
 	});
 });
