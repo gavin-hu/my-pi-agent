@@ -63,10 +63,11 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
    the pair draws one line; an unlabelled fence keeps the pre's own rule to close it. */
 .bf-md .md-fence-label{margin:0;padding:0 0 var(--space-1);font:var(--fw-medium) var(--fs-xs)/1.7 var(--font-ui);color:var(--muted);letter-spacing:.02em;text-transform:uppercase;box-shadow:inset 0 -2px 0 var(--border)}
 .bf-md .md-fence-label+pre{box-shadow:none}
-.bf-md blockquote{margin-left:0;padding-left:0;color:var(--muted)}
+.bf-md blockquote{margin-left:0;padding-left:0;padding-bottom:var(--space-1);color:var(--muted);box-shadow:inset 0 -2px 0 var(--border)}
+.bf-md blockquote>:last-child{margin-bottom:0}
 .bf-md a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;text-decoration-color:var(--border-strong)}
 .bf-md a:hover{text-decoration-color:var(--accent)}
-.bf-md li.task{list-style:none;margin-left:-1.2em}
+.bf-md li.task{list-style:none;margin-left:-1.3em;padding-left:1.3em;text-indent:-1.3em}
 /* The boxes are drawn rather than left native: a disabled native checkbox is UA
    gray in both themes, so the done state could not carry the success colour. */
 .bf-md .md-check{appearance:none;-webkit-appearance:none;width:13px;height:13px;margin:0 6px 0 0;border:0;box-shadow:inset 0 0 0 1px var(--border-strong);border-radius:1px;background:var(--canvas);vertical-align:-2px}
@@ -80,7 +81,7 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
 /* Auto layout gives the prose cell whatever an unbreakable code span leaves, so in a narrow pane a
    ten-row table becomes a 2000px strip of one word per line. The floor makes the table wider than
    the pane instead, and the wrapper scrolls it; a table that still fits is left alone. */
-@container (width <= 600px){.bf-md td{min-width:14em}}
+@container (width <= 600px){.bf-md td{min-width:10em}}
 .bf-md th,.bf-md td{border:0;box-shadow:inset 0 -1px 0 var(--border);padding:5px 10px;text-align:left;vertical-align:top;overflow-wrap:break-word}
 /* The head is a caption closed by a 2px rule, and the last row ends the table without a trailing
    hairline. Rules are drawn with inset shadows, never a border. */

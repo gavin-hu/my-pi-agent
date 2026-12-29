@@ -2,13 +2,14 @@
  * A comment and what writes one: the record with its rail, the composer, and the quote chip an
  * answer carries.
  *
- * The rail is the comment's state — a resolved thread wears `--success` — and the label is a glyph
- * in the dim role, because warn is a verdict the comment carries and not the colour of its author.
+ * The state is a rule under a resolved comment — it wears `--success` there — and the label is a
+ * glyph in the dim role, because warn is a verdict the comment carries and not the colour of its
+ * author. No left rail: the house form is a rule under the item, never an edge beside it.
  */
-export const WEB_COMMENT_CSS = `/* A comment is a record with a rail: the label is a glyph in the dim role, because warn is a
-   verdict the comment carries and not the colour of its author. */
-.bf-comment{padding:var(--space-2) var(--space-3);box-shadow:inset 0 0 0 1px var(--inset-container);border-left:2px solid var(--border);border-radius:0;background:none}
-.bf-comment--resolved{border-left-color:var(--success)}
+export const WEB_COMMENT_CSS = `/* A comment is a record with a rule under it when resolved: the label is a glyph in the dim role,
+   because warn is a verdict the comment carries and not the colour of its author. */
+.bf-comment{padding:var(--space-2) var(--space-3);box-shadow:inset 0 0 0 1px var(--inset-container);border-radius:var(--radius-card);background:none}
+.bf-comment--resolved{box-shadow:inset 0 0 0 1px var(--inset-container),inset 0 -2px 0 var(--success)}
 .bf-comment,.bf-comment__label,.bf-comment__quote,.bf-comment__body{display:block}
 .bf-comment__label{font:var(--fw-medium) var(--fs-xs) var(--font-ui);color:var(--dim)}
 .bf-comment__quote{margin-bottom:var(--space-1);color:var(--muted);font-size:var(--fs-xs);overflow-wrap:anywhere}

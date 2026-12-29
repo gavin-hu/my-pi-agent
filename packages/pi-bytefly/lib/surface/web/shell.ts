@@ -98,7 +98,7 @@ export function collapsedShell(maxWidth: number, own = ""): string {
 function notesColumn(): string {
 	return `/* The notes column: the page's own head and foot around the box the plan's scroll drives. */
 .bf-app__body--notes{grid-template-columns:232px minmax(0,1fr) 320px}
-.bf-app__aside{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border-left:1px solid var(--border);background:var(--raised)}
+.bf-app__aside{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:var(--raised)}
 .bf-aside__head{flex:0 0 auto;border-bottom:1px solid var(--border)}
 /* Beside the pane this box is driven, not read: the page writes its scrollTop from the plan's, so a
    scrollbar here would be a second answer to a question the plan already answers. A wheel over the
@@ -106,11 +106,12 @@ function notesColumn(): string {
    hidden rather than visible because the box is still programmatically scrollable — a focus move
    into a card below the fold uses that. */
 .bf-aside__list{flex:1 1 auto;min-height:0;overflow:hidden}
+.bf-aside__list:has(+.bf-aside__foot){border-bottom:1px solid var(--border)}
 /* A thread is a row of this column, not a part of the document: the measure and the gutter it
    borrowed to line up under a block belong to the pane, so the column's own padding takes over. */
 .bf-app__aside .bf-comments{max-width:none;margin:0;padding:0 var(--space-4) var(--space-3)}
 .bf-app__aside .bf-comments--orphans{margin-top:0;padding-top:var(--space-3)}
-.bf-aside__foot{flex:0 0 auto;max-height:40vh;overflow:auto;border-top:1px solid var(--border)}
+.bf-aside__foot{flex:0 0 auto;max-height:40vh;overflow:auto}
 /* A window too narrow for three tracks keeps the column and gives the pane its width up: the
    notes stay readable and the plan narrows, which is what a drawer over the text cannot promise. */
 @media (min-width:${SIDEBAR_COLLAPSE_MAX + 1}px) and (max-width:1359px){
@@ -131,7 +132,7 @@ function notesColumn(): string {
    leader before the card rather than after it. */
 .bf-notes__pad{flex:0 0 auto;min-height:0}
 .bf-notes__tail{flex:0 0 auto;min-height:0}
-.bf-note__tether{display:block;height:0;margin:2px 0 8px calc(-1 * var(--space-4));border-top:1px dashed var(--border)}
+.bf-note__tether{display:block;height:0;margin:2px 0 8px calc(-1 * var(--space-4));border-bottom:1px dashed var(--border)}
 /* A shut fold contributes its summary row and nothing else, at every width: the rail it holds is
    hidden here rather than left to the browser's own details rule, which the shell's display:block
    outranks, so the important flag is the one place the sheet matches the UA's strength. The cap goes
@@ -145,7 +146,8 @@ function notesColumn(): string {
 @media (max-width:${SIDEBAR_COLLAPSE_MAX}px){
 /* The notes are the third row, after the band. */
 .bf-app__body--notes>.bf-pane{padding-right:0}
-.bf-app__body--notes>.bf-app__aside{position:static;width:auto;border-left:0;border-top:1px solid var(--border);box-shadow:none}
+.bf-app__body--notes>.bf-pane:has(+.bf-app__aside){border-bottom:1px solid var(--border)}
+.bf-app__body--notes>.bf-app__aside{position:static;width:auto;box-shadow:none}
 .bf-app__body--notes>.bf-app__aside .bf-aside__head{position:sticky;top:0;z-index:1;background:var(--raised)}
 /* Stacked, the column is a row of its own and there is nothing to drive: the reader scrolls it, so it
    takes back the scrollbar the desk gives up. Its pads are cleared by the same layout predicate. */
@@ -245,7 +247,8 @@ export const WEB_SHELL_CSS = `.bf-app{display:flex;flex-direction:column;height:
    rows on the same edge as the head and the foot without a rule for the shell's list. */
 .bf-rail__head{flex:0 0 auto;display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-2) var(--space-3);min-height:var(--chrome-row);justify-content:center;border-bottom:1px solid var(--border)}
 .bf-rail__list{flex:1 1 auto;min-height:0;overflow:auto;padding:var(--space-2) var(--rail-inset)}
-.bf-rail__foot{flex:0 0 auto;max-height:40vh;overflow:auto;padding:var(--space-2) var(--space-3);border-top:1px solid var(--border)}
+.bf-rail__list:has(+.bf-rail__foot){border-bottom:1px solid var(--border)}
+.bf-rail__foot{flex:0 0 auto;max-height:40vh;overflow:auto;padding:var(--space-2) var(--space-3)}
 /* The pane: one optional row above the document, then the document's box. The scroller stays the
    app main, as it was: a page's client reads its own id for the scroll, so this changes no client. */
 .bf-pane{display:flex;flex-direction:column;min-height:0;padding:0;gap:0}
@@ -267,7 +270,8 @@ export const WEB_SHELL_CSS = `.bf-app{display:flex;flex-direction:column;height:
    the control itself. It is a row rather than a block because a page's own chip stands beside its
    path (the review's rev chip): a control below the line would read as a second footer, and the
    facts wrap inside their own item so a long path still keeps both facts on screen. */
-.bf-app__foot{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-2);background:var(--canvas);border-top:1px solid var(--border);color:var(--dim);font-size:var(--fs-xs);padding:var(--space-3) var(--space-6)}
+.bf-app__body:has(+.bf-app__foot){border-bottom:1px solid var(--border)}
+.bf-app__foot{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-2);background:var(--canvas);color:var(--dim);font-size:var(--fs-xs);padding:var(--space-3) var(--space-6)}
 /* One gutter, two verticals: the identity row, the control row, the content and the footer all
    start and end on the same pair, and the separator rules are full-bleed by definition. */
 @media (min-width:1440px){

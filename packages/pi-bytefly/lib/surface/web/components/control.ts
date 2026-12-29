@@ -23,10 +23,10 @@ export const WEB_CONTROL_CSS = `/* A button is an action, and v4 gives it an ins
 /* A primary action is the accent fill and the ink its palette states for it: AA on both canvases, and
    the mark's violet stays on the fly and the brand line rather than behind a word. */
 .bf-btn--primary{background:var(--accent);box-shadow:none;color:var(--on-accent);font-weight:var(--fw-bold)}
-.bf-btn--primary:hover{background:var(--accent);filter:brightness(1.08);color:var(--on-accent)}
+.bf-btn--primary:hover{background:var(--accent);color:var(--on-accent);text-decoration:underline}
 .bf-btn--danger{box-shadow:inset 0 0 0 1px var(--inset-interactive);color:var(--danger)}
 .bf-btn--danger:hover{background:var(--danger);color:var(--on-accent)}
-.bf-btn--ghost{border:0;box-shadow:none;background:none;padding:0;font:inherit;letter-spacing:normal;text-transform:none;color:inherit}
+.bf-btn--ghost{border:0;box-shadow:none;background:none;padding:0;color:inherit}
 .bf-btn--ghost:hover{color:var(--accent);background:none}
 /* The theme toggle is the design page's one control that is a shape as well as a word: a pill in a
    rounded track, not a boxed button. One glyph, so the pill is the button's own ends rather than a
@@ -45,10 +45,11 @@ ${coarsePointer(".bf-btn--icon{min-width:44px;min-height:44px}")}
    of glyph at the pinned line-height 1, plus 4+4), a prompt line 21, and the reload 14 — so the
    shortest controls in a header were the ones a reader presses. The floor is a pointer's 24 wherever
    the reader points, and a finger's 44 through the same query above. The two inline variants stay
-   out, and for one reason: their box is the row's own line height, so a floor would lift a Copy, a
-   reply or a Delete out of the row it acts on. */
+   out of the pointer's 24, and for one reason: their box is the row's own line height, so a floor
+   would lift a Copy, a reply or a Delete out of the row it acts on. A finger's 44 keeps no such
+   exception, because a touch target that small cannot be pressed. */
 .bf-btn:not(.bf-btn--sm,.bf-btn--ghost),.bf-tabs__item,.bf-field--button{min-height:24px}
-${coarsePointer(".bf-btn:not(.bf-btn--sm,.bf-btn--ghost),.bf-tabs__item,.bf-field--button{min-height:44px}")}
+${coarsePointer(".bf-btn,.bf-tabs__item,.bf-field--button{min-height:44px}")}
 /* The inline action: a row's Copy, Resolve or Delete sits inside the row's own line height, so
    it is the button at the size of the text it acts on rather than the page's control size. */
 .bf-btn--sm{padding:1px 8px;font-size:var(--fs-xs);line-height:normal}
@@ -102,6 +103,4 @@ ${coarsePointer(".bf-btn:not(.bf-btn--sm,.bf-btn--ghost),.bf-tabs__item,.bf-fiel
 .bf-field--button:hover,.bf-field--button:focus-visible{border-bottom-color:var(--accent);color:var(--accent)}
 .bf-input{border:0;background:transparent;color:var(--text);font:var(--fs-sm) var(--font-ui);width:100%}
 .bf-input::placeholder{color:var(--dim)}
-/* The field's rule is the ring: a second outline inside it drew a border within a border. */
-.bf-field .bf-input:focus-visible{outline:none}
 .bf-textarea{width:100%;min-height:72px;padding:var(--space-2);font:inherit;color:var(--text);background:var(--canvas);box-shadow:inset 0 0 0 1px var(--inset-interactive);border:0;border-radius:var(--radius-control);resize:vertical}`;

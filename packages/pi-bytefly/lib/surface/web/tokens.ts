@@ -132,5 +132,7 @@ ${PALETTES.filter((palette) => palette.key !== defaultDarkKey)
 	.join("\n")}
 @media (prefers-color-scheme:light){:root:not([data-theme]){${declarations(defaultLightTokens)};color-scheme:light}}
 ${SYNTAX_RULES}
-/* Paper is white: print the light palette whatever the screen is showing. */
-@media print{:root{${declarations(defaultLightTokens)};color-scheme:light}}`;
+/* Paper is white: print the light palette whatever the screen is showing. The double :root
+   matches the specificity of every :root[data-theme] rule above (0,2,0) and comes later, so
+   an active theme cannot keep its dark canvas on paper. */
+@media print{:root:root{${declarations(defaultLightTokens)};color-scheme:light}}`;
