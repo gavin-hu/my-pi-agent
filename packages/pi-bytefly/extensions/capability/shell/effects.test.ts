@@ -181,6 +181,34 @@ describe("the shell effect walker", () => {
 		});
 	});
 
+	test("classifies the command bodies find -exec runs", () => {
+		expect(effectsOf("find . -name x -exec rm -rf /etc/foo \\;", options)).toContainEqual({
+			kind: "fs.delete",
+			path: "/etc/foo",
+			scope: "system",
+		});
+		expect(effectsOf("find . -name x -execdir rm -rf ~/x \\;", options)).toContainEqual({
+			kind: "fs.delete",
+			path: "~/x",
+			scope: "outside",
+		});
+		expect(effectsOf("find . -name x -ok rm -rf /etc/foo \\;", options)).toContainEqual({
+			kind: "fs.delete",
+			path: "/etc/foo",
+			scope: "system",
+		});
+		expect(effectsOf("find . -name x -exec rm /etc/foo +", options)).toContainEqual({
+			kind: "fs.delete",
+			path: "/etc/foo",
+			scope: "system",
+		});
+		expect(effectsOf('find . -name x -exec sh -c "rm -rf /etc/foo" \\;', options)).toContainEqual({
+			kind: "fs.delete",
+			path: "/etc/foo",
+			scope: "system",
+		});
+	});
+
 	test("does not guess at PowerShell or cmd", () => {
 		expect(effectsOfPowerShell("Get-ChildItem", options)).toEqual([
 			{ kind: "unknown", why: "powershell commands are not classified yet." },
