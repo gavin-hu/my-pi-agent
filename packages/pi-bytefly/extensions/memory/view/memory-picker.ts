@@ -21,12 +21,8 @@ import { Editor, type TUI } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
 import { type DetailContents, DockListScreen } from "@gavin-hu/pi-bytefly/lib/surface/tui/dock-screen.ts";
-import {
-	screenFrame,
-	screenHint,
-	type ScreenHint,
-	type ViewportRowsSource,
-} from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
+import { screenHint, type ScreenHint, type ViewportRowsSource } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
+import { placeScreen } from "@gavin-hu/pi-bytefly/lib/surface/tui/screen.ts";
 import { clip } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import { listRow, type EmptyState } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
 import { placeLabel, stepPlace, TAB_HINT, type TabPlace } from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
@@ -275,14 +271,15 @@ export class MemoryPickerComponent extends DockListScreen<Note> {
 		const summary = this.editing === undefined ? `New ${scope} note` : "Editing the focused note";
 		const body: string[] = [];
 		for (const line of this.field.openEditor?.render(Math.max(1, w - 2)) ?? []) body.push(`${pad}${line}`);
-		return screenFrame({
-			theme: this.theme,
-			width: w,
-			title: `Memory · ${verb} ${scope}`,
-			summary: clip(`  ${paint(this.theme, "meta", summary)}`, w),
-			body,
-			hint: screenHint(this.theme, w, ["Enter save", "Esc cancel"]),
-		}).lines;
+		return placeScreen(
+			{
+				title: `Memory · ${verb} ${scope}`,
+				summaryLine: clip(`  ${paint(this.theme, "meta", summary)}`, w),
+				body: { rows: body, line: (line) => line, empty: false },
+				hint: screenHint(this.theme, w, ["Enter save", "Esc cancel"]),
+			},
+			{ theme: this.theme, width: w, height: this.options.viewportRowsSource },
+		).lines;
 	}
 
 	private startEdit(note: Note | undefined): void {
