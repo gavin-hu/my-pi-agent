@@ -29,9 +29,10 @@
  * registration graph may not grow for an upgrade path.
  */
 
-import { cp, mkdir, rename, rm, rmdir } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { rmdir } from "node:fs/promises";
+import { join } from "node:path";
 import { present } from "../../host/files.ts";
+import { moveDir } from "./move.ts";
 
 /** What one pass did, in the four answers a caller may report. */
 export type AdoptStatus =
@@ -94,27 +95,15 @@ export async function adoptStoreDir(from: string, to: string, entries: readonly 
 			kept.push(renamed);
 			continue;
 		}
-		try {
-			await mkdir(dirname(target), { recursive: true });
-			try {
-				await rename(source, target);
-			} catch {
-				// A rename across a filesystem boundary fails with `EXDEV`, so the fallback copies and
-				// only then removes the source: nothing is deleted before its contents have landed.
-				await cp(source, target, { recursive: true, errorOnExist: true, force: false });
-				await rm(source, { recursive: true, force: true });
-			}
+		if (await moveDir(source, target)) {
 			moved.push(renamed);
-		} catch {
-			// This attempt's own half-written destination, and nothing else: the pre-check said the
-			// target was absent and the caller holds the lock, so the only writer that could have made
-			// it is this one. The source is untouched and still readable.
-			await rm(target, { recursive: true, force: true }).catch(() => undefined);
-			// Stop here rather than carry on: `failed` is not a tally of the entries that happened to
-			// work, it is the first entry the caller's order says must not be passed.
-			failed.push(renamed);
-			break;
+			continue;
 		}
+		// This attempt's own half-written destination is cleaned by `moveDir`; the source is untouched
+		// and still readable. Stop here rather than carry on: `failed` is the first entry the caller's
+		// order says must not be passed.
+		failed.push(renamed);
+		break;
 	}
 	if (failed.length > 0) return { status: "failed", moved, kept, failed };
 	// Empty, or not removed at all: `rmdir` refuses a root that still holds something, which is the

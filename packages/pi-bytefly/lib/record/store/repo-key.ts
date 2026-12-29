@@ -369,6 +369,16 @@ export function repoStoreDir(agentDir: string, id: string, name: string): string
 }
 
 /**
+ * The flat store a concept had before `<agent-dir>/repos/`: `<agent-dir>/<concept>`, when the given
+ * store sits under `<agent-dir>/repos/<id>/<concept>`; `undefined` for any other path. One layout
+ * owner, so no concept re-derives the grammar with `dirname(dirname(...))` and `basename`.
+ */
+export function legacyFlatStore(storeDir: string, concept: string): string | undefined {
+	const repos = dirname(dirname(storeDir));
+	return basename(repos) === "repos" ? join(dirname(repos), concept) : undefined;
+}
+
+/**
  * The directory name a store is filed under.
  *
  * A directory with no remote and no commit has no identity another machine can compute, so it is

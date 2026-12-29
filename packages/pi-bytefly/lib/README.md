@@ -144,6 +144,7 @@ answers empty and the base loop runs solo; with facets loaded base never reads t
 | [`record/workflow/tree.ts`](./record/workflow/tree.ts) | The repository states a door names before the work needs it: `repoStateNote`, `repoStateNoteFor` (unborn tree, missing git, detached HEAD). |
 | [`record/store/store-paths.ts`](./record/store/store-paths.ts) | Moving a store to its repository key: `migrateStoreDir`, `repoStoreDirFor`, `StoreRepo`. |
 | [`record/store/adopt.ts`](./record/store/adopt.ts) | Adopting a shared root: `adoptStoreDir`, `AdoptEntry`, `AdoptStatus`/`AdoptOutcome`. |
+| [`record/store/move.ts`](./record/store/move.ts) | One directory move used by the store migrators: `moveDir`. |
 | [`record/session/who.ts`](./record/session/who.ts) | The one identity base tools need: `Who`, `sameWho`, `sameWord`, `labelKey`, `shortId`, `normalizeLabel`, `MAX_LABEL`. |
 | [`record/session/self.ts`](./record/session/self.ts) | This process's own session, from the host: `sessionNameOf`, `sessionIdOf`. |
 | [`record/session/label.ts`](./record/session/label.ts) | The session-label contract: `SESSION_LABEL_REQUEST`, `SessionLabelRequest`, `ANONYMOUS_SESSION_LABEL`, `defaultSessionLabel`, `resolveSessionLabel`. |

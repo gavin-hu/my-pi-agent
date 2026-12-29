@@ -13,11 +13,12 @@
  * pays nothing for this file.
  */
 
-import { cp, mkdir, readdir, rename, rm } from "node:fs/promises";
+import { readdir, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { present } from "../../host/files.ts";
 import { adoptStoreDir } from "./adopt.ts";
+import { moveDir } from "./move.ts";
 import { preGitPathKeys, type RepoKey, repoIdFor, repoKeyFor, repoStoreDir, reposRoot, storeIdOf } from "./repo-key.ts";
 
 /**
@@ -56,21 +57,9 @@ export type MigrationOutcome =
 export async function migrateStoreDir(from: string, to: string): Promise<MigrationOutcome> {
 	if (await present(to)) return "already-moved";
 	if (!(await present(from))) return "nothing-to-move";
-	try {
-		await mkdir(dirname(to), { recursive: true });
-		try {
-			await rename(from, to);
-		} catch {
-			await cp(from, to, { recursive: true, errorOnExist: true, force: false });
-			await rm(from, { recursive: true, force: true });
-		}
-		return "moved";
-	} catch {
-		// A half-written new home would read as "already moved" next time, so it goes; the old
-		// store is the one source of truth until a move actually succeeds.
-		await rm(to, { recursive: true, force: true }).catch(() => undefined);
-		return "failed";
-	}
+	// A half-written new home would read as "already moved" next time, so `moveDir` removes it;
+	// the old store is the one source of truth until a move actually succeeds.
+	return (await moveDir(from, to)) ? "moved" : "failed";
 }
 
 /**
@@ -96,6 +85,8 @@ export async function adoptPreGitStore(agentDir: string, id: string, cwd: string
 			continue;
 		}
 		if (entries.length === 0) continue;
+		// Concept directories are independent of one another; sorting gives one deterministic order
+		// without inventing a dependency between them.
 		await adoptStoreDir(from, to, [...entries].sort());
 	}
 }
