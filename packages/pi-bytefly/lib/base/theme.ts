@@ -33,8 +33,8 @@ export interface ThemeDocument {
 	readonly vars: Record<string, string>;
 	/** Pi's role -> colour value, which is a literal, a var name, an index, or empty for the default. */
 	readonly colors: Record<string, string | number>;
-	/** The HTML export's backgrounds, named as colours or vars. */
-	readonly export?: Record<string, string | number>;
+	/** The HTML export's backgrounds, named as colours or vars; the document constructor requires them. */
+	readonly export: Record<string, string | number>;
 }
 
 /** A theme file: a document, and the identity Pi reads from the same file. */
@@ -116,7 +116,7 @@ export function resolve(theme: ThemeDocument, value: string | number, seen: read
 	if (typeof value === "number") return value;
 	if (value === "" || isHex(value)) return value;
 	if (/^oklch\(/i.test(value) || /^okhsl\(/i.test(value)) return value;
-	if (!(value in theme.vars)) throw new Error(`unknown color value or var: ${value}`);
+	if (!Object.hasOwn(theme.vars, value)) throw new Error(`unknown color value or var: ${value}`);
 	if (seen.includes(value)) throw new Error(`circular var reference: ${[...seen, value].join(" -> ")}`);
 	return resolve(theme, theme.vars[value] ?? "", [...seen, value]);
 }
@@ -150,12 +150,15 @@ const CANVAS = "canvas";
  * the word: `plan`'s key surface is a set of controls, not an ink.
  */
 export function inkOn(theme: ThemeDocument, name: string): string | undefined {
-	return ink(theme, name === CANVAS ? theme.vars[CANVAS] : theme.colors[name]);
+	if (name === CANVAS) return ink(theme, Object.hasOwn(theme.vars, CANVAS) ? theme.vars[CANVAS] : undefined);
+	return ink(theme, Object.hasOwn(theme.colors, name) ? theme.colors[name] : undefined);
 }
 
-/** `#rrggbb` (or `#rgb`) as three channels, 0..255. */
+/** `#rrggbb` (or `#rgb`) as three channels, 0..255; another value is refused rather than turned into NaN. */
 export function channels(hex: string): [number, number, number] {
-	const raw = hex.trim().replace("#", "");
+	const value = hex.trim();
+	if (!isHex(value)) throw new Error(`not a hex colour: ${hex}`);
+	const raw = value.replace("#", "");
 	const full =
 		raw.length === 3
 			? raw
@@ -166,14 +169,14 @@ export function channels(hex: string): [number, number, number] {
 	return [0, 2, 4].map((at) => Number.parseInt(full.slice(at, at + 2), 16)) as [number, number, number];
 }
 
-/** A channel 0..255, linearized: IEC 61966-2-1's knee at 0.04045. */
-function delinear(channel: number): number {
+/** A linear channel back to sRGB 0..1: IEC 61966-2-1's gamma encode. */
+function encodeGamma(channel: number): number {
 	return channel <= 0.0031308 ? channel * 12.92 : 1.055 * channel ** (1 / 2.4) - 0.055;
 }
 
-/** A linearized channel back to 0..255. */
+/** An sRGB-encoded channel back to 0..255. */
 function encode(channel: number): number {
-	return Math.round(Math.min(1, Math.max(0, delinear(channel))) * 255);
+	return Math.round(Math.min(1, Math.max(0, encodeGamma(channel))) * 255);
 }
 
 /** The channels linearized, for every space below. */

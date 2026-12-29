@@ -22,7 +22,7 @@ import type { Actor } from "../board/contract.ts";
 import { isPerson, landOwed, speaks } from "../board/sign.ts";
 import { type BoardAuthority, effectiveAuthority } from "../board/settings.ts";
 import { createExecRunner } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
-import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { createDeliver, type Deliver } from "../session/client.ts";
 import type { BoardSession } from "./session.ts";
 import type { CardOp } from "./answer.ts";

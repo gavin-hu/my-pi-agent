@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:tes
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { DEFAULT_CONFIG, type CodeConfig } from "./config.ts";
 import { CODE_INIT_ENV, createCodeManager, SYNC_INTERVAL_MS, type PrepareRequest } from "./manage.ts";
 import type { CodeResult, RunCode } from "./runner.ts";

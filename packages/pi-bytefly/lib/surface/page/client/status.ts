@@ -67,14 +67,14 @@ export function paintLiveState(node: ClientNode, state: LiveState, suffix?: stri
 }
 
 /** One page's own word for a state, when the shared table is not what it says. */
-export interface LiveWord {
+interface LiveWord {
 	tone: string;
 	label: string;
 	title?: string;
 }
 
 /** The two ids a page's live badge lives under, and the page's own reading of the state. */
-export interface LiveBindOptions {
+interface LiveBindOptions {
 	/** Element id of the state line. */
 	chip: string;
 	/** Element id of the reload control. */

@@ -42,7 +42,7 @@ export const MARKDOWN_SHAPE = {
  * element its rail and its comment anchors hang off — and a page that does not wear it must not be
  * made to serve its rule.
  */
-export const MARKDOWN_WALK_SHAPE = {
+const MARKDOWN_WALK_SHAPE = {
 	table: MARKDOWN_SHAPE.table,
 	fence: MARKDOWN_SHAPE.fence,
 	task: MARKDOWN_SHAPE.task,

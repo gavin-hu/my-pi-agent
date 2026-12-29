@@ -78,6 +78,14 @@ function highlighted(lines: string[], language: HighlightLanguage): string {
 	return highlightLines(lines, language).join("\n");
 }
 
+describe("prototype-safe language lookup", () => {
+	test("answers undefined for inherited object names", () => {
+		expect(detectLanguage("x.constructor")).toBeUndefined();
+		expect(fenceLanguage("constructor")).toBeUndefined();
+		expect(fenceLanguage("toString")).toBeUndefined();
+	});
+});
+
 describe("detectLanguage", () => {
 	test("maps the supported extensions, case-insensitively and by basename", () => {
 		expect(detectLanguage("a.ts")).toBe("ts");

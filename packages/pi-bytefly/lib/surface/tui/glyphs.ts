@@ -94,7 +94,7 @@ export const GLYPHS = {
 } as const;
 
 /** Every glyph name the vocabulary knows. */
-export type GlyphName = keyof typeof GLYPHS;
+type GlyphName = keyof typeof GLYPHS;
 
 /**
  * How much ink a glyph puts in its cell.
@@ -103,7 +103,7 @@ export type GlyphName = keyof typeof GLYPHS;
  * filled shape with a hairline one reads as two vocabularies, so a slot picks
  * one ink for its family and the records keep it.
  */
-export type GlyphInk =
+type GlyphInk =
 	/** A filled shape: the heaviest mark, read at a glance. */
 	| "solid"
 	/** A closed shape drawn in strokes: a state, legible but not loud. */
@@ -112,10 +112,10 @@ export type GlyphInk =
 	| "line";
 
 /** The East-Asian width class a glyph is measured as; never wide or fullwidth. */
-export type GlyphWidth = "narrow" | "neutral" | "ambiguous";
+type GlyphWidth = "narrow" | "neutral" | "ambiguous";
 
 /** The facts one glyph carries besides its literal. */
-export interface GlyphFacts {
+interface GlyphFacts {
 	/** How much ink it puts in the cell. */
 	ink: GlyphInk;
 	/** The width class `EastAsianWidth.txt` gives it, recorded so a test can hold it. */
@@ -294,7 +294,7 @@ function chipsUp(): Set<string> {
 }
 
 /** What {@link setChip} writes to: the host's status surface, narrowed to the one call it makes. */
-export interface ChipTarget {
+interface ChipTarget {
 	setStatus(key: string, text: string | undefined): void;
 }
 

@@ -49,7 +49,7 @@ const TABLE_ROW = /\|/;
 const TABLE_DELIM = /^ {0,3}\|? *:?-+:? *(?:\| *:?-+:? *)*\|? *$/;
 
 /** What a caller may tell the scan that the text alone cannot say. */
-export interface ScanOptions {
+interface ScanOptions {
 	/**
 	 * How far a raw-HTML block runs from `index`, or `undefined` when this line opens none.
 	 *
@@ -59,18 +59,6 @@ export interface ScanOptions {
 	 */
 	htmlEnd?: (lines: readonly string[], index: number) => number | undefined;
 }
-
-/** How a block is rendered; a caller maps a kind it spells differently (the plan calls a fence `code`). */
-export type MarkdownBlockKind =
-	| "heading"
-	| "paragraph"
-	| "list"
-	| "fence"
-	| "quote"
-	| "table"
-	| "hr"
-	| "blank"
-	| "html";
 
 /** A table column's alignment, from its delimiter cell. */
 export type MarkdownAlign = "" | "left" | "center" | "right";
@@ -97,32 +85,53 @@ export interface MarkdownFence {
 	info: string;
 }
 
-/** A contiguous, source-line-anchored chunk of a document. */
-export interface MarkdownBlock {
-	kind: MarkdownBlockKind;
+/** The fields every block carries: source-anchored extent and raw lines. */
+interface MarkdownBlockBase {
 	/** 0-based first source line (inclusive). */
 	start: number;
 	/** 0-based last source line (inclusive). */
 	end: number;
 	/** The block's raw source lines, in order. */
 	lines: string[];
-	/** Heading level, 1-6. */
-	level?: number;
-	/** Heading text as written, inline markup included. */
-	text?: string;
-	/** The fence's marker, for a `fence` block. */
-	fence?: MarkdownFence;
-	/** The fence's body, its own delimiter lines removed. */
-	body?: string[];
-	/** One entry per column, from the delimiter row. */
-	align?: MarkdownAlign[];
-	/** Cell text per row, header first; pipes inside a cell are already unescaped. */
-	cells?: string[][];
-	/** The marker and the task box, for a `list` block. */
-	item?: MarkdownListItem;
-	/** The quoted lines with their `>` markers removed. */
-	quote?: string[];
 }
+
+/**
+ * A contiguous, source-line-anchored chunk of a document, discriminated by `kind`: each kind whose
+ * payload a caller reads requires it, so a consumer cannot ask a paragraph for a table's cells.
+ */
+export type MarkdownBlock =
+	| (MarkdownBlockBase & {
+			kind: "heading";
+			/** Heading level, 1-6. */
+			level: number;
+			/** Heading text as written, inline markup included. */
+			text: string;
+	  })
+	| (MarkdownBlockBase & {
+			kind: "list";
+			/** The marker and the task box. */
+			item: MarkdownListItem;
+	  })
+	| (MarkdownBlockBase & {
+			kind: "fence";
+			/** The fence's marker. */
+			fence: MarkdownFence;
+			/** The fence's body, its own delimiter lines removed. */
+			body: string[];
+	  })
+	| (MarkdownBlockBase & {
+			kind: "table";
+			/** One entry per column, from the delimiter row. */
+			align: MarkdownAlign[];
+			/** Cell text per row, header first; pipes inside a cell are already unescaped. */
+			cells: string[][];
+	  })
+	| (MarkdownBlockBase & {
+			kind: "quote";
+			/** The quoted lines with their `>` markers removed. */
+			quote: string[];
+	  })
+	| (MarkdownBlockBase & { kind: "paragraph" | "html" | "hr" | "blank" });
 
 /** Split a document into lines the way every reader here does: CRLF, CR and LF all end a line. */
 export function splitLines(source: string): string[] {
@@ -130,7 +139,7 @@ export function splitLines(source: string): string[] {
 }
 
 /** Leading spaces and tabs of a line, in columns (tab = 4). */
-export function indentOf(line: string): number {
+function indentOf(line: string): number {
 	let width = 0;
 	for (const char of line) {
 		if (char === " ") width += 1;
@@ -144,13 +153,17 @@ export function indentOf(line: string): number {
 export function splitRow(line: string): string[] {
 	let trimmed = line.trim();
 	if (trimmed.startsWith("|")) trimmed = trimmed.slice(1);
-	if (trimmed.endsWith("|")) trimmed = trimmed.slice(0, -1);
+	if (trimmed.endsWith("|")) {
+		let slashes = 0;
+		for (let at = trimmed.length - 2; at >= 0 && trimmed[at] === "\\"; at--) slashes += 1;
+		if (slashes % 2 === 0) trimmed = trimmed.slice(0, -1);
+	}
 	const cells: string[] = [];
 	let current = "";
 	for (let i = 0; i < trimmed.length; i++) {
 		const char = trimmed[i];
-		if (char === "\\" && trimmed[i + 1] === "|") {
-			current += "|";
+		if (char === "\\" && (trimmed[i + 1] === "|" || trimmed[i + 1] === "\\")) {
+			current += trimmed[i + 1];
 			i += 1;
 			continue;
 		}
@@ -225,10 +238,16 @@ function startsBlock(lines: readonly string[], index: number, options: ScanOptio
  * it — the review points at a step, not at a list — and a caller that renders a list
  * groups a run of them at its emitter.
  */
+type BlockInput = MarkdownBlock extends infer Block
+	? Block extends unknown
+		? Omit<Block, "start" | "end" | "lines">
+		: never
+	: never;
+
 export function scanBlocks(lines: readonly string[], options: ScanOptions = {}): MarkdownBlock[] {
 	const blocks: MarkdownBlock[] = [];
-	const push = (start: number, end: number, block: Omit<MarkdownBlock, "start" | "end" | "lines">): void => {
-		blocks.push({ start, end, lines: lines.slice(start, end + 1), ...block });
+	const push = (start: number, end: number, block: BlockInput): void => {
+		blocks.push({ start, end, lines: lines.slice(start, end + 1), ...block } as MarkdownBlock);
 	};
 
 	let i = 0;

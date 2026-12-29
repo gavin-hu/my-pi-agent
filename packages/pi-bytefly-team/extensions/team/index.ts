@@ -21,7 +21,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
 import { registerPolicyContribution } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { registerReadinessContribution } from "@gavin-hu/pi-bytefly/lib/host/readiness.ts";
 import { registerSettingsContribution } from "@gavin-hu/pi-bytefly/lib/host/settings.ts";

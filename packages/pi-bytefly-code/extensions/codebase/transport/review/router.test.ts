@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { LoopbackRequest } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { LoopbackRequest } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { request, reply } from "../../../../fixtures/review-route.ts";
 import { createReviewStore } from "../../comment/store.ts";
 import { DEFAULT_REVIEW_CONFIG } from "../../config/review.ts";

@@ -184,10 +184,12 @@ export const REQUIRED_SECTIONS: readonly string[] = SECTION_TABLE.filter((row) =
 	(row) => row.title,
 );
 
-/** One section's row, by the heading this build writes: the one spelling a plan may hold. */
+/** One section's row, by the heading this build writes or a stored alias a reader still accepts. */
 export function sectionRule(title: string): SectionRule | undefined {
 	const wanted = title.toLowerCase();
-	return PLAN_SECTIONS.find((row) => row.title.toLowerCase() === wanted);
+	return PLAN_SECTIONS.find(
+		(row) => row.title.toLowerCase() === wanted || (row.aliases ?? []).some((alias) => alias.toLowerCase() === wanted),
+	);
 }
 
 /** One section's row by identity, for a reader that holds the id and not the heading. */
@@ -205,15 +207,13 @@ export function sectionTitle(id: SectionId): string {
 	return sectionById(id)?.title ?? id;
 }
 
-/** The heading a section is written under: this build's title, and only that one. */
+/**
+ * The headings a reader accepts for a section: this build's title first, then the stored aliases it
+ * still reads. Writers emit only the title (`sectionTitle`).
+ */
 export function sectionHeadings(id: SectionId): string[] {
 	const row = sectionById(id);
-	return row === undefined ? [] : [row.title];
-}
-
-/** Stored headings a reader still accepts for a section, never written or taught. */
-export function sectionAliasHeadings(id: SectionId): string[] {
-	return [...(sectionById(id)?.aliases ?? [])];
+	return row === undefined ? [] : [row.title, ...(row.aliases ?? [])];
 }
 
 /** Every title, in the order a plan reads. */

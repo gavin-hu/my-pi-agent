@@ -76,13 +76,13 @@ export function normalizeGoal(raw: unknown): Goal | null {
 		throw new Error("objective is required; pass an empty string to clear the goal.");
 	}
 	// `sanitizeLine` is the shared boundary for model text: control characters become
-	// spaces and the result collapses to one line.
+	// spaces and the result collapses to one line. `resolveGoal` applies the same
+	// gate itself; this copy only lets the refusal name the sanitized length.
 	const objective = sanitizeLine(args.objective);
 	const resolved = resolveGoal({ objective, status });
-	if ("refusal" in resolved) throw new Error(REFUSAL_TEXT[resolved.refusal] ?? "the goal was refused.");
-	if (resolved.goal === null) return null;
-	if (resolved.goal.objective.length > MAX_OBJECTIVE) {
-		throw new Error(overLimit("objective", resolved.goal.objective.length, MAX_OBJECTIVE));
+	if ("refusal" in resolved) {
+		if (resolved.refusal === "over-limit") throw new Error(overLimit("objective", objective.length, MAX_OBJECTIVE));
+		throw new Error(REFUSAL_TEXT[resolved.refusal] ?? "the goal was refused.");
 	}
 	return resolved.goal;
 }

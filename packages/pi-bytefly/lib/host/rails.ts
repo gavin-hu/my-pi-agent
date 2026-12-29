@@ -130,14 +130,6 @@ const BORDER = defineChannel<BorderStatus | undefined>(BORDER_CHANNEL, (data) =>
 	return accepted({ text: data.text, brief: data.brief });
 });
 
-/**
- * Publish, or clear, the border status. `undefined` is the clear, and a clear nobody asked for
- * costs nothing: an editor with no status draws the row it was given.
- */
-export function setBorderStatus(pi: Pick<ExtensionAPI, "events">, status: BorderStatus | undefined): void {
-	BORDER.emit(pi, status);
-}
-
 /** Run `onChange` on every published border status, cleared ones included; returns the unsubscribe. */
 export function onBorderStatus(
 	pi: Pick<ExtensionAPI, "events">,

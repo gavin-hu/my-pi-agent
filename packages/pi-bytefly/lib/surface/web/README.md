@@ -22,7 +22,7 @@ kit unchanged.
 
 A page calls `pageSheet(own)` ([`sheet.ts`](./sheet.ts)) and passes only its own rules: the
 function states `@layer tokens, reset, shell, components, page` and puts each block in its layer —
-`WEB_THEME_CSS` under `tokens`, `WEB_RESET_CSS` and `WEB_MEDIA_CSS` under `reset`, `WEB_SHELL_CSS`,
+`webThemeCss()` under `tokens`, `WEB_RESET_CSS` and `WEB_MEDIA_CSS` under `reset`, `WEB_SHELL_CSS`,
 `WEB_COMPONENTS_CSS`, then the page's sheet under `page`. The order is the contract — a page
 overrides a kit class at equal specificity, which only a later layer can — and it is
 written once, so a sixth layer is one edit. A layer is also where a rule moves without changing
@@ -40,7 +40,7 @@ page suite counts its own stylesheet. A page rule is namespaced
 
 ## Color is a role
 
-`WEB_THEME_TOKENS` is the web half of the shipped theme files: `host/themes.ts` discovers every
+`webThemeTokens()` is the web half of the shipped theme files: `host/themes.ts` discovers every
 `themes/bytefly-*.json` and reads each stated canvas's `web-<appearance>-<token>` vars as one palette
 (`web-dark-canvas` → `--canvas`), keyed by the theme key for the file's own appearance and
 `<key>-<appearance>` for the other (`cool`, `cool-light`; `warm`, `warm-light`). A theme file must state its own

@@ -11,7 +11,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { describe, expect, jest, test } from "bun:test";
-import { ENV_GIT_READ_ONLY } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { ENV_GIT_READ_ONLY } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import type { AgentConfig } from "./agents.ts";
 import { CHILD_ENV, CHILD_REFUSAL, runSingleAgent, type RunOptions } from "./run.ts";
 import { getFinalOutput, toRecord } from "./stream.ts";

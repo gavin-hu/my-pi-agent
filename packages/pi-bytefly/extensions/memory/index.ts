@@ -11,7 +11,7 @@
 
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
 import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { registerCommands } from "./commands.ts";
 import { loadMemoryConfig } from "./config.ts";

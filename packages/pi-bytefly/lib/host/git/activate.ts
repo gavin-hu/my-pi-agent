@@ -9,9 +9,7 @@ import { dirname, isAbsolute, join, resolve } from "node:path";
 import type { RunGit } from "./runner.ts";
 
 /** The outcome of an activation attempt; an error names the git failure in one line. */
-export type ActivationAnswer =
-	| { ok: true; root: string; committed: boolean; ignored: boolean }
-	| { ok: false; error: string };
+type ActivationAnswer = { ok: true; root: string; committed: boolean; ignored: boolean } | { ok: false; error: string };
 
 function firstLine(...parts: Array<string | undefined>): string {
 	for (const part of parts) {
@@ -46,7 +44,7 @@ export async function excludePiDir(run: RunGit, cwd: string): Promise<boolean> {
 }
 
 /** Whether the repository already has a commit. */
-export async function hasAnyCommit(run: RunGit, cwd: string): Promise<boolean> {
+async function hasAnyCommit(run: RunGit, cwd: string): Promise<boolean> {
 	const answer = await run(["rev-parse", "--verify", "--quiet", "HEAD"], { cwd }).catch(() => undefined);
 	return answer?.code === 0;
 }

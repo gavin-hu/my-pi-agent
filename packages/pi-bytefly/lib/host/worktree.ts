@@ -1,35 +1,14 @@
 /**
- * The worktree extension publishes its effective root through the process
- * environment so peer and child code follows the isolated worktree. Pi loads
- * each extension with an isolated module cache and extensions cannot import one
- * another, so the variable name and the "is it still on disk?" check live here.
+ * The worktree extension's effective root, published through the process environment so peer and
+ * child code follows the isolated worktree. Pi loads each extension with an isolated module cache
+ * and extensions cannot import one another, so the variable name and the "is it still on disk?"
+ * check live here, along with the process-wide session binding map.
  */
 
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-
-/**
- * Overlay environment variables for one synchronous call and restore them before returning.
- *
- * Host exec seams without an env option use this around the call that starts the child: the child
- * copies the environment at spawn, so the overlay must not span an await. A callback that awaits
- * would leave the overlay visible to sibling work; keep the wrapper around the synchronous start.
- */
-export function withProcessEnv<T>(overlay: Readonly<Record<string, string>>, run: () => T): T {
-	const saved: Array<[string, string | undefined]> = [];
-	try {
-		for (const [key, value] of Object.entries(overlay)) {
-			saved.push([key, process.env[key]]);
-			process.env[key] = value;
-		}
-		return run();
-	} finally {
-		for (const [key, value] of saved) {
-			if (value === undefined) delete process.env[key];
-			else process.env[key] = value;
-		}
-	}
-}
+import { processSlot } from "./process-state.ts";
+import { sessionIdOf, type SessionContextLike } from "./session-context.ts";
 
 /** Env var holding the active worktree path, set by the worktree extension. */
 export const ENV_ROOT = "PI_WORKTREE_ROOT";
@@ -51,15 +30,6 @@ export const ENV_CHECKOUT = "PI_WORKTREE_MAIN";
  */
 export const ENV_GIT_READ_ONLY = "PI_GIT_READ_ONLY";
 
-/**
- * Env var listing extension names to skip. Entries are separated by commas
- * and/or whitespace. Unset or empty means every extension loads.
- */
-export const ENV_DISABLED_EXTENSIONS = "PI_DISABLED_EXTENSIONS";
-
-/** Env var that turns off Pi's automatic network activity, including our own. */
-export const ENV_OFFLINE = "PI_OFFLINE";
-
 /** One session's worktree binding; absent fields mean the session is not bound. */
 export interface WorktreeBinding {
 	readonly root?: string;
@@ -72,23 +42,17 @@ interface WorktreeBindings {
 	mirrored: string | undefined;
 }
 
-const WORKTREE_BINDINGS_KEY = "@gavin-hu/my-pi-agent/worktree-bindings";
-
 /**
  * The process-wide map that keeps one session's worktree from leaking into another's reads.
  *
- * Read through the global symbol registry directly rather than importing `process-state.ts`:
- * every extension entry already statically reaches this module for its enablement check, and
- * the entry-graph ratchet counts a new static dependency on every one of them.
+ * It uses `processSlot` because Pi loads every extension with its own module cache, so a value that
+ * must agree across copies belongs in one typed slot on the process rather than a module variable.
  */
 function worktreeBindings(): WorktreeBindings {
-	const symbol = Symbol.for(WORKTREE_BINDINGS_KEY);
-	const host = globalThis as unknown as Record<symbol, WorktreeBindings | undefined>;
-	const existing = host[symbol];
-	if (existing !== undefined) return existing;
-	const created: WorktreeBindings = { bySession: new Map(), mirrored: undefined };
-	host[symbol] = created;
-	return created;
+	return processSlot("@gavin-hu/my-pi-agent/worktree-bindings", () => ({
+		bySession: new Map<string, WorktreeBinding | null>(),
+		mirrored: undefined,
+	}));
 }
 
 function envString(name: string): string | undefined {
@@ -163,55 +127,6 @@ function bindingFor(sessionId: string | undefined): WorktreeBinding | null | und
 	return record.bySession.size > 0 ? null : undefined;
 }
 
-/** What the environment says about one extension this session. */
-export type ExtensionEnablement = "on" | "disabled";
-
-/** The names in an extension-list variable, lowercased; empty when it is unset. */
-function listedExtensions(variable: string): Set<string> {
-	const raw = process.env[variable];
-	if (!raw) return new Set();
-	return new Set(
-		raw
-			.split(/[\s,]+/)
-			.map((entry) => entry.trim().toLowerCase())
-			.filter(Boolean),
-	);
-}
-
-/**
- * How this session treats `name`: `disabled` when `PI_DISABLED_EXTENSIONS`
- * names it, and `on` otherwise.
- */
-export function extensionEnablement(name: string): ExtensionEnablement {
-	return listedExtensions(ENV_DISABLED_EXTENSIONS).has(name.toLowerCase()) ? "disabled" : "on";
-}
-
-/** Whether `name` loads this session, i.e. {@link extensionEnablement} says `on`. */
-export function isExtensionEnabled(name: string): boolean {
-	return extensionEnablement(name) === "on";
-}
-
-/**
- * Whether one area of a merged entry may run.
- *
- * `git` holds three surfaces a person used to switch separately — the tool, the checkout and the undo —
- * so the switch keeps meaning what it meant: naming `worktree` in `PI_DISABLED_EXTENSIONS` removes the
- * checkout and leaves the tool. An area runs only when its entry is enabled and the name it answered
- * to before the merge is not disabled.
- */
-export function isExtensionAreaEnabled(area: string, entry: string): boolean {
-	return isExtensionEnabled(entry) && isExtensionEnabled(area);
-}
-
-/**
- * Whether `PI_OFFLINE` is on, read the way Pi reads it: `1`, `true`, or `yes`
- * (case-insensitive). Any other value, including empty, is off.
- */
-export function isOffline(): boolean {
-	const raw = process.env[ENV_OFFLINE]?.trim().toLowerCase();
-	return raw === "1" || raw === "true" || raw === "yes";
-}
-
 /**
  * The active worktree root for a session (or the env mirror when no session is named), whether
  * or not it still exists.
@@ -241,21 +156,6 @@ export function worktreeBranch(sessionId?: string): string | undefined {
 /** `cwd`, or the active worktree root when this session is isolated. */
 export function resolveEffectiveCwd(cwd: string, sessionId?: string): string {
 	return worktreeRoot(sessionId) ?? cwd;
-}
-
-/** The part of a Pi context that identifies its session when a worktree read needs it. */
-export interface SessionContextLike {
-	sessionManager?: { getSessionId?(): string };
-}
-
-/** The session id a context carries, or `undefined` when the context or manager cannot give one. */
-export function sessionIdOf(ctx: SessionContextLike | undefined): string | undefined {
-	try {
-		const id = ctx?.sessionManager?.getSessionId?.();
-		return typeof id === "string" && id !== "" ? id : undefined;
-	} catch {
-		return undefined;
-	}
 }
 
 /** The session's effective working directory, resolved against its own worktree binding. */

@@ -8,14 +8,14 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { accepted, defineChannel, isRecord, refused } from "../channel.ts";
+import { type AddPayload, answerWith, collectOver, decodeAddPayload, defineChannel } from "../channel.ts";
+import { POLICY_CONTRIBUTION_CHANNEL } from "../events.ts";
+
+export { POLICY_CONTRIBUTION_CHANNEL };
 import { ROUTE_EXEMPT } from "../routing.ts";
 import { EFFECTS, type Effect, type PolicyTable } from "./effect-table.ts";
 import type { Rule } from "./mode-stack.ts";
 import { VERBS, type Verbs } from "./verbs.ts";
-
-/** EventBus channel: base policy asks every loaded extension for its contribution at session start. */
-export const POLICY_CONTRIBUTION_CHANNEL = "my-pi-agent/policy-contribution";
 
 /** One facet's answer to the policy bus: any subset of the policy surfaces it owns. */
 export interface PolicyContribution {
@@ -30,16 +30,13 @@ export interface PolicyContribution {
 }
 
 /** Payload on {@link POLICY_CONTRIBUTION_CHANNEL}: the one door a facet answers through. */
-export interface PolicyContributionEvent {
-	/** Add one facet's policy contribution. */
-	add(contribution: PolicyContribution): void;
-}
+export interface PolicyContributionEvent extends AddPayload<PolicyContribution> {}
 
 /** Policy contribution channel: base asks every loaded extension at session start. */
-export const POLICY_CONTRIBUTION = defineChannel<PolicyContributionEvent>(POLICY_CONTRIBUTION_CHANNEL, (data) => {
-	if (!isRecord(data) || typeof data.add !== "function") return refused();
-	return accepted(data as unknown as PolicyContributionEvent);
-});
+const POLICY_CONTRIBUTION = defineChannel<PolicyContributionEvent>(
+	POLICY_CONTRIBUTION_CHANNEL,
+	decodeAddPayload<PolicyContribution>,
+);
 
 /** Merge contributions over base into one cached table. */
 export function buildPolicyTable(contributions: readonly PolicyContribution[] = []): PolicyTable {
@@ -56,13 +53,7 @@ export function buildPolicyTable(contributions: readonly PolicyContribution[] = 
 
 /** Ask every loaded extension for its policy contribution, synchronously over `pi.events`. */
 export function collectPolicyContributions(pi: Pick<ExtensionAPI, "events">): readonly PolicyContribution[] {
-	const collected: PolicyContribution[] = [];
-	POLICY_CONTRIBUTION.emit(pi, {
-		add: (contribution: PolicyContribution) => {
-			collected.push(contribution);
-		},
-	});
-	return collected;
+	return collectOver(POLICY_CONTRIBUTION, pi, {});
 }
 
 /** Answer contribution requests with one static contribution; returns the unsubscribe. */
@@ -70,7 +61,5 @@ export function registerPolicyContribution(
 	pi: Pick<ExtensionAPI, "events">,
 	contribution: PolicyContribution,
 ): () => void {
-	return POLICY_CONTRIBUTION.on(pi, (payload) => {
-		payload.add(contribution);
-	});
+	return answerWith(POLICY_CONTRIBUTION, pi, () => contribution);
 }

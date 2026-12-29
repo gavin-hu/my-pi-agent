@@ -10,16 +10,16 @@
  * in: inside a worktree every reader resolves it at the checkout's root
  * ({@link projectDocumentRoot}), so a document written in a worktree is one nothing opens.
  *
- * The JSON boundary underneath is `json.ts`: parsing a file, publishing a
+ * The JSON boundary underneath is `files.ts`: parsing a file, publishing a
  * write, and narrowing an untrusted field. This module is what that document
  * means — sections, leaves, and the metadata a leaf edit must not drop — so a
- * caller that only clamps a number imports `json.ts` and none of this.
+ * caller that only clamps a number imports `files.ts` and none of this.
  */
 
 import { join } from "node:path";
 import { CONFIG_DIR_NAME, getAgentDir } from "@earendil-works/pi-coding-agent";
 import { asRecord } from "../base/value.ts";
-import { checkoutRoot } from "./env.ts";
+import { checkoutRoot } from "./worktree.ts";
 import { fileStamp, readJson, readJsonResult, sameStamp, type FileStamp, writeJsonFile } from "./files.ts";
 
 /**
@@ -148,20 +148,10 @@ function readEditableDocument(path: string): Record<string, unknown> {
 }
 
 /**
- * Set one key in one top-level section, preserving every sibling key, every
- * other section, and document metadata (`$schema`, `version`, unknown keys).
- * Creates the file and the section when they are absent. Refuses to rewrite a
- * malformed document.
- */
-export function writeConfigValue(path: string, section: string, key: string, value: unknown): void {
-	writeConfigValueAt(path, section, [key], value);
-}
-
-/**
- * Set the leaf at `keyPath` in one top-level section, with the same guarantees
- * as {@link writeConfigValue}: siblings, other sections, and metadata survive,
- * and the file and the section are created when absent. Intermediate objects
- * are created as needed; a non-object in the way is replaced, because a refused
+ * Set the leaf at `keyPath` in one top-level section, preserving every sibling
+ * key, every other section, and document metadata (`$schema`, `version`, unknown
+ * keys). The file and section are created when absent; intermediate objects are
+ * created as needed, and a non-object in the way is replaced because a refused
  * edit would leave a hand-written typo unfixable from the screen. Refuses a
  * malformed document and an empty path.
  */

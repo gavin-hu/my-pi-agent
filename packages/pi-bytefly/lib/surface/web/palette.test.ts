@@ -10,7 +10,9 @@ import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { WEB_MEDIA_CSS } from "./media.ts";
 import { WEB_HIDDEN_CSS, WEB_RESET_CSS } from "./reset.ts";
 import { WEB_LAYER_CSS, WEB_NOTES_CSS, WEB_NOTES_ROWS_CSS, WEB_SHELL_CSS } from "./shell.ts";
-import { WEB_THEME_CSS } from "./tokens.ts";
+import { webThemeCss } from "./tokens.ts";
+
+const WEB_THEME_CSS = webThemeCss();
 
 const KIT_CSS = [
 	WEB_THEME_CSS,

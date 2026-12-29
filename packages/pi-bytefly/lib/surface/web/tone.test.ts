@@ -6,7 +6,9 @@
 
 import { describe, expect, test } from "bun:test";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
-import { WEB_THEME_TOKENS } from "./tokens.ts";
+import { webThemeTokens } from "./tokens.ts";
+
+const WEB_THEME_TOKENS = webThemeTokens();
 
 const TONES = [
 	{ modifier: "bf-tone--warn", token: "--warn" },

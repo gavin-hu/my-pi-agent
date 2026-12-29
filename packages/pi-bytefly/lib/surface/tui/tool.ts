@@ -23,7 +23,7 @@ import { RenderCache } from "./render-cache.ts";
 import { paint } from "./tokens.ts";
 
 /** The parts of a tool result a renderer reads. */
-export interface ToolMessageResult {
+interface ToolMessageResult {
 	content: ReadonlyArray<{ type: string; text?: string }>;
 	isError?: boolean;
 }
@@ -81,7 +81,7 @@ export function callLine(
 /**
  * A result resolved to its details, or to the one line a failure shows.
  */
-export type DetailsOrLine<Details> = { line: string } | { details: Details };
+type DetailsOrLine<Details> = { line: string } | { details: Details };
 
 /**
  * Resolve a result to its details, or to the line to show instead.
@@ -108,7 +108,7 @@ export function detailsOrLine<Details extends object>(
 }
 
 /** How a call line gives up columns when the terminal is narrow. */
-export type CallClip = LineClip;
+type CallClip = LineClip;
 
 /**
  * A tool call line: the same mutable string as Pi's `Text`, but clipped to the
@@ -320,7 +320,7 @@ export function overflowHint(theme: Theme, hidden: number): string {
 }
 
 /** `… N earlier <label>` and the expand affordance, for a bounded tail. */
-export function earlierHint(theme: Theme, hidden: number, label: string): string {
+function earlierHint(theme: Theme, hidden: number, label: string): string {
 	return `${paint(theme, "faint", `… ${hidden} earlier ${label}`)} ${expandHint(theme)}`;
 }
 

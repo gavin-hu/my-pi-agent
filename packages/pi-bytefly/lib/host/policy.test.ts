@@ -177,8 +177,9 @@ describe("the mode stack", () => {
 			key: "memory",
 		});
 		expect(policy.verdict(GIT_TOOL, { action: "fetch" })).toEqual({
-			tier: "deny",
-			why: "`git` `fetch` runs a command in the working tree. HATCH",
+			tier: "ask",
+			why: "`git` leaves the machine.",
+			key: "git:fetch",
 		});
 		expect(policy.verdict(BASH_TOOL)).toEqual({ tier: "deny", why: '"bash" is not read-only. HATCH' });
 		expect(policy.hatch()).toBe("HATCH");

@@ -42,6 +42,15 @@ describe("shell words and escapes", () => {
 		expect(isAssignment("FOO=1")).toBe(true);
 		expect(isAssignment("--flag=1")).toBe(false);
 	});
+
+	test("reads escapes the same way in assignment normalization and redirection scans", () => {
+		expect(normalizeShellSegment("FOO=a\\ b sudo python3 -c 1")).toBe("sudo python3 -c 1");
+		expect(redirectionTargets("cmd >'out file' >plain")).toEqual([
+			{ target: "out file", write: true },
+			{ target: "plain", write: true },
+		]);
+		expect(nestedShellBodies("echo \\$(not-a-body) $(yes)")).toEqual(["yes"]);
+	});
 });
 
 describe("segments and heredocs", () => {

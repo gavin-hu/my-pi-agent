@@ -36,9 +36,10 @@ import { isInside } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import {
 	isContainedPlan,
 	isPlanFileName,
-	legacyPlanStore,
+	PLANS_DIR_NAME,
 	resolvePlanArg,
 } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
+import { legacyFlatStore } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 import { stateOf } from "@gavin-hu/pi-bytefly/lib/record/plans/plan-file.ts";
 import { planTextDigest } from "@gavin-hu/pi-bytefly/lib/record/plans/text.ts";
 import type { Card } from "../board/card.ts";
@@ -112,7 +113,7 @@ function locate(planDir: string, rawPath: string): Located {
 function locateRecorded(planDir: string, rawPath: string): Located {
 	const here = locate(planDir, rawPath);
 	if (isName(rawPath) || (here.kind === "plan" && here.present)) return here;
-	const legacy = legacyPlanStore(planDir);
+	const legacy = legacyFlatStore(planDir, PLANS_DIR_NAME);
 	if (legacy === undefined) return here;
 	const there = locate(legacy, rawPath);
 	// The store the record names answers, present or not: a plan the flat tree has lost is "gone",

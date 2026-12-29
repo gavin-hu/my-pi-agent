@@ -23,13 +23,15 @@
  * over, and the maps it keys by label use this module's key rather than a fourth spelling.
  */
 
+import { fillSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 import { browserSource } from "./browser-source.ts";
 
 export function rosterJs(rules: { sameWord: string; labelKey: string; unreadable: string }): string {
-	return rosterTemplate
-		.replace("__UNREADABLE__", rules.unreadable)
-		.replace("__SAME_LABEL__", rules.sameWord)
-		.replace("__LABEL_KEY__", rules.labelKey);
+	return fillSource(rosterTemplate, [
+		["__UNREADABLE__", rules.unreadable],
+		["__SAME_LABEL__", rules.sameWord],
+		["__LABEL_KEY__", rules.labelKey],
+	]);
 }
 
 const rosterTemplate = browserSource("roster.js");

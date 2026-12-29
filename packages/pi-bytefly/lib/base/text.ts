@@ -305,16 +305,14 @@ function shortenAgainst(path: string, home: string): string {
 	return normalized.startsWith(root + "/") ? "~" + normalized.slice(root.length) : normalized;
 }
 
-/**
- * The separators a path may arrive with, taken from `node:path` rather than typed.
- *
- * `base/path.ts` owns the package's spelling rule; this module cannot import it — it is the floor that
- * module stands on — so the two characters come from the same place, spelled the same way.
- */
+/** The separators a path may arrive with, taken from `node:path` rather than typed. */
 const PATH_SEPARATORS = [win32.sep, posix.sep] as const;
 
-/** `value` in the POSIX spelling this package prints, without leaving the floor. */
-function posixSpelling(value: string): string {
+/**
+ * `value` in the POSIX spelling this package prints, compares and encodes in. The floor's own
+ * spelling rule; `base/path.ts` re-exports it beside the containment helpers that read it.
+ */
+export function posixPath(value: string): string {
 	return PATH_SEPARATORS.reduce((out, separator) => out.split(separator).join(posix.sep), value);
 }
 
@@ -332,7 +330,7 @@ function posixSpelling(value: string): string {
  */
 export function placePath(cwd: string, home: string | undefined): string {
 	if (cwd === "") return "";
-	const path = home === undefined ? posixSpelling(cwd) : posixSpelling(shortenPath(cwd, home));
+	const path = home === undefined ? posixPath(cwd) : posixPath(shortenPath(cwd, home));
 	if (path === "~" || path.startsWith("~/")) return path;
 	const tail = path.replace(/^\/+/, "");
 	return tail === "" ? ".." : `../${tail}`;

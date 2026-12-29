@@ -31,7 +31,7 @@ import { messageOf } from "../base/errors.ts";
 import { accepted, type Decoded, defineChannel, isRecord, refused } from "./channel.ts";
 
 /** The bus slice these helpers use: an extension's `events`, or absent in a host that has none. */
-export type ArtifactHost = Pick<ExtensionAPI, "events"> | undefined;
+type ArtifactHost = Pick<ExtensionAPI, "events"> | undefined;
 
 /** EventBus channel: one artifact landed; listeners whose kind matches close its ledger. */
 export const ARTIFACT_LANDED_CHANNEL = "my-pi-agent/artifact-landed";
@@ -62,7 +62,7 @@ export const ARTIFACT_HELD_CHANNEL = "my-pi-agent/artifact-held";
 export type ArtifactHeld = ReadonlySet<string> | { readonly refused: string };
 
 /** Payload on {@link ARTIFACT_HELD_CHANNEL}. */
-export interface ArtifactHeldCollect {
+interface ArtifactHeldCollect {
 	/** The kind of artifact whose store is being swept. */
 	kind: string;
 	/** The store directory whose entry names the question is about. */
@@ -78,10 +78,10 @@ export interface ArtifactHeldCollect {
 export const ARTIFACT_LANDED_COLLECT_CHANNEL = "my-pi-agent/artifact-landed-collect";
 
 /** What one landed provider answers: the rows it remembers, or why it cannot say. */
-export type ArtifactLandedAnswer = readonly ArtifactLandedEvent[] | { readonly refused: string };
+type ArtifactLandedAnswer = readonly ArtifactLandedEvent[] | { readonly refused: string };
 
 /** Payload on {@link ARTIFACT_LANDED_COLLECT_CHANNEL}. */
-export interface ArtifactLandedCollect {
+interface ArtifactLandedCollect {
 	/** The kind of artifact whose historical landings are asked for. */
 	kind: string;
 	/** The store directory the rows' names are relative to. */
@@ -91,16 +91,16 @@ export interface ArtifactLandedCollect {
 }
 
 /** What every provider is asked: the artifact kind and the store directory. */
-export interface ArtifactQuery {
+interface ArtifactQuery {
 	kind: string;
 	dir: string;
 }
 
 /** A held-name provider: asks the store it is handed and answers names or a refusal. */
-export type ArtifactHeldProvider = (query: ArtifactQuery) => ArtifactHeld | Promise<ArtifactHeld>;
+type ArtifactHeldProvider = (query: ArtifactQuery) => ArtifactHeld | Promise<ArtifactHeld>;
 
 /** A landed-artifact provider: asks the store it is handed and answers historical rows or a refusal. */
-export type ArtifactLandedProvider = (query: ArtifactQuery) => ArtifactLandedAnswer | Promise<ArtifactLandedAnswer>;
+type ArtifactLandedProvider = (query: ArtifactQuery) => ArtifactLandedAnswer | Promise<ArtifactLandedAnswer>;
 
 /** Whether an untrusted payload is a landing event, and its normalized shape when it is. */
 export function readArtifactLanded(payload: unknown): ArtifactLandedEvent | undefined {
@@ -154,10 +154,10 @@ function decodeLandedCollect(data: unknown): Decoded<ArtifactLandedCollect> {
 export const ARTIFACT_LANDED = defineChannel<ArtifactLandedEvent>(ARTIFACT_LANDED_CHANNEL, decodeLanded);
 
 /** Artifact held collect channel: sweep asks providers which names they still hold. */
-export const ARTIFACT_HELD = defineChannel<ArtifactHeldCollect>(ARTIFACT_HELD_CHANNEL, decodeHeldCollect);
+const ARTIFACT_HELD = defineChannel<ArtifactHeldCollect>(ARTIFACT_HELD_CHANNEL, decodeHeldCollect);
 
 /** Artifact landed collect channel: a start asks for historical landings. */
-export const ARTIFACT_LANDED_COLLECT = defineChannel<ArtifactLandedCollect>(
+const ARTIFACT_LANDED_COLLECT = defineChannel<ArtifactLandedCollect>(
 	ARTIFACT_LANDED_COLLECT_CHANNEL,
 	decodeLandedCollect,
 );

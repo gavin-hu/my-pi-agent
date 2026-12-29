@@ -25,8 +25,8 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { hostTornDown } from "@gavin-hu/pi-bytefly/lib/host/capabilities.ts";
-import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { hostTornDown } from "./capabilities.ts";
+import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
 import { type Defer, defaultDefer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { registerToolBlocks } from "./transcript/block/register.ts";
 import { registerChrome } from "./chrome.ts";

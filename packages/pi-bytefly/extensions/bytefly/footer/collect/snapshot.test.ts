@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { homedir } from "node:os";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { ENV_BRANCH, ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { ENV_BRANCH, ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { createDelegationLedger } from "../delegation.ts";
 import { DEFAULT_BYTEFLY_CONFIG } from "../price/config.ts";
 import type { ByteflyConfig, ModelRates } from "../price/types.ts";

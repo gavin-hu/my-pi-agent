@@ -7,7 +7,7 @@
  * before the first paint so no first key sees a missing value.
  *
  * Value-only: the attribute name and the one bootstrap body the pages compose into
- * `THEME_JS`, served at the theme route.
+ * the theme bootstrap script, served at the theme route.
  */
 
 import { MODALITY_ATTR } from "../web/reset.ts";

@@ -16,7 +16,8 @@ import { stat } from "node:fs/promises";
 import { join, relative } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { encodePath, isInside, posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
-import { effectiveRealCwd, sessionIdOf } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { effectiveRealCwd } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
+import { sessionIdOf } from "@gavin-hu/pi-bytefly/lib/host/session-context.ts";
 import type { RepoHint } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import type { Launch } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 import type { ServeConfig } from "../config/browse.ts";
@@ -216,7 +217,7 @@ export function browseDoor(
 	const openServer = async (base: string, resolved: ResolvedPage, ctx: ExtensionContext): Promise<void> => {
 		const { root, file, config, autoOpen } = resolved;
 		const create = deps.createServer ?? pages.ensure;
-		const { requestMount } = await import("@gavin-hu/pi-bytefly/lib/surface/http/index.ts");
+		const { requestMount } = await import("@gavin-hu/pi-bytefly/lib/surface/http/mount.ts");
 		const { WORKTREE_CHANGED } = await import("@gavin-hu/pi-bytefly/lib/host/events.ts");
 		try {
 			const outcome = await create({

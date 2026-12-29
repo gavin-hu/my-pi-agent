@@ -43,19 +43,19 @@ export const READ_ONLY_SUMMARY =
  * action and by any caller that offers plan mode itself, so both describe the same
  * guarantee; with `enter` answered by two labels, it is the question the select puts.
  */
-export const PLAN_CONSENT =
+const PLAN_CONSENT =
 	`Plan mode is read-only exploration: ${READ_ONLY_SUMMARY}. ` +
 	"Enter plan mode to investigate and propose an approach before making changes?";
 
 /** The short remote consent; the full read-only summary stays in the tool docs. */
-export const PLAN_CONSENT_SHORT =
+const PLAN_CONSENT_SHORT =
 	"Enter read-only plan mode? Writes and mutating tools are disabled until you approve a plan.";
 const PLAN_CONSENT_SHORT_ZH = "进入只读 plan 模式？批准计划前会禁用写入和修改。";
 
 /** The one-entry answer to the ask; the entry is not remembered. */
-export const PLAN_ENTER_ONCE = "Allow once";
+const PLAN_ENTER_ONCE = "Allow once";
 /** The answer that stops the ask for the rest of the session. */
-export const PLAN_ENTER_SESSION = "Allow for this session";
+const PLAN_ENTER_SESSION = "Allow for this session";
 const PLAN_ENTER_ONCE_ZH = "仅本次";
 const PLAN_ENTER_SESSION_ZH = "本会话内允许";
 

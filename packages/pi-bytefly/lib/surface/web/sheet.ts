@@ -23,7 +23,7 @@ import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { WEB_MEDIA_CSS } from "./media.ts";
 import { WEB_HIDDEN_CSS, WEB_RESET_CSS } from "./reset.ts";
 import { WEB_SHELL_CSS } from "./shell.ts";
-import { WEB_THEME_CSS } from "./tokens.ts";
+import { webThemeCss } from "./tokens.ts";
 
 /** The sheet's layers, most distant first: a later layer wins at equal specificity. */
 export const SHEET_LAYERS = ["tokens", "reset", "shell", "components", "page"] as const;
@@ -46,7 +46,7 @@ export function pageSheet(own: string): Html {
 		[
 			`@layer ${SHEET_LAYERS.join(", ")};`,
 			WEB_HIDDEN_CSS,
-			layer("tokens", WEB_THEME_CSS),
+			layer("tokens", webThemeCss()),
 			layer("reset", `${WEB_RESET_CSS}\n${WEB_MEDIA_CSS}`),
 			layer("shell", WEB_SHELL_CSS),
 			layer("components", WEB_COMPONENTS_CSS),

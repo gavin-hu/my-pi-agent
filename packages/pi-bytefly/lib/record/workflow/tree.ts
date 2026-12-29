@@ -9,7 +9,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { RepoState } from "../../host/git/read.ts";
+import type { RepoState } from "../../host/git/index.ts";
 
 /**
  * The note for the two tree states worth naming at join and plan entry, or `undefined` for the
@@ -27,8 +27,8 @@ export function repoStateNote(state: Pick<RepoState, "kind" | "branch">): string
 /** The same note over a host, asking git for the session's effective working directory. */
 export async function repoStateNoteFor(pi: Pick<ExtensionAPI, "exec">, cwd: string): Promise<string | undefined> {
 	const [{ repoStateFor }, { resolveEffectiveCwd }] = await Promise.all([
-		import("../../host/git/read.ts"),
-		import("../../host/env.ts"),
+		import("../../host/git/index.ts"),
+		import("../../host/worktree.ts"),
 	]);
 	return repoStateNote(await repoStateFor(pi, resolveEffectiveCwd(cwd)));
 }

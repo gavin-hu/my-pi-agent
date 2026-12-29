@@ -8,7 +8,7 @@ import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import type { Tracking } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import { createTrackingReader } from "./tracking.ts";
 

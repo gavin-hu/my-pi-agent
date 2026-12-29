@@ -8,7 +8,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { sessionIdOf } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { sessionIdOf } from "@gavin-hu/pi-bytefly/lib/host/session-context.ts";
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { adoptedState, linkedWorktreeAt } from "./adopt.ts";
 import { checkCheckout, claimLock, liveLockSentence, unlockWorktree } from "./git.ts";

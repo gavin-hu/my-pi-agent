@@ -36,3 +36,19 @@ export function raw(source: string): Html {
 export function escaped(value: string): Html {
 	return raw(escapeHtml(value));
 }
+
+/** The grammar an HTML attribute name must satisfy; keys are not values and cannot be escaped. */
+const ATTRIBUTE_NAME = /^[A-Za-z_:][-A-Za-z0-9_:.]*$/;
+
+/**
+ * Code-authored attributes as markup, in the order given: values escaped, absent values omitted, and a
+ * key outside the attribute grammar refused rather than emitted.
+ */
+export function attributes(entries: readonly (readonly [name: string, value: string | undefined])[]): string {
+	return entries
+		.map(([name, value]) => {
+			if (!ATTRIBUTE_NAME.test(name)) throw new Error(`not an HTML attribute name: ${name}`);
+			return value === undefined ? "" : ` ${name}="${escapeHtml(value)}"`;
+		})
+		.join("");
+}

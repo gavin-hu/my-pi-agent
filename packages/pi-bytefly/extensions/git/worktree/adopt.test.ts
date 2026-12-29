@@ -12,7 +12,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { ENV_BRANCH, ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { ENV_BRANCH, ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { WORKTREE_CHANGED_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { linkedWorktreeAt } from "./adopt.ts";
 import { registerWorktree } from "./index.ts";

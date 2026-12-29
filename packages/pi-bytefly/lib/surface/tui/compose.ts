@@ -19,9 +19,9 @@ import { Input, Key, matchesKey } from "@earendil-works/pi-tui";
 import { isCloseKey } from "./cursor.ts";
 
 /** What one key did while the field was open. */
-export type ComposeOutcome = "submit" | "dismiss" | "edit";
+type ComposeOutcome = "submit" | "dismiss" | "edit";
 
-export interface ComposeRequest {
+interface ComposeRequest {
 	/** The words before the field, e.g. `reply to jack:`. */
 	prompt: string;
 	/** What submitting runs. The body is trimmed, and never empty by the time this is called. */

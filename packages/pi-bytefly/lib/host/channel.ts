@@ -10,13 +10,13 @@
  */
 
 /** The two calls a synchronous contribution bus answers on. */
-export interface EventBus {
+interface EventBus {
 	emit?(channel: string, data: unknown): void;
 	on?(channel: string, handler: (data: unknown) => void): () => void;
 }
 
 /** The event bus of a host, narrowed, or undefined when the host has none. */
-export function eventBusOf(pi: { events?: unknown } | undefined): EventBus | undefined {
+function eventBusOf(pi: { events?: unknown } | undefined): EventBus | undefined {
 	return pi?.events as unknown as EventBus | undefined;
 }
 
@@ -24,7 +24,7 @@ export function eventBusOf(pi: { events?: unknown } | undefined): EventBus | und
 export type Decoded<T> = { readonly ok: true; readonly value: T } | { readonly ok: false };
 
 /** The shape check one channel runs on every arriving payload. */
-export type ChannelDecoder<T> = (data: unknown) => Decoded<T>;
+type ChannelDecoder<T> = (data: unknown) => Decoded<T>;
 
 /** One broadcast channel on `pi.events`. */
 export interface Channel<T> {
@@ -79,4 +79,48 @@ export function refused<T>(): Decoded<T> {
 /** A signal channel whose payload carries nothing the listener reads. */
 export function decodeVoid(_data: unknown): Decoded<void> {
 	return { ok: true, value: undefined };
+}
+
+/** The door a synchronous collect payload carries: listeners add what they contribute. */
+export interface AddPayload<T> {
+	add(item: T): void;
+}
+
+/** Decode a payload that carries the `add` door a collect expects. */
+export function decodeAddPayload<T>(data: unknown): Decoded<AddPayload<T>> {
+	if (!isRecord(data) || typeof data.add !== "function") return refused();
+	return accepted(data as unknown as AddPayload<T>);
+}
+
+/**
+ * Ask every loaded extension for its contribution on one channel, synchronously.
+ *
+ * `base` carries the payload's own fields (none for settings/policy; the facts for readiness); the
+ * collector supplies the `add` door.
+ */
+export function collectOver<T, P extends object>(
+	channel: Channel<AddPayload<T> & P>,
+	host: { events?: unknown } | undefined,
+	base: P,
+): readonly T[] {
+	const collected: T[] = [];
+	channel.emit(host, {
+		...base,
+		add: (item: T) => {
+			collected.push(item);
+		},
+	});
+	return collected;
+}
+
+/** Answer collect requests on one channel with a contribution; returns the unsubscribe. */
+export function answerWith<T, P extends object>(
+	channel: Channel<AddPayload<T> & P>,
+	host: { events?: unknown } | undefined,
+	contribute: (base: P) => T | undefined,
+): () => void {
+	return channel.on(host, (payload) => {
+		const item = contribute(payload);
+		if (item !== undefined) payload.add(item);
+	});
 }

@@ -13,6 +13,7 @@ import {
 	hasLedger,
 	LEDGER_MARKER,
 	LEDGER_SCHEMA,
+	MAX_NOTES,
 	MAX_QUOTE_LENGTH,
 	type PlanLedger,
 	type PlanNote,
@@ -156,6 +157,17 @@ describe("the notes a review files", () => {
 	test("a plan with no notes writes no key, so a build without the key still opens it", () => {
 		expect(renderLedger(LEDGER)).not.toContain('"notes"');
 		expect(renderLedger({ ...LEDGER, notes: [] })).not.toContain('"notes"');
+	});
+
+	test("refuses a file carrying more notes than the record allows", () => {
+		const notes = Array.from({ length: MAX_NOTES + 1 }, () => ({
+			at: "2026-12-09T10:00:00.000Z",
+			section: "outcome",
+			text: "x",
+		}));
+		const read = readLedger(renderLedger({ ...LEDGER, notes }));
+		expect(read.ok).toBe(false);
+		if (!read.ok) expect(read.error.message).toBe(`\`notes\` holds at most ${MAX_NOTES} notes`);
 	});
 
 	test("a key this build does not list is refused by its name, and nothing is rewritten", () => {

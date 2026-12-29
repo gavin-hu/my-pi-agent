@@ -13,7 +13,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { getAgentDir, withFileMutationQueue } from "@earendil-works/pi-coding-agent";
 import { formatDuration } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { ENV_GIT_READ_ONLY } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { ENV_GIT_READ_ONLY } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { defaultKillTree, type KillTreeFn, killChildTree, spawnOptions } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import { type AgentConfig, BUILTIN_AGENTS, formatAgentList } from "./agents.ts";
 import { buildAgentArgs, composeSystemPrompt, getPiInvocation } from "./invocation.ts";

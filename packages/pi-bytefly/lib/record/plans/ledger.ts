@@ -21,7 +21,7 @@
  * it — so the first opener in a stored file is always the frame's.
  */
 
-import { MAX_NOTE_LENGTH, MAX_NOTES, MAX_QUOTE_LENGTH, noteRecord, readNote } from "./note.ts";
+import { MAX_NOTES, MAX_QUOTE_LENGTH, noteRecord, readNote } from "./note.ts";
 import type { PlanNote } from "./note.ts";
 import { PLAN_SECTIONS, type SectionId, sectionById } from "./sections.ts";
 
@@ -43,7 +43,7 @@ export const DIGEST_LENGTH = 7;
  * The token the frame opens with: the hole shape `pageSource` refuses in a body, so one rule names
  * both a page's template hole and a plan's machine half. A body may not spell it (#1298).
  */
-export const LEDGER_SENTINEL = "__PLAN_LEDGER__";
+const LEDGER_SENTINEL = "__PLAN_LEDGER__";
 /** The line that announces the ledger, so a person reading raw text knows not to touch it. */
 export const LEDGER_MARKER = `<!-- ${LEDGER_SENTINEL}`;
 /**
@@ -59,11 +59,11 @@ export const LEGACY_LEDGER_MARKER = "<!-- plan-ledger: machine-written, do not e
  * reads a note from a page's body and from a file, so the limits sit beside the rules that apply them.
  * Re-exported here because a page's payload and the save route read them as the ledger's.
  */
-export { MAX_NOTE_LENGTH, MAX_NOTES, MAX_QUOTE_LENGTH };
+export { MAX_NOTES, MAX_QUOTE_LENGTH };
 export type { PlanNote };
 
 /** What an approval covers: the digest of every signed section, and who took it when. */
-export interface LedgerApproval {
+interface LedgerApproval {
 	/** ISO instant the signature was taken. */
 	at: string;
 	/** The session that signed, when it had a name. Absent: the record did not say. */
@@ -90,7 +90,7 @@ export interface LedgerClose {
 }
 
 /** One thing that changed after approval, and why: a step, or a check the close left open. */
-export interface LedgerDeviation {
+interface LedgerDeviation {
 	/** The section key it is about, when it names one. */
 	section?: string;
 	/** The 1-based step it is about. Absent when the note is about a check. */
@@ -142,25 +142,29 @@ export interface LedgerError {
 }
 
 /** The result of reading a file: its ledger and where it starts, or the line to fix. */
-export type LedgerRead =
+type LedgerRead =
 	| { ok: true; ledger: PlanLedger /** 0-based line of the marker: the body is everything above it. */; marker: number }
 	| { ok: false; error: LedgerError };
 
 /** Every key the block may hold, in the order it is written, so an unknown one is named. */
-export const LEDGER_KEYS = [
-	"schema",
-	"id",
-	"revision",
-	"sections",
-	"approved",
-	"closed",
-	"deviations",
-	"notes",
-] as const;
+const LEDGER_KEYS = ["schema", "id", "revision", "sections", "approved", "closed", "deviations", "notes"] as const;
 
 /** Whether this text holds a ledger's frame at all, in either opener. */
 export function hasLedger(text: string): boolean {
 	return spellsOpener(text);
+}
+
+/**
+ * The plan body above the ledger frame, trimmed like any body; the whole text when it carries no
+ * frame. One structural reader so the file parser and the digest cannot disagree about where the
+ * body ends or mistake a body comment for the frame.
+ */
+export function bodyOfLedger(text: string): string {
+	const starts = [LEDGER_MARKER, LEGACY_LEDGER_MARKER].map((marker) => text.indexOf(marker)).filter((at) => at >= 0);
+	if (starts.length === 0) return text;
+	const at = Math.min(...starts);
+	const lineStart = text.lastIndexOf("\n", at - 1) + 1;
+	return text.slice(0, lineStart).replace(/^\n+/, "").replace(/\s+$/, "");
 }
 
 /**
@@ -344,6 +348,7 @@ export function coerceNotes(value: unknown): PlanNote[] | undefined {
 function notesOf(value: unknown): PlanNote[] | string | undefined {
 	if (value === undefined) return undefined;
 	if (!Array.isArray(value)) return "`notes` must be a list";
+	if (value.length > MAX_NOTES) return `\`notes\` holds at most ${MAX_NOTES} notes`;
 	const found: PlanNote[] = [];
 	for (const [index, item] of value.entries()) {
 		const read = readNote(item, "file");

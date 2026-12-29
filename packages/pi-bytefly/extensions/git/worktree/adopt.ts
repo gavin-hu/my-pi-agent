@@ -10,7 +10,7 @@
 
 import { basename } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { linkedWorktreeCheckout } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { linkedWorktreeCheckout } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import {
 	createExecRunner,
 	hasGitPointerFile,

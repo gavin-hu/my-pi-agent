@@ -53,8 +53,13 @@ describe("a theme's colour values", () => {
 		expect(resolve(theme, "alias")).toBe("#35d0e0");
 	});
 
-	test("refuses a name the theme does not declare", () => {
+	test("refuses a name the theme does not declare, including inherited prototype names", () => {
 		expect(() => resolve(theme, "nope")).toThrow("unknown color value or var: nope");
+		expect(() => resolve(theme, "toString")).toThrow("unknown color value or var: toString");
+	});
+
+	test("refuses a non-hex value in the colour arithmetic instead of producing NaN", () => {
+		expect(() => channels("not-a-colour")).toThrow("not a hex colour");
 	});
 
 	test("refuses a chain that reaches itself, naming the path", () => {

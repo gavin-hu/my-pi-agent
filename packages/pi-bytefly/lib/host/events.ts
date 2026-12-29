@@ -15,19 +15,22 @@
  * bytefly's footer roll-up, `worktree` announces the active root that
  * `file-browse` follows, and base policy asks every facet for its policy contribution.
  *
- * The policy and settings contribution contracts own their own channel and payload
- * (`policy/contribution.ts`, `settings.ts`); this module re-exports them so a reader
- * still finds every cross-extension channel in one place.
+ * Channel names live here for every cross-extension contract; each contract module owns its payload
+ * type and channel object so the type can name that contract's own record types without a cycle
+ * back into this index.
  */
 
 import type { ProjectRepo, ReadinessItem } from "../base/project.ts";
-import { accepted, defineChannel, isRecord, refused } from "./channel.ts";
-
-export { POLICY_CONTRIBUTION_CHANNEL, type PolicyContributionEvent } from "./policy/contribution.ts";
-export { SETTINGS_CONTRIBUTION_CHANNEL, type SettingsContributionEvent } from "./settings.ts";
+import { accepted, decodeAddPayload, defineChannel, type AddPayload, isRecord, refused } from "./channel.ts";
 
 /** EventBus channel: project readiness asks every loaded extension for its rows. */
 export const READINESS_COLLECT_CHANNEL = "my-pi-agent/readiness-collect";
+
+/** EventBus channel: base policy asks every loaded extension for its contribution at session start. */
+export const POLICY_CONTRIBUTION_CHANNEL = "my-pi-agent/policy-contribution";
+
+/** EventBus channel: `/bytefly` asks every loaded extension for its settings rows. */
+export const SETTINGS_CONTRIBUTION_CHANNEL = "my-pi-agent/settings-contribution";
 
 /** The base facts a readiness contribution may read without probing them again. */
 export interface ReadinessCollectFacts {
@@ -39,10 +42,8 @@ export interface ReadinessCollectFacts {
 }
 
 /** Payload on {@link READINESS_COLLECT_CHANNEL}: the one door a pack answers through. */
-export interface ReadinessCollectEvent {
+interface ReadinessCollectEvent extends AddPayload<ReadinessItem> {
 	facts: ReadinessCollectFacts;
-	/** Add one row this pack owns. */
-	add(row: ReadinessItem): void;
 }
 
 /** EventBus channel: a source owes the model something and is asking for a turn. */
@@ -122,7 +123,7 @@ export const JOB_FINISHED_CHANNEL = "my-pi-agent/job-finished";
  * `lib/` cannot import from an extension, so the subset is restated. A `running`
  * job never appears on this channel.
  */
-export type FinishedJobStatus = "exited" | "failed" | "killed" | "unknown";
+type FinishedJobStatus = "exited" | "failed" | "killed" | "unknown";
 
 /** EventBus channel: one subagent run finished (a child `pi` process exited). */
 export const SUBAGENT_FINISHED_CHANNEL = "my-pi-agent/subagent-finished";
@@ -200,7 +201,8 @@ export interface JobFinishedEvent {
  * or the facts that answer it.
  */
 export const READINESS_COLLECT = defineChannel<ReadinessCollectEvent>(READINESS_COLLECT_CHANNEL, (data) => {
-	if (!isRecord(data) || typeof data.add !== "function" || data.facts === undefined) return refused();
+	const door = decodeAddPayload<ReadinessItem>(data);
+	if (!door.ok || !isRecord(data) || data.facts === undefined) return refused();
 	return accepted(data as unknown as ReadinessCollectEvent);
 });
 

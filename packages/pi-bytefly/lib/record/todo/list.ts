@@ -14,7 +14,7 @@
 import { isOpen, type TodoItem } from "./item.ts";
 
 /** How far a list has got. */
-export interface Progress {
+interface Progress {
 	/** Completed items. */
 	done: number;
 	/** Items in the list. */

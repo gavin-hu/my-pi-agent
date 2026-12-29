@@ -19,7 +19,7 @@ import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import type { TeamDeferred, TeamStore, TeamWindow } from "./window-types.ts";
 
 export type { TeamDeferred, TeamStore, TeamWindow } from "./window-types.ts";
-import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import type { HostIdentity } from "../session/hosts.ts";
 import { repoKeyFor } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";

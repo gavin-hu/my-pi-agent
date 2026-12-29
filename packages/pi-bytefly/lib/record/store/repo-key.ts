@@ -18,8 +18,8 @@ import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { resolveEffectiveCwd } from "../../host/env.ts";
-import type { RepoHint } from "../../host/git/read.ts";
+import { resolveEffectiveCwd } from "../../host/worktree.ts";
+import type { RepoHint } from "../../host/git/index.ts";
 
 /** Hex characters kept from the digest: collision-free in practice and short enough for a path. */
 export const REPO_KEY_LENGTH = 12;
@@ -366,6 +366,16 @@ export function reposRoot(agentDir: string): string {
 /** One store of one repository: `<agent-dir>/repos/<id>/<name>`. */
 export function repoStoreDir(agentDir: string, id: string, name: string): string {
 	return join(reposRoot(agentDir), id, name);
+}
+
+/**
+ * The flat store a concept had before `<agent-dir>/repos/`: `<agent-dir>/<concept>`, when the given
+ * store sits under `<agent-dir>/repos/<id>/<concept>`; `undefined` for any other path. One layout
+ * owner, so no concept re-derives the grammar with `dirname(dirname(...))` and `basename`.
+ */
+export function legacyFlatStore(storeDir: string, concept: string): string | undefined {
+	const repos = dirname(dirname(storeDir));
+	return basename(repos) === "repos" ? join(dirname(repos), concept) : undefined;
 }
 
 /**

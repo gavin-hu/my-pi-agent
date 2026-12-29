@@ -70,7 +70,7 @@ export function requireJsonBody(contentType: string | string[] | undefined): Ser
 }
 
 /** What a server answers, and to which host names. */
-export interface EnvelopeOptions {
+interface EnvelopeOptions {
 	/** The raw request method. */
 	method: string;
 	/** The raw request headers. */

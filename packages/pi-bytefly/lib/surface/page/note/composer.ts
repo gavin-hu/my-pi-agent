@@ -6,7 +6,7 @@
 import { moduleSource } from "../../../base/page-source.ts";
 
 /** What a field's keydown carries, as the submit chord reads it. */
-export interface ModEnterEvent {
+interface ModEnterEvent {
 	key?: string;
 	ctrlKey?: boolean;
 	metaKey?: boolean;
@@ -17,12 +17,12 @@ export interface ModEnterEvent {
 }
 
 /** A field that can listen for the submit chord. */
-export interface KeydownTarget<E extends ModEnterEvent = ModEnterEvent> {
+interface KeydownTarget<E extends ModEnterEvent = ModEnterEvent> {
 	addEventListener(type: string, listener: (event: E) => void): void;
 }
 
 /** The result of checking a composer's text against its limit. */
-export type ComposerCheck = { ok: true; text: string } | { ok: false; reason: "empty" | "too-long" };
+type ComposerCheck = { ok: true; text: string } | { ok: false; reason: "empty" | "too-long" };
 
 /** Trim a composer's text and answer whether it can be submitted. */
 export function checkComposerText(raw: string, max: number): ComposerCheck {

@@ -8,9 +8,9 @@
 
 import { coarsePointer, hoverless, motionAllowed } from "@gavin-hu/pi-bytefly/lib/surface/web/media.ts";
 import { pageSheet } from "@gavin-hu/pi-bytefly/lib/surface/web/sheet.ts";
+import { SIDEBAR_COLLAPSE_MAX } from "@gavin-hu/pi-bytefly/lib/surface/web/breakpoints.ts";
 import {
 	collapsedShell,
-	SIDEBAR_COLLAPSE_MAX,
 	WEB_LAYER_CSS,
 	WEB_NOTES_CSS,
 	WEB_NOTES_ROWS_CSS,

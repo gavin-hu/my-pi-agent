@@ -10,12 +10,12 @@ import {
 	effectiveCwdOf,
 	effectiveRealCwd,
 	resolveEffectiveCwd,
-	sessionIdOf,
-	withProcessEnv,
 	worktreeBranch,
 	worktreeIsolated,
 	worktreeRoot,
-} from "./env.ts";
+} from "./worktree.ts";
+import { sessionIdOf } from "./session-context.ts";
+import { withProcessEnv } from "./environment.ts";
 
 let dir = "";
 let previousRoot: string | undefined;

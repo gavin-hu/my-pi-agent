@@ -5,7 +5,7 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { currentBranch, defaultBranch, type RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
-import { sessionIdOf } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { sessionIdOf } from "@gavin-hu/pi-bytefly/lib/host/session-context.ts";
 import { loadConfig } from "./config.ts";
 import { WorktreeCancelledError } from "./errors.ts";
 import {

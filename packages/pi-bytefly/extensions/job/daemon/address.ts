@@ -13,7 +13,7 @@
 
 import { connect, createServer, type Server, type Socket } from "node:net";
 import { rm } from "node:fs/promises";
-import { ensureDir, writeJsonAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { ensurePrivateDir, writeJsonAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { PROTOCOL_VERSION } from "../protocol.ts";
 
 /** The file that says which daemon owns a store, what it speaks, and where it listens. */
@@ -105,7 +105,7 @@ export function claimAddress(options: AddressOptions, attach: (socket: Socket) =
 
 	return {
 		open: async () => {
-			await ensureDir(options.dir);
+			ensurePrivateDir(options.dir);
 			await bind();
 			const pidFile: DaemonPidFile = {
 				pid: process.pid,

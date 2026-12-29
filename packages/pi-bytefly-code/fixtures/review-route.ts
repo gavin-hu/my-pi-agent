@@ -20,12 +20,8 @@ import { type ReviewScope, scopeLabel } from "@gavin-hu/pi-bytefly-code/extensio
 import { BROWSE, REVIEW, viewHref } from "@gavin-hu/pi-bytefly-code/extensions/codebase/shell/views.ts";
 import { comparisonOf } from "./review-scope.ts";
 import { createReviewHandler } from "@gavin-hu/pi-bytefly-code/extensions/codebase/transport/review/router.ts";
-import type {
-	LoopbackHandler,
-	LoopbackReply,
-	LoopbackRequest,
-	ServeResponse,
-} from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { ServeResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { LoopbackHandler, LoopbackReply, LoopbackRequest } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 
 /** The loopback headers every case sends, unless it is testing the envelope. */
 const LOCAL = { host: "127.0.0.1:4781" };

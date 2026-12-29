@@ -10,7 +10,8 @@
  * fonts, sizes, spacing, radius, motion, focus — stay here because they are the web's own language,
  * not a theme's colors.
  *
- * Value-only: the CSS is a constant computed at module load, with no state.
+ * Value-only: the builders read the shipped theme files on each call, with no module state and no
+ * work at import time.
  */
 
 import type { Appearance } from "../../base/theme.ts";
@@ -22,10 +23,10 @@ import {
 	type ShippedTheme,
 } from "../../host/themes.ts";
 
-const THEMES: readonly ShippedTheme[] = shippedThemes();
-
 /** Every web palette the shipped files state, each appearance's set as one entry. */
-const PALETTES: readonly ShippedPalette[] = THEMES.flatMap((theme) => theme.palettes);
+function palettesOf(themes: readonly ShippedTheme[]): readonly ShippedPalette[] {
+	return themes.flatMap((theme) => theme.palettes);
+}
 
 /** The syntax token suffixes the highlighter classes use, each backed by a `web-tok-<suffix>` var. */
 const SYNTAX_SUFFIXES = ["comment", "keyword", "string", "number", "literal", "tag", "attr", "prop", "var"] as const;
@@ -83,10 +84,15 @@ const SCALES =
 	// instead of as a throbber, and the one number a second mark would otherwise restate.
 	"--motion-fast:80ms;--motion-base:140ms;--motion-turn:1.1s;--motion-ease:cubic-bezier(.2,.6,.2,1);--focus-ring:2px";
 
+/** The token maps of one theme set, keyed by palette key. */
+function tokensOf(themes: readonly ShippedTheme[]): Record<string, Record<string, string>> {
+	return Object.fromEntries(palettesOf(themes).map((palette) => [palette.key, { ...palette.tokens }]));
+}
+
 /** Every web token value per shipped palette, keyed by its palette key (`warm`, `warm-light`, …). */
-export const WEB_THEME_TOKENS: Record<string, Record<string, string>> = Object.fromEntries(
-	PALETTES.map((palette) => [palette.key, { ...palette.tokens }]),
-);
+export function webThemeTokens(): Record<string, Record<string, string>> {
+	return tokensOf(shippedThemes());
+}
 
 /** `a{color:var(--tok-keyword)}…` for each syntax token. */
 const SYNTAX_RULES = SYNTAX_SUFFIXES.map((token) => `.tok-${token}{color:var(--tok-${token})}`).join("");
@@ -97,28 +103,27 @@ function declarations(tokens: Record<string, string>): string {
 		.join(";");
 }
 
-const DEFAULT_DARK = defaultShippedTheme(THEMES, "dark");
-const DEFAULT_LIGHT = defaultShippedTheme(THEMES, "light");
-
 /** The default theme's tokens for one appearance, or an empty map when it states none. */
-function defaultTokens(theme: ShippedTheme | undefined, appearance: Appearance): Record<string, string> {
+function defaultTokens(
+	theme: ShippedTheme | undefined,
+	appearance: Appearance,
+	tokens: Record<string, Record<string, string>>,
+): Record<string, string> {
 	if (theme === undefined) return {};
 	const key = paletteKey(theme, appearance);
-	return key === undefined ? {} : (WEB_THEME_TOKENS[key] ?? {});
+	return key === undefined ? {} : (tokens[key] ?? {});
 }
 
 /** The token set the default dark or light palette paints, or an empty map when none states it. */
 export function defaultWebTokens(appearance: Appearance): Record<string, string> {
-	return defaultTokens(appearance === "light" ? DEFAULT_LIGHT : DEFAULT_DARK, appearance);
+	const themes = shippedThemes();
+	const theme = defaultShippedTheme(themes, appearance);
+	return defaultTokens(theme, appearance, tokensOf(themes));
 }
 
-const defaultDarkTokens = defaultWebTokens("dark");
-const defaultLightTokens = defaultWebTokens("light");
-const defaultDarkKey = DEFAULT_DARK === undefined ? undefined : paletteKey(DEFAULT_DARK, "dark");
-
-function paletteRule(palette: ShippedPalette): string {
+function paletteRule(palette: ShippedPalette, tokens: Record<string, Record<string, string>>): string {
 	const scheme = palette.appearance === "light" ? "light" : "dark";
-	return `:root[data-theme="${palette.key}"]{${declarations(WEB_THEME_TOKENS[palette.key] ?? {})};color-scheme:${scheme}}`;
+	return `:root[data-theme="${palette.key}"]{${declarations(tokens[palette.key] ?? {})};color-scheme:${scheme}}`;
 }
 
 /**
@@ -126,9 +131,19 @@ function paletteRule(palette: ShippedPalette): string {
  * the system light fallback using the default light palette, the `tok-*` colour rules, and print in
  * the default light palette. Pages prepend this to their own component CSS.
  */
-export const WEB_THEME_CSS = `:root{${declarations(defaultDarkTokens)};${SCALES};color-scheme:dark}
-${PALETTES.filter((palette) => palette.key !== defaultDarkKey)
-	.map((palette) => paletteRule(palette))
+export function webThemeCss(): string {
+	const themes = shippedThemes();
+	const palettes = palettesOf(themes);
+	const tokens = tokensOf(themes);
+	const dark = defaultShippedTheme(themes, "dark");
+	const light = defaultShippedTheme(themes, "light");
+	const defaultDarkTokens = defaultTokens(dark, "dark", tokens);
+	const defaultLightTokens = defaultTokens(light, "light", tokens);
+	const defaultDarkKey = dark === undefined ? undefined : paletteKey(dark, "dark");
+	return `:root{${declarations(defaultDarkTokens)};${SCALES};color-scheme:dark}
+${palettes
+	.filter((palette) => palette.key !== defaultDarkKey)
+	.map((palette) => paletteRule(palette, tokens))
 	.join("\n")}
 @media (prefers-color-scheme:light){:root:not([data-theme]){${declarations(defaultLightTokens)};color-scheme:light}}
 ${SYNTAX_RULES}
@@ -136,3 +151,4 @@ ${SYNTAX_RULES}
    matches the specificity of every :root[data-theme] rule above (0,2,0) and comes later, so
    an active theme cannot keep its dark canvas on paper. */
 @media print{:root:root{${declarations(defaultLightTokens)};color-scheme:light}}`;
+}

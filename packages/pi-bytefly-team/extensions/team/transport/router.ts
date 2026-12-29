@@ -25,8 +25,9 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import type { BoardWire } from "../card/view.ts";
 import { PING_PATH, SNAPSHOT_PATH } from "../card/page-pointer.ts";
-import { PAGE_CSS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
-import { THEME_JS, THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
+import { PAGE_CSS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/paths.ts";
+import { themeScript } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
+import { THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/paths.ts";
 import { kitModuleSource } from "@gavin-hu/pi-bytefly/lib/surface/page/kit.ts";
 import { PAGE_VIEWS, type PageView } from "../view/page.ts";
 import { BOARD_KIT_ROUTES } from "../view/kit.ts";
@@ -80,7 +81,7 @@ export async function handleBoardRequest(
 	if (!parsed) return jsonError(400, "Malformed request URL.");
 	const { pathname, search } = parsed;
 
-	if (pathname === THEME_JS_PATH) return scriptResponse(THEME_JS);
+	if (pathname === THEME_JS_PATH) return scriptResponse(themeScript());
 	if (pathname === "/app.js") return scriptResponse(ctx.script);
 	const kit = kitModuleSource(BOARD_KIT_ROUTES, pathname);
 	if (kit !== undefined) return scriptResponse(kit);
