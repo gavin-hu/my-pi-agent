@@ -50,6 +50,7 @@ export interface CapabilityRule {
 	pinned?: boolean;
 	host?: string;
 	forced?: boolean;
+	verb?: string;
 	privileged?: boolean;
 	/** The repository root a stored grant applies to; ignored on ordinary rules. */
 	repo?: string;
@@ -91,6 +92,8 @@ export function ruleMatches(rule: CapabilityRule, atom: EffectAtom): boolean {
 			return rule.host === undefined || rule.host === atom.host;
 		case "git.remote":
 			return rule.forced === undefined || rule.forced === (atom.forced === true);
+		case "git.destructive":
+			return rule.verb === undefined || rule.verb === atom.verb;
 		case "resource.walk":
 		case "unknown":
 			return true;
@@ -111,6 +114,7 @@ export function defaultTier(profile: CapabilityProfile, atom: EffectAtom): Tier 
 			case "net.read":
 			case "net.write":
 			case "git.remote":
+			case "git.destructive":
 			case "resource.walk":
 			case "unknown":
 				return "ask";
@@ -135,6 +139,8 @@ export function defaultTier(profile: CapabilityProfile, atom: EffectAtom): Tier 
 			return "ask";
 		case "git.remote":
 			return atom.forced === true ? "ask" : "allow";
+		case "git.destructive":
+			return "ask";
 		case "resource.walk":
 		case "unknown":
 			return "ask";
@@ -190,6 +196,8 @@ function defaultClause(atom: EffectAtom): string {
 			return "The command sends data to the network.";
 		case "git.remote":
 			return atom.forced === true ? "The command force-updates a remote." : "The command reaches a remote.";
+		case "git.destructive":
+			return `The command runs destructive git \`git ${atom.verb}\`.`;
 		case "resource.walk":
 			return "The command walks the whole disk.";
 		case "unknown":
@@ -218,6 +226,8 @@ export function selectorOf(atom: EffectAtom): Readonly<Record<string, unknown>> 
 			return { effect: atom.kind, ...(atom.host === undefined ? {} : { host: atom.host }) };
 		case "git.remote":
 			return { effect: "git.remote", ...(atom.forced === true ? { forced: true } : {}) };
+		case "git.destructive":
+			return { effect: "git.destructive", verb: atom.verb };
 		case "resource.walk":
 			return { effect: "resource.walk" };
 		case "unknown":
@@ -241,6 +251,8 @@ function atomKey(atom: EffectAtom): string {
 			return `capability:${atom.kind}:${atom.host ?? "*"}`;
 		case "git.remote":
 			return `capability:git.remote${atom.forced === true ? ":forced" : ""}`;
+		case "git.destructive":
+			return `capability:git.destructive:${atom.verb}`;
 		case "resource.walk":
 			return "capability:resource.walk";
 		case "unknown":

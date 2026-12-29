@@ -38,6 +38,7 @@ export type EffectAtom =
 	| { kind: "package.run"; program: string; pinned: boolean }
 	| { kind: "net.read" | "net.write"; host?: string }
 	| { kind: "git.remote"; forced?: boolean }
+	| { kind: "git.destructive"; verb: string }
 	| { kind: "resource.walk"; root: "disk" }
 	| { kind: "unknown"; why: string };
 
@@ -57,6 +58,8 @@ export function atomLabel(atom: EffectAtom): string {
 			return atom.host === undefined ? atom.kind : `${atom.kind} ${atom.host}`;
 		case "git.remote":
 			return atom.forced === true ? "git.remote(forced)" : "git.remote";
+		case "git.destructive":
+			return `git.destructive(${atom.verb})`;
 		case "resource.walk":
 			return `resource.walk(${atom.root})`;
 		case "unknown":

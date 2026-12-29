@@ -17,7 +17,7 @@ const scope = (path: string): PathScope => {
 	return "workspace";
 };
 
-const exists = (path: string) => path === "script.py";
+const exists = (path: string) => path === "script.py" || path === "script.sh";
 
 const options = (
 	profile: CapabilityProfileOptions["profile"],
@@ -47,6 +47,7 @@ describe("the workspace profile", () => {
 			"cat file.ts",
 			"git push origin main",
 			"npx pkg@1.2.3",
+			"./script.sh",
 		]) {
 			expect(verdict("workspace", command).tier, command).toBe("allow");
 		}
@@ -63,6 +64,10 @@ describe("the workspace profile", () => {
 			["npx pkg", "The command runs unpinned package `npx`."],
 			["git push --force origin main", "The command force-updates a remote."],
 			["find / -name x", "The command walks the whole disk."],
+			["cd /etc && rm passwd", "The command deletes a system path."],
+			["rm $TARGET", "The command could not be classified."],
+			["git reset --hard", "The command runs destructive git `git reset --hard`."],
+			["./missing.sh", "The command runs an external script."],
 		];
 		for (const [command, clause] of cases) {
 			const answer = verdict("workspace", command);
