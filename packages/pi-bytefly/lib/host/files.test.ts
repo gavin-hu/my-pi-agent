@@ -86,7 +86,7 @@ describe("writeTextAtomic", () => {
 	test("writes a hidden temp name with the requested mode and leaves no temp", () => {
 		const path = join(dir, "plan.md");
 		writeTextAtomic(path, "content", { mode: FILE_MODE, hidden: true });
-		expect(statSync(path).mode & 0o777).toBe(FILE_MODE);
+		if (process.platform !== "win32") expect(statSync(path).mode & 0o777).toBe(FILE_MODE);
 		expect(readdirSync(dir)).toEqual(["plan.md"]);
 	});
 });

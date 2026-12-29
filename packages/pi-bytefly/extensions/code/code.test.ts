@@ -562,9 +562,9 @@ describe("the local-only runner", () => {
 		mkdirSync(empty);
 		const binDir = join(bin, "bin");
 		mkdirSync(binDir);
-		const exe = join(binDir, "codegraph");
+		const exe = join(binDir, process.platform === "win32" ? "codegraph.exe" : "codegraph");
 		writeFileSync(exe, "#!/bin/sh\n");
-		chmodSync(exe, 0o755);
+		if (process.platform !== "win32") chmodSync(exe, 0o755);
 		expect(codegraphOnPath({ PATH: binDir })).toBe(true);
 		expect(codegraphOnPath({ PATH: empty })).toBe(false);
 	});
