@@ -593,7 +593,7 @@ function classify(text: string, options: EffectOptions, context: SegmentContext)
 
 	if (isPackageRunner(name, args)) {
 		const spec = packageSpec(name, args);
-		if (spec !== undefined) atoms.push({ kind: "package.run", program: name, pinned: pinned(spec) });
+		if (spec !== undefined) atoms.push({ kind: "package.run", program: name, spec, pinned: pinned(spec) });
 		exec();
 		return atoms;
 	}

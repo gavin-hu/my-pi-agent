@@ -83,11 +83,13 @@ describe("the shell effect walker", () => {
 		expect(effectsOf("npx pkg", options)).toContainEqual({
 			kind: "package.run",
 			program: "npx",
+			spec: "pkg",
 			pinned: false,
 		});
 		expect(effectsOf("npx pkg@1.2.3", options)).toContainEqual({
 			kind: "package.run",
 			program: "npx",
+			spec: "pkg@1.2.3",
 			pinned: true,
 		});
 		expect(effectsOf("git push --force origin main", options)).toContainEqual({

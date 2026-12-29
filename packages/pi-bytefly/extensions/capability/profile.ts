@@ -5,6 +5,7 @@
  * rather than the spelling that reached it.
  */
 
+import { createHash } from "node:crypto";
 import {
 	atomLabel,
 	type EffectAtom,
@@ -36,10 +37,12 @@ export type CapabilityProfile = "workspace" | "strict";
 /** The shell grammar a command is written in. */
 export type ShellFlavor = "posix" | "powershell" | "cmd";
 
-/** Root and platform used to normalize effect paths when matching rules and selectors. */
+/** Root, platform and command used to normalize effects when matching rules and keys. */
 export interface PathIdentityOptions {
 	root?: string;
 	platform?: NodeJS.Platform;
+	/** The command text, when a session key needs a digest because the atom has no concrete target. */
+	command?: string;
 }
 
 /** One configured rule: a tier for the atoms that match every stated selector. */
@@ -61,6 +64,8 @@ export interface CapabilityRule {
 	forced?: boolean;
 	verb?: string;
 	privileged?: boolean;
+	/** The package spec for a `package.run` rule, when a runner name alone is too broad. */
+	package?: string;
 	/** The repository root a stored grant applies to; ignored on ordinary rules. */
 	repo?: string;
 }
@@ -99,6 +104,7 @@ export function ruleMatches(rule: CapabilityRule, atom: EffectAtom, options: Pat
 			return true;
 		case "package.run":
 			if (rule.program !== undefined && rule.program !== atom.program) return false;
+			if (rule.package !== undefined && rule.package !== atom.spec) return false;
 			return rule.pinned === undefined || rule.pinned === atom.pinned;
 		case "net.read":
 		case "net.write":
@@ -201,8 +207,8 @@ function defaultClause(atom: EffectAtom): string {
 			}
 		case "package.run":
 			return atom.pinned
-				? `The command runs pinned package \`${atom.program}\`.`
-				: `The command runs unpinned package \`${atom.program}\`.`;
+				? `The command runs pinned package \`${atom.spec}\`.`
+				: `The command runs unpinned package \`${atom.spec}\`.`;
 		case "net.read":
 			return "The command reads from the network.";
 		case "net.write":
@@ -239,7 +245,7 @@ export function selectorOf(
 				...(atom.privileged === true ? { privileged: true } : {}),
 			};
 		case "package.run":
-			return { effect: "package.run", program: atom.program, pinned: atom.pinned };
+			return { effect: "package.run", program: atom.program, package: atom.spec, pinned: atom.pinned };
 		case "net.read":
 		case "net.write":
 			return atom.host === undefined ? undefined : { effect: atom.kind, host: atom.host };
@@ -253,28 +259,41 @@ export function selectorOf(
 	}
 }
 
+/** A short stable digest of the command, for atoms whose target the command text alone names. */
+function commandDigest(command: string | undefined): string {
+	if (command === undefined) return "*";
+	return createHash("sha256").update(command).digest("hex").slice(0, 12);
+}
+
 /** The session-grant key for the atom that decided a verdict. */
-function atomKey(atom: EffectAtom): string {
+function atomKey(atom: EffectAtom, command: string | undefined): string {
+	const digest = commandDigest(command);
+	const scoped = command === undefined ? "" : `:${digest}`;
 	switch (atom.kind) {
 		case "fs.read":
 		case "fs.write":
 		case "fs.delete":
 			return `capability:${atom.kind}:${atom.scope}:${atom.path}`;
-		case "process.exec":
-			return `capability:process.exec:${atom.origin}:${atom.program}${atom.privileged === true ? ":privileged" : ""}`;
+		case "process.exec": {
+			const base = `capability:process.exec:${atom.origin}:${atom.program}${atom.privileged === true ? ":privileged" : ""}`;
+			const code = atom.origin === "inline" || atom.origin === "remote-content" || atom.origin === "external" || atom.origin === "unknown";
+			return code ? `${base}${scoped}` : base;
+		}
 		case "package.run":
-			return `capability:package.run:${atom.pinned ? "pinned" : "unpinned"}:${atom.program}`;
+			return `capability:package.run:${atom.pinned ? "pinned" : "unpinned"}:${atom.program}:${atom.spec}`;
 		case "net.read":
 		case "net.write":
-			return `capability:${atom.kind}:${atom.host ?? "*"}`;
+			return atom.host === undefined
+				? `capability:${atom.kind}:unknown${scoped}`
+				: `capability:${atom.kind}:${atom.host}`;
 		case "git.remote":
-			return `capability:git.remote${atom.forced === true ? ":forced" : ""}`;
+			return atom.forced === true ? `capability:git.remote:forced${scoped}` : "capability:git.remote";
 		case "git.destructive":
 			return `capability:git.destructive:${atom.verb}`;
 		case "resource.walk":
-			return "capability:resource.walk";
+			return `capability:resource.walk${scoped}`;
 		case "unknown":
-			return "capability:unknown";
+			return `capability:unknown${scoped}`;
 	}
 }
 
@@ -323,7 +342,7 @@ export function verdictForAtoms(
 	return {
 		tier: worst,
 		why: decidingClause,
-		...(deciding === undefined ? {} : { key: atomKey(deciding) }),
+		...(deciding === undefined ? {} : { key: atomKey(deciding, options.command) }),
 		effects,
 		...(decidingRule === undefined ? {} : { ruleId: decidingRule }),
 		...(selector === undefined ? {} : { selector }),
@@ -357,7 +376,7 @@ export function judgeCommand(
 	const verdict: Verdict =
 		atoms.length === 0
 			? { tier: "allow", why: `The command has no effects under the ${options.profile} profile.`, effects: [] }
-			: verdictForAtoms(atoms, options.profile, rules, { root: options.root, platform });
+			: verdictForAtoms(atoms, options.profile, rules, { root: options.root, platform, command });
 	return { atoms, verdict };
 }
 

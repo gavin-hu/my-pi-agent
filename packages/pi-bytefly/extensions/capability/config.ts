@@ -85,7 +85,7 @@ export function readCapabilityRule(raw: unknown): CapabilityRule | undefined {
 		if (typeof record.ruleId !== "string") return undefined;
 		rule.ruleId = record.ruleId;
 	}
-	for (const key of ["program", "host", "path", "verb", "repo"] as const) {
+	for (const key of ["program", "package", "host", "path", "verb", "repo"] as const) {
 		if (record[key] === undefined) continue;
 		if (typeof record[key] !== "string") return undefined;
 		rule[key] = record[key] as string;

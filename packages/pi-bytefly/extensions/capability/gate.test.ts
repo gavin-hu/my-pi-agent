@@ -233,7 +233,7 @@ describe("the tool_call gate", () => {
 		const tuiSession = session.ctx({ mode: "tui", hasUI: true });
 		expect(await session.call(bash("npx pkg"), tuiSession)).toBeUndefined();
 		expect(session.entries).toEqual([
-			{ customType: CAPABILITY_ASK_ENTRY, data: { key: "capability:package.run:unpinned:npx" } },
+			{ customType: CAPABILITY_ASK_ENTRY, data: { key: "capability:package.run:unpinned:npx:pkg" } },
 		]);
 	});
 
@@ -248,7 +248,9 @@ describe("the tool_call gate", () => {
 			await unknown.call({ toolName: "powershell", input: { command: "Get-ChildItem" } }, unknownTui),
 		).toBeUndefined();
 		expect(unknown.titles[0]?.choices).toEqual([ASK_CHOICES[0], ASK_CHOICES[1], ASK_CHOICES[2]]);
-		expect(unknown.entries).toEqual([{ customType: CAPABILITY_ASK_ENTRY, data: { key: "capability:unknown" } }]);
+		expect(unknown.entries).toEqual([
+			{ customType: CAPABILITY_ASK_ENTRY, data: { key: expect.stringMatching(/^capability:unknown:/) } },
+		]);
 	});
 
 	test("writes a repository grant, applies it on the next session, and revokes it", async () => {
@@ -266,8 +268,8 @@ describe("the tool_call gate", () => {
 			await second.handler("session_start")(undefined, second.ctx());
 			expect(await second.call(bash("npx pkg"))).toBeUndefined();
 			await second.run("grants", second.ctx());
-			expect(second.notes.at(-1)?.text).toContain("capability:package.run:unpinned:npx");
-			await second.run("revoke capability:package.run:unpinned:npx", second.ctx());
+			expect(second.notes.at(-1)?.text).toContain("capability:package.run:unpinned:npx:pkg");
+			await second.run("revoke capability:package.run:unpinned:npx:pkg", second.ctx());
 			expect(second.notes.at(-1)?.text).toContain("revoked");
 			second.handler("session_shutdown")(undefined, second.ctx());
 

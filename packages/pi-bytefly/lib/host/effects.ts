@@ -64,7 +64,7 @@ export type ProcessOrigin = (typeof PROCESS_ORIGINS)[number];
 export type EffectAtom =
 	| { kind: "fs.read" | "fs.write" | "fs.delete"; path: string; scope: PathScope }
 	| { kind: "process.exec"; program: string; origin: ProcessOrigin; privileged?: boolean }
-	| { kind: "package.run"; program: string; pinned: boolean }
+	| { kind: "package.run"; program: string; spec: string; pinned: boolean }
 	| { kind: "net.read" | "net.write"; host?: string }
 	| { kind: "git.remote"; forced?: boolean }
 	| { kind: "git.destructive"; verb: string }
@@ -81,7 +81,7 @@ export function atomLabel(atom: EffectAtom): string {
 		case "process.exec":
 			return `process.exec(${atom.origin}${atom.privileged === true ? ", privileged" : ""}) ${atom.program}`;
 		case "package.run":
-			return `package.run(${atom.pinned ? "pinned" : "unpinned"}) ${atom.program}`;
+			return `package.run(${atom.pinned ? "pinned" : "unpinned"}) ${atom.program} ${atom.spec}`;
 		case "net.read":
 		case "net.write":
 			return atom.host === undefined ? atom.kind : `${atom.kind} ${atom.host}`;
