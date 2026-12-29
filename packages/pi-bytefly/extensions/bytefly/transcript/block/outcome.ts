@@ -1,22 +1,23 @@
 /**
- * Built-in command and file outcomes for the tool-block call line.
+ * Built-in list, command and file outcomes for the tool-block call line.
  *
- * `bash`/`powershell` and `write` report their outcome in host fields the block
- * resolver can read, not on the host's call line: a shell's exit code sits in its
- * error text, its duration in the render context, and its truncation/full-output
- * warning in `details`; a write's line and byte count only exists in its
- * arguments. This module turns those into the call line's trailing cells and, for
- * a shell, the artifact-only result the host renderer should draw.
+ * One adapter owns every host text rule the frame reads: `grep`/`find`/`ls` counts
+ * from their output (with the host's empty-result spellings), a shell's exit status
+ * from its error text, and a shell's truncation/full-output warning from its typed
+ * `details`. `details` is read first wherever the host records the fact there; text
+ * parsing stays here so no renderer re-derives a host grammar.
  *
  * Value-only: pure over its arguments plus `paint`, so the block recomputes the
  * suffix on every render (a theme change or repaint never double-appends).
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { formatDuration, formatSize, plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { formatDuration, formatSize, plural, sanitizeLine, stripControlChars } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { stripTerminalSequences } from "@earendil-works/pi-tui";
 import { asNumber } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
 import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint, type TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { policyFor } from "./policy.ts";
 
 /** A tool result as the renderer receives it: text or image blocks and optional details. */
 export type ResultContent = { type: "text"; text: string } | { type: "image"; data: string; mimeType: string };
@@ -38,6 +39,34 @@ export interface ListSummary {
 	count: number;
 	/** What one item is called on the call line. */
 	noun: string;
+}
+
+/** How one list tool counts its returned rows in the host's result text. */
+interface ListResultRule {
+	count(output: string, listLines: readonly string[]): number;
+}
+
+const LIST_RESULT_RULES: Readonly<Record<string, ListResultRule>> = {
+	grep: {
+		count: (output, lines) =>
+			output === "No matches found" ? 0 : lines.filter((line) => /:\d+: /.test(line)).length,
+	},
+	find: { count: (output, lines) => (output === "No files found matching pattern" ? 0 : lines.length) },
+	ls: { count: (output, lines) => (output === "(empty directory)" ? 0 : lines.length) },
+};
+
+/** The count and noun a settled grep/find/ls result puts on its call line. */
+export function listSummary(toolName: string, result: { content: readonly { type: string; text?: string }[] }): ListSummary | undefined {
+	if (!policyFor(toolName).compacted) return undefined;
+	const rule = Object.hasOwn(LIST_RESULT_RULES, toolName) ? LIST_RESULT_RULES[toolName] : undefined;
+	if (rule === undefined) return undefined;
+	const output = plainResultText(result).trim();
+	if (output === "") return undefined;
+	const lines = output.split("\n");
+	// The host appends its notices to the text after a blank line: `[... limit ...]`.
+	const blank = lines.findIndex((line) => line.trim() === "");
+	const listLines = blank === -1 ? lines : lines.slice(0, blank);
+	return { count: rule.count(output, listLines), noun: policyFor(toolName).listNoun ?? "entry" };
 }
 
 /** What a settled (or running) shell call's call line names beside the command. */
@@ -81,6 +110,14 @@ function resultText(result: ResultLike): string {
 	return result.content
 		.filter((block) => block.type === "text")
 		.map((block) => block.text ?? "")
+		.join("\n");
+}
+
+/** The sanitized plain text used for parsing host outcome facts. */
+function plainResultText(result: { content: readonly { type: string; text?: string }[] }): string {
+	return result.content
+		.filter((block) => block.type === "text")
+		.map((block) => stripControlChars(stripTerminalSequences(block.text ?? "")).replace(/\r/g, ""))
 		.join("\n");
 }
 
@@ -143,7 +180,7 @@ export function shellOutcome(
 	if (!status.isError) {
 		return { exit: 0, failed: false, ...(durationMs === undefined ? {} : { durationMs }), warnings };
 	}
-	const { code } = splitStatusLine(resultText(result));
+	const { code } = splitStatusLine(plainResultText(result));
 	return {
 		...(code === undefined ? {} : { exit: code }),
 		failed: true,

@@ -9,6 +9,7 @@ import type { ExtensionAPI, Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, Container, stripTerminalSequences, Text, visibleWidth } from "@earendil-works/pi-tui";
 import { expandHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { diffBody, readDiff } from "./diff.ts";
+import { listSummary, shellOutcome } from "./outcome.ts";
 import { policyFor } from "./policy.ts";
 import { registerToolBlocks } from "./register.ts";
 
@@ -432,6 +433,25 @@ describe("tool policy and row state", () => {
 		expect(policyFor("powershell")).toMatchObject({ shell: true });
 		expect(policyFor("read")).toMatchObject({ foldedError: true });
 		expect(policyFor("mcp__fresh")).toEqual(policyFor("some_unknown_tool"));
+	});
+
+	test("reads list counts and shell outcomes through the typed adapters", () => {
+		expect(listSummary("grep", { content: [{ type: "text", text: "No matches found" }] })).toEqual({ count: 0, noun: "hit" });
+		expect(listSummary("ls", { content: [{ type: "text", text: "(empty directory)" }] })).toEqual({ count: 0, noun: "entry" });
+		expect(listSummary("read", { content: [{ type: "text", text: "a file" }] })).toBeUndefined();
+		const failed = shellOutcome(
+			{ content: [{ type: "text", text: "\n\nCommand exited with code 7" }], details: undefined },
+			{ isPartial: false, isError: true },
+		);
+		expect(failed).toMatchObject({ exit: 7, failed: true });
+		const warning = shellOutcome(
+			{
+				content: [{ type: "text", text: "out" }],
+				details: { truncation: { truncated: true, truncatedBy: "lines", outputLines: 2, totalLines: 9 } },
+			},
+			{ isPartial: false, isError: false, durationMs: 100 },
+		);
+		expect(warning.warnings).toEqual(["Truncated: showing 2 of 9 lines"]);
 	});
 
 	test("hands the host its own component back across repaints through the row state", () => {

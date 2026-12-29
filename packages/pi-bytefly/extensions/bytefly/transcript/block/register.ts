@@ -59,9 +59,9 @@
 
 import { homedir } from "node:os";
 import type { ExtensionAPI, Theme, ThemeBg } from "@earendil-works/pi-coding-agent";
-import { type Component, Container, stripTerminalSequences, Text } from "@earendil-works/pi-tui";
+import { type Component, Container, Text } from "@earendil-works/pi-tui";
 import { EditBlock, type EditBlockSource, type EditPreview } from "./diff.ts";
-import { displayPath, stripControlChars } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { displayPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { errorLine, messageText, ToolCallText } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
@@ -71,6 +71,7 @@ import { SuffixedCall, ToolBlock } from "./component.ts";
 import { BLOCK_CONFIG, RESULT_PREVIEW_LINES, type BlockStatus } from "./config.ts";
 import { callFallback, resultFallback } from "./fallback.ts";
 import {
+	listSummary,
 	outcomeSuffix,
 	shellOutcome,
 	shellOutcomeParts,
@@ -81,36 +82,6 @@ import {
 } from "./outcome.ts";
 import { policyFor } from "./policy.ts";
 import { rowStateOf, type RowState } from "./row-state.ts";
-
-/** The plain text of a result's text blocks, as the host renderer reads it. */
-function resultText(result: { content: readonly { type: string; text?: string }[] }): string {
-	return result.content
-		.filter((block) => block.type === "text")
-		.map((block) => stripControlChars(stripTerminalSequences(block.text ?? "")).replace(/\r/g, ""))
-		.join("\n");
-}
-
-/** The count, noun and row total of a grep/find/ls result. */
-function listSummary(
-	toolName: string,
-	result: { content: readonly { type: string; text?: string }[] },
-): ListSummary | undefined {
-	const output = resultText(result).trim();
-	if (output === "") return undefined;
-	const lines = output.split("\n");
-	// The host appends its notices to the text after a blank line: `[... limit ...]`.
-	const blank = lines.findIndex((line) => line.trim() === "");
-	const listLines = blank === -1 ? lines : lines.slice(0, blank);
-	let count: number;
-	if (toolName === "grep") {
-		count = output === "No matches found" ? 0 : listLines.filter((line) => /:\d+: /.test(line)).length;
-	} else if (toolName === "find") {
-		count = output === "No files found matching pattern" ? 0 : listLines.length;
-	} else {
-		count = output === "(empty directory)" ? 0 : listLines.length;
-	}
-	return { count, noun: policyFor(toolName).listNoun ?? "entry" };
-}
 
 /** The suffix a settled list result puts on its call line, in the subject role. */
 function countSuffix(theme: Theme, summary: ListSummary | undefined): string {
