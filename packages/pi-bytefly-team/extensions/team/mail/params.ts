@@ -26,9 +26,6 @@ import { ESCALATION_REASONS } from "../board/escalation.ts";
 
 /** The `team` tool's verbs: the round's people, its mail, and the seat. */
 export const TEAM_ACTIONS = [
-	"join",
-	"leave",
-	"name",
 	"claim",
 	"unclaim",
 	"send",
@@ -44,11 +41,6 @@ export type TeamAction = (typeof TEAM_ACTIONS)[number];
 
 const REFERENCE_SCHEMA = { maxLength: MAX_REFERENCE, pattern: REFERENCE_PATTERN.source } as const;
 
-const NAME = Type.String({
-	maxLength: MAX_LABEL,
-	description:
-		"`join`/`name`: the word this session answers to; must be one of the team's stated names (omit on `join` to draw a free one).",
-});
 const TO = Type.String({
 	maxLength: MAX_LABEL,
 	description: '`send`: an address/id, `*` (only with `kind: "event"`), or a role: `lead`, `reviewer`, `person`.',
@@ -82,27 +74,6 @@ const ONE_ID = Type.String({ maxLength: MAX_CURSOR, description: "`withdraw`: th
 const MANY_IDS = Type.Array(Type.String(), { maxItems: MAX_DISCARD, description: "`discard`: ids `status` or `read` printed." });
 
 const DEFS = [
-	{
-		action: "join",
-		kind: "write",
-		effect: "state",
-		doc: "puts this session on the round under a name the team states, asking first",
-		params: { name: NAME },
-	},
-	{
-		action: "leave",
-		kind: "write",
-		effect: "state",
-		doc: "takes it off the round, asking first, releasing its claims, refusing while a card or the seat is yours",
-		params: {},
-	},
-	{
-		action: "name",
-		kind: "write",
-		effect: "state",
-		doc: "renames it, asking first, to a stated name",
-		params: { name: NAME },
-	},
 	{
 		action: "claim",
 		kind: "write",
@@ -180,7 +151,6 @@ export const TeamParams = surface.params;
 
 export interface SessionArgs {
 	action: TeamAction;
-	name?: Static<typeof NAME>;
 	to?: Static<typeof TO>;
 	text?: Static<typeof TEXT>;
 	kind?: Static<typeof KIND>;

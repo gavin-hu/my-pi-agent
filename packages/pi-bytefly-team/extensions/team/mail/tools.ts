@@ -13,7 +13,6 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { TEAM_VERBS } from "../tool/verbs.ts";
-import { teamPatch } from "../roster/name.ts";
 import { notDeliveredLine, sendOutcome } from "../session/client.ts";
 import { askId, askText, DEFAULT_QUESTION } from "../inbox/mail.ts";
 import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
@@ -32,7 +31,6 @@ import {
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import type { SessionBus, TeamDoors } from "./bus-types.ts";
 import { cursorNote, formatAsk, formatRead, formatSend, formatStatus, keptMailText } from "./format.ts";
-import { watchModeOf } from "./mail-watch.ts";
 import {
 	NOT_ON_BUS,
 	normalizeAction,
@@ -132,23 +130,7 @@ function discardLine(result: DiscardResult): string {
 	return `Discarded ${result.discarded.length}${SEPARATORS.item}kept ${result.kept.length}: ${kept.join(", ")}`;
 }
 
-/** Why a name cannot be decided here: the list and the retirements are the cards half's records. */
-const NAMES_OFF =
-	"the cards are off in this build — a name comes from `team.names`, which they hold. Turn the `team` extension on with `pi config`.";
-
-/** What a door with nobody to ask says: the act is a person's, and the typed door is theirs. */
-const NEEDS_PERSON = (verb: string, door: string): string =>
-	`${verb} asks a person first, and none is here — \`${door}\`, typed, is that door.`;
-
-/** When the list has no free name: the draw answers nothing rather than inventing a word. */
-const UNNAMED = "no name in `team.names` is free — `/team join <label>`, typed by a person, names one.";
-
-export function registerTools(
-	pi: ExtensionAPI,
-	bus: SessionBus,
-	doors?: TeamDoors,
-	activate?: (ctx: ExtensionContext) => Promise<void>,
-): void {
+export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoors): void {
 	pi.registerTool({
 		name: TOOL_NAME,
 		label: "Team",
@@ -181,91 +163,6 @@ export function registerTools(
 				try {
 					await bus.start(ctx);
 					switch (action) {
-						case "join": {
-							// A join is the record's, and the name is the team's: the cards half answers which word is
-							// this session's to take, because the list a name comes from and the record a retirement lives
-							// in are both the store's. The person answers the last question — a join writes a word peers
-							// address and arms the mail that starts turns — so a door with nobody to ask joins nothing
-							// and names the one a person types.
-							if (doors === undefined) return errorResult(action, NAMES_OFF);
-							const wanted = typeof args.name === "string" ? args.name.trim() : "";
-							if (!ctx.hasUI)
-								return errorResult(
-									action,
-									NEEDS_PERSON("joining", wanted === "" ? "/team join <label>" : `/team join ${wanted}`),
-								);
-							const answer = await doors.name(ctx, wanted === "" ? undefined : wanted);
-							if (answer.kind === "refused") return errorResult(action, answer.error);
-							const picked = "name" in answer ? answer.name : undefined;
-							const asked =
-								picked === undefined ? "Join the round without a name?" : `Join the round as \`${picked}\`?`;
-							const sure = await ctx.ui.confirm(
-								asked,
-								"`card` and `git`'s writes open to this session, and mail wakes it between turns.",
-							);
-							if (!sure) return textResult("Joined nothing: the round is as it was.", { action });
-							const record = await bus.register({
-								wake: true,
-								...(picked === undefined ? {} : { details: teamPatch(picked) }),
-							});
-							// The record has landed: the member's tools enter the active list before the answer returns.
-							await activate?.(ctx).catch(() => undefined);
-							const word = picked ?? record.label ?? record.id.slice(-6);
-							const why = picked === undefined ? `${SEPARATORS.item}no free name in \`team.names\`` : "";
-							// The join is the first door a new member passes; an unborn or detached tree is named here
-							// rather than left for `card take` or the review to refuse.
-							const { repoStateNoteFor } = await import("@gavin-hu/pi-bytefly/lib/record/workflow/tree.ts");
-							const stateNote = await repoStateNoteFor(pi, ctx.cwd);
-							const joined = `Joined as \`${word}\`${why}${SEPARATORS.item}mail wakes this session.`;
-							return textResult(stateNote === undefined ? joined : `${joined}\n${stateNote}`, {
-								action,
-								name: record.label,
-							});
-						}
-						case "leave": {
-							// A leave is the join's inverse: it closes the row peers address and takes the watch that wakes
-							// this session, so it takes the join's rule too. The round's own facts come first — a session
-							// holding the seat or an open card is refused even by a person's yes, and a refusal that cannot
-							// change must not ask a question. Then the person answers, and a door with nobody to ask leaves
-							// nothing and names the door a person types.
-							const blocked = await doors?.blockers(ctx);
-							if (blocked !== undefined) return errorResult(action, blocked);
-							if (!ctx.hasUI) return errorResult(action, NEEDS_PERSON("leaving", "/team leave"));
-							const sure = await ctx.ui.confirm(
-								"Leave the round?",
-								"Its claims go back and mail stops waking this session; the id a card is owned by stays.",
-							);
-							if (!sure) return textResult("Left nothing: the round is as it was.", { action });
-							const left = await bus.unregister();
-							return textResult(
-								`Left the round${left.released.length === 0 ? "." : `, releasing ${left.released.length} claim(s).`}`,
-								{ action, released: left.released },
-							);
-						}
-						case "name": {
-							const wanted = typeof args.name === "string" ? args.name.trim() : "";
-							if (wanted === "") return errorResult(action, "name takes a word: `name` is what peers address.");
-							// `name` is `join`'s rename half, so it takes the same two rules: the team's list decides which
-							// word it may wear, and the person answers the rename. A door left open here would be the way
-							// around both.
-							if (doors === undefined) return errorResult(action, NAMES_OFF);
-							if (!ctx.hasUI) return errorResult(action, NEEDS_PERSON("renaming", `/team join ${wanted}`));
-							const answer = await doors.name(ctx, wanted);
-							if (answer.kind === "refused") return errorResult(action, answer.error);
-							if (answer.kind === "unnamed") return errorResult(action, UNNAMED);
-							const sure = await ctx.ui.confirm(
-								`Rename this session to \`${answer.name}\`?`,
-								"Peers address a session by this word, and every card it owns prints it.",
-							);
-							if (!sure) return textResult("Named nothing: the session keeps the name it had.", { action });
-							// A rename keeps the watch it had: off stays off, on stays on and wake stays wake.
-							const mode = watchModeOf((await bus.status()).watching);
-							await bus.register({
-								...(mode === "off" ? { listen: false } : { listen: true, wake: mode === "wake" }),
-								details: teamPatch(answer.name),
-							});
-							return textResult(`Named \`${answer.name}\`.`, { action, name: answer.name });
-						}
 						case "claim": {
 							const claimed = await bus.claim(args.paths ?? []);
 							const held = claimed.conflicts.map((conflict) => `${conflict.path} by ${conflict.ownerLabel}`);

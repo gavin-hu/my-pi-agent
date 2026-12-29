@@ -51,10 +51,10 @@ export type Announce = (ctx: ExtensionCommandContext) => Promise<void>;
  * only repeated a refusal (`help`) or a verb only the seat may use (`retire`, `lift`) was surface
  * nobody typed twice.
  */
-export const TEAM_WORDS = ["join", "leave"] as const;
+export const TEAM_WORDS = ["join", "leave", "rename"] as const;
 
 /** The word that takes a label, so a completion continues into one. */
-const LABEL_WORDS = new Set<string>(["join"]);
+const LABEL_WORDS = new Set<string>(["join", "rename"]);
 
 /**
  * What the command does, for the description a person reads in the command list.
@@ -64,7 +64,7 @@ const LABEL_WORDS = new Set<string>(["join"]);
  */
 export const TEAM_COMMAND_DESCRIPTION = [
 	LEAD_ROUND,
-	"`/team <label>` asks about one member; `/team join [<label>]` joins the team, and `/team leave` leaves it.",
+	"`/team <label>` asks about one member; `/team join [<label>]` joins the team, `/team leave` leaves it, and `/team rename <label>` renames this session.",
 ].join(" ");
 
 export function registerCommands(
@@ -118,7 +118,7 @@ export function registerCommands(
 			const word = typedWord.toLowerCase();
 			// Past the first argument only `join` takes a name: every other word is a member's, and the
 			// round takes none.
-			if (rest.length > 0 && word !== "join") return null;
+			if (rest.length > 0 && word !== "join" && word !== "rename") return null;
 			// The first argument completes the two words before anything reads the disk, so a store that
 			// cannot open still leaves the keystroke after it working.
 			const words =
@@ -143,7 +143,7 @@ export function registerCommands(
 			if (names.length === 0) return null;
 			// The value is the whole argument and not the name: pi-tui replaces the argument text with it,
 			// so a bare label would delete the word that asked for the list.
-			return names.map((name) => ({ value: rest.length > 0 ? `join ${name}` : name, label: name }));
+			return names.map((name) => ({ value: rest.length > 0 ? `${word} ${name}` : name, label: name }));
 		},
 		handler: async (args: string, ctx: ExtensionCommandContext) => {
 			const { teamGitRefusal } = await import("../board/open.ts");
@@ -228,6 +228,36 @@ export function registerCommands(
 				const stateNote = await repoStateNoteFor(pi, ctx.cwd);
 				const all = [clause, took.trim(), pickedNote ?? "", stateNote ?? ""].filter((each) => each !== "");
 				ctx.ui.notify(plainDoor(joinedLine(joined, displayed, all.length === 0 ? undefined : all.join(" "))), "info");
+				return;
+			}
+			if (word === "rename") {
+				const label = rest.join(" ").trim();
+				if (label === "") {
+					ctx.ui.notify("team: rename needs a label — /team rename <label>", "info");
+					return;
+				}
+				const me = await session.who(ctx, ctx.cwd);
+				const { namePool } = await defer.join.get();
+				const { takeName, teamPatch, teammateOf } = await defer.teammate.get();
+				const pool = await namePool(session, ctx.cwd, me.name);
+				const answer = takeName({ ...pool, ...(me.id === undefined ? {} : { id: me.id }), wanted: label });
+				if (answer.kind === "refused") {
+					ctx.ui.notify(plainDoor(formatNotJoined(answer.error)), "warning");
+					return;
+				}
+				if (answer.kind === "unnamed") {
+					ctx.ui.notify("team: no name to take — there is no stated name free and none was given.", "warning");
+					return;
+				}
+				const renamed = await team.register(ctx, { details: teamPatch(answer.name) });
+				if (!renamed.ok) {
+					ctx.ui.notify(plainDoor(formatNotJoined(renamed.error)), "warning");
+					return;
+				}
+				session.team.record(stateOfRecord(renamed.record, teammateOf(renamed.record.details)?.name));
+				await deps.activate?.(ctx).catch(() => undefined);
+				await announce(ctx);
+				ctx.ui.notify(`Renamed to ${answer.name}.`, "info");
 				return;
 			}
 			if (word === "leave") {

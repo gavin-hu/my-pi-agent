@@ -18,7 +18,6 @@ import type { LivenessFn, StartTokenFn } from "@gavin-hu/pi-bytefly/lib/host/spa
 import type { RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import type { ToolFailure, ToolResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import type { SeatReadDetails } from "../tool/wire.ts";
-import type { NameAnswer } from "../roster/name.ts";
 import type { WatchingState } from "./mail-watch.ts";
 import type { BusStore } from "./store/bus.ts";
 import type {
@@ -305,21 +304,6 @@ export interface SessionBus extends SessionChannel, SessionRegistry, SessionClai
 export interface TeamDoors {
 	/** `state`: the seat's four sections, unfitted, or the refusal that says why there is none. */
 	state(ctx: ExtensionContext): Promise<ToolResult<SeatReadDetails> | ToolFailure<SeatReadDetails>>;
-	/**
-	 * `leave`: what still holds this session on the round — the seat or an open card it owns — as the
-	 * one refusal `/team leave` prints, or `undefined` when nothing does. Required, not optional: a
-	 * door that forgot it would let the model leave from under a card in its hand.
-	 */
-	blockers(ctx: ExtensionContext): Promise<string | undefined>;
-	/**
-	 * `join`/`name`: which word this session is its to take, decided by the list the cards half holds.
-	 *
-	 * `team.names`, the names live records wear and the names a person retired are one store's
-	 * three sets, and the rule over them is `extensions/team/roster/name.ts`'s — the same take `/team join`
-	 * runs. The mail half cannot read the store, so the wiring hands this in (`doors.ts`) and the
-	 * model's door passes `stated`, which is the one difference between it and a person's.
-	 */
-	name(ctx: ExtensionContext, wanted?: string): Promise<NameAnswer>;
 	/** Runs after a successful send, so a debt dispatch pass can choose a target for a new ask. */
 	afterSend?(ctx: ExtensionContext): Promise<void>;
 }

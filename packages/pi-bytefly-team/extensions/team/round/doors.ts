@@ -13,20 +13,15 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { BoardSession } from "../card/session.ts";
-import { createDeliver } from "../session/client.ts";
+import { busLoaded, createDeliver } from "../session/client.ts";
 import { actorOf } from "../card/session.ts";
 import type { BoardDeferred } from "../deferred.ts";
-import { formatStillOn, leaveBlockers } from "../member/leave.ts";
 import type { TeamDoors } from "../mail/bus-types.ts";
-import { TEAM_TOOL } from "../tool/names.ts";
+import type { SeatReadDetails } from "../tool/wire.ts";
 
 /** Why `state` cannot answer here: the cards are the half that is off, and `pi config` is where it is on. */
 const CARDS_OFF =
 	"the cards are off in this build — `state` reads them. Turn the `team` extension on with `pi config`.";
-
-/** The same for a name: `team.names` and the retirements are the two records only the cards read. */
-const NAMES_OFF =
-	"the cards are off in this build — a name comes from `team.names`, which they hold. Turn the `team` extension on with `pi config`.";
 
 /**
  * The doors for a build with the cards half closed.
@@ -36,10 +31,11 @@ const NAMES_OFF =
  */
 export function closedDoors(): TeamDoors {
 	return {
-		state: async () => (await import("../card/answer.ts")).refusal("state", { id: "", label: TEAM_TOOL }, CARDS_OFF),
-		name: async () => ({ kind: "refused", error: NAMES_OFF }),
-		// The cards are off, so neither the seat nor a card's record exists to hold a session here.
-		blockers: async () => undefined,
+		state: async () => {
+			const { toolError } = await import("@gavin-hu/pi-bytefly/lib/host/tool-result.ts");
+			const details: SeatReadDetails = { action: "state", me: { id: "", label: "team" }, error: CARDS_OFF };
+			return toolError<SeatReadDetails>(CARDS_OFF, details);
+		},
 	};
 }
 
@@ -54,7 +50,7 @@ export function createDispatchTrigger(
 ): (ctx: ExtensionContext, actingBusy: boolean) => Promise<void> {
 	const deliver = createDeliver(pi);
 	return async (ctx, actingBusy) => {
-		if (!pi.getAllTools().some((tool) => tool.name === TEAM_TOOL)) return;
+		if (!busLoaded(pi)) return;
 		try {
 			const [{ membershipAt }, { runDispatch }, { refileParkedAsk }, { buildRound }, actor] = await Promise.all([
 				defer.join.get(),
@@ -116,38 +112,6 @@ export function roundDoors(input: { session: BoardSession; defer: BoardDeferred;
 				{ runtime: input.session, ctx, me: actorOf(await input.session.who(ctx, ctx.cwd)) },
 				{ load: () => input.defer.leadContext.get() },
 			);
-		},
-		/**
-		 * The name a join or a rename may take, decided by the same take `/team join` runs.
-		 *
-		 * Three sets, one session: the project's stated list, the names live records wear and the ones a
-		 * person retired. `stated` is the one difference between this door and a person's — a person
-		 * typing is the authority for a word this session would otherwise invent.
-		 */
-		name: async (ctx, wanted) => {
-			const [{ namePool }, { takeName }] = await Promise.all([input.defer.join.get(), input.defer.teammate.get()]);
-			// What this session actually wears: a session with no teammate name has no name to keep. The
-			// display label would hand over the id's tail, and the stated door would keep that tail as if the
-			// project had chosen it. The id is the session's own row, so its own name is not a rival and an
-			// older claim on a contested name still wins.
-			const who = await input.session.who(ctx, ctx.cwd);
-			const pool = await namePool(input.session, ctx.cwd, who.name);
-			return takeName({
-				...pool,
-				...(who.id === undefined ? {} : { id: who.id }),
-				stated: true,
-				...(wanted === undefined ? {} : { wanted }),
-			});
-		},
-		/**
-		 * What still holds this session on the round, in `/team leave`'s one sentence: the seat and every
-		 * open card it owns. One body with the command's door (`member/leave.ts`), so the two refuse a held
-		 * card or seat in the same words and by the same rule.
-		 */
-		blockers: async (ctx) => {
-			const name = await input.session.who(ctx, ctx.cwd);
-			const blockers = await leaveBlockers({ session: input.session, cwd: ctx.cwd, name, door: "team" });
-			return blockers.length === 0 ? undefined : formatStillOn(blockers);
 		},
 	};
 }
