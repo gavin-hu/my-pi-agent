@@ -72,11 +72,15 @@ export function highlightLines(
 			case "python":
 				return scanPython(line, state);
 			case "yaml":
-				return scanYaml(line, budget);
+				return scanYaml(line, state);
 			case "sql":
 				return scanSql(line, state);
-			default:
-				return scanShell(line, budget);
+			case "shell":
+				return scanShell(line, state);
+			default: {
+				const exhaustive: never = language;
+				return exhaustive;
+			}
 		}
 	});
 	return budget.spent ? lines.map((line) => escapeHtml(line)) : out;

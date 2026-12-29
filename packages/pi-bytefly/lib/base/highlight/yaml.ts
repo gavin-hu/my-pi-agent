@@ -6,26 +6,18 @@
  */
 
 import { escapeHtml } from "../escape.ts";
-import {
-	isDigit,
-	isIdentPart,
-	isIdentStart,
-	nextNonSpace,
-	readNumber,
-	spendStep,
-	type ScanBudget,
-} from "../highlight-scan.ts";
+import { isDigit, isIdentPart, isIdentStart, nextNonSpace, readNumber, spendStep } from "../highlight-scan.ts";
 import { quoteRun } from "./carry.ts";
-import { span } from "./markup.ts";
+import { span, type ScanState } from "./markup.ts";
 
 const YAML_LITERALS = new Set(["true", "false", "null", "yes", "no", "on", "off"]);
 
 /** YAML. A key before `:` is a property; block scalars are not carried. */
-export function scanYaml(line: string, budget: ScanBudget): string {
+export function scanYaml(line: string, state: ScanState): string {
 	let out = "";
 	let i = 0;
 	let head = true;
-	while (i < line.length && spendStep(budget)) {
+	while (i < line.length && spendStep(state.budget)) {
 		const ch = line[i];
 		if (ch === " " || ch === "\t") {
 			out += ch;

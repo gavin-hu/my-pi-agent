@@ -47,7 +47,8 @@ const EXTENSIONS: Record<string, HighlightLanguage> = {
 /** The highlighter language for a filename, or `undefined` for plain text. */
 export function detectLanguage(name: string): HighlightLanguage | undefined {
 	const base = name.slice(name.lastIndexOf("/") + 1);
-	return EXTENSIONS[extname(base).replace(/^\./, "").toLowerCase()];
+	const key = extname(base).replace(/^\./, "").toLowerCase();
+	return Object.hasOwn(EXTENSIONS, key) ? EXTENSIONS[key] : undefined;
 }
 
 /** Long-form and extra aliases used in fenced code blocks, not filenames. */
@@ -76,5 +77,7 @@ const FENCE_ALIASES: Record<string, HighlightLanguage> = {
  */
 export function fenceLanguage(info: string): HighlightLanguage | undefined {
 	const token = (info.trim().split(/\s+/)[0] ?? "").replace(/^\./, "").toLowerCase();
-	return token.length > 0 ? (EXTENSIONS[token] ?? FENCE_ALIASES[token]) : undefined;
+	if (token.length === 0) return undefined;
+	if (Object.hasOwn(EXTENSIONS, token)) return EXTENSIONS[token];
+	return Object.hasOwn(FENCE_ALIASES, token) ? FENCE_ALIASES[token] : undefined;
 }

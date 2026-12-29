@@ -6,9 +6,9 @@
  */
 
 import { escapeHtml } from "../escape.ts";
-import { isDigit, isIdentPart, isIdentStart, readNumber, spendStep, type ScanBudget } from "../highlight-scan.ts";
+import { isDigit, isIdentPart, isIdentStart, readNumber, spendStep } from "../highlight-scan.ts";
 import { quoteRun } from "./carry.ts";
-import { span } from "./markup.ts";
+import { span, type ScanState } from "./markup.ts";
 
 const SHELL_KEYWORDS = new Set([
 	"if",
@@ -37,10 +37,10 @@ const SHELL_KEYWORDS = new Set([
 ]);
 
 /** Shell (`sh`, `bash`, `zsh`). Quotes are per-line; heredocs are not parsed. */
-export function scanShell(line: string, budget: ScanBudget): string {
+export function scanShell(line: string, state: ScanState): string {
 	let out = "";
 	let i = 0;
-	while (i < line.length && spendStep(budget)) {
+	while (i < line.length && spendStep(state.budget)) {
 		const ch = line[i];
 		if (ch === "#") return out + span("comment", line.slice(i));
 		if (ch === "'") {
