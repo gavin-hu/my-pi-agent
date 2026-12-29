@@ -83,8 +83,8 @@ them:
 
 `@gavin-hu/pi-bytefly` extensions: `serve`, `question`, `todo`, `goal`, `plan`, `subagent`,
 `job`, `pending`, `web-access`, `file-read` (PDF, DOCX, XLSX), `code` (CodeGraph queries), `git`,
-`file-open`, `memory`, `context`, `capability`, `bytefly`. Its packaged skills are `init`,
-`preview`, `delegate`, `next`, and `doctor`; themes are the four seasons — `bytefly-spring`,
+`file-open`, `memory`, `context`, `capability`, `tool-guide`, `bytefly`. Its packaged skills are
+`init`, `preview`, `delegate`, `next`, and `doctor`; themes are the four seasons — `bytefly-spring`,
 `bytefly-summer`, `bytefly-autumn`, `bytefly-winter` — and the pair `bytefly-cool` and `bytefly-warm`.
 
 `@gavin-hu/pi-bytefly-code` adds the `codebase` extension — one page at `/code`, with a Browse

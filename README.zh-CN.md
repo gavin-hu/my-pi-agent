@@ -70,7 +70,7 @@ pi install git:github.com/gavin-hu/my-pi-agent@v0.40.0
 
 `@gavin-hu/pi-bytefly` 的扩展：`serve`、`question`、`todo`、`goal`、`plan`、`subagent`、
 `job`、`pending`、`web-access`、`file-read`（PDF、DOCX、XLSX）、`code`（CodeGraph 查询）、`git`、
-`file-open`、`memory`、`context`、`capability`、`bytefly`。随包技能是 `init`、`preview`、
+`file-open`、`memory`、`context`、`capability`、`tool-guide`、`bytefly`。随包技能是 `init`、`preview`、
 `delegate`、`next` 与 `doctor`；主题是四季四套 —— `bytefly-spring`、`bytefly-summer`、
 `bytefly-autumn`、`bytefly-winter` —— 再加 `bytefly-cool` 与 `bytefly-warm` 这一对。
 
