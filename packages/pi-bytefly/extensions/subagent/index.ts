@@ -32,7 +32,7 @@ import { createLiveChildren } from "./live.ts";
 import { failedResult, runSingleMode, runWorkflowMode, type ModeContext } from "./orchestrate.ts";
 import { renderSubagentCall, renderSubagentResult } from "./render.ts";
 import { SubagentToolResult } from "./result.ts";
-import { SUBAGENT_FINISHED_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import { SUBAGENT_FINISHED } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { finishedEvent } from "./accounting.ts";
 import { runSingleAgent, type RunOptions } from "./run.ts";
 import { SubagentParams, resolveMode, type SubagentArgs } from "./schema.ts";
@@ -97,7 +97,7 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 		const event = finishedEvent(result);
 		if (!event) return;
 		try {
-			pi.events.emit(SUBAGENT_FINISHED_CHANNEL, event);
+			SUBAGENT_FINISHED.emit(pi, event);
 		} catch {
 			// Accounting is best-effort; the run's own result is what matters.
 		}

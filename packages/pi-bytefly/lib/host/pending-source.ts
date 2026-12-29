@@ -35,9 +35,9 @@ import type {
 	SessionStartEvent,
 } from "@earendil-works/pi-coding-agent";
 import {
-	PENDING_COLLECT_CHANNEL,
-	PENDING_NUDGE_CHANNEL,
-	PENDING_SETTLE_CHANNEL,
+	PENDING_COLLECT,
+	PENDING_NUDGE,
+	PENDING_SETTLE,
 	type PendingBurst,
 	type PendingCollectEvent,
 	type PendingSettleEvent,
@@ -129,7 +129,7 @@ export function registerPendingChannel(
 
 	/** The one call a runtime callback makes: nothing is collected or claimed here. */
 	const nudge = (): void => {
-		pi.events.emit(PENDING_NUDGE_CHANNEL, {});
+		PENDING_NUDGE.emit(pi, {});
 	};
 
 	/** When this outage began, so one is reported once and the next success ends it. */
@@ -163,18 +163,14 @@ export function registerPendingChannel(
 		}
 	};
 
-	const answer = (data: unknown): void => {
-		const event = data as PendingCollectEvent;
-		// A payload without the door is not an answer at all.
-		if (typeof event?.add !== "function") return;
+	const answer = (event: PendingCollectEvent): void => {
 		const burst = owed();
 		// The registration wins over the burst, so no answer can name another source's channel.
 		if (burst !== undefined) event.add([{ ...burst, source, expand }]);
 	};
 
-	const mark = (data: unknown): void => {
-		const event = data as PendingSettleEvent;
-		if (event?.source !== source) return;
+	const mark = (event: PendingSettleEvent): void => {
+		if (event.source !== source) return;
 		settle(event.ids, event.woke);
 	};
 
@@ -186,7 +182,7 @@ export function registerPendingChannel(
 	/** Answer the drain's two channels; the pair is armed together and released together. */
 	const arm = (ctx: ExtensionContext): void => {
 		release();
-		offs = [pi.events.on(PENDING_COLLECT_CHANNEL, answer), pi.events.on(PENDING_SETTLE_CHANNEL, mark)];
+		offs = [PENDING_COLLECT.on(pi, answer), PENDING_SETTLE.on(pi, mark)];
 		onSessionStart?.(ctx, { nudge });
 	};
 

@@ -8,7 +8,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { eventBusOf } from "./event-bus.ts";
+import { accepted, defineChannel, isRecord, refused } from "./channel.ts";
 
 /** EventBus channel: `/bytefly` asks every loaded extension for its settings rows. */
 export const SETTINGS_CONTRIBUTION_CHANNEL = "my-pi-agent/settings-contribution";
@@ -71,14 +71,18 @@ export interface SettingsContributionEvent {
 	add(contribution: SettingsContribution): void;
 }
 
+/** Settings contribution channel: `/bytefly` asks every loaded extension for its rows. */
+export const SETTINGS_CONTRIBUTION = defineChannel<SettingsContributionEvent>(SETTINGS_CONTRIBUTION_CHANNEL, (data) => {
+	if (!isRecord(data) || typeof data.add !== "function") return refused();
+	return accepted(data as unknown as SettingsContributionEvent);
+});
+
 /** Ask every loaded extension for its settings rows, synchronously over `pi.events`. */
 export function collectSettingsContributions(
 	pi: Partial<Pick<ExtensionAPI, "events">>,
 ): readonly SettingsContribution[] {
 	const collected: SettingsContribution[] = [];
-	const events = eventBusOf(pi);
-	if (typeof events?.emit !== "function") return collected;
-	events.emit(SETTINGS_CONTRIBUTION_CHANNEL, {
+	SETTINGS_CONTRIBUTION.emit(pi, {
 		add: (contribution: SettingsContribution) => {
 			collected.push(contribution);
 		},
@@ -91,12 +95,7 @@ export function registerSettingsContribution(
 	pi: Partial<Pick<ExtensionAPI, "events">>,
 	contribution: SettingsContribution,
 ): () => void {
-	const events = eventBusOf(pi);
-	if (typeof events?.on !== "function") return () => {};
-	return events.on(SETTINGS_CONTRIBUTION_CHANNEL, (data: unknown) => {
-		if (typeof data !== "object" || data === null) return;
-		const add = (data as { add?: unknown }).add;
-		if (typeof add !== "function") return;
-		add(contribution);
+	return SETTINGS_CONTRIBUTION.on(pi, (payload) => {
+		payload.add(contribution);
 	});
 }

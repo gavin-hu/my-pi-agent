@@ -19,6 +19,7 @@
 import type { IncomingHttpHeaders } from "node:http";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { BusAnswer } from "../../host/bus-request.ts";
+import { accepted, defineChannel, isRecord, refused } from "../../host/channel.ts";
 import { messageOf } from "../../base/errors.ts";
 import type { ArmTimer } from "../../host/timer.ts";
 import type { EventSink } from "../stream/server.ts";
@@ -135,6 +136,12 @@ export interface MountRequest {
 	 */
 	respond(pending: BusAnswer<MountOutcome>): void;
 }
+
+/** HTTP mount channel: a page asks the session's server for a prefix. */
+export const HTTP_MOUNT = defineChannel<MountRequest>(HTTP_MOUNT_CHANNEL, (data) => {
+	if (!isRecord(data) || typeof data.respond !== "function" || !isRecord(data.spec)) return refused();
+	return accepted(data as unknown as MountRequest);
+});
 
 /** How a page asks for its prefix; the seam a caller substitutes in a test. */
 export type MountSource = (spec: MountSpec) => Promise<MountOutcome>;

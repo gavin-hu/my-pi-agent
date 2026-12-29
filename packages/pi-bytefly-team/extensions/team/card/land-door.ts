@@ -16,7 +16,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import type { Card } from "../board/card.ts";
 import { cardRef, holds, normalizeCardId } from "../board/card.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import { ARTIFACT_LANDED_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/artifacts.ts";
+import { ARTIFACT_LANDED } from "@gavin-hu/pi-bytefly/lib/host/artifacts.ts";
 import { planArtifactLanded } from "../artifact/event.ts";
 import type { Actor } from "../board/contract.ts";
 import { isPerson, landOwed, speaks } from "../board/sign.ts";
@@ -448,7 +448,7 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 		const artifact = planArtifactLanded(held.planPath, answer.merge, held.landed?.at ?? Date.now(), me.label);
 		if (artifact !== undefined) {
 			try {
-				pi.events.emit(ARTIFACT_LANDED_CHANNEL, artifact);
+				ARTIFACT_LANDED.emit(pi, artifact);
 			} catch {
 				// A listener that answers with a throw is answered by nobody: the landing stands, and the
 				// plan it named keeps the close it last recorded.

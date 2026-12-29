@@ -10,7 +10,7 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
-import { WORKTREE_CHANGED_CHANNEL, type WorktreeChangedEvent } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import { WORKTREE_CHANGED } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { effectOf } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { ensureDeferredToolSearch } from "@gavin-hu/pi-bytefly/lib/host/tool-search.ts";
 import { registerCodeTool } from "./tool.ts";
@@ -34,9 +34,8 @@ export default function code(pi: ExtensionAPI): void {
 		manager.markDirty(queryRootOf(cwd));
 		return undefined;
 	});
-	pi.events.on(WORKTREE_CHANGED_CHANNEL, (event: unknown) => {
-		const changed = event as WorktreeChangedEvent | undefined;
-		const root = changed?.path ?? queryRootOf(resolveEffectiveCwd(process.cwd()));
+	WORKTREE_CHANGED.on(pi, (changed) => {
+		const root = changed.path ?? queryRootOf(resolveEffectiveCwd(process.cwd()));
 		manager.markDirty(root);
 	});
 }

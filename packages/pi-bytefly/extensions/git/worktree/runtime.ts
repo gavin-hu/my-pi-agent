@@ -17,7 +17,7 @@ import {
 	ENV_ROOT,
 	worktreeRoot,
 } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
-import { WORKTREE_CHANGED_CHANNEL, type WorktreeChangedEvent } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import { WORKTREE_CHANGED, type WorktreeChangedEvent } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { loadConfig, type WorktreeConfig } from "./config.ts";
 import { sessionLockReason, type LockSelf } from "./git.ts";
 import type { WorktreeState } from "./state.ts";
@@ -142,7 +142,7 @@ export function createWorktreeRuntime(pi: ExtensionAPI): WorktreeRuntime {
 				const event: WorktreeChangedEvent = state
 					? { active: true, path: state.path, branch: state.branch, borrowed: !!state.borrowed }
 					: { active: false };
-				pi.events.emit(WORKTREE_CHANGED_CHANNEL, event);
+				WORKTREE_CHANGED.emit(pi, event);
 			} catch {
 				// Event bus is optional.
 			}

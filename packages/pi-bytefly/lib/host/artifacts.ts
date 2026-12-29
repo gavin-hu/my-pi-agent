@@ -28,13 +28,10 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../base/errors.ts";
-import { eventBusOf } from "./event-bus.ts";
+import { accepted, type Decoded, defineChannel, isRecord, refused } from "./channel.ts";
 
 /** The bus slice these helpers use: an extension's `events`, or absent in a host that has none. */
 export type ArtifactHost = Pick<ExtensionAPI, "events"> | undefined;
-
-/** The host's event bus, guarded so a host without one is simply solo. */
-const busOf = eventBusOf;
 
 /** EventBus channel: one artifact landed; listeners whose kind matches close its ledger. */
 export const ARTIFACT_LANDED_CHANNEL = "my-pi-agent/artifact-landed";
@@ -124,6 +121,37 @@ export function readArtifactLanded(payload: unknown): ArtifactLandedEvent | unde
 	};
 }
 
+function decodeLanded(payload: unknown): Decoded<ArtifactLandedEvent> {
+	const event = readArtifactLanded(payload);
+	return event === undefined ? refused() : accepted(event);
+}
+
+function decodeHeldCollect(data: unknown): Decoded<ArtifactHeldCollect> {
+	if (!isRecord(data) || typeof data.kind !== "string" || typeof data.dir !== "string" || typeof data.report !== "function") {
+		return refused();
+	}
+	return accepted(data as unknown as ArtifactHeldCollect);
+}
+
+function decodeLandedCollect(data: unknown): Decoded<ArtifactLandedCollect> {
+	if (!isRecord(data) || typeof data.kind !== "string" || typeof data.dir !== "string" || typeof data.report !== "function") {
+		return refused();
+	}
+	return accepted(data as unknown as ArtifactLandedCollect);
+}
+
+/** Artifact landed channel: a listener closes the ledger of the kind it owns. */
+export const ARTIFACT_LANDED = defineChannel<ArtifactLandedEvent>(ARTIFACT_LANDED_CHANNEL, decodeLanded);
+
+/** Artifact held collect channel: sweep asks providers which names they still hold. */
+export const ARTIFACT_HELD = defineChannel<ArtifactHeldCollect>(ARTIFACT_HELD_CHANNEL, decodeHeldCollect);
+
+/** Artifact landed collect channel: a start asks for historical landings. */
+export const ARTIFACT_LANDED_COLLECT = defineChannel<ArtifactLandedCollect>(
+	ARTIFACT_LANDED_COLLECT_CHANNEL,
+	decodeLandedCollect,
+);
+
 function refusalOf(reason: unknown): { readonly refused: string } {
 	const message = reason instanceof Error ? messageOf(reason) : String(reason);
 	return { refused: `an artifact provider could not answer: ${message}` };
@@ -137,10 +165,8 @@ function refusalOf(reason: unknown): { readonly refused: string } {
  * for a store the refusing provider could not read.
  */
 export async function collectArtifactHeld(host: ArtifactHost, query: ArtifactQuery): Promise<ArtifactHeld> {
-	const bus = busOf(host);
-	if (typeof bus?.emit !== "function") return new Set();
 	const claims: Promise<ArtifactHeld>[] = [];
-	bus.emit(ARTIFACT_HELD_CHANNEL, {
+	ARTIFACT_HELD.emit(host, {
 		kind: query.kind,
 		dir: query.dir,
 		report(answer: ArtifactHeld | Promise<ArtifactHeld>): void {
@@ -167,10 +193,8 @@ export async function collectArtifactHeld(host: ArtifactHost, query: ArtifactQue
  * collect, as it does for held names.
  */
 export async function collectArtifactLanded(host: ArtifactHost, query: ArtifactQuery): Promise<ArtifactLandedAnswer> {
-	const bus = busOf(host);
-	if (typeof bus?.emit !== "function") return [];
 	const claims: Promise<ArtifactLandedAnswer>[] = [];
-	bus.emit(ARTIFACT_LANDED_COLLECT_CHANNEL, {
+	ARTIFACT_LANDED_COLLECT.emit(host, {
 		kind: query.kind,
 		dir: query.dir,
 		report(answer: ArtifactLandedAnswer | Promise<ArtifactLandedAnswer>): void {
@@ -199,12 +223,8 @@ export async function collectArtifactLanded(host: ArtifactHost, query: ArtifactQ
 
 /** Answer held collects for one artifact kind; returns the unsubscribe. */
 export function answerArtifactHeld(host: ArtifactHost, kind: string, provider: ArtifactHeldProvider): () => void {
-	const bus = busOf(host);
-	if (typeof bus?.on !== "function") return () => {};
-	return bus.on(ARTIFACT_HELD_CHANNEL, (data: unknown) => {
-		if (typeof data !== "object" || data === null) return;
-		const request = data as Partial<ArtifactHeldCollect>;
-		if (request.kind !== kind || typeof request.dir !== "string" || typeof request.report !== "function") return;
+	return ARTIFACT_HELD.on(host, (request) => {
+		if (request.kind !== kind) return;
 		const query: ArtifactQuery = { kind, dir: request.dir };
 		try {
 			request.report(provider(query));
@@ -216,12 +236,8 @@ export function answerArtifactHeld(host: ArtifactHost, kind: string, provider: A
 
 /** Answer historical-landing collects for one artifact kind; returns the unsubscribe. */
 export function answerArtifactLanded(host: ArtifactHost, kind: string, provider: ArtifactLandedProvider): () => void {
-	const bus = busOf(host);
-	if (typeof bus?.on !== "function") return () => {};
-	return bus.on(ARTIFACT_LANDED_COLLECT_CHANNEL, (data: unknown) => {
-		if (typeof data !== "object" || data === null) return;
-		const request = data as Partial<ArtifactLandedCollect>;
-		if (request.kind !== kind || typeof request.dir !== "string" || typeof request.report !== "function") return;
+	return ARTIFACT_LANDED_COLLECT.on(host, (request) => {
+		if (request.kind !== kind) return;
 		const query: ArtifactQuery = { kind, dir: request.dir };
 		try {
 			request.report(provider(query));

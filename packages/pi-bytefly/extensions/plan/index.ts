@@ -175,7 +175,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		// The artifact contract loads with the session rather than at registration: it is one fact
 		// nothing reads before a start, and the bus contract would otherwise be a module the entry
 		// pays for on every launch.
-		const { ARTIFACT_LANDED_CHANNEL, readArtifactLanded } = await import("@gavin-hu/pi-bytefly/lib/host/artifacts.ts");
+		const { ARTIFACT_LANDED } = await import("@gavin-hu/pi-bytefly/lib/host/artifacts.ts");
 		for (const unsubscribe of unsubscribes) unsubscribe();
 		unsubscribes.length = 0;
 		// The channel's own fact is the context it answers through; the rest of the guard — an object
@@ -199,10 +199,9 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		// ledger for kind `plan`. A plan that cannot be read, or a kind this store does not own, is a
 		// notice and never a throw: the landing already happened.
 		unsubscribes.push(
-			pi.events.on(ARTIFACT_LANDED_CHANNEL, (payload: unknown) => {
-				const landed = readArtifactLanded(payload);
+			ARTIFACT_LANDED.on(pi, (landed) => {
 				const ctx = sessionCtx;
-				if (landed === undefined || landed.kind !== "plan" || ctx === undefined) return;
+				if (landed.kind !== "plan" || ctx === undefined) return;
 				// The close is the plan's, the sentence is this caller's: one landing names one plan, while
 				// the catch-up at a start reports a whole backlog in a line.
 				void closeFromLanding(runtime, ctx, landed, { pi })

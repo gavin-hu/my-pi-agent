@@ -29,11 +29,7 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { pruneStaleNotices, type NoticeMessage } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
-import {
-	PENDING_COLLECT_CHANNEL,
-	PENDING_SETTLE_CHANNEL,
-	type PendingBurst,
-} from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import { PENDING_COLLECT, PENDING_SETTLE, type PendingBurst } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { pendingNotice } from "./pending.ts";
 
 /** The host seam a suite drives: the bus it asks on, and the one way it sends. */
@@ -73,7 +69,7 @@ export function createDrain(pi: DrainHost): Drain {
 			if (open) bursts.push(...next);
 		};
 		try {
-			pi.events.emit(PENDING_COLLECT_CHANNEL, { add });
+			PENDING_COLLECT.emit(pi, { add });
 		} catch {
 			// Whatever answered before a bus that propagates stands, and the rest stays owed.
 		}
@@ -84,7 +80,7 @@ export function createDrain(pi: DrainHost): Drain {
 	/** Tell each source the ids a send reported. Per burst, so an ack cannot cross sources. */
 	const settle = (bursts: readonly PendingBurst[], woke: boolean): void => {
 		for (const burst of bursts) {
-			pi.events.emit(PENDING_SETTLE_CHANNEL, { source: burst.source, ids: burst.ids, woke });
+			PENDING_SETTLE.emit(pi, { source: burst.source, ids: burst.ids, woke });
 		}
 	};
 

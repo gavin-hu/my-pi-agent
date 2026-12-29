@@ -217,7 +217,7 @@ export function browseDoor(
 		const { root, file, config, autoOpen } = resolved;
 		const create = deps.createServer ?? pages.ensure;
 		const { requestMount } = await import("@gavin-hu/pi-bytefly/lib/surface/http/index.ts");
-		const { WORKTREE_CHANGED_CHANNEL } = await import("@gavin-hu/pi-bytefly/lib/host/events.ts");
+		const { WORKTREE_CHANGED } = await import("@gavin-hu/pi-bytefly/lib/host/events.ts");
 		try {
 			const outcome = await create({
 				root,
@@ -234,7 +234,7 @@ export function browseDoor(
 			const server = outcome.page;
 			// The listener lives exactly as long as the page, so a session with no page
 			// open holds no subscription to another extension's channel.
-			running = { server, config, base, off: pi.events.on(WORKTREE_CHANGED_CHANNEL, () => follow()) };
+			running = { server, config, base, off: WORKTREE_CHANGED.on(pi, () => follow()) };
 			const url = pageUrlOf(server, file);
 			ctx.ui.notify(`browse: ${server.root} at ${url}`, "info");
 			await openPage(url, autoOpen, ctx);

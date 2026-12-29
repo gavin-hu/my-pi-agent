@@ -15,7 +15,7 @@
  */
 
 import { type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { SUBAGENT_FINISHED_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import { SUBAGENT_FINISHED } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import type { Tracking } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import {
@@ -67,7 +67,7 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 	// One ledger per load: it is this session's child-run accounting, priced by
 	// whichever reader is installed (a config change installs a new one).
 	const delegation = createDelegationLedger();
-	pi.events.on(SUBAGENT_FINISHED_CHANNEL, (event) => delegation.note(event));
+	SUBAGENT_FINISHED.on(pi, (event) => delegation.note(event));
 
 	const interval = deps.interval ?? hostInterval;
 	/** The contributions the bar paints: collected on install unless a suite handed its own in. */
