@@ -37,7 +37,7 @@ gets one offer to join the round.
 
 ## What it ships
 
-The seventeen extensions:
+The eighteen extensions:
 
 - `serve` — the session's one loopback server, shared by every browser surface.
 - `question` — a question with labelled options, answered before the turn continues.
@@ -60,8 +60,10 @@ The seventeen extensions:
 - `memory` — durable notes for later sessions (`/memory`), as markdown you can edit.
 - `context` — where the context window goes (`/context [compact [instructions]]`), and a
   compaction from the report.
-- `capability` — the effect policy gate (workspace/strict/off profiles), prompt contract, route nudges
-  and missing-program repair (`/capability [profile | explain | grants | revoke | status | on | off | snippets]`).
+- `capability` — the effect policy gate (workspace/strict/off profiles) and prompt contract
+  (`/capability [profile | explain | grants | revoke | status | on | off | snippets]`).
+- `tool-guide` — advisory tool guidance: deferred-tool routing rules, route nudges and missing-program
+  repair, independent of the policy gate.
 - `bytefly` — the header, the footer, the transcript blocks, notifications, the project
   readiness notice/context and activation tool, and the settings center (`/bytefly`).
 
@@ -134,13 +136,15 @@ prints the profile and index, `/capability profile workspace|strict|off` changes
 `/capability explain <command>` explains a command without running it, `/capability grants` lists
 repository grants and `/capability revoke <id>` removes one; `on`, `off` and `snippets` remain
 compatibility verbs (`snippets` is a deprecated no-op). Each session's prompt carries the capability
-contract, env, active policy and sandbox status; deferred-tool routing rules are injected while
-their host guideline cannot render, and a bash result whose command a tool owns gets one advisory
-reminder per route tool per session — the other routing rows are prompt rules only. A failed bash,
-PowerShell or job-log result missing a program gets its install line appended. PowerShell commands
-are asked as unknown rather than skipped. Pi has no built-in OS sandbox, so the env line reports
-`sandbox: none` unless a provider extension answers the sandbox channel; run Pi in a container, VM
-or Gondolin when isolation is needed.
+contract, env, active policy and sandbox status. The `tool-guide` extension is advisory and
+independent of the gate: deferred-tool routing rules are injected while their host guideline cannot
+render, a bash result whose command a tool owns gets one advisory reminder per route tool per session
+— the other routing rows are prompt rules only — and a failed bash, PowerShell or job-log result
+missing a program gets its install line appended. Its session brief carries the install register's
+missing-program line whether capability is on, off or disabled. PowerShell commands are asked as
+unknown rather than skipped. Pi has no built-in OS sandbox, so the env line reports `sandbox: none`
+unless a provider extension answers the sandbox channel; run Pi in a container, VM or Gondolin when
+isolation is needed.
 
 The `capability` section of `bytefly.json` accepts `profile` (`workspace`, `strict` or `off`), `rules`
 (selectors with `effect`, optional `scope`/`origin`/`program`/`pinned`/`host`/`forced`/`privileged`/`path`

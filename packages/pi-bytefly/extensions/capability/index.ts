@@ -1,15 +1,12 @@
 /**
- * The capability gate: the session's one policy gate over effects, and the missing-program repair.
+ * The capability gate: the session's one policy gate over effects, open or closed by the profile.
  *
  * Every tool call is composed through the shared policy stack — the capability profile mode plus any
  * active mode another extension contributes (plan mode collects through the same bus) — and answers
  * `allow`, `ask` or `deny`. The ask tier uses the policy kit's gate: one dialog per call, a yes that
- * lives for the session on the branch, and a fail-closed refusal with no UI.
- *
- * Routing rides the same hook set as advisory only: a deferred or codemode tool's guideline is
- * injected while its own rule cannot render, and the first bash result per route tool whose command a
- * tool owns gets one reminder after the output — never a block. A failed shell result whose program is
- * missing has the install line appended after the shell's own output, never rewritten.
+ * lives for the session on the branch, and a fail-closed refusal with no UI. Each session's prompt
+ * carries this extension's contract, environment, active policy and sandbox status, retained to its
+ * newest copy; advisory tool guidance and missing-program repair live in `tool-guide`.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -26,9 +23,7 @@ import {
 	type PolicyTable,
 	type Verdict,
 } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
-import { type RouteMatch, routeNudge, routeOf, routeRules } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { collectSandboxBackend } from "@gavin-hu/pi-bytefly/lib/host/sandbox.ts";
-import { BASH_TOOL, JOB_TOOL, POWERSHELL_TOOL, TOOL_SEARCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import {
 	addCapabilityGrant,
@@ -39,10 +34,8 @@ import {
 	type CapabilitySetting,
 } from "./config.ts";
 import { explainCommand, formatExplanation } from "./explain.ts";
-import { type Failure, repair } from "./missing.ts";
 import { capabilityMode, type CapabilityProfile, type CapabilityRule } from "./profile.ts";
 import { contractText, environmentLine } from "./register.ts";
-import { bare, splitShellSegments, stripHeredocs, wordsOf } from "@gavin-hu/pi-bytefly/lib/host/shell.ts";
 
 export { existsIn, temporaryIn } from "./shell/scope.ts";
 
@@ -72,8 +65,6 @@ export default function capability(pi: ExtensionAPI): void {
 	 * non-git directory may become a repository mid-session, so those are asked again next turn.
 	 */
 	let envCache: { root: string; line: string } | undefined;
-	/** Route tools already reminded this session, so a habit of bash git is answered once per tool. */
-	const nudged = new Set<string>();
 	/** The policy table facets contribute at session start; base rows answer until then. */
 	let policyTable: PolicyTable = buildPolicyTable();
 	/** Effective rules loaded from bytefly.json: user rules, tightened project rules and repo grants. */
@@ -152,7 +143,6 @@ export default function capability(pi: ExtensionAPI): void {
 		sessionActive = true;
 		publishProfile(profile);
 		envCache = undefined;
-		nudged.clear();
 		policyTable = buildPolicyTable(collectPolicyContributions(pi));
 		askGate = undefined;
 		claimGate();
@@ -160,7 +150,6 @@ export default function capability(pi: ExtensionAPI): void {
 
 	pi.on("session_shutdown", () => {
 		sessionActive = false;
-		nudged.clear();
 		stopGate?.();
 		stopGate = undefined;
 		askGate?.clear();
@@ -188,58 +177,11 @@ export default function capability(pi: ExtensionAPI): void {
 		return { block: true, reason: `${verdict.prefix ?? ""}${declined}${hint}` };
 	});
 
-	pi.on("tool_result", (event) => {
-		const isShell = event.toolName === BASH_TOOL || event.toolName === POWERSHELL_TOOL;
-		const isBackground = event.toolName === JOB_TOOL;
-		if (!isShell && !isBackground) return undefined;
-		const text = event.content.map((part) => (part.type === "text" ? part.text : "")).join("\n");
-		let exitCode = exitCodeOf(event.structuredContent);
-		let isError = event.isError;
-		if (isBackground) {
-			// A background command reports its own exit in the job record; only its log tail is
-			// shell output, and the record's non-zero exit is what marks a failure.
-			const details = event.structuredContent as
-				| {
-						action?: unknown;
-						job?: { exitCode?: unknown } | null;
-				  }
-				| undefined;
-			const action = typeof details?.action === "string" ? details.action : "";
-			if (action !== "logs") return undefined;
-			const record = details?.job;
-			if (typeof record?.exitCode !== "number") return undefined;
-			exitCode = record.exitCode;
-			isError = event.isError || record.exitCode !== 0;
-		}
-		const failure: Failure = { text, isError, exitCode };
-		const answer = repair(failure, process.platform);
-		const nudge = state.profile !== "off" ? routedNudgeOf(event.toolName, event.input, nudged) : undefined;
-		if (answer === undefined && nudge === undefined) return undefined;
-		const body = answer?.text ?? text;
-		const routed = nudge === undefined || body.includes(nudge) ? body : `${body.trimEnd()}\n\n${nudge}`;
-		// `structuredContent` is returned unchanged: replaced `content` alone would drop it.
-		return {
-			content: [{ type: "text" as const, text: routed }],
-			...(event.structuredContent === undefined ? {} : { structuredContent: event.structuredContent }),
-		};
-	});
-
-	// The index is one message per session, so the model has the roster before it reaches for a shell.
-	pi.on("before_agent_start", async (event, ctx) => {
+	// The index is one message per session, so the model has the policy and environment before it
+	// reaches for a shell.
+	pi.on("before_agent_start", async (_event, ctx) => {
 		if (state.profile === "off") return undefined;
 		const env = await environmentFor(ctx);
-		const all = pi.getAllTools();
-		const rules = routeRules({
-			all,
-			active: pi.getActiveTools(),
-			hidden: event.systemPromptOptions.hiddenTools,
-			toolSearch: all.some((tool) => tool.name === TOOL_SEARCH_TOOL),
-		});
-		if (rules.length > 0) {
-			const existing = event.systemPromptOptions.promptGuidelines;
-			const additions = rules.filter((rule) => !existing.includes(rule));
-			if (additions.length > 0) event.systemPromptOptions.promptGuidelines = [...existing, ...additions];
-		}
 		return {
 			message: {
 				customType: CAPABILITY_CONTEXT_TYPE,
@@ -362,38 +304,6 @@ function subjectOf(toolName: string, input: unknown): string {
 	return typeof action === "string" ? `${toolName} ${action}` : toolName;
 }
 
-/** The first routed command in the bash call, so the result can carry one reminder. */
-function routeOfCommand(command: string): RouteMatch | undefined {
-	for (const segment of splitShellSegments(stripHeredocs(command))) {
-		const words = wordsOf(segment.text);
-		const head = words[0];
-		if (head === undefined) continue;
-		const match = routeOf(bare(head), words.slice(1));
-		if (match !== undefined) return match;
-	}
-	return undefined;
-}
-
-/** The reminder for one finished bash result, once per route tool per session. */
-function routedNudgeOf(toolName: string, input: unknown, seen: Set<string>): string | undefined {
-	if (toolName !== BASH_TOOL) return undefined;
-	const command = commandOf(BASH_TOOL, input);
-	if (command === undefined) return undefined;
-	const match = routeOfCommand(command);
-	if (match === undefined || seen.has(match.route.tool)) return undefined;
-	seen.add(match.route.tool);
-	return routeNudge(match);
-}
-
-/** The command a call would run, per tool: `bash`'s command and `job start`'s. */
-export function commandOf(toolName: string, input: unknown): string | undefined {
-	const fields = input as { command?: unknown; action?: unknown } | undefined;
-	if (toolName !== BASH_TOOL && toolName !== JOB_TOOL) return undefined;
-	if (toolName === BASH_TOOL) return typeof fields?.command === "string" ? fields.command : undefined;
-	if (fields?.action !== "start") return undefined;
-	return typeof fields.command === "string" ? fields.command : undefined;
-}
-
 /** Whether the message is the index this extension injects, by custom type rather than by its text. */
 export function isCapabilityContext(message: unknown): boolean {
 	return (
@@ -401,10 +311,4 @@ export function isCapabilityContext(message: unknown): boolean {
 		message !== null &&
 		(message as { customType?: unknown }).customType === CAPABILITY_CONTEXT_TYPE
 	);
-}
-
-/** `structuredContent.exit_code`, when the host reports one. */
-function exitCodeOf(structured: unknown): number | undefined {
-	const code = (structured as { exit_code?: unknown } | undefined)?.exit_code;
-	return typeof code === "number" ? code : undefined;
 }

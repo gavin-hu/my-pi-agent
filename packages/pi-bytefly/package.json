@@ -74,6 +74,7 @@
       "./extensions/memory/index.ts",
       "./extensions/context/index.ts",
       "./extensions/capability/index.ts",
+      "./extensions/tool-guide/index.ts",
       "./extensions/bytefly/index.ts"
     ],
     "skills": [
