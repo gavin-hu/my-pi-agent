@@ -320,7 +320,7 @@ Reach for a `lib/surface/tui/` primitive before composing your own: `plainRule` 
 `gaugeBar` for a meter, `emptyState` for an empty screen, `cells` / `flowCells` for
 two columns, `LinePane` for a scrollable log, `ListCursor` /
 `IdCursor` for selection, `byRunningFirst` for a live list's order,
-`DockListScreen` for a list that opens a pane, `TailResult` for a tool result
+`DockList` / `DockListScreen` for a docked list, with or without a pane, `TailResult` for a tool result
 that lists rows, heads several row sections, or tails output, `screenFooter` for a
 screen's own last three rows, `ConfirmState` before a destructive action, and
 `ComposeState` when the answer is a line of text rather than y/N.
@@ -355,8 +355,8 @@ extension status into while one of the pack's chips is up), the mount hands the 
 on every frame, and no screen reads `terminal.rows` itself. The chip row is recorded where
 the keys live: `setChip` beside `STATUS_KEYS` in [`glyphs.ts`](./glyphs.ts) writes a chip and
 says it is up in one call, `chipRows()` answers one row however many chips are up, and a
-registered bar is not charged for it. The entries live on the process,
-because a `lib/` module may hold no state and Pi gives each extension its own module cache.
+registered bar is not charged for it. The entries live on the process through
+[`host/process-state.ts`](../../host/process-state.ts), because a `lib/` module may hold no state and Pi gives each extension its own module cache.
 
 **The frame owns the height too, and it is the only thing that does.** A surface
 describes a `Screen` — title, attention, strip or summary, lead rows, body, range,
@@ -375,12 +375,14 @@ a screen whose row above the hint varies places `plainRule` itself.
 
 A list that **opens a pane over one row** — `/jobs`, `/mails` —
 subclasses [`dock-screen.ts`](./dock-screen.ts) instead of
-re-assembling the frame. `DockListScreen` owns the two modes, the `IdCursor` and
-`LinePane`, the navigation and wheel keys, the y/N confirmation, the one-line
-feedback notice (which any key clears, in either mode), and the range rows; the subclass supplies `rows`, `idOf`,
+re-assembling the frame. [`dock-list.ts`](./dock-list.ts)'s `DockList` owns the list
+frame, the `IdCursor`, the navigation and wheel keys, the y/N confirmation, the
+one-line feedback notice (which any key clears, in either mode), verbs and
+[`place-memory.ts`](./place-memory.ts); `DockListScreen` adds the two modes,
+the `LinePane`, live detail refresh, detail verbs and the range rows. The subclass supplies `rows`, `idOf`,
 `rowLine`, `detailBlock`, `summaryCells`, `listHints(rows)`, `detailHints(row)`,
-`detailFor`, and `handleVerb`. Keep the ordering in `rows()` (the base re-reads
-it every render) and return it by stable id, so a live re-sort cannot move the
+`detailFor`, and `handleVerb`. Keep the ordering in `rows()` (the base reads
+it once per render) and return it by stable id, so a live re-sort cannot move the
 cursor or swap the open pane out from under the reader.
 
 Four optional members cover what a richer screen needs, and each defaults to
