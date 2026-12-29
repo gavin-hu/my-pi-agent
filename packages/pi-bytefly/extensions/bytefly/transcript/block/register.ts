@@ -167,17 +167,41 @@ function statusRail(theme: Theme, context: { isPartial: boolean; isError: boolea
 	return railGlyph(theme, BLOCK_CONFIG.roles[status], glyph);
 }
 
+/** Which half of a row's renderer failed. */
+export type RenderFailurePhase = "call" | "result";
+
+/** Receives an unexpected base renderer failure; tests inject a sink, the default warns. */
+export type RenderFailureReporter = (toolName: string, phase: RenderFailurePhase, error: unknown) => void;
+
+function defaultRenderFailure(toolName: string, phase: RenderFailurePhase, error: unknown): void {
+	const message = error instanceof Error ? error.message : String(error);
+	process.emitWarning(`tool-block ${phase} renderer failed for ${toolName}: ${message}`);
+}
+
+/** Streaming and incomplete arguments are expected to make a base renderer throw. */
+function toleratesBaseFailure(context: { isPartial?: boolean; argsComplete?: boolean }): boolean {
+	return context.isPartial === true || context.argsComplete === false;
+}
+
 /**
  * Call the base renderer, falling back to the frame's own line when it throws.
  *
- * A base can throw on a partial (still-streaming) argument. Catching it here
- * keeps the frame in charge of the pad; letting it reach Pi would swap in Pi's
- * generic call line, a column to the left, and the row would jump.
+ * A base can throw on a partial (still-streaming) argument; that is tolerated silently so
+ * the frame stays in charge of the pad. Any other failure is reported and then falls back,
+ * so a real break is visible instead of silently becoming a style downgrade.
  */
-function frameBase(render: () => Component | undefined, fallback: () => Component): Component {
+function frameBase(
+	toolName: string,
+	phase: RenderFailurePhase,
+	context: { isPartial?: boolean; argsComplete?: boolean },
+	reportFailure: RenderFailureReporter,
+	render: () => Component | undefined,
+	fallback: () => Component,
+): Component {
 	try {
 		return render() ?? fallback();
-	} catch {
+	} catch (error) {
+		if (!toleratesBaseFailure(context)) reportFailure(toolName, phase, error);
 		return fallback();
 	}
 }
@@ -187,6 +211,7 @@ export function registerToolBlocks(
 	pi: ExtensionAPI,
 	pad: PadSource = createPadStore(),
 	rail: RailSource = createRailSource(),
+	reportFailure: RenderFailureReporter = defaultRenderFailure,
 ): void {
 	const inertThemes = new WeakMap<Theme, Theme>();
 	/** A theme whose `bg` is inert, cached per theme: the transcript has no bands. */
@@ -221,7 +246,8 @@ export function registerToolBlocks(
 							outputPad: 0,
 							lastComponent: row.base.call,
 						});
-					} catch {
+					} catch (error) {
+						if (!toleratesBaseFailure(context)) reportFailure(toolName, "call", error);
 						hostCall = undefined;
 					}
 					row.base.call = hostCall;
@@ -240,6 +266,10 @@ export function registerToolBlocks(
 					);
 				}
 				const inner = frameBase(
+					toolName,
+					"call",
+					context,
+					reportFailure,
 					() =>
 						base?.renderCall?.(args, resultOnCall ? inertTheme(theme) : theme, {
 							...context,
@@ -331,6 +361,10 @@ export function registerToolBlocks(
 				// the frame own the one cap, so the note counts the rendered rows at this width.
 				const baseOptions = compacted ? { ...options, expanded: true } : options;
 				const inner = frameBase(
+					toolName,
+					"result",
+					{ isPartial: options.isPartial, argsComplete: context.argsComplete },
+					reportFailure,
 					() => base?.renderResult?.(shown, baseOptions, resultOnCall ? inertTheme(theme) : theme, baseContext),
 					() => new Text(resultFallback(shown.content, theme, options.expanded), 0, 0),
 				);

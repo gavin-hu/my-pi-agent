@@ -61,14 +61,16 @@ interface Renderer {
 
 type Resolver = (toolName: string, next: () => Renderer | undefined) => Renderer;
 
-function resolverFor(toolName: string, base: Renderer): Renderer {
+type ReportFailure = (toolName: string, phase: "call" | "result", error: unknown) => void;
+
+function resolverFor(toolName: string, base: Renderer, reportFailure?: ReportFailure): Renderer {
 	let resolver: Resolver | undefined;
 	const pi = {
 		registerToolRenderer: (fn: Resolver) => {
 			resolver = fn;
 		},
 	} as unknown as ExtensionAPI;
-	registerToolBlocks(pi);
+	registerToolBlocks(pi, undefined, undefined, reportFailure);
 	const wrapped = resolver?.(toolName, () => base);
 	if (wrapped === undefined) throw new Error(`no renderer for ${toolName}`);
 	return wrapped;
@@ -452,6 +454,55 @@ describe("tool policy and row state", () => {
 			{ isPartial: false, isError: false, durationMs: 100 },
 		);
 		expect(warning.warnings).toEqual(["Truncated: showing 2 of 9 lines"]);
+	});
+
+	test("tolerates streaming base failures and reports unexpected ones", () => {
+		const failures: Array<{ tool: string; phase: string; message: string }> = [];
+		const report: ReportFailure = (tool, phase, error) => {
+			failures.push({ tool, phase, message: error instanceof Error ? error.message : String(error) });
+		};
+		const base: Renderer = {
+			renderCall() {
+				throw new Error("call failed");
+			},
+			renderResult() {
+				return new Container();
+			},
+		};
+		const resolver = resolverFor("bash", base, report);
+		const streaming = draw(resolver, { command: "x" }, undefined, { isPartial: true }, { state: {} });
+		expect(plain(streaming.call)).toContain("bash x");
+		expect(failures).toEqual([]);
+		const settled = draw(resolver, { command: "x" }, undefined, { isPartial: false }, { state: {} });
+		expect(plain(settled.call)).toContain("bash x");
+		expect(failures).toEqual([{ tool: "bash", phase: "call", message: "call failed" }]);
+
+		const resultFailures: Array<{ tool: string; phase: string; message: string }> = [];
+		const resultBase: Renderer = {
+			renderCall(_args, active, context) {
+				const text = (context.lastComponent as Text | undefined) ?? new Text("", 0, 0);
+				text.setText(active.fg("toolTitle", active.bold("grep")));
+				return text;
+			},
+			renderResult() {
+				throw new Error("result failed");
+			},
+		};
+		const resultResolver = resolverFor("grep", resultBase, (tool, phase, error) => {
+			resultFailures.push({ tool, phase, message: error instanceof Error ? error.message : String(error) });
+		});
+		const partial = draw(
+			resultResolver,
+			{ pattern: "x" },
+			{ content: [{ type: "text", text: "hit" }] },
+			{ isPartial: true },
+			{ state: {} },
+		);
+		expect(plain(partial.body)).toContain("hit");
+		expect(resultFailures).toEqual([]);
+		const final = draw(resultResolver, { pattern: "x" }, { content: [{ type: "text", text: "hit" }] }, {}, { state: {} });
+		expect(plain(final.body)).toContain("hit");
+		expect(resultFailures).toEqual([{ tool: "grep", phase: "result", message: "result failed" }]);
 	});
 
 	test("hands the host its own component back across repaints through the row state", () => {
