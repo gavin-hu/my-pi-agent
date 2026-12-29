@@ -28,7 +28,7 @@ import { GIT_TOOL, PLAN_TOOL as PLAN_TOOL_NAME } from "@gavin-hu/pi-bytefly/lib/
 import { createToolSetNarrowings } from "./tools/tool-set.ts";
 import { GLYPHS, setChip, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
-import { createPlanStore, type PlanStore } from "./plans.ts";
+import { createPlanStore, type PlanFiles, type PlanLedger } from "./plans.ts";
 import { sameSections, reviewText, sectionDigests, type SectionDigest } from "./doc/digest.ts";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
@@ -113,11 +113,15 @@ export interface PlanRuntime {
 	/** Restore state from the branch and the `--plan` flag. */
 	restore(ctx: ExtensionContext): void;
 	/** Plan-file storage for the `write` and `present` actions. */
-	plans: PlanStore;
+	plans: PlanFiles;
+	/** Ledger and body writes: approval, close, ticks and review notes. */
+	ledger: PlanLedger;
+	/** The one-time migration line the store has to show, consumed once. */
+	takeNotice(): string | undefined;
 	/** The repository seam this runtime forwards to its store and sweeps, when one was supplied. */
 	readonly repo?: StoreRepo;
 	/**
-	 * The four modules a call needs and registration does not: one loader each, so a target has
+	 * The six modules a call needs and registration does not: one loader each, so a target has
 	 * one `import()` literal and every site shares its first load.
 	 */
 	deferred: PlanDeferred;
@@ -274,6 +278,7 @@ export function planDeferred(): PlanDeferred {
 		prune: lazy(() => import("./prune.ts")),
 		storePaths: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts")),
 		planConfig: lazy(() => import("./config.ts")),
+		planNote: lazy(() => import("./plan-note.ts")),
 	};
 }
 
@@ -302,7 +307,21 @@ export function createPlanRuntime(
 		viewSurfaceChoice = undefined;
 	};
 	const deferred = planDeferred();
-	const plans = createPlanStore(pi, { deferred, ...(options.repo === undefined ? {} : { repo: options.repo }) });
+	const store = createPlanStore(pi, { deferred, ...(options.repo === undefined ? {} : { repo: options.repo }) });
+	const plans: PlanFiles = {
+		dirFor: store.dirFor,
+		write: store.write,
+		read: store.read,
+		remove: store.remove,
+		index: store.index,
+	};
+	const ledger: PlanLedger = {
+		setApproval: store.setApproval,
+		close: store.close,
+		markSteps: store.markSteps,
+		markChecks: store.markChecks,
+		saveFeedback: store.saveFeedback,
+	};
 	// What plan mode hides is the registry's, and only names it hid itself come back: a list kept here
 	// would be a second memory of a set that has one owner (#1154).
 	const tools = createToolSetNarrowings(pi);
@@ -419,6 +438,8 @@ export function createPlanRuntime(
 			if (ctx) setStatus(ctx);
 		},
 		plans,
+		ledger,
+		takeNotice: () => store.takeNotice(),
 		...(options.repo === undefined ? {} : { repo: options.repo }),
 		deferred,
 		isOwnTool,

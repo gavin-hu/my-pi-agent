@@ -69,7 +69,7 @@ describe("signApproved", () => {
 			},
 		} as unknown as ExtensionToolContext;
 		const runtime = {
-			plans: {
+			ledger: {
 				setApproval: async (_cwd: string, path: string, _at: string) => ({ ...PLAN, path }),
 			},
 			disable: () => {
@@ -111,7 +111,7 @@ describe("signApproved", () => {
 			},
 		} as unknown as ExtensionToolContext;
 		const runtime = {
-			plans: {
+			ledger: {
 				setApproval: async (_cwd: string, path: string) => ({ ...JUDGED_PLAN, path }),
 			},
 			disable: () => {},

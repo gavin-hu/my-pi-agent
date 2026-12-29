@@ -39,7 +39,7 @@ function session(answer: "approved" | "cancelled"): PlanReviewSession {
 function web(start: PlanWebReview["start"], parked = true): PlanWebReview {
 	return {
 		start,
-		current: () => undefined,
+		openPaths: () => new Set([PLAN.path]),
 		parkedFor: (path: string) => parked && path === PLAN.path,
 		closeFor: async () => {},
 		closeAll: async () => {},
@@ -103,7 +103,7 @@ describe("publishing into the open page", () => {
 describe("the remembered review surface", () => {
 	const web_ = {
 		start: async () => ({ kind: "refused" as const, reason: "unused" }),
-		current: () => undefined,
+		openPaths: () => new Set<string>(),
 		parkedFor: () => false,
 		closeFor: async () => {},
 		closeAll: async () => {},
@@ -171,7 +171,7 @@ describe("the remembered review surface", () => {
 					started = true;
 					return { kind: "open" as const, session: saved };
 				},
-				current: () => undefined,
+				openPaths: () => new Set(started && !closed ? [PLAN.path] : []),
 				parkedFor: (path: string) => started && !closed && path === PLAN.path,
 				closeFor: async () => {
 					closed = true;

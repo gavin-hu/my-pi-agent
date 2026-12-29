@@ -102,7 +102,7 @@ export async function executeWrite(
 		let answered = "";
 		if (args.answers !== undefined && args.answers.length > 0) {
 			try {
-				await runtime.plans.saveFeedback(ctx.cwd, file.path, [], { claims: args.answers });
+				await runtime.ledger.saveFeedback(ctx.cwd, file.path, [], { claims: args.answers });
 				answered = ` Answered ${args.answers.length} note${args.answers.length === 1 ? "" : "s"}.`;
 			} catch (error) {
 				answered = ` The plan was saved, but the notes were not answered: ${messageOf(error)}`;
@@ -110,7 +110,7 @@ export async function executeWrite(
 		}
 		// A store an older version kept in the checkout was moved in by this
 		// write; say so once, where the user is looking.
-		const moved = runtime.plans.takeNotice();
+		const moved = runtime.takeNotice();
 		if (moved) ctx.ui.notify(moved, "info");
 		// The store's bound is kept here, not in `plans.ts`: a saved plan must not fail because a
 		// sweep did, so the pass is best-effort, bounded, and silent about itself. The directory is
