@@ -29,6 +29,12 @@ export interface Verdict {
 	 * one. Absent where nobody has said what the tool is (the annotation door), so its yes is `once`.
 	 */
 	key?: string;
+	/** The prefix the gate prepends to a refusal or declined answer, from the mode that decided it. */
+	prefix?: string;
+	/** The effect atoms the call was judged to have, when the judge could name them. */
+	effects?: readonly string[];
+	/** The policy rule that decided the call, when one matched. */
+	ruleId?: string;
 }
 
 /** The registration a mode's door reads: the hint a tool declares and the schema it publishes. */
@@ -61,20 +67,29 @@ export interface Rule {
 }
 
 /**
+ * A call-specific judge: the finer answer a class cannot express, computed from the call's input and the
+ * tool's registration. It returns `undefined` to leave the call to the mode's rules and classes.
+ */
+export type ModeJudge = (toolName: string, input: unknown, tool: ToolInfo | undefined) => Verdict | undefined;
+
+/**
  * One mode as data.
  *
  * `tiers` is a tier per effect class, and an absent class is `deny` — a tool added tomorrow is refused
  * until a mode names its class. `door` is the tier an unclassified tool earns from its own hint beside a
- * path-free schema. `rules` carries the calls a class cannot answer. `pin` corrects a call's input before
- * the verdict is read, and answers the refusal when the tool cannot honour it. `hatch` is the sentence a
- * refusal ends with.
+ * path-free schema. `rules` carries the calls a class cannot answer. `judge` answers a call whose effects
+ * come from its input — a shell command's targets, a file path's scope. `pin` corrects a call's input before
+ * the verdict is read, and answers the refusal when the tool cannot honour it. `prefix` is prepended by the
+ * gate to a refusal or declined answer this mode made. `hatch` is the sentence a refusal ends with.
  */
 export interface Mode {
 	name: string;
 	tiers: Partial<Record<EffectClass, Tier>>;
 	door?: Tier;
 	rules?: readonly Rule[];
+	judge?: ModeJudge;
 	pin?: (toolName: string, input: unknown, tool: ToolInfo | undefined) => string | undefined;
+	prefix?: string;
 	hatch: string;
 }
 
@@ -144,6 +159,8 @@ export function stack(modes: readonly Mode[], options: { tools?: ToolLookup; tab
 	const ofMode = (mode: Mode, toolName: string, input: unknown): Verdict => {
 		const action = actionOf(input);
 		const kind = effectOf(toolName, input, table);
+		const judged = mode.judge?.(toolName, input, toolOf(toolName));
+		if (judged !== undefined) return judged;
 		// A rule is a person's answer about one call, so it stands as written. What the guard below stops is a
 		// *class* admitting work by default — the shape that let a landing ride in on a shared record's `ask`.
 		for (const rule of mode.rules ?? []) {
@@ -193,11 +210,18 @@ export function stack(modes: readonly Mode[], options: { tools?: ToolLookup; tab
 			if (best === undefined || TIER_ORDER[verdict.tier] > TIER_ORDER[best.verdict.tier]) best = { verdict, mode };
 		}
 		if (best === undefined) return { tier: "deny", why: notReadOnly(toolName) };
-		if (best.verdict.tier !== "deny") return best.verdict;
+		const prefix = best.mode.prefix;
+		if (best.verdict.tier !== "deny")
+			return prefix === undefined || best.verdict.tier === "allow"
+				? best.verdict
+				: { ...best.verdict, prefix };
 		return {
 			tier: "deny",
 			why: hatched(best.mode, best.verdict.why),
 			...(best.verdict.key ? { key: best.verdict.key } : {}),
+			...(prefix === undefined ? {} : { prefix }),
+			...(best.verdict.effects === undefined ? {} : { effects: best.verdict.effects }),
+			...(best.verdict.ruleId === undefined ? {} : { ruleId: best.verdict.ruleId }),
 		};
 	};
 

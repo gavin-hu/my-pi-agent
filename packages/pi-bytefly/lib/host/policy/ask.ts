@@ -14,10 +14,10 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { Verdict } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import type { Verdict } from "./mode-stack.ts";
 
-/** The custom entry a session-scoped yes is recorded in, so `/resume` and `/tree` replay it. */
-export const ASK_ENTRY = "plan-mode-ask";
+/** The custom entry a session-scoped yes is recorded in when the caller names none. */
+export const ASK_ENTRY = "policy-ask";
 
 /** The answers the dialog offers, in the order it offers them. */
 export const ASK_CHOICES = ["Allow once", "Allow for this session", "No"] as const;
@@ -36,11 +36,11 @@ export function unanswerableReason(why: string): string {
 }
 
 /** The keys a branch carries: every session-scoped yes on the line this session is on. */
-export function allowedKeys(entries: readonly unknown[]): Set<string> {
+export function allowedKeys(entries: readonly unknown[], entryType: string = ASK_ENTRY): Set<string> {
 	const keys = new Set<string>();
 	for (const raw of entries) {
 		const entry = raw as { type?: string; customType?: string; data?: unknown };
-		if (entry.type !== "custom" || entry.customType !== ASK_ENTRY) continue;
+		if (entry.type !== "custom" || entry.customType !== entryType) continue;
 		const key = (entry.data as { key?: unknown } | undefined)?.key;
 		if (typeof key === "string" && key !== "") keys.add(key);
 	}
@@ -59,12 +59,21 @@ export interface AskGate {
 	clear(): void;
 }
 
-export function createAskGate(pi: ExtensionAPI, options: { title?: (call: string) => string } = {}): AskGate {
+/** What one gate files its session answers under, and how its dialog is titled. */
+export interface AskGateOptions {
+	/** The custom entry type a session-wide yes is recorded in; defaults to {@link ASK_ENTRY}. */
+	entry?: string;
+	/** The dialog title; defaults to naming the call. */
+	title?: (call: string) => string;
+}
+
+export function createAskGate(pi: ExtensionAPI, options: AskGateOptions = {}): AskGate {
+	const entryType = options.entry ?? ASK_ENTRY;
 	/** This turn's answers, by key: a yes and a no both hold until the turn ends. */
 	const turn = new Map<string, boolean>();
 	/** The ask in flight per key, so a batch of parallel calls of one kind gets one dialog. */
 	const inflight = new Map<string, Promise<string | undefined>>();
-	const title = options.title ?? ((call: string): string => `Planning: ${call}`);
+	const title = options.title ?? ((call: string): string => `Allow ${call}?`);
 
 	/** One dialog, and the three answers it can become. */
 	const dialog = async (ctx: ExtensionContext, call: string, verdict: Verdict, key: string | undefined) => {
@@ -78,7 +87,7 @@ export function createAskGate(pi: ExtensionAPI, options: { title?: (call: string
 		if (answer === ASK_CHOICES[1] && key !== undefined) {
 			// The one answer that outlives the turn, recorded where a `/resume` will find it again.
 			turn.set(key, true);
-			pi.appendEntry(ASK_ENTRY, { key });
+			pi.appendEntry(entryType, { key });
 			return undefined;
 		}
 		if (key !== undefined) turn.set(key, false);
@@ -92,7 +101,7 @@ export function createAskGate(pi: ExtensionAPI, options: { title?: (call: string
 			const answered = turn.get(key);
 			if (answered === true) return undefined;
 			if (answered === false) return declinedReason(verdict.why);
-			if (allowedKeys(ctx.sessionManager.getBranch()).has(key)) return undefined;
+			if (allowedKeys(ctx.sessionManager.getBranch(), entryType).has(key)) return undefined;
 			const pending = inflight.get(key);
 			if (pending !== undefined) return pending;
 		}

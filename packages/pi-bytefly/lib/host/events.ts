@@ -29,6 +29,9 @@ export const READINESS_COLLECT_CHANNEL = "my-pi-agent/readiness-collect";
 /** EventBus channel: base policy asks every loaded extension for its contribution at session start. */
 export const POLICY_CONTRIBUTION_CHANNEL = "my-pi-agent/policy-contribution";
 
+/** EventBus channel: the session gate asks every loaded extension for its currently active modes. */
+export const POLICY_MODE_CHANNEL = "my-pi-agent/policy-mode";
+
 /** EventBus channel: `/bytefly` asks every loaded extension for its settings rows. */
 export const SETTINGS_CONTRIBUTION_CHANNEL = "my-pi-agent/settings-contribution";
 

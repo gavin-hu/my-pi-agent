@@ -12,6 +12,7 @@ import {
 	buildPolicyTable,
 	classOfTool,
 	collectPolicyContributions,
+	collectPolicyModes,
 	effectOf,
 	isClassified,
 	isFileWrite,
@@ -19,6 +20,7 @@ import {
 	pinReadOnlyDelegation,
 	pinReadOnlySubagent,
 	registerPolicyContribution,
+	registerPolicyMode,
 	stack,
 	supportsReadOnlyDelegation,
 	takesPath,
@@ -232,5 +234,51 @@ describe("the mode stack", () => {
 		expect(policy.verdict("card", { action: "list" }).tier).toBe("allow");
 		expect(policy.verdict("card", { action: "add" }).tier).toBe("ask");
 		expect(policy.verdict("card", { action: "land" }).tier).toBe("deny");
+	});
+
+	test("lets a judge answer a call from its input, and carries the mode's prefix", () => {
+		const judged: Mode = {
+			name: "judged",
+			tiers: { none: "allow", process: "allow" },
+			hat: "",
+			prefix: "MODE: ",
+			judge: (toolName, input) =>
+				toolName === BASH_TOOL && typeof (input as { command?: unknown })?.command === "string"
+					? { tier: "ask", why: "the judge reads the command.", key: "bash:command", effects: ["process.exec"] }
+					: undefined,
+		};
+		const policy = stack([judged]);
+		expect(policy.verdict(BASH_TOOL, { command: "true" })).toEqual({
+			tier: "ask",
+			why: "the judge reads the command.",
+			key: "bash:command",
+			prefix: "MODE: ",
+			effects: ["process.exec"],
+		});
+		expect(policy.verdict(BASH_TOOL, {})).toEqual({ tier: "allow", why: "`bash` starts a command." });
+		expect(policy.verdict("read")).toEqual({ tier: "allow", why: "`read` reads." });
+	});
+
+	test("collects active modes from the mode bus", () => {
+		const listeners = new Map<string, Set<(data: unknown) => void>>();
+		const events = {
+			on: (channel: string, handler: (data: unknown) => void) => {
+				const set = listeners.get(channel) ?? new Set();
+				set.add(handler);
+				listeners.set(channel, set);
+				return () => set.delete(handler);
+			},
+			emit: (channel: string, data: unknown) => {
+				for (const handler of listeners.get(channel) ?? []) handler(data);
+			},
+		};
+		const pi = { events } as unknown as Pick<ExtensionAPI, "events">;
+		expect(collectPolicyModes(pi)).toEqual([]);
+		let active: readonly Mode[] = [];
+		const off = registerPolicyMode(pi, () => active);
+		active = [reader];
+		expect(collectPolicyModes(pi)).toEqual([reader]);
+		off();
+		expect(collectPolicyModes(pi)).toEqual([]);
 	});
 });

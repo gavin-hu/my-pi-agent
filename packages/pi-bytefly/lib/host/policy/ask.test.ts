@@ -1,14 +1,14 @@
 /**
- * The `ask` tier's gate: one dialog, a no that holds for the turn, and a yes a person may make outlive it.
+ * The shared `ask` gate: one dialog, a no that holds for the turn, and a yes a person may make outlive it.
  *
  * The cases are about the three ways this tier could quietly become an `allow` — a remembered no, a
- * session-wide yes nobody gave, and a missing UI — so each is driven through the gate the extension
- * builds rather than through a copy of its rules.
+ * session-wide yes nobody gave, and a missing UI — so each is driven through the gate the caller builds
+ * rather than through a copy of its rules.
  */
 
 import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { Verdict } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import type { Verdict } from "./mode-stack.ts";
 import {
 	allowedKeys,
 	ASK_CHOICES,
@@ -107,6 +107,19 @@ describe("the ask gate", () => {
 		// A `/resume` or a `/tree` rebuilds the answer from the entries of the line it landed on.
 		const later = createAskGate(fakePi().pi);
 		const branch = [{ type: "custom", customType: ASK_ENTRY, data: { key: "memory:add" } }];
+		const { ctx: resumed, asked } = answeringCtx(ASK_CHOICES[2], { branch });
+		expect(await later.allow(resumed, "memory add", askable())).toBeUndefined();
+		expect(asked).toEqual([]);
+	});
+
+	test("keeps the configured entry name, so a plan-mode yes still replays", async () => {
+		const { pi, entries } = fakePi();
+		const gate = createAskGate(pi, { entry: "plan-mode-ask", title: (call) => `Planning: ${call}` });
+		const { ctx } = answeringCtx(ASK_CHOICES[1]);
+		expect(await gate.allow(ctx, "memory add", askable())).toBeUndefined();
+		expect(entries).toEqual([{ customType: "plan-mode-ask", data: { key: "memory:add" } }]);
+		const branch = [{ type: "custom", customType: "plan-mode-ask", data: { key: "memory:add" } }];
+		const later = createAskGate(fakePi().pi, { entry: "plan-mode-ask" });
 		const { ctx: resumed, asked } = answeringCtx(ASK_CHOICES[2], { branch });
 		expect(await later.allow(resumed, "memory add", askable())).toBeUndefined();
 		expect(asked).toEqual([]);
