@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { scanBlocks, scanDocument, splitLines } from "./scan.ts";
+import { scanBlocks, scanDocument, splitLines, splitRow } from "./scan.ts";
 
 /** `start:end:kind` for each block, so a whole scan is one comparable list. */
 function outline(source: string): string[] {
@@ -139,5 +139,10 @@ describe("the block scan", () => {
 	test("splits CRLF, CR and LF the same way", () => {
 		expect(splitLines("a\r\nb\rc\nd")).toEqual(["a", "b", "c", "d"]);
 		expect(outline("a\r\n\r\nb")).toEqual(["0:0:paragraph", "1:1:blank", "2:2:paragraph"]);
+	});
+
+	test("honours an escaped edge pipe and backslash parity", () => {
+		expect(splitRow("| a | b \\|")).toEqual(["a", "b |"]);
+		expect(splitRow("| a | b \\\\|")).toEqual(["a", "b \\"]);
 	});
 });

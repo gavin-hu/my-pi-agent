@@ -67,22 +67,27 @@ export interface PlanBlock {
  */
 export function planBlocks(plan: string): PlanBlock[] {
 	if (plan === "") return [];
-	return scanBlocks(splitLines(plan)).map((block) => ({
-		start: block.start,
-		end: block.end,
-		// The plan passes no `htmlEnd`, so the scan cannot yield an `html` block: HTML is prose
-		// here, and the cast names that guarantee rather than widening the plan's own kinds.
-		kind: (block.kind === "fence" ? "code" : block.kind) as PlanBlockKind,
-		lines: block.lines,
-		...(block.level === undefined ? {} : { level: block.level }),
-		...(block.text === undefined ? {} : { text: block.text }),
-		...(block.fence === undefined ? {} : { fence: block.fence }),
-		...(block.body === undefined ? {} : { body: block.body }),
-		...(block.align === undefined ? {} : { align: block.align }),
-		...(block.cells === undefined ? {} : { cells: block.cells }),
-		...(block.item === undefined ? {} : { item: block.item }),
-		...(block.quote === undefined ? {} : { quote: block.quote }),
-	}));
+	return scanBlocks(splitLines(plan)).map((block): PlanBlock => {
+		const base = { start: block.start, end: block.end, lines: block.lines };
+		switch (block.kind) {
+			case "heading":
+				return { ...base, kind: "heading", level: block.level, text: block.text };
+			case "fence":
+				return { ...base, kind: "code", fence: block.fence, body: block.body };
+			case "list":
+				return { ...base, kind: "list", item: block.item };
+			case "table":
+				return { ...base, kind: "table", align: block.align, cells: block.cells };
+			case "quote":
+				return { ...base, kind: "quote", quote: block.quote };
+			case "html":
+				// The plan passes no `htmlEnd`, so the scan cannot yield an `html` block: HTML is prose
+				// here, and the cast names that guarantee rather than widening the plan's own kinds.
+			return { ...base, kind: block.kind as PlanBlockKind };
+			default:
+				return { ...base, kind: block.kind };
+		}
+	});
 }
 
 /** The block containing source line `line`, or the nearest block before it. */

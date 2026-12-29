@@ -29,7 +29,7 @@ export async function mapConcurrent<T, R>(
 ): Promise<R[]> {
 	const total = items.length;
 	if (total === 0) return [];
-	const width = Math.min(Math.max(1, Math.floor(limit)), total);
+	const width = Number.isNaN(limit) ? 1 : Math.min(Math.max(1, Math.floor(limit)), total);
 	const results = new Array<R>(total);
 
 	let next = 0;

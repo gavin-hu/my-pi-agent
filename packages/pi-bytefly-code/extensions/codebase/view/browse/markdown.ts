@@ -254,9 +254,11 @@ function renderBlocks(lines: string[], ctx: Context, unwrap = false): string {
 			case "quote": {
 				// A README's quote continues across one blank line; the scan keeps two blocks
 				// because the review's anchors need every line accounted for.
-				const inner = [...(block.quote ?? [])];
+				const inner = [...block.quote];
 				while (i + 2 < blocks.length && blocks[i + 1]?.kind === "blank" && blocks[i + 2]?.kind === "quote") {
-					inner.push("", ...((blocks[i + 2] as MarkdownBlock).quote ?? []));
+					const next = blocks[i + 2];
+					if (next?.kind !== "quote") break;
+					inner.push("", ...next.quote);
 					i += 2;
 				}
 				out.push(`<blockquote>${renderBlocks(inner, ctx)}</blockquote>`);
@@ -303,14 +305,13 @@ function setextHeadings(blocks: readonly MarkdownBlock[]): MarkdownBlock[] {
 			const ruled = rule?.kind === "hr" && SETEXT.test(rule.lines[0] ?? "");
 			if (under !== null || ruled) {
 				const lines = under === null ? block.lines : block.lines.slice(0, -1);
-				const end = ruled ? (rule as MarkdownBlock).end : block.end;
 				out.push({
 					...block,
 					kind: "heading",
 					level: under !== null && under[1].startsWith("=") ? 1 : 2,
 					text: lines.map((line) => line.trim()).join("\n"),
-					end,
-					lines: ruled ? [...block.lines, ...((rule as MarkdownBlock).lines ?? [])] : block.lines,
+					end: ruled ? rule.end : block.end,
+					lines: ruled ? [...block.lines, ...rule.lines] : block.lines,
 				});
 				if (ruled) i += 1;
 				continue;
@@ -375,9 +376,9 @@ function renderHtmlBlock(block: MarkdownBlock, ctx: Context): string {
 }
 
 /** A fence, highlighted through the same tokenizer the file view uses. */
-function renderFence(block: MarkdownBlock): string {
-	const info = block.fence?.info ?? "";
-	const body = block.body ?? [];
+function renderFence(block: Extract<MarkdownBlock, { kind: "fence" }>): string {
+	const info = block.fence.info;
+	const body = block.body;
 	const language = info.split(/\s+/)[0] ?? "";
 	const cls = language === "" ? "" : ` class="${MARKDOWN_SHAPE.fence.languagePrefix}${escapeHtml(language)}"`;
 	const highlighter = fenceLanguage(info);
@@ -389,9 +390,9 @@ function renderFence(block: MarkdownBlock): string {
 }
 
 /** A heading is drawn at its own level and gets a stable anchor; the outline reads what it draws. */
-function renderHeadingBlock(block: MarkdownBlock, ctx: Context): string {
-	const level = Math.min(block.level ?? 1, 6);
-	const text = block.text ?? "";
+function renderHeadingBlock(block: Extract<MarkdownBlock, { kind: "heading" }>, ctx: Context): string {
+	const level = Math.min(block.level, 6);
+	const text = block.text;
 	const id = ctx.slug(text);
 	const inline = renderInline(text, ctx);
 	ctx.headings.push({ level, id, text: headingText(inline) });
@@ -424,10 +425,10 @@ function alignmentClass(align: MarkdownAlign): string {
  * A GFM table, or the paragraph the page makes of it when the delimiter row's cell count does
  * not match the header's — the one table rule that is the page's and not the scan's.
  */
-function renderTable(block: MarkdownBlock, ctx: Context): string {
-	const rows = block.cells ?? [];
+function renderTable(block: Extract<MarkdownBlock, { kind: "table" }>, ctx: Context): string {
+	const rows = block.cells;
 	const header = rows[0] ?? [];
-	const align = (block.align ?? []).map(alignmentClass);
+	const align = block.align.map(alignmentClass);
 	if (align.length !== header.length) return renderParagraphOf(block.lines, ctx);
 	const head = header
 		.map((cell, index) => `<th scope="col"${align[index] ?? ""}>${renderInline(cell, ctx)}</th>`)
@@ -453,7 +454,7 @@ interface ListEntry {
 
 /** Whether `block` continues the run opened at `baseIndent` with the same marker kind. */
 function sameRun(block: MarkdownBlock | undefined, baseIndent: number, ordered: boolean): boolean {
-	return block?.kind === "list" && block.item?.indent === baseIndent && block.item.ordered === ordered;
+	return block?.kind === "list" && block.item.indent === baseIndent && block.item.ordered === ordered;
 }
 
 /**
@@ -464,27 +465,28 @@ function sameRun(block: MarkdownBlock | undefined, baseIndent: number, ordered: 
  * wrote, which is also what keeps each item's own paragraph.
  */
 function renderList(blocks: readonly MarkdownBlock[], start: number, ctx: Context): [string, number] {
-	const first = blocks[start]?.item;
+	const firstBlock = blocks[start];
+	const first = firstBlock?.kind === "list" ? firstBlock.item : undefined;
 	const baseIndent = first?.indent ?? 0;
 	const ordered = first?.ordered === true;
 	const entries: ListEntry[] = [];
 	let loose = false;
 	let i = start;
 	while (i < blocks.length) {
-		const block = blocks[i] as MarkdownBlock;
+		const block = blocks[i];
+		if (block?.kind !== "list") break;
 		const item = block.item;
-		if (block.kind !== "list" || item === undefined) break;
 		if (item.indent !== baseIndent || item.ordered !== ordered) break;
 		const contentIndent = baseIndent + item.marker.length + 1;
 		const content: string[] = [item.content];
 		for (const line of block.lines.slice(1)) content.push(stripIndent(line, contentIndent));
 		i += 1;
 		while (i < blocks.length) {
-			const nested = blocks[i] as MarkdownBlock;
-			if (nested.kind !== "list" || (nested.item?.indent ?? 0) <= baseIndent) break;
+			const nested = blocks[i];
+			if (nested?.kind !== "list" || nested.item.indent <= baseIndent) break;
 			// Shift the whole item, not just its marker: a continuation line left at its old
 			// indentation reads as the outer item's body when the scan one level down reads it.
-			const shift = Math.max(0, (nested.item?.indent ?? 0) - contentIndent);
+			const shift = Math.max(0, nested.item.indent - contentIndent);
 			for (const line of nested.lines) content.push(" ".repeat(shift) + line);
 			i += 1;
 		}

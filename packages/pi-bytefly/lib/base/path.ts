@@ -24,11 +24,10 @@
  * No runtime dependency beyond `node:path`.
  */
 
-import { isAbsolute, posix, relative, sep, win32 } from "node:path";
-import { stripControlChars } from "./text.ts";
+import { isAbsolute, posix, relative, sep } from "node:path";
+import { posixPath, stripControlChars } from "./text.ts";
 
-/** The separators a path may arrive with, taken from `node:path` rather than typed. */
-const SEPARATORS = [win32.sep, posix.sep] as const;
+export { posixPath };
 
 /**
  * Strip Pi's `@` file-mention prefix and any surrounding quotes from a target.
@@ -50,11 +49,6 @@ export function normalizeTarget(raw: string, options: { mention?: boolean } = {}
 		(unwrapped.startsWith('"') && unwrapped.endsWith('"')) || (unwrapped.startsWith("'") && unwrapped.endsWith("'"));
 	if (unwrapped.length >= 2 && quoted) unwrapped = unwrapped.slice(1, -1);
 	return unwrapped.trim();
-}
-
-/** `value` in the POSIX spelling this package prints, compares and encodes in. */
-export function posixPath(value: string): string {
-	return SEPARATORS.reduce((out, separator) => out.split(separator).join(posix.sep), value);
 }
 
 /** Whether `target` is `root` itself or sits underneath it. */
