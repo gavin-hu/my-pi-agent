@@ -35,6 +35,9 @@ export const POLICY_MODE_CHANNEL = "my-pi-agent/policy-mode";
 /** EventBus channel: plan asks whether a policy gate owner is present to collect its mode. */
 export const POLICY_GATE_CHANNEL = "my-pi-agent/policy-gate";
 
+/** EventBus channel: the capability block asks whether a sandbox provider is active for this session. */
+export const SANDBOX_PROVIDER_CHANNEL = "my-pi-agent/sandbox-provider";
+
 /** EventBus channel: `/bytefly` asks every loaded extension for its settings rows. */
 export const SETTINGS_CONTRIBUTION_CHANNEL = "my-pi-agent/settings-contribution";
 

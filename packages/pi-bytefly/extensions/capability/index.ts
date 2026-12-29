@@ -27,6 +27,7 @@ import {
 	type Verdict,
 } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { type RouteMatch, routeNudge, routeOf, routeRules } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
+import { collectSandboxBackend } from "@gavin-hu/pi-bytefly/lib/host/sandbox.ts";
 import { BASH_TOOL, JOB_TOOL, POWERSHELL_TOOL, TOOL_SEARCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import {
@@ -245,7 +246,7 @@ export default function capability(pi: ExtensionAPI): void {
 		return {
 			message: {
 				customType: CAPABILITY_CONTEXT_TYPE,
-				content: `${contractText()}\n${env}\npolicy   ${state.profile}\nsandbox  none`,
+				content: `${contractText()}\n${env}\npolicy   ${state.profile}\nsandbox  ${collectSandboxBackend(pi) ?? "none"}`,
 				display: false,
 			},
 		};
@@ -345,7 +346,7 @@ export default function capability(pi: ExtensionAPI): void {
 			}
 			const how = `profile ${state.profile}, snippets ${state.snippets ? "allowed" : "refused"}`;
 			const env = await environmentFor(ctx);
-			const status = `${how}\n${env}\npolicy   ${state.profile}\nsandbox  none`;
+			const status = `${how}\n${env}\npolicy   ${state.profile}\nsandbox  ${collectSandboxBackend(pi) ?? "none"}`;
 			const notice = state.profile === "off" ? status : `${status}\n\n${contractText()}`;
 			ctx.ui.notify(notice, "info");
 		},

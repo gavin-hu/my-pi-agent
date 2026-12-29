@@ -14,6 +14,7 @@ import {
 	registerPolicyMode,
 	type Mode,
 } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import { registerSandboxProvider } from "@gavin-hu/pi-bytefly/lib/host/sandbox.ts";
 import capability, { CAPABILITY_ASK_ENTRY, CAPABILITY_CONTEXT_TYPE, isCapabilityContext } from "./index.ts";
 
 type RawHandler = (event: unknown, ctx: unknown) => unknown;
@@ -409,5 +410,8 @@ describe("the /capability command and injected context", () => {
 		const content = (result?.message as { content?: string } | undefined)?.content ?? "";
 		expect(content).toContain("policy   workspace");
 		expect(content).toContain("sandbox  none");
+		registerSandboxProvider(gate.pi, () => "gondolin");
+		await gate.run("", gate.ctx());
+		expect(gate.notes.at(-1)?.text).toContain("sandbox  gondolin");
 	});
 });
