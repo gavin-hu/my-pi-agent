@@ -162,7 +162,7 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 				if (refused !== undefined) return refuse(action, refused);
 				// Before the join and before any mailbox read: a refused call has touched nothing, and a
 				// field that reaches an action which never reads it would otherwise be dropped in silence.
-				const stray = await strayFieldOf(action, args, TEAM_VERBS.fields);
+				const stray = await strayFieldOf(action, args as unknown as Record<string, unknown>, TEAM_VERBS.fields);
 				if (stray !== undefined) return refuse(action, stray, "validation");
 				try {
 					await bus.start(ctx);
@@ -328,7 +328,14 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 							// An inbox with nothing in it has no direction to speak of: the page says `Inbox empty.`,
 							// not `Nothing older.`, which would answer a question nobody asked.
 							const direction = page.unread.size === 0 ? "newer" : page.direction;
-							const read = formatRead(page.mail, page.remaining, page.unreadable, page.mail.at(-1)?.id, undefined, direction);
+							const read = formatRead(
+								page.mail,
+								page.remaining,
+								page.unreadable,
+								page.mail.at(-1)?.id,
+								undefined,
+								direction,
+							);
 							return textResult(read.text, {
 								action,
 								messages: page.mail,
@@ -344,16 +351,10 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 			return mirrorResult(result);
 		},
 
-		renderCall(args, theme, context) {
+		renderCall(rawArgs, theme, context) {
+			const args = rawArgs as Record<string, unknown>;
 			const action = typeof args.action === "string" && args.action.trim() !== "" ? args.action : "unknown";
-			return callLine(
-				theme,
-				context.lastComponent,
-				TOOL_NAME,
-				callSubject(action, args as Record<string, unknown>),
-				"end",
-				context.argsComplete,
-			);
+			return callLine(theme, context.lastComponent, TOOL_NAME, callSubject(action, args), "end", context.argsComplete);
 		},
 
 		renderResult(result, options, theme, context) {

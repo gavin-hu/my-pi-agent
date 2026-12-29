@@ -9,7 +9,13 @@
 import { Type } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import { CARD_ACTIONS } from "../tool/verbs.ts";
-import { ActorSchema, CardSchema, DeliveryFailureSchema, RoundSummarySchema, VerificationSchema } from "../tool/wire.ts";
+import {
+	ActorSchema,
+	CardSchema,
+	DeliveryFailureSchema,
+	RoundSummarySchema,
+	VerificationSchema,
+} from "../tool/wire.ts";
 
 const ArchivedFailure = Type.Object({
 	card: Type.String(),

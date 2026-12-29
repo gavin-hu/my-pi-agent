@@ -109,7 +109,7 @@ export function createMailDoors(seams: MailDoorSeams, limit: number = MAX_LIMIT)
 			seams.markReported(ids);
 			const cleared = await store.clearTold({ ids, own: me.id });
 			if (cleared.length > 0) await seams.refresh();
-			return cleared;
+			return [...cleared];
 		},
 	};
 }

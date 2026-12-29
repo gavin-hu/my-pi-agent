@@ -150,7 +150,7 @@ describe("runCard", () => {
 		});
 		expect(failed(stray)).toBe(true);
 		expect(textOf(stray)).toContain("does not act on goal");
-		expect(textOf(stray)).toContain("`contract` takes it");
+		expect(textOf(stray)).toContain("belongs to no action");
 	});
 
 	test("refuses a contract without a plan path, and names the plan call", async () => {

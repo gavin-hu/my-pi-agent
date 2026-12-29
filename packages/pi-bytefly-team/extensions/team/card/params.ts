@@ -96,7 +96,10 @@ const CONTRACT = Type.Object(
 			description:
 				"`contract`, required: the approved plan file, as `plan` action `write` returned it after `plan` action `present` approved it.",
 		}),
-		goal: Type.String({ maxLength: MAX_CONTRACT, description: "`contract`, required: what the feature is for, one line." }),
+		goal: Type.String({
+			maxLength: MAX_CONTRACT,
+			description: "`contract`, required: what the feature is for, one line.",
+		}),
 		acceptance: Type.String({
 			maxLength: MAX_CONTRACT,
 			description: "`contract`, required: how a reader can tell it is done, one line.",
@@ -152,7 +155,9 @@ const DEFS = [
 		doc: "sets finished cards aside — `id` or `olderThan`, never one an open card waits on",
 		params: {
 			id: ID,
-			olderThan: Type.String({ description: "`sweep`: only cards finished at least this long ago; absent sweeps all." }),
+			olderThan: Type.String({
+				description: "`sweep`: only cards finished at least this long ago; absent sweeps all.",
+			}),
 		},
 	},
 	{
@@ -274,7 +279,10 @@ const DEFS = [
 				maxLength: MAX_CONTRACT,
 				description: "`close` to `done`: why, for an unsigned merge on the chain; not with `landed`.",
 			}),
-			landed: Type.String({ maxLength: 40, description: "`close` to `done`: a merge no chain names; not with `instruction`." }),
+			landed: Type.String({
+				maxLength: 40,
+				description: "`close` to `done`: a merge no chain names; not with `instruction`.",
+			}),
 		},
 	},
 	{

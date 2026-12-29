@@ -62,7 +62,10 @@ const KEY = Type.String({
 	...REFERENCE_SCHEMA,
 });
 const REPLY_TO = Type.String({ description: '`send` with `kind: "message"`: an ask you saw.', ...REFERENCE_SCHEMA });
-const ABOUT = Type.String({ description: "`send`: a card or phrase; required for a `handoff`.", maxLength: MAX_REFERENCE });
+const ABOUT = Type.String({
+	description: "`send`: a card or phrase; required for a `handoff`.",
+	maxLength: MAX_REFERENCE,
+});
 const PATHS = Type.Array(Type.String(), {
 	minItems: MIN_PATHS,
 	maxItems: MAX_CLAIM_PATHS,

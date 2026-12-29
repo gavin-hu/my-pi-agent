@@ -182,7 +182,8 @@ function staticClosureOf(entry: string, packs: readonly Pack[]): string[] {
  */
 const BASELINE: Readonly<Record<string, number>> = {
 	"packages/pi-bytefly-code/extensions/codebase/index.ts": 40,
-	"packages/pi-bytefly-team/extensions/team/index.ts": 127,
+	// team: +1 for tool/define.ts, the shared VerbDef surface that keeps schemas/tables/docs one source.
+	"packages/pi-bytefly-team/extensions/team/index.ts": 128,
 	"packages/pi-bytefly-wechat/extensions/wechat/index.ts": 50,
 	"packages/pi-bytefly/extensions/bytefly/index.ts": 111,
 	"packages/pi-bytefly/extensions/capability/index.ts": 30,

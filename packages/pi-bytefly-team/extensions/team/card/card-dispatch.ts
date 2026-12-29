@@ -563,7 +563,9 @@ async function freshEvidence(
 	const facts = await treeOf(call.pi, call.store.config().landMode)(cwd).catch(() => undefined);
 	if (facts !== undefined) {
 		if (facts.dirty !== undefined && facts.dirty.length > 0) {
-			return { error: `the fresh verify run is stale: the tree now has uncommitted work — rerun \`card verify ${raw}\`.` };
+			return {
+				error: `the fresh verify run is stale: the tree now has uncommitted work — rerun \`card verify ${raw}\`.`,
+			};
 		}
 		if (cached.sha !== undefined && facts.sha !== undefined && cached.sha !== facts.sha) {
 			return {

@@ -443,7 +443,7 @@ export function wakeText(debt: Debt): string | undefined {
 		return `dispatch: ${debt.ref} "${debt.title ?? debt.ref}" is ready in the pool — \`card take ${debt.cardId}\`.`;
 	}
 	if (debt.kind === "review" && debt.cardId !== undefined) {
-		return `dispatch: ${debt.ref} "${debt.title ?? debt.ref}" awaits review — \`card show ${debt.cardId}\`, then \`card sign ${debt.cardId}\`.`;
+		return `dispatch: ${debt.ref} "${debt.title ?? debt.ref}" awaits review — \`card show ${debt.cardId}\`, then \`card verify ${debt.cardId}\` and \`card review ${debt.cardId}\`.`;
 	}
 	return undefined;
 }
@@ -454,7 +454,7 @@ export function escalationText(debt: Debt): string {
 		return `dispatch: ${debt.ref} "${debt.title ?? debt.ref}" is ready and no idle session can take it — \`card take ${debt.cardId}\`.`;
 	}
 	if (debt.kind === "review" && debt.cardId !== undefined) {
-		return `dispatch: ${debt.ref} "${debt.title ?? debt.ref}" awaits review and no idle reviewer can take it — \`card sign ${debt.cardId}\`.`;
+		return `dispatch: ${debt.ref} "${debt.title ?? debt.ref}" awaits review and no idle reviewer can take it — \`card verify ${debt.cardId}\`, then \`card review ${debt.cardId}\` (or \`/board sign ${debt.cardId}\`).`;
 	}
 	const from = debt.askFromLabel ?? debt.askFrom ?? "a peer";
 	return `dispatch: ask ${debt.ref} from ${from} is unanswered and no session can take it — \`team read\`.`;

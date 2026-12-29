@@ -94,17 +94,15 @@ export type { SessionMode };
 export const NOT_ON_BUS = "this session is not on the bus — `/team join` puts it on.";
 
 type SessionAction =
-	| "join"
-	| "leave"
-	| "name"
 	| "claim"
 	| "unclaim"
-	| "status"
-	| "state"
+	| "standing"
+	| "seat"
 	| "send"
 	| "read"
-	| "withdraw"
-	| "discard";
+	| "ack"
+	| "withdrawAsk"
+	| "discardMail";
 
 /**
  * The mail's kinds, and the field they are written in, are `extensions/team/session/mail.ts`'s — the one
@@ -114,17 +112,15 @@ type SessionAction =
 export type { MessageKind } from "../session/mail.ts";
 
 const ACTIONS: readonly SessionAction[] = [
-	"join",
-	"leave",
-	"name",
 	"claim",
 	"unclaim",
-	"status",
-	"state",
+	"standing",
+	"seat",
 	"send",
 	"read",
-	"withdraw",
-	"discard",
+	"ack",
+	"withdrawAsk",
+	"discardMail",
 ];
 
 /** The session mode as the record stores it. */

@@ -11,7 +11,12 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { textResult, toolError, type ToolFailure, type ToolResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import {
+	failedResult,
+	textResult,
+	type ToolFailure,
+	type ToolResult,
+} from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import type { BoardSessionBase } from "../card/session-base.ts";
 import type { LeadFacts, LeadRead } from "./context.ts";
 import type { BoardDetails } from "../card/answer.ts";
@@ -40,7 +45,7 @@ export function stateUnreadable(error: string): string {
  * this process is not.
  */
 export function stateStale(): string {
-	return "the seat's read answered a shape this build does not know — a session carrying half of one build, not a round with nothing on it. Restart the session, then `team state` again";
+	return "the seat's read answered a shape this build does not know — a session carrying half of one build, not a round with nothing on it. Restart the session, then `team seat` again";
 }
 
 /** What a stale answer narrows to, beside the two halves `leadFacts` answers in this build. */
@@ -135,5 +140,6 @@ export async function readState(
 		});
 	}
 	const message = "stale" in read ? stateStale() : stateUnreadable(read.error);
-	return toolError<SeatReadDetails>(message, { action: "seat", me: input.me, error: message });
+	const details: SeatReadDetails = { action: "seat", me: input.me, error: message };
+	return failedResult(`Error: ${message}`, details);
 }

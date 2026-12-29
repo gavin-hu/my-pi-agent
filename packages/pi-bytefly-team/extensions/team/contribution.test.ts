@@ -56,7 +56,8 @@ describe("the team verb tables", () => {
 		expect(isReadAction(TEAM_VERBS, "standing")).toBe(true);
 		expect(isReadAction(TEAM_VERBS, "send")).toBe(false);
 		for (const verb of TEAM_ACTIONS) expect(isWorkAction(TEAM_VERBS, verb), verb).toBe(false);
-		for (const verb of CARD_ACTIONS) expect(isWorkAction(CARD_VERBS, verb), verb).toBe(verb === "land" || verb === "verify");
+		for (const verb of CARD_ACTIONS)
+			expect(isWorkAction(CARD_VERBS, verb), verb).toBe(verb === "land" || verb === "verify");
 		expect(isWorkAction(CARD_VERBS, "present", { sign: "review" })).toBe(false);
 		expect(isWorkAction(CARD_VERBS, "land")).toBe(true);
 		expect(isPresentedRun({ sign: "review" })).toBe(true);

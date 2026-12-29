@@ -304,7 +304,7 @@ export const SIGN_WORDS: Record<SignKind, SignWords> = {
 	approve: {
 		holder: "Its contract is signed by somebody who does not hold it.",
 		missing: (id) =>
-			`#${id} is in plan; its contract is not approved yet. \`card\` action \`present\` asks, and the pen signs it: \`/board sign ${id}\`, or \`card sign ${id}\` on a \`lead\` board.`,
+			`#${id} is in plan; its contract is not approved yet. \`card\` action \`present\` asks, and the pen signs it: \`/board sign ${id}\`, or \`card approve ${id}\` on a \`lead\` board.`,
 		signed: (card, by) =>
 			`Signature: #${card.id} "${card.title}" — its contract is approved by ${by}.\n` +
 			`Next: the approval opens \`execute\`; \`card\` action \`present\` asks the spot-check, the pen signs, and only the seat lands \`done\` (\`/board land ${card.id}\` at a keyboard).`,
@@ -312,7 +312,7 @@ export const SIGN_WORDS: Record<SignKind, SignWords> = {
 	review: {
 		holder: "A card is spot-checked by somebody who does not hold it.",
 		missing: (id) =>
-			`#${id} has no spot-check recorded: \`card\` action \`present\` presents the run, and the pen signs it: \`/board sign ${id}\`, or \`card sign ${id}\` on a \`lead\` board.`,
+			`#${id} has no spot-check recorded: \`card\` action \`present\` presents the run, and the pen signs it: \`/board sign ${id}\`, or \`card review ${id}\` on a \`lead\` board (after a fresh \`card verify\`).`,
 		// Two signs, two announcements: a spot-check opens the last move, while one made by
 		// instruction is already the close, so telling its owner that `done` is open would send it
 		// after a move its card made before the sign existed.
@@ -349,11 +349,14 @@ export const HAND_WORDS_JS = JSON.stringify(HAND_WORDS);
  * independent reviewer hand, which `sign` distinguishes from an approval's pen-only gate.
  */
 export function signNext(id: string, hand: PenHand, sign?: SignKind): string {
+	const verb = sign === "review" ? "review" : "approve";
 	const pen =
 		hand === "seat"
-			? `the seat signs it: \`card sign ${id}\``
+			? `the seat signs it: \`card ${verb} ${id}\``
 			: hand === "unheld"
 				? `the seat signs it, and this session holds none: \`/lead take\` at a keyboard, or \`/board sign ${id}\``
 				: `a person signs it: \`/board sign ${id}\``;
-	return sign === "review" ? `${pen} · or an independent session as reviewer: \`card sign ${id}\`` : pen;
+	return sign === "review"
+		? `${pen} · or an independent session as reviewer: \`card verify ${id} root <path>\`, then \`card review ${id}\``
+		: pen;
 }
