@@ -56,6 +56,11 @@ function expandHome(raw: string): string {
 	return raw;
 }
 
+/** The normalized identity of a command path: home-expanded, absolute against `root`, case-folded on Windows. */
+export function normalizeEffectPath(path: string, root: string, platform: NodeJS.Platform = process.platform): string {
+	return foldPath(platform)(resolve(root, expandHome(path)));
+}
+
 /** The canonical spelling of a path, resolving the nearest existing ancestor for a target not made yet. */
 function canonical(raw: string, root: string): string {
 	const expanded = expandHome(raw);

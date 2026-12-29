@@ -7,7 +7,7 @@ import { describe, expect, test } from "bun:test";
 import type { PathScope } from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
 import { stack, type ToolInfo } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { BASH_TOOL, POWERSHELL_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import { capabilityMode, type CapabilityProfileOptions } from "./profile.ts";
+import { capabilityMode, selectorOf, type CapabilityProfileOptions } from "./profile.ts";
 
 const scope = (path: string): PathScope => {
 	if (path.includes(".ssh")) return "secret";
@@ -165,5 +165,44 @@ describe("configured rules", () => {
 		]);
 		expect(answer.tier).toBe("allow");
 		expect(answer.why).toContain("fit the workspace profile");
+	});
+
+	test("normalizes fs rule paths so a stored absolute path matches a relative command path", () => {
+		const answer = verdict("workspace", "echo x > file.ts", [
+			{
+				effect: "fs.write",
+				scope: "workspace",
+				path: "./file.ts",
+				tier: "deny",
+				clause: "No writes.",
+				ruleId: "no-write",
+			},
+		]);
+		expect(answer.tier).toBe("deny");
+		expect(answer.why).toBe("No writes.");
+	});
+});
+
+describe("repository grant selectors", () => {
+	test("refuses broad atoms while keeping session keys", () => {
+		expect(selectorOf({ kind: "unknown", why: "x" })).toBeUndefined();
+		expect(selectorOf({ kind: "resource.walk", root: "disk" })).toBeUndefined();
+		expect(selectorOf({ kind: "net.read" })).toBeUndefined();
+		expect(selectorOf({ kind: "net.write" })).toBeUndefined();
+		expect(selectorOf({ kind: "net.read", host: "example.test" })).toEqual({
+			effect: "net.read",
+			host: "example.test",
+		});
+		const walk = verdict("workspace", "find / -name x");
+		expect(walk.tier).toBe("ask");
+		expect(walk.key).toBe("capability:resource.walk");
+		expect(walk.selector).toBeUndefined();
+		expect(walk.hint).toBeUndefined();
+	});
+
+	test("normalizes fs selector paths against the workspace root", () => {
+		expect(
+			selectorOf({ kind: "fs.write", scope: "workspace", path: "./a/../b.txt" }, { root: "/repo", platform: "linux" }),
+		).toEqual({ effect: "fs.write", scope: "workspace", path: "/repo/b.txt" });
 	});
 });

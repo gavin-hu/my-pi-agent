@@ -8,41 +8,26 @@
 
 import { atomLabel, type EffectAtom } from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
 import type { Verdict } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
-import { BASH_TOOL, POWERSHELL_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import { capabilityMode, type CapabilityProfileOptions } from "./profile.ts";
-import { effectsOf } from "./shell/effects.ts";
-import { existsIn, scopeResolver } from "./shell/scope.ts";
+import { judgeCommand, type CapabilityProfileOptions, type ShellFlavor } from "./profile.ts";
 
 /** What `explain` needs: the profile options and the shell grammar the command is written in. */
 export interface ExplainOptions extends CapabilityProfileOptions {
-	shell?: "posix" | "powershell" | "cmd";
+	shell?: ShellFlavor;
 }
 
 /** One explanation: the atoms the walker read and the verdict the profile returned. */
 export interface Explanation {
 	profile: CapabilityProfileOptions["profile"];
-	shell: "posix" | "powershell" | "cmd";
+	shell: ShellFlavor;
 	atoms: readonly EffectAtom[];
 	verdict: Verdict;
 }
 
-/** Explain one command without running it. */
+/** Explain one command without running it, through the same extractor and verdict path as the gate. */
 export function explainCommand(command: string, options: ExplainOptions): Explanation {
 	const shell = options.shell ?? "posix";
-	const platform = options.platform ?? process.platform;
-	const scope = options.scope ?? scopeResolver({ root: options.root, platform });
-	const exists = options.exists ?? existsIn(options.root, platform);
-	const atoms = effectsOf(command, { scope, exists, shell });
-	const mode = capabilityMode(options);
-	const toolName = shell === "powershell" ? POWERSHELL_TOOL : BASH_TOOL;
-	const verdict =
-		mode.judge?.(toolName, { command }, undefined) ??
-		({
-			tier: "allow",
-			why: `The command has no effects under the ${options.profile} profile.`,
-			effects: [],
-		} as Verdict);
-	return { profile: options.profile, shell, atoms, verdict };
+	const decision = judgeCommand(command, { ...options, shell });
+	return { profile: options.profile, shell, atoms: decision.atoms, verdict: decision.verdict };
 }
 
 /** Render one explanation for the terminal. */

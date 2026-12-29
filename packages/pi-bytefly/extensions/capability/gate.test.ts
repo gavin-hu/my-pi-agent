@@ -233,6 +233,20 @@ describe("the tool_call gate", () => {
 		]);
 	});
 
+	test("offers no repository grant for broad atoms while session and once stay available", async () => {
+		const gate = harness(async () => undefined);
+		const tui = gate.ctx({ mode: "tui", hasUI: true });
+		expect((await gate.call(bash("find / -name x"), tui))?.block).toBe(true);
+		expect(gate.titles[0]?.choices).toEqual([ASK_CHOICES[0], ASK_CHOICES[1], ASK_CHOICES[2]]);
+		const unknown = harness(async () => ASK_CHOICES[1]);
+		const unknownTui = unknown.ctx({ mode: "tui", hasUI: true });
+		expect(
+			await unknown.call({ toolName: "powershell", input: { command: "Get-ChildItem" } }, unknownTui),
+		).toBeUndefined();
+		expect(unknown.titles[0]?.choices).toEqual([ASK_CHOICES[0], ASK_CHOICES[1], ASK_CHOICES[2]]);
+		expect(unknown.entries).toEqual([{ customType: CAPABILITY_ASK_ENTRY, data: { key: "capability:unknown" } }]);
+	});
+
 	test("writes a repository grant, applies it on the next session, and revokes it", async () => {
 		const agentDir = mkdtempSync(join(tmpdir(), "bytefly-capability-agent-"));
 		const previous = process.env.PI_CODING_AGENT_DIR;

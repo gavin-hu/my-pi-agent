@@ -19,6 +19,7 @@ import {
 	removeCapabilityGrant,
 } from "./config.ts";
 import type { Verdict } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import { normalizeEffectPath } from "./shell/scope.ts";
 
 const tempRoot = mkdtempSync(join(tmpdir(), "bytefly-capability-config-"));
 const WORKTREE_ENV = ["PI_WORKTREE_ROOT", "PI_WORKTREE_BRANCH", "PI_WORKTREE_MAIN"] as const;
@@ -169,8 +170,72 @@ describe("loading and writing the user document", () => {
 		// Another repository does not see the grant.
 		const other = freshDirs("other");
 		expect(loadCapabilityState(other.root, { agentDir }).rules).toEqual([]);
-		expect(removeCapabilityGrant(grant.ruleId as string, { agentDir })).toBe(true);
-		expect(removeCapabilityGrant(grant.ruleId as string, { agentDir })).toBe(false);
+		expect(removeCapabilityGrant(repo, grant.ruleId as string, { agentDir })).toBe(true);
+		expect(removeCapabilityGrant(repo, grant.ruleId as string, { agentDir })).toBe(false);
 		expect(readUserCapabilityLayer({ agentDir }).grants).toEqual([]);
+	});
+
+	test("coexists the same grant id in two repositories and isolates revoke", () => {
+		const first = freshDirs("coexist-a");
+		const second = freshDirs("coexist-b");
+		const repoA = capabilityRepoRoot(first.root);
+		const repoB = capabilityRepoRoot(second.root);
+		const verdict: Verdict = {
+			tier: "ask",
+			why: "The command runs content from the network.",
+			key: "capability:process.exec:remote-content:sh",
+			selector: { effect: "process.exec", origin: "remote-content", program: "sh" },
+		};
+		const grantA = grantForVerdict(verdict, repoA);
+		const grantB = grantForVerdict(verdict, repoB);
+		if (grantA === undefined || grantB === undefined) return;
+		addCapabilityGrant(grantA, { agentDir: first.agentDir });
+		addCapabilityGrant(grantB, { agentDir: first.agentDir });
+		expect(readUserCapabilityLayer({ agentDir: first.agentDir }).grants).toEqual([grantA, grantB]);
+		expect(loadCapabilityState(first.root, { agentDir: first.agentDir }).rules).toContainEqual(grantA);
+		expect(loadCapabilityState(first.root, { agentDir: first.agentDir }).rules).not.toContainEqual(grantB);
+		expect(loadCapabilityState(second.root, { agentDir: first.agentDir }).rules).toContainEqual(grantB);
+		const id = grantA.ruleId as string;
+		expect(removeCapabilityGrant(repoA, id, { agentDir: first.agentDir })).toBe(true);
+		expect(readUserCapabilityLayer({ agentDir: first.agentDir }).grants).toEqual([grantB]);
+		expect(loadCapabilityState(first.root, { agentDir: first.agentDir }).rules).toEqual([]);
+		expect(removeCapabilityGrant(repoB, id, { agentDir: first.agentDir })).toBe(true);
+		expect(readUserCapabilityLayer({ agentDir: first.agentDir }).grants).toEqual([]);
+	});
+
+	test("keeps a legacy grant without a repo readable, applicable and revocable", () => {
+		const { root, agentDir } = freshDirs("legacy");
+		const legacy = {
+			effect: "process.exec",
+			tier: "allow",
+			origin: "remote-content",
+			program: "sh",
+			ruleId: "legacy",
+		} as const;
+		writeFileSync(join(agentDir, "bytefly.json"), JSON.stringify({ capability: { grants: [legacy] } }));
+		expect(readUserCapabilityLayer({ agentDir }).grants).toEqual([legacy]);
+		const loaded = loadCapabilityState(root, { agentDir });
+		expect(loaded.grants).toEqual([legacy]);
+		expect(loaded.rules).toContainEqual(legacy);
+		const repo = capabilityRepoRoot(root);
+		expect(removeCapabilityGrant(repo, "legacy", { agentDir })).toBe(true);
+		expect(readUserCapabilityLayer({ agentDir }).grants).toEqual([]);
+	});
+
+	test("stores a normalized absolute path for an fs grant", () => {
+		const { root, agentDir } = freshDirs("fs-path");
+		const repo = capabilityRepoRoot(root);
+		const verdict: Verdict = {
+			tier: "ask",
+			why: "The command writes outside the workspace.",
+			key: "capability:fs.write:outside:./sub/../note.txt",
+			selector: { effect: "fs.write", scope: "workspace", path: "./sub/../note.txt" },
+		};
+		const grant = grantForVerdict(verdict, repo);
+		expect(grant?.path).toBe(normalizeEffectPath("./sub/../note.txt", repo));
+		expect(grant?.path?.endsWith("note.txt")).toBe(true);
+		if (grant === undefined) return;
+		addCapabilityGrant(grant, { agentDir });
+		expect(loadCapabilityState(root, { agentDir }).rules).toContainEqual(grant);
 	});
 });
