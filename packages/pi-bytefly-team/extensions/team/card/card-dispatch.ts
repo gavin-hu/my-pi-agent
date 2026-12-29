@@ -18,7 +18,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { cardArg, cardRef, type Card } from "../board/card.ts";
 import { signNext } from "../board/contract.ts";
-import { penHand, signMark, signWord } from "../board/sign.ts";
+import { penHand, signMark } from "../board/sign.ts";
 import { parkEscalation } from "../escalation/ledger.ts";
 import { effectiveAuthority } from "../board/settings.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
@@ -27,7 +27,9 @@ import { repoStateFor } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import { createDeliver } from "../session/client.ts";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { CARD_VERBS, type CardAction } from "../tool/verbs.ts";
+import type { Verification } from "../board/verification.ts";
 import { refusal } from "./answer.ts";
+
 import { type CallResult, type CallSeams, deliverFor, type Opened, openCall } from "./call.ts";
 import { handCard } from "./hand.ts";
 import type { CardArgs } from "./params.ts";
@@ -35,6 +37,7 @@ import { reviewGate } from "./lead.ts";
 import { claimNext } from "./row.ts";
 import { claimTreeNote, worktreePremise, worktreeRequiredRefusal } from "./worktree.ts";
 import type { BoardSession } from "./session.ts";
+import type { WriteReport } from "./writes.ts";
 
 /** What one call hands the card's dispatch: the tool's seams, the session, and the arguments. */
 export interface CardInput {
@@ -144,10 +147,14 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 				return await call.write({ kind: "note", text: args.note });
 			case "contract":
 				return await contract(call, args);
+			case "verify":
+				return await verifyCard(call, raw, args);
 			case "present":
 				return await presentCard(call, raw, args);
-			case "sign":
-				return await signCard(call, raw);
+			case "approve":
+				return await approveCard(call, raw, args);
+			case "review":
+				return await reviewCard(call, raw, args);
 			case "resign":
 				return await resignCard(call, raw);
 			case "hand": {
@@ -313,6 +320,9 @@ async function closeCard(call: CardCall, raw: string, args: CardArgs): Promise<C
 		const sentence = card.lane === "blocked" ? `${ref} is parked; ${route}.` : `${ref} is in ${card.lane}; ${route}.`;
 		return refusal(call.action, call.me, sentence, card);
 	}
+	if (args.landed !== undefined && args.instruction !== undefined) {
+		return refusal(call.action, call.me, "`close` names one ending: `landed` or `instruction`, not both.", card);
+	}
 	// A landing the card names is validated before the chain is read: a bad argument costs no git call,
 	// and the check that needs the branch stays in the rule.
 	const declaration = args.landed === undefined ? undefined : await call.closingDeclaration(raw, args.landed, "done");
@@ -470,14 +480,16 @@ async function presentCard(call: CardCall, raw: string, args: CardArgs): Promise
 			card,
 		);
 	}
-	// The plan proof and the run are the same two facts the sign used to carry — the report a person
-	// reads — and a red check still writes nothing, which is what keeps it from asking.
+	// The plan proof and the fresh verify run are the two facts a presentation carries; a presentation
+	// never starts a process itself: `card verify` ran it and left the evidence in the session cache.
 	const artifact = sign === "approve" ? (await call.proofOf(raw)).artifact : undefined;
-	const evidence = sign === "review" ? await call.verifiedFor(call.store, raw, args.root) : undefined;
-	if (evidence !== undefined && "error" in evidence) return refusal(call.action, call.me, evidence.error);
-	// The moment the ask is stamped: read after the run, because the presentation is evidence for a card
-	// at this moment — a reading taken before the command would stamp the ask before the run it carries.
-	const at = call.runtime.now();
+	let evidence: { verified: Verification } | undefined;
+	if (sign === "review") {
+		const fresh = await freshEvidence(call, raw, args.root, call.takeVerification(raw, args.root));
+		if ("error" in fresh) return refusal(call.action, call.me, fresh.error, card);
+		evidence = { verified: fresh.verified };
+	}
+	const at = call.now;
 	const ran = ranClause(evidence?.verified);
 	// A review signs the merge's words as well as the run: the subject is derived here, printed for the
 	// signer, and re-derived by `land` so the artifact nobody can repair is the one the pen read.
@@ -534,68 +546,121 @@ async function resignCard(call: CardCall, raw: string): Promise<CallResult> {
 	);
 }
 
-async function signCard(call: CardCall, raw: string): Promise<CallResult> {
-	const { args } = call;
+/** Consume a session verification and prove it still names the tree the card is in. */
+async function freshEvidence(
+	call: CardCall,
+	raw: string,
+	root: string | undefined,
+	cached: Verification | undefined,
+): Promise<{ verified: Verification } | { error: string }> {
+	if (cached === undefined) {
+		return {
+			error: `${cardRef(raw)} has no fresh verify run for this tree — call \`card verify ${raw}${root === undefined ? "" : ` root: ${JSON.stringify(root)}`}\` first, then retry.`,
+		};
+	}
+	const cwd = call.verificationRoot(root);
+	const { treeOf } = await import("./verify.ts");
+	const facts = await treeOf(call.pi, call.store.config().landMode)(cwd).catch(() => undefined);
+	if (facts !== undefined) {
+		if (facts.dirty !== undefined && facts.dirty.length > 0) {
+			return { error: `the fresh verify run is stale: the tree now has uncommitted work — rerun \`card verify ${raw}\`.` };
+		}
+		if (cached.sha !== undefined && facts.sha !== undefined && cached.sha !== facts.sha) {
+			return {
+				error: `the fresh verify run is stale: the tree moved from ${cached.sha.slice(0, 8)} to ${facts.sha.slice(0, 8)} — rerun \`card verify ${raw}\`.`,
+			};
+		}
+		if (cached.tree !== undefined && facts.tree !== undefined && cached.tree !== facts.tree) {
+			return { error: `the fresh verify run is stale: the tree changed — rerun \`card verify ${raw}\`.` };
+		}
+	}
+	return { verified: cached };
+}
+
+/** `verify`: the one verb that runs the contract's acceptance command, remembering its evidence in-session. */
+async function verifyCard(call: CardCall, raw: string, args: CardArgs): Promise<CallResult> {
+	const card = await call.store.read(raw).catch(() => undefined);
+	if (card === undefined) return refusal(call.action, call.me, `${cardRef(raw)} does not exist.`);
+	if (card.contract?.verify === undefined) {
+		return refusal(call.action, call.me, `${cardRef(card.id)} has no contract verify command to run.`, card);
+	}
+	const evidence = await call.verifiedFor(call.store, raw, args.root, "reviewer");
+	if (evidence === undefined) {
+		return refusal(call.action, call.me, `${cardRef(card.id)} has no contract verify command to run.`, card);
+	}
+	if ("error" in evidence) return refusal(call.action, call.me, evidence.error, card);
+	call.rememberVerification(raw, evidence.verified, args.root);
+	return textResult(
+		`Verified ${cardRef(card.id)}: ${evidence.verified.cmd} exited ${evidence.verified.exit} in ${evidence.verified.root ?? "this tree"}.`,
+		{ action: call.action, me: call.me, card, verified: evidence.verified },
+	);
+}
+
+/** The signature notice shared by `approve` and `review`. */
+function signatureNotice(call: CardCall, at: number): WriteReport {
+	return {
+		notice: async (current, result) => {
+			if (!result.ok || (result.notice !== "approve" && result.notice !== "review")) return undefined;
+			const { settleNotice } = await call.runtime.defer.notices.get();
+			const settled = await settleNotice({
+				store: call.store,
+				card: current,
+				kind: result.notice,
+				actor: call.me,
+				ctx: call.ctx,
+				deliver: deliverFor(call.pi, call.deps),
+				at,
+				by: signMark(call.me).by,
+				audience: {
+					roster: () => call.runtime.roster(call.ctx.cwd),
+					now: () => call.runtime.now(),
+				},
+			});
+			return { ...(settled.card === undefined ? {} : { card: settled.card }), line: settled.line };
+		},
+	};
+}
+
+/** `approve`: the plan's contract approval, as the pen allows; no process runs. */
+async function approveCard(call: CardCall, raw: string, args: CardArgs): Promise<CallResult> {
 	const card = await call.store.read(raw);
 	if (card === undefined) return refusal(call.action, call.me, `${cardRef(raw)} does not exist.`);
-	const sign = signWord(card);
+	const artifact = (await call.proofOf(raw)).artifact;
+	const written = await call.write(
+		{
+			kind: "approve",
+			...(artifact === undefined ? {} : { artifact }),
+			...(args.note === undefined ? {} : { text: args.note }),
+		},
+		signatureNotice(call, call.now),
+		call.now,
+	);
+	return { ...written, details: { ...written.details, sign: "approve" } };
+}
+
+/** `review`: the spot-check; an independent reviewer consumes its own fresh `verify` run. */
+async function reviewCard(call: CardCall, raw: string, args: CardArgs): Promise<CallResult> {
+	const card = await call.store.read(raw);
+	if (card === undefined) return refusal(call.action, call.me, `${cardRef(raw)} does not exist.`);
 	const authority = effectiveAuthority(call.store.config().authority, card.contract);
-	// An approval covers the plan as well as its wording, so the proof is taken here as `present` takes it.
-	const artifact = sign === "approve" ? (await call.proofOf(raw)).artifact : undefined;
-	// An independent reviewer signs its own run, not the holder's presentation: ask the gate first, run
-	// only if it will answer as reviewer, and hand the evidence to the state machine under its lock.
-	let verified: unknown;
+	let verified: Verification | undefined;
 	let ran = false;
-	if (sign === "review") {
-		const gate = reviewGate(card, call.me, args.note, call.ownerLabel, authority);
-		if (!("error" in gate) && gate.authority === "reviewer") {
-			const evidence = await call.verifiedFor(call.store, raw, args.root, "reviewer");
-			if (evidence !== undefined && "error" in evidence) return refusal(call.action, call.me, evidence.error);
-			verified = evidence?.verified;
-			ran = verified !== undefined;
-		}
+	const gate = reviewGate(card, call.me, args.note, call.ownerLabel, authority);
+	if (!("error" in gate) && gate.authority === "reviewer") {
+		const fresh = await freshEvidence(call, raw, args.root, call.takeVerification(raw, args.root));
+		if ("error" in fresh) return refusal(call.action, call.me, fresh.error, card);
+		verified = fresh.verified;
+		ran = true;
 	}
 	const at = ran ? call.runtime.now() : call.now;
 	const written = await call.write(
-		sign === "approve"
-			? {
-					kind: "approve",
-					...(artifact === undefined ? {} : { artifact }),
-					...(args.note === undefined ? {} : { text: args.note }),
-				}
-			: {
-					kind: "review",
-					...(args.note === undefined ? {} : { text: args.note }),
-					...(verified === undefined ? {} : { verified }),
-				},
-		// A sign owes its owner the message, by the same body the keyboard's door sends it: a tool that
-		// signed in silence would be a gate nobody heard open.
 		{
-			notice: async (current, result) => {
-				// A sign owes one of the two sign notices and nothing else: the op this verb writes cannot
-				// produce another kind, so a wider answer is this door's mistake rather than a message.
-				if (!result.ok || (result.notice !== "approve" && result.notice !== "review")) return undefined;
-				const { settleNotice } = await call.runtime.defer.notices.get();
-				const settled = await settleNotice({
-					store: call.store,
-					card: current,
-					kind: result.notice,
-					actor: call.me,
-					ctx: call.ctx,
-					deliver: deliverFor(call.pi, call.deps),
-					at,
-					by: signMark(call.me).by,
-					audience: {
-						roster: () => call.runtime.roster(call.ctx.cwd),
-						now: () => call.runtime.now(),
-					},
-				});
-				return { ...(settled.card === undefined ? {} : { card: settled.card }), line: settled.line };
-			},
+			kind: "review",
+			...(args.note === undefined ? {} : { text: args.note }),
+			...(verified === undefined ? {} : { verified }),
 		},
+		signatureNotice(call, at),
 		at,
 	);
-	// The gate this call answered, as `present` reports the one it asked: the todo nudge tells a sign from
-	// an ask, and a lane change from either.
-	return { ...written, details: { ...written.details, sign } };
+	return { ...written, details: { ...written.details, sign: "review" } };
 }

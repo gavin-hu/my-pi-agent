@@ -9,7 +9,7 @@
 import { Type } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import { CARD_ACTIONS } from "../tool/verbs.ts";
-import { ActorSchema, CardSchema, DeliveryFailureSchema, RoundSummarySchema } from "../tool/wire.ts";
+import { ActorSchema, CardSchema, DeliveryFailureSchema, RoundSummarySchema, VerificationSchema } from "../tool/wire.ts";
 
 const ArchivedFailure = Type.Object({
 	card: Type.String(),
@@ -39,6 +39,7 @@ export const CardOutput = Type.Object({
 	notListening: Type.Optional(Type.Array(Type.String())),
 	quiet: Type.Optional(Type.Array(Type.String())),
 	sign: Type.Optional(StringEnum(["approve", "review"] as const)),
+	verified: Type.Optional(VerificationSchema),
 	round: Type.Optional(RoundSummarySchema),
 	dropped: Type.Optional(Type.String()),
 	archive: Type.Optional(ArchiveOutcome),

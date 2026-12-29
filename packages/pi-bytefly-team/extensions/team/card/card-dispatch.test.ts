@@ -52,8 +52,17 @@ function runtimeFor(
 	member = false,
 ) {
 	const defer = createDeferred();
+	const verifications = new Map<string, import("../board/verification.ts").Verification>();
 	return {
 		defer,
+		rememberVerification: (key: string, run: import("../board/verification.ts").Verification) => {
+			verifications.set(key, run);
+		},
+		takeVerification: (key: string) => {
+			const run = verifications.get(key);
+			verifications.delete(key);
+			return run;
+		},
 		store: async () => store,
 		who: async () => ({ id, name: teamName, ...(member ? { member: true as const } : {}) }),
 		now: () => NOW,
@@ -228,17 +237,28 @@ describe("runCard", () => {
 			NOW + 5,
 		);
 		let runs = 0;
+		const runtime = runtimeFor(store, dir, "api-other", "s-other", true);
+		const deps = seams({
+			verify: async () => {
+				runs++;
+				return { exit: 0, output: "", killed: false };
+			},
+		});
+		const verified = await runCard({
+			pi: piStub(),
+			runtime,
+			ctx: ctxStub(dir),
+			deps,
+			args: { action: "verify", id: "1" } as never,
+		});
+		expect(failed(verified)).toBe(false);
+		expect(runs).toBe(1);
 		const result = await runCard({
 			pi: piStub(),
-			runtime: runtimeFor(store, dir, "api-other", "s-other", true),
+			runtime,
 			ctx: ctxStub(dir),
-			deps: seams({
-				verify: async () => {
-					runs++;
-					return { exit: 0, output: "", killed: false };
-				},
-			}),
-			args: { action: "sign", id: "1" } as never,
+			deps,
+			args: { action: "review", id: "1" } as never,
 		});
 		expect(failed(result)).toBe(false);
 		expect((await store.read("1"))?.review).toMatchObject({

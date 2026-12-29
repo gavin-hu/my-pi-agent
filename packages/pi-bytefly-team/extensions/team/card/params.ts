@@ -32,8 +32,10 @@ export const CARD_ACTIONS = [
 	"park",
 	"note",
 	"contract",
+	"verify",
 	"present",
-	"sign",
+	"approve",
+	"review",
 	"resign",
 	"close",
 	"hand",
@@ -82,7 +84,7 @@ const UNTIL = Type.String({
 });
 const ROOT = Type.String({
 	description:
-		"`present`, or a reviewer's `sign`: the card's worktree, or a checkout at its commit — not a store or plan path.",
+		"`verify`, `present` or `review`: the card's worktree, or a checkout at its commit — not a store or plan path.",
 });
 const RULE_WORD = StringEnum(["open", "lead", "closed"], {
 	description: "`contract`: recorded word `open`/`lead`/`closed` (default `closed`), shown, not executed.",
@@ -227,17 +229,31 @@ const DEFS = [
 		params: { id: ID, contract: CONTRACT },
 	},
 	{
+		action: "verify",
+		kind: "read",
+		effect: "work",
+		doc: "runs the contract's verify command in the named root and remembers the fresh run for `present` or `review`",
+		params: { id: ID, root: ROOT },
+	},
+	{
 		action: "present",
 		kind: "write",
-		effect: "depends",
-		doc: "asks the signature its lane owes — the contract's approval in `plan` (the plan is reviewed by `plan` action `present`), the run past `execute`",
+		effect: "state",
+		doc: "asks the signature its lane owes — contract approval in `plan`, or the reviewed run past `execute`; a review presentation consumes the fresh `verify` run",
 		params: { id: ID, note: NOTE, root: ROOT },
 	},
 	{
-		action: "sign",
+		action: "approve",
 		kind: "write",
 		effect: "state",
-		doc: "writes the signature its gate owes, as the pen allows; an independent team reviewer runs the contract's verify itself (name `root` for its tree) and signs that run",
+		doc: "approves the card's contract in `plan`, as the pen allows",
+		params: { id: ID, note: NOTE },
+	},
+	{
+		action: "review",
+		kind: "write",
+		effect: "state",
+		doc: "writes the spot-check in `execute`; an independent team reviewer consumes its own fresh `verify` run (name `root` for its tree)",
 		params: { id: ID, note: NOTE, root: ROOT },
 	},
 	{
@@ -256,9 +272,9 @@ const DEFS = [
 			id: ID,
 			instruction: Type.String({
 				maxLength: MAX_CONTRACT,
-				description: "`close` to `done`: why, for an unsigned merge on the chain.",
+				description: "`close` to `done`: why, for an unsigned merge on the chain; not with `landed`.",
 			}),
-			landed: Type.String({ maxLength: 40, description: "`close` to `done`: a merge no chain names." }),
+			landed: Type.String({ maxLength: 40, description: "`close` to `done`: a merge no chain names; not with `instruction`." }),
 		},
 	},
 	{

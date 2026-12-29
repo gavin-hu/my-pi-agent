@@ -8,6 +8,7 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { Card } from "../board/card.ts";
+import type { Verification } from "../board/verification.ts";
 import type { SessionName, TeamStanding } from "../roster/who.ts";
 import type { RosterSession } from "../session/roster.ts";
 import type { TeamRead } from "../session/roster-read.ts";
@@ -42,6 +43,10 @@ export interface BoardSessionBase {
 	who(ctx: ExtensionContext, cwd: string): Promise<SessionName>;
 	/** The clock, so a test drives a deadline instead of waiting on one. */
 	now(): number;
+	/** Remember a fresh `card verify` run for this card/actor/root until `present`/`review` consumes it. */
+	rememberVerification(key: string, verification: Verification): void;
+	/** Consume the remembered run for this key, or nothing when it was never run or already used. */
+	takeVerification(key: string): Verification | undefined;
 	/**
 	 * Take the board's rules' baseline: the one call `session_start` makes, and the reason it makes it.
 	 *

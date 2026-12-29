@@ -32,8 +32,8 @@ describe("the team policy contribution", () => {
 
 	test("judges tree work from the contributed actions", () => {
 		expect(isWork(CARD_TOOL, undefined, { action: "land" }, TABLE)).toBe(true);
-		expect(isWork(CARD_TOOL, undefined, { action: "present", sign: "review" }, TABLE)).toBe(true);
-		expect(isWork(CARD_TOOL, undefined, { action: "present", sign: "approve" }, TABLE)).toBe(false);
+		expect(isWork(CARD_TOOL, undefined, { action: "verify" }, TABLE)).toBe(true);
+		expect(isWork(CARD_TOOL, undefined, { action: "present" }, TABLE)).toBe(false);
 		expect(isWork(CARD_TOOL, undefined, { action: "list" }, TABLE)).toBe(false);
 		expect(isWork(TEAM_TOOL, undefined, { action: "send" }, TABLE)).toBe(false);
 	});
@@ -56,7 +56,7 @@ describe("the team verb tables", () => {
 		expect(isReadAction(TEAM_VERBS, "standing")).toBe(true);
 		expect(isReadAction(TEAM_VERBS, "send")).toBe(false);
 		for (const verb of TEAM_ACTIONS) expect(isWorkAction(TEAM_VERBS, verb), verb).toBe(false);
-		for (const verb of CARD_ACTIONS) expect(isWorkAction(CARD_VERBS, verb), verb).toBe(verb === "land");
+		for (const verb of CARD_ACTIONS) expect(isWorkAction(CARD_VERBS, verb), verb).toBe(verb === "land" || verb === "verify");
 		expect(isWorkAction(CARD_VERBS, "present", { sign: "review" })).toBe(false);
 		expect(isWorkAction(CARD_VERBS, "land")).toBe(true);
 		expect(isPresentedRun({ sign: "review" })).toBe(true);

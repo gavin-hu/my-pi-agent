@@ -238,6 +238,8 @@ export interface BoardDetails {
 	 * contract's command, the approval gate writes nothing but the board.
 	 */
 	sign?: "approve" | "review";
+	/** The fresh verification a `card verify` run recorded and returned. */
+	verified?: import("../board/verification.ts").Verification;
 	/** The lead's rollup, only for `list` with `round`. */
 	round?: RoundSummary;
 	/** The id a `drop` removed. */

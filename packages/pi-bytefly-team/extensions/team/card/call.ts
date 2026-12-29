@@ -99,6 +99,10 @@ export interface OpenedCall<Verb extends string, Args, Defer extends CallDeferre
 		root: string | undefined,
 		mode?: "present" | "reviewer",
 	): Promise<{ verified: Verification } | { error: string } | undefined>;
+	/** The absolute root a `verify`/`present`/`review` call names, resolved against the session cwd. */
+	verificationRoot(root?: string): string;
+	rememberVerification(card: string, verification: Verification, root?: string): void;
+	takeVerification(card: string, root?: string): Verification | undefined;
 	/** The instruction a close may carry, or the reason it is refused. */
 	closingInstruction(
 		rawCard: string | undefined,
@@ -200,6 +204,12 @@ export async function openCall<
 	const ownerLabel =
 		card !== undefined && verbs.kind[action as Verb] === "write" ? await runtime.holderLabel(ctx.cwd, card) : undefined;
 	const labelled = ownerLabel === undefined ? {} : { ownerLabel };
+	const verificationRoot = (root?: string): string => {
+		const base = effectiveCwdOf(ctx);
+		return root === undefined ? base : resolve(base, root);
+	};
+	const verificationKey = (cardId: string, root?: string): string =>
+		`${cardId}\u0000${me.id ?? me.label}\u0000${verificationRoot(root)}`;
 	// The crossing this call can make, bound to its context once.
 	const cross = (result: MutateResult) => runtime.cross(ctx, result).catch(() => undefined);
 	const op: OpenedCall<Verb, Args, Defer> = {
@@ -242,6 +252,11 @@ export async function openCall<
 				root,
 				mode,
 			),
+		verificationRoot,
+		rememberVerification: (cardId, verification, root) => {
+			runtime.rememberVerification(verificationKey(cardId, root), verification);
+		},
+		takeVerification: (cardId, root) => runtime.takeVerification(verificationKey(cardId, root)),
 		closingInstruction: async (rawCard, raw, lane, verdict) =>
 			await closingInstruction(store, rawCard, raw, me, lane, verdict, runtime.defer),
 		closingDeclaration: async (rawCard, raw, lane) =>
