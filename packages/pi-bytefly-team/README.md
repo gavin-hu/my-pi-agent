@@ -23,23 +23,27 @@ round when you want peers, mail or the seat.
 `team` — one extension in three halves: the membership, the cards and the mail.
 
 - **The round** — who is here, and the seat. `/team` lists the round, `/team <label>` reads one
-  member, `/team join [<label>] [--take]` joins and `/team leave` leaves; `/lead` reports the
-  seat, and `take`, `drop`, `steal` and `hand <peer>` move it. The `team` tool is the session's
-  own doors to the round: `join`, `leave`, `name`, `status`, `state`, `claim` and `unclaim`. The
+  member, `/team join [<label>] [--take]` joins, `/team leave` leaves and `/team rename <label>`
+  renames this session; `/lead` reports the seat, and `take`, `drop`, `steal` and `hand <peer>`
+  move it. The `team` tool is the session's own doors to the round once joined: `claim`,
+  `unclaim`, `standing` and `seat`. The
   seat is a licence, not a filter — it removes no tool, and only on a `team.pen.authority: lead`
   board does it hold the pen. Dispatch wakes an idle member for a ready card or a review ask,
   re-targets a lost target, and puts debt no member can take in the person's queue.
 - **The board** — the cards, one at a time. The `card` tool is the board and one card by its id:
   `list`, `add`, `sweep`, `show`, `edit`, `take`, `release`, `resume`, `park`, `note`, `contract`,
-  `present`, `sign`, `resign`, `close`, `hand`, `drop` and `land`. The person or the seat signs a
-  presented run; an independent reviewer on the team runs the contract's `verify` itself, naming
-  the tree with `root`, and signs that run.
+  `verify`, `present`, `approve`, `review`, `resign`, `close`, `hand`, `drop` and `land`. The
+  person or the seat approves a contract in `plan` and spot-checks a presented run in `execute`;
+  `card verify` runs the contract's check in the named tree and keeps that fresh evidence for the
+  `present` or `review` that consumes it. An independent reviewer runs its own `card verify`,
+  naming the tree with `root`, then `review`.
 - **The pen at the keyboard** — `/board` prints the board, and `/board open`, `close`,
   `sign <id>`, `hold <id> --why <sentence>`, `lift <id> --why <sentence>` and `land <id>` are the
   words a person types. `/next` starts a fresh session once nothing of this session's is in
   `plan` or `execute`, refusing with the cards still holding the door.
-- **The mail** — the `team` tool's `send`, `read`, `discard` and `withdraw`; `/mails` opens the
-  bus board over sessions, unread mail, mail no record holds and path claims.
+- **The mail** — the `team` tool's `send`, `read`, `ack`, `discardMail` and `withdrawAsk`; `read`
+  pages without changing mail state and `ack` marks the shown ids told (applying `clearOnRead`);
+  `/mails` opens the bus board over sessions, unread mail, mail no record holds and path claims.
 - **The page** — `/board open` serves the board at `/team` on the session's one port: the Works
   view (lanes, the asks band, the progress gauge, one card's dialog) and the Mails view (threads,
   with a thread open beside them). It reads only — `GET` and `HEAD` — and answers only with its
@@ -82,7 +86,8 @@ loaded, showing their Global and Project cells side by side. `pi config` lists e
   offered once the session joins the round. A solo session works the board without joining, and
   model plan entry does not require a card. `/team join <label>` or `/lead take` joins the round
   for mail, the seat and peer handoff and offers `team`; a second session on the same repository
-  gets one offer to join. Landing follows the repository's default branch (`main` or `master`).
+  gets one offer to join. `/team rename <label>` renames a joined session. Landing follows the
+  repository's default branch (`main` or `master`).
 
 ## Learn more
 

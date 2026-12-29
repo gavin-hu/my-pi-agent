@@ -30,7 +30,7 @@ directory's `settings.json` and the project's `.pi/settings.json`.
 | Capability | `/capability` and the `policy`/`sandbox` lines in the injected capability block | no profile is printed, or `policy`/`sandbox` is missing, or the profile is not `workspace`, `strict` or `off` | set the session with `/capability profile workspace` (or `strict`/`off`), or change the Capability profile row in `/bytefly`; `sandbox: none` means the host has no sandbox, so use a container or Gondolin when isolation is needed |
 | Team | the `[project readiness]` `team` row and your own tool roster | the team pack is loaded, the directory is a git repository, and `card`/`team` are not active | enable the team extension in `/bytefly` or `pi config`, then restart Pi; a solo board needs no join |
 | Recall | the `[MEMORY]` block's tail, and `memory({ action: "list" })` | a policy the store holds is absent from the block, or a stored note is neither shown nor named in the tail's counts | `memory` verbs for one note; the store file by hand for the rest |
-| Seat | `team({ action: "state" })` | OWED names a signature the pen has not sent | `/board sign <id>` at the keyboard, or `card sign <id>` where the pen is the seat's |
+| Seat | `team({ action: "seat" })` | OWED names a signature the pen has not sent | `/board sign <id>` at the keyboard, or `card approve <id>` / `card review <id>` where the pen is the seat's |
 | Cards | `card({ action: "list" })` | a card reads execute, owes nobody a signature, and its owner has sat quiet past thirty minutes | the card's own verb: `card` close, `card` release, or `card` note |
 | Isolation | `worktree({ action: "list" })`, `git({ action: "status" })` | the session's checkout is detached, or its HEAD is not the branch its registry row records | `worktree` exit, then re-enter by path |
 
@@ -43,7 +43,7 @@ owning extension and never skip.
 | Check | Probe | Finding when | Action |
 |---|---|---|---|
 | Branch | `git({ action: "status" })`, `git({ action: "log" })` | work sits on the default branch, or the branch is behind the base it must land on | cut a worktree from the base, or merge it in before the gate · [CONTRIBUTING](https://github.com/gavin-hu/my-pi-agent/blob/main/CONTRIBUTING.md#branch-flow) |
-| Landed | `card({ action: "list" })`, `card({ action: "show" })`, `worktree({ action: "list" })` | a card reads execute though its branch is already on `origin/main`, or the sign it holds does not cover the branch's tip | `/board land` at a keyboard, or `card` land from the seat, or `card` resign then `card` present at the new tip · [CONTRIBUTING](https://github.com/gavin-hu/my-pi-agent/blob/main/CONTRIBUTING.md#branch-flow) |
+| Landed | `card({ action: "list" })`, `card({ action: "show" })`, `worktree({ action: "list" })` | a card reads execute though its branch is already on `origin/main`, or the sign it holds does not cover the branch's tip | `/board land` at a keyboard, or `card` land from the seat, or `card` resign, `card verify` at the new tip, then `card present` · [CONTRIBUTING](https://github.com/gavin-hu/my-pi-agent/blob/main/CONTRIBUTING.md#branch-flow) |
 | Worktrees | `worktree({ action: "list" })` | a clean, unlocked, commit-free tree is older than `pruneAfterDays` | `worktree` prune; a merged tree with commits: merge the base with `--ff-only`, then enter and exit `remove: true` |
 
 ## What a row never does
