@@ -4,6 +4,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { applyHostTheme } from "@gavin-hu/pi-bytefly/lib/host/capabilities.ts";
 import { explicitPiSettings } from "./settings/pi-settings.ts";
 
 /** The shipped palette used when the reader has stated no theme. */
@@ -22,7 +23,7 @@ export function registerAppearance(pi: ExtensionAPI, deps: AppearanceDeps = {}):
 		if (ctx.mode !== "tui") return;
 		const explicit = explicitPiSettings(ctx.cwd, deps.agentDir === undefined ? {} : { agentDir: deps.agentDir });
 		if (explicit.theme) return;
-		const result = ctx.ui.setTheme?.(deps.defaultTheme ?? DEFAULT_BYTEFLY_THEME);
+		const result = applyHostTheme(ctx.ui, deps.defaultTheme ?? DEFAULT_BYTEFLY_THEME);
 		if (result !== undefined && result.success === false) {
 			// A host that does not know the palette keeps its current theme rather than failing the session.
 		}

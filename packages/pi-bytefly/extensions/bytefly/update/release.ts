@@ -14,6 +14,7 @@
  */
 
 import { type ExtensionAPI, VERSION } from "@earendil-works/pi-coding-agent";
+import { recordHostPatchSupport } from "@gavin-hu/pi-bytefly/lib/host/capabilities.ts";
 import { hostPatchFallbackNotice, piReleaseNotice } from "./format.ts";
 import { paintLatest, type UpdateSource } from "./state.ts";
 import { suppressPiReleaseNotice, type ReleaseNoticeShim } from "./suppress.ts";
@@ -55,6 +56,7 @@ export function registerPiRelease(pi: ExtensionAPI, latest: UpdateSource, deps: 
 		if (ctx.mode !== "tui") return;
 		live = true;
 		shim ??= suppressPiReleaseNotice(record, deps.prototype);
+		recordHostPatchSupport("release-notice", shim.supported);
 		if (!shim.supported && !warned) {
 			warned = true;
 			pi.sendMessage(hostPatchFallbackNotice("release notice", "showNewVersionNotification"));

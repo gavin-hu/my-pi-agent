@@ -14,6 +14,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isAppleTerminalSession } from "@earendil-works/pi-tui";
+import { hostSettings } from "@gavin-hu/pi-bytefly/lib/host/capabilities.ts";
 import { explicitPiSettings } from "../settings/pi-settings.ts";
 import { DEFAULT_HOST_PAD } from "../pad.ts";
 import { createUpdateState, type UpdateSource } from "../update/state.ts";
@@ -56,7 +57,8 @@ export function registerHeader(
 		// `quietStartup`. An explicit value wins: only `true` (bytefly's startup screen)
 		// installs it; `false` or `"header"` leaves Pi's own header in charge.
 		const explicit = explicitPiSettings(ctx.cwd, deps.agentDir === undefined ? {} : { agentDir: deps.agentDir });
-		const quiet = pi.getSettings?.().quietStartup;
+		const settings = hostSettings(pi);
+		const quiet = settings.quietStartup;
 		const wanted = explicit.quietStartup ? quiet === true : true;
 		if (!wanted) {
 			ctx.ui.setHeader(undefined);
@@ -65,7 +67,7 @@ export function registerHeader(
 		// The nameplate sits on the transcript margin, which is Pi's output pad — the
 		// value the tool frame and the notice inset by. An older host without
 		// `getSettings` keeps the default margin.
-		const pad = pi.getSettings?.().outputPad ?? DEFAULT_HOST_PAD;
+		const pad = settings.outputPad ?? DEFAULT_HOST_PAD;
 		const view = (rows: number | undefined): HeaderView => ({
 			showVersion: HEADER_CONFIG.showVersion,
 			halfBlocks,

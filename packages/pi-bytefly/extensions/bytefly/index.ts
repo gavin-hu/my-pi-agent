@@ -25,6 +25,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { hostTornDown } from "@gavin-hu/pi-bytefly/lib/host/capabilities.ts";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { type Defer, defaultDefer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { registerToolBlocks } from "./transcript/block/register.ts";
@@ -126,14 +127,7 @@ export default function bytefly(pi: ExtensionAPI, deps: ByteflyDeps = {}): void 
 	 * extension context. `session.dispose()` is synchronous and runs right after the UI
 	 * reset, so the call that throws marks the first safe turn to re-seat the editor.
 	 */
-	const tornDown = (): boolean => {
-		try {
-			pi.getAllTools();
-			return false;
-		} catch {
-			return true;
-		}
-	};
+	const tornDown = (): boolean => hostTornDown(pi);
 	let loadedMode: typeof import("./composer/mode/editor.ts") | undefined;
 	let modeHost: import("./composer/mode/editor.ts").ModeEditorHost | undefined;
 	let modeHandle: import("./composer/mode/editor.ts").ModeKeyHandle | undefined;
