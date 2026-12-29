@@ -19,7 +19,7 @@ import {
 } from "../tool/wire.ts";
 
 export const TeamOutput = Type.Object({
-	action: StringEnum(TEAM_ACTIONS),
+	action: StringEnum([...TEAM_ACTIONS, "unknown"] as const),
 	me: Type.Optional(ActorSchema),
 	name: Type.Optional(Type.String()),
 	claimed: Type.Optional(Type.Array(Type.String())),

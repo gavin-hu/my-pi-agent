@@ -240,6 +240,8 @@ export interface BoardDetails {
 	sign?: "approve" | "review";
 	/** The fresh verification a `card verify` run recorded and returned. */
 	verified?: import("../board/verification.ts").Verification;
+	/** Stable refusal category for the error mirror. */
+	code?: string;
 	/** The lead's rollup, only for `list` with `round`. */
 	round?: RoundSummary;
 	/** The id a `drop` removed. */
@@ -292,11 +294,18 @@ export interface ArchiveOutcome {
  * A refusal carries the card it left alone, because the store hands one back for a refused write:
  * the next call starts from the truth rather than from the caller's guess.
  */
-export function refusal(action: AnyVerb, me: BoardDetails["me"], message: string, card?: BoardDetails["card"]) {
+export function refusal(
+	action: AnyVerb,
+	me: BoardDetails["me"],
+	message: string,
+	card?: BoardDetails["card"],
+	code = "refused",
+) {
 	return toolError(message, {
 		action,
 		me,
 		error: message,
+		code,
 		...(card === undefined ? {} : { card }),
 	});
 }

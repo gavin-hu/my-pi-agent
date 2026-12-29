@@ -148,18 +148,22 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 		async execute(_toolCallId, params, _signal, onUpdate, ctx) {
 			startToolProgress(onUpdate);
 			const { errorResult, textResult, mirrorResult } = await import("@gavin-hu/pi-bytefly/lib/host/tool-result.ts");
+			const refuse = (action: string, message: string, code = "refused") => {
+				const failed = errorResult(action, message);
+				return { ...failed, details: { ...failed.details, code } };
+			};
 			const result = await (async () => {
 				const args = params as SessionArgs;
 				const action = normalizeAction(args.action);
-				if (!action) return errorResult("status", `unknown action "${String(args.action)}".`);
+				if (!action) return refuse("unknown", `unknown action "${String(args.action)}".`, "unknown-action");
 				// The round is a git repository's: every verb, before the join or any record read, says so.
 				const { teamGitRefusal } = await import("../board/open.ts");
 				const refused = await teamGitRefusal(pi, ctx.cwd);
-				if (refused !== undefined) return errorResult(action, refused);
+				if (refused !== undefined) return refuse(action, refused);
 				// Before the join and before any mailbox read: a refused call has touched nothing, and a
 				// field that reaches an action which never reads it would otherwise be dropped in silence.
 				const stray = await strayFieldOf(action, args, TEAM_VERBS.fields);
-				if (stray !== undefined) return errorResult(action, stray);
+				if (stray !== undefined) return refuse(action, stray, "validation");
 				try {
 					await bus.start(ctx);
 					switch (action) {
@@ -197,7 +201,7 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 							// The seat's read, from the cards half: a build with the cards off still publishes this verb,
 							// and the sentence it answers with is the one a reader can act on.
 							if (doors === undefined) {
-								return errorResult(
+								return refuse(
 									action,
 									`the cards are off in this build — \`seat\` reads them. Turn the \`team\` extension on with \`pi config\`.`,
 								);
@@ -212,7 +216,7 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 							if (args.kind === "ask") {
 								const status = await bus.status();
 								if (!status.onBus || status.watching?.armed !== true) {
-									return errorResult(
+									return refuse(
 										action,
 										`${NOT_ON_BUS} An ask is answered by mail, so the asker has to be watching: \`/team join\` arms it.`,
 									);
@@ -231,7 +235,7 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 									paths: args.paths,
 								});
 								const outcome = sendOutcome(result);
-								if (!outcome.ok) return errorResult(action, outcome.error);
+								if (!outcome.ok) return refuse(action, outcome.error);
 								await doors?.afterSend?.(ctx).catch(() => undefined);
 								const line = notDeliveredLine(result.failed);
 								const said =
@@ -260,7 +264,7 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 							// What the send is worth is the protocol's answer, so a command's request reports it in
 							// the same words; the line either way is one helper's, so it cannot differ from `team`'s.
 							const outcome = sendOutcome(result);
-							if (!outcome.ok) return errorResult(action, outcome.error);
+							if (!outcome.ok) return refuse(action, outcome.error);
 							await doors?.afterSend?.(ctx).catch(() => undefined);
 							const line = notDeliveredLine(result.failed);
 							return textResult(
@@ -279,7 +283,7 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 							// the file's own `from` says it is ours, which is why the refusal needs no separate read here.
 							const id = typeof args.id === "string" ? normalizeCursor(args.id) : undefined;
 							if (id === undefined)
-								return errorResult(action, "withdrawAsk names one ask: `id` is what `send` answered with.");
+								return refuse(action, "withdrawAsk names one ask: `id` is what `send` answered with.", "validation");
 							const result = await bus.withdraw(id);
 							return textResult(withdrawLine(result), {
 								action,
@@ -293,9 +297,10 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 							const named = Array.isArray(args.ids) ? args.ids : [];
 							const ids = named.map((entry) => normalizeCursor(entry));
 							if (ids.length === 0 || ids.some((id) => id === undefined))
-								return errorResult(
+								return refuse(
 									action,
 									"discardMail names the ids `standing` or `read` printed: `ids` is a list of them.",
+									"validation",
 								);
 							const result = await bus.discard(ids as string[]);
 							return textResult(discardLine(result), { action, discarded: result.discarded, kept: result.kept });
@@ -304,7 +309,7 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 							const named = Array.isArray(args.ids) ? args.ids : [];
 							const ids = named.map((entry) => normalizeCursor(entry));
 							if (ids.length === 0 || ids.some((id) => id === undefined))
-								return errorResult(action, "ack names the ids `read` printed: `ids` is a list of them.");
+								return refuse(action, "ack names the ids `read` printed: `ids` is a list of them.", "validation");
 							const cleared = await bus.ack(ids as string[]);
 							return textResult(
 								cleared.length === 0
@@ -318,7 +323,7 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 							// walks older from the row the previous page printed; a malformed cursor is a refusal, not a
 							// guess. `ack` is the explicit second half that marks the shown ids told.
 							const settled = settleReadCursor({ after: args.after, before: args.before });
-							if ("error" in settled) return errorResult(action, settled.error);
+							if ("error" in settled) return refuse(action, settled.error, "validation");
 							const page = await bus.read(normalizeLimit(args.limit), args.after, args.before);
 							// An inbox with nothing in it has no direction to speak of: the page says `Inbox empty.`,
 							// not `Nothing older.`, which would answer a question nobody asked.
@@ -333,14 +338,14 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 						}
 					}
 				} catch (error) {
-					return errorResult(action, error instanceof Error ? error.message : String(error));
+					return refuse(action, error instanceof Error ? error.message : String(error));
 				}
 			})();
 			return mirrorResult(result);
 		},
 
 		renderCall(args, theme, context) {
-			const action = typeof args.action === "string" ? args.action : "session";
+			const action = typeof args.action === "string" && args.action.trim() !== "" ? args.action : "unknown";
 			return callLine(
 				theme,
 				context.lastComponent,

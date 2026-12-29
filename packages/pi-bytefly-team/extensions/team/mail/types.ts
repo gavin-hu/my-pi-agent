@@ -299,7 +299,8 @@ export interface TeamToolDetails {
 		| "read"
 		| "ack"
 		| "withdrawAsk"
-		| "discardMail";
+		| "discardMail"
+		| "unknown";
 	/** The serving session, with `seat`: the word a line prints, and the seat it holds. */
 	me?: Actor;
 	/** With claim: the paths the bus gave this session. */

@@ -157,6 +157,8 @@ export async function openCall<
 				unknown as AnyVerb,
 				{ label: verbs.tool },
 				`unknown action "${String(args.action)}"; use ${verbs.actions.join(", ")}.`,
+				undefined,
+				"unknown-action",
 			),
 		};
 	}
