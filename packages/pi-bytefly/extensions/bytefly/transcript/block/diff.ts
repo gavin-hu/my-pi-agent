@@ -238,6 +238,16 @@ function rangeOf(rows: readonly DiffLineRow[]): { old: readonly [number, number]
 	};
 }
 
+/** One grapheme on a diff row, with its display width and weight. */
+interface DiffCell {
+	text: string;
+	width: number;
+	strong: boolean;
+}
+
+/** Split a line into terminal cells without splitting combining clusters. */
+const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
 /** The block's body: rows at `width`, folded to `budget` unless expanded. */
 export function diffBody(
 	doc: DiffDoc,
@@ -245,14 +255,19 @@ export function diffBody(
 	theme: Theme,
 	options: { expanded?: boolean; budget?: number } = {},
 ): string[] {
-	const gutter = doc.numberWidth + 3;
-	const content = Math.max(8, width - gutter);
+	// Keep at least three columns for code where the width allows, shrinking the number
+	// field first; the final clip guarantees the contract even at pathologically narrow widths.
+	const numberWidth = Math.min(doc.numberWidth, Math.max(0, width - 6));
+	const gutter = numberWidth + 3;
+	const content = Math.max(1, width - gutter);
 	const budget = options.expanded === true ? Number.POSITIVE_INFINITY : (options.budget ?? BODY_ROWS);
 	const rows = hunkRows(doc);
 	const lines: string[] = [];
 	let hidden = 0;
 	for (const [index, row] of rows.entries()) {
-		const drawn = drawRow(row, doc.numberWidth, content, theme);
+		const drawn = drawRow(row, numberWidth, content, theme).map((line) =>
+			visibleWidth(line) <= width ? line : clip(line, width),
+		);
 		const rest = index < rows.length - 1 ? 1 : 0;
 		if (lines.length + drawn.length > budget - rest) {
 			hidden = rows.slice(index).filter((item) => item.kind !== "header").length;
@@ -279,54 +294,75 @@ function drawRow(row: DiffRow, numberWidth: number, content: number, theme: Them
 	const head = gutterOf(row.number, row.mark, numberWidth, theme, role);
 	const cont = " ".repeat(numberWidth + 3);
 	const wrapped = wrapPieces(row.pieces, content);
+	const marks = content > 2;
 	return wrapped.map((pieces, index) => {
 		const text = pieces.map((piece) => (piece.strong ? theme.inverse(piece.text) : piece.text)).join("");
-		const mark = index === wrapped.length - 1 ? "" : paint(theme, "faint", ` ${GLYPHS.continuation}`);
+		const mark = index === wrapped.length - 1 || !marks ? "" : paint(theme, "faint", ` ${GLYPHS.continuation}`);
 		return `${index === 0 ? head : cont}${paint(theme, role, text)}${mark}`;
 	});
 }
 
 /** The numbers right-aligned to the widest the diff carries, then the mark. */
 function gutterOf(number: string, mark: DiffMark, numberWidth: number, theme: Theme, role: TuiRole): string {
-	return `${paint(theme, "faint", number.padStart(numberWidth))} ${paint(theme, role, mark)} `;
+	const shown = numberWidth > 0 ? number.slice(-numberWidth).padStart(numberWidth) : "";
+	return `${paint(theme, "faint", shown)} ${paint(theme, role, mark)} `;
+}
+
+/** Split a piece run into graphemes with display widths. */
+function cellsOf(pieces: readonly DiffPiece[]): DiffCell[] {
+	const cells: DiffCell[] = [];
+	for (const piece of pieces) {
+		for (const { segment } of GRAPHEMES.segment(piece.text)) {
+			const width = visibleWidth(segment);
+			const last = cells[cells.length - 1];
+			if (width === 0 && last !== undefined) last.text += segment;
+			else cells.push({ text: segment, width, strong: piece.strong });
+		}
+	}
+	return cells;
 }
 
 /**
- * A row's pieces laid onto lines no wider than `content`.
+ * A row's pieces laid onto lines no wider than `content` columns.
  *
  * One line that fits keeps the whole column; a row that must break reserves two
- * for ` \` on every line but its last, so the mark always sits in the same place
- * and the code never runs into it.
+ * columns for ` \` on every line but its last, so the mark always sits in the same
+ * place and the code never runs into it. Wrapping counts terminal columns, not code
+ * units, and prefers a whitespace boundary.
  */
 export function wrapPieces(pieces: readonly DiffPiece[], content: number): DiffPiece[][] {
-	const chars = pieces.flatMap((piece) => [...piece.text].map((ch) => ({ ch, strong: piece.strong })));
-	if (chars.length <= content) return [pieces.slice()];
-	const width = Math.max(4, content - 2);
+	const cells = cellsOf(pieces);
+	const total = cells.reduce((sum, cell) => sum + cell.width, 0);
+	if (total <= content) return [pieces.slice()];
+	const limit = content > 2 ? content - 2 : Math.max(1, content);
 	const lines: DiffPiece[][] = [];
 	let start = 0;
-	while (start < chars.length) {
-		let end = Math.min(chars.length, start + width);
-		if (end < chars.length) {
-			for (let index = end - 1; index > start; index--) {
-				if (/\s/.test(chars[index]?.ch ?? "")) {
-					end = index + 1;
-					break;
-				}
-			}
+	while (start < cells.length) {
+		let end = start;
+		let width = 0;
+		let whitespaceEnd = -1;
+		while (end < cells.length) {
+			const cell = cells[end];
+			if (cell === undefined || width + cell.width > limit) break;
+			width += cell.width;
+			end++;
+			if (/\s/.test(cell.text)) whitespaceEnd = end;
 		}
-		lines.push(merge(chars.slice(start, end)));
+		if (end === start) end = start + 1;
+		if (end < cells.length && whitespaceEnd > start) end = whitespaceEnd;
+		lines.push(merge(cells.slice(start, end)));
 		start = end;
 	}
 	return lines;
 }
 
-/** Adjacent characters of one weight, as pieces. */
-function merge(chars: ReadonlyArray<{ ch: string; strong: boolean }>): DiffPiece[] {
+/** Adjacent cells of one weight, as pieces. */
+function merge(cells: ReadonlyArray<DiffCell>): DiffPiece[] {
 	const out: DiffPiece[] = [];
-	for (const { ch, strong } of chars) {
+	for (const cell of cells) {
 		const last = out[out.length - 1];
-		if (last && last.strong === strong) last.text += ch;
-		else out.push({ text: ch, strong });
+		if (last && last.strong === cell.strong) last.text += cell.text;
+		else out.push({ text: cell.text, strong: cell.strong });
 	}
 	return out;
 }

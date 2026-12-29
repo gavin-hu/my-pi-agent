@@ -6,8 +6,9 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI, Theme } from "@earendil-works/pi-coding-agent";
-import { type Component, Container, stripTerminalSequences, Text } from "@earendil-works/pi-tui";
+import { type Component, Container, stripTerminalSequences, Text, visibleWidth } from "@earendil-works/pi-tui";
 import { expandHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { diffBody, readDiff } from "./diff.ts";
 import { registerToolBlocks } from "./register.ts";
 
 const CODE: Record<string, number> = {
@@ -35,6 +36,7 @@ const theme = {
 	fg: (token: string, text: string) => `${open(token)}${text}\u001b[39m`,
 	bold: (text: string) => `\u001b[1m${text}\u001b[22m`,
 	bg: (_token: string, text: string) => text,
+	inverse: (text: string) => text,
 } as unknown as Theme;
 
 /** The kit's expand hint in this theme, stripped for containment checks. */
@@ -586,5 +588,15 @@ describe("built-in command and file blocks", () => {
 		expect(plain(quick.call)).not.toContain("400ms");
 		expect(plain(quick.call)).toContain("const settled = true");
 		expect(plain(quick.call)).not.toContain("stale = true");
+	});
+
+	test("edit diff wraps wide glyphs by terminal columns and fits narrow widths", () => {
+		const doc = readDiff("+1 const 漢字漢字漢字漢字漢字 = 1");
+		for (const width of [20, 12, 8, 5]) {
+			const lines = diffBody(doc, width, theme, { expanded: true });
+			for (const line of lines) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
+		}
+		const wrapped = diffBody(doc, 20, theme, { expanded: true });
+		expect(textLines(wrapped).some((line) => line.includes("\\"))).toBe(true);
 	});
 });
