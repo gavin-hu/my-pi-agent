@@ -18,6 +18,7 @@ import type { RosterState } from "../session/roster.ts";
 import type { RoleAddress, RoleOutcome } from "../role/role-address.ts";
 import type { HumanEntry } from "../human/human-queue.ts";
 import type { ClaimConflict, DeliveryFailure } from "../session/client.ts";
+import type { SeatFacts } from "../tool/wire.ts";
 
 /**
  * The record's own shapes, and the watch it names, come from the file layer.
@@ -314,6 +315,8 @@ export interface TeamToolDetails {
 	/** With unclaim: the paths a release found not ours. */
 	notOwned?: string[];
 	status?: SessionStatus;
+	/** With state/seat: the seat's four sections' facts, typed across the area seam. */
+	facts?: SeatFacts;
 	delivered?: string[];
 	/** With send: the recipients no message file could be written for. */
 	failed?: DeliveryFailure[];
@@ -337,4 +340,6 @@ export interface TeamToolDetails {
 	/** With discard and withdraw: the ids it kept, each with the reason it stayed. */
 	kept?: KeptMail[];
 	error?: string;
+	/** Stable refusal category for the error mirror. */
+	code?: string;
 }

@@ -17,6 +17,7 @@ import type { SessionRecord } from "../session/record.ts";
 import type { LivenessFn, StartTokenFn } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import type { RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import type { ToolFailure, ToolResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import type { SeatReadDetails } from "../tool/wire.ts";
 import type { NameAnswer } from "../roster/name.ts";
 import type { WatchingState } from "./mail-watch.ts";
 import type { BusStore } from "./store/bus.ts";
@@ -303,7 +304,7 @@ export interface SessionBus extends SessionChannel, SessionRegistry, SessionClai
  */
 export interface TeamDoors {
 	/** `state`: the seat's four sections, unfitted, or the refusal that says why there is none. */
-	state(ctx: ExtensionContext): Promise<ToolResult<unknown> | ToolFailure<unknown>>;
+	state(ctx: ExtensionContext): Promise<ToolResult<SeatReadDetails> | ToolFailure<SeatReadDetails>>;
 	/**
 	 * `leave`: what still holds this session on the round — the seat or an open card it owns — as the
 	 * one refusal `/team leave` prints, or `undefined` when nothing does. Required, not optional: a

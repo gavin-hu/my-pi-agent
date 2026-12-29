@@ -12,7 +12,6 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { Actor } from "../board/contract.ts";
 import { TEAM_VERBS } from "../tool/verbs.ts";
 import { teamPatch } from "../roster/name.ts";
 import { notDeliveredLine, sendOutcome } from "../session/client.ts";
@@ -131,33 +130,6 @@ function discardLine(result: DiscardResult): string {
 	if (result.kept.length === 0) return `Discarded ${result.discarded.length}.`;
 	const kept = result.kept.map(keptMailText);
 	return `Discarded ${result.discarded.length}${SEPARATORS.item}kept ${result.kept.length}: ${kept.join(", ")}`;
-}
-
-/**
- * The seat's read, as this block draws it.
- *
- * The door answers `unknown`, because the cards half owns that shape and the areas may not import
- * each other; the one field a line prints is read here — checked, not asserted. Asserting the whole
- * shape is what let `state` reach the collapsed line carrying a details no case answered, and
- * `undefined` is what the frame then tried to clip.
- */
-function seatDetails(raw: unknown): TeamToolDetails {
-	const me = seatOf(raw);
-	return me === undefined ? { action: "state" } : { action: "state", me };
-}
-
-/** The serving session out of the door's `{ me }`, when it is the pair a line prints. */
-function seatOf(raw: unknown): Actor | undefined {
-	if (typeof raw !== "object" || raw === null) return undefined;
-	const me = (raw as { me?: unknown }).me;
-	if (typeof me !== "object" || me === null) return undefined;
-	const field = me as { id?: unknown; label?: unknown; seat?: unknown };
-	if (typeof field.label !== "string") return undefined;
-	return {
-		...(typeof field.id === "string" ? { id: field.id } : {}),
-		label: field.label,
-		...(field.seat === "held" ? { seat: field.seat } : {}),
-	};
 }
 
 /** Why a name cannot be decided here: the list and the retirements are the cards half's records. */
@@ -333,8 +305,7 @@ export function registerTools(
 									`the cards are off in this build — \`state\` reads them. Turn the \`team\` extension on with \`pi config\`.`,
 								);
 							}
-							const read = await doors.state(ctx);
-							return { ...read, details: seatDetails(read.details) };
+							return await doors.state(ctx);
 						}
 						case "send": {
 							// An ask is a send with a name and a way back: the bus's `ask` kind carries no protocol of its
