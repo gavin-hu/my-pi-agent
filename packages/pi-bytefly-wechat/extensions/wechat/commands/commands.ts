@@ -383,7 +383,7 @@ async function runLogout(ctx: ExtensionContext, deps: CommandDeps): Promise<void
 	}
 	if (busyWithPeerTurn(ctx, deps, "logout")) return;
 	if (!(await ctx.ui.confirm("Log out of WeChat?", "Remove the stored credentials and close the bridge."))) return;
-	await deps.getBridge()?.close();
+	// The runtime's logout owns stopping the bridge and clearing the account in one order.
 	await deps.logout();
 	ctx.ui.notify("WeChat logged out.");
 }

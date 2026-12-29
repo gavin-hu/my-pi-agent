@@ -373,6 +373,43 @@ describe("wechat lifecycle", () => {
 		});
 	});
 
+	test("a logout that lands mid-start leaves nothing polling and no account", async () => {
+		await withAgentDir(async (dir) => {
+			writeAccount(dir);
+			let release!: () => void;
+			const held = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			const { fake, client, ctx, notices } = open(dir, {
+				hasUI: true,
+				confirm: true,
+				loadBridge: async () => {
+					await held;
+					return import("./bridge.ts");
+				},
+			});
+			await emit(fake.pi, "session_start", { type: "session_start" }, ctx);
+			const starting = fake.commands.get("wechat").handler("start", ctx);
+			const loggingOut = fake.commands.get("wechat").handler("logout", ctx);
+			release();
+			await Promise.all([starting, loggingOut]);
+
+			// The logout owns the ordering: any poller that landed mid-build is dropped,
+			// the account is cleared, and the branch records the unbind as the last word.
+			expect(notices.some((notice) => notice.message === "WeChat logged out.")).toBe(true);
+			expect(fake.appended.filter((entry) => entry.customType === BINDING_ENTRY).at(-1)?.data).toEqual({
+				account: null,
+			});
+			// Nothing is left behind for the tool to report: the handle was forgotten.
+			const tool = fake.tools.get("send_wechat");
+			const result = await tool.execute("id", { text: "hi" }, undefined, undefined, ctx);
+			expect(result.content[0].text).toContain("not started");
+			await fake.commands.get("wechat").handler("status", ctx);
+			expect(notices.at(-1)?.message).toContain("not logged in");
+			await emit(fake.pi, "session_shutdown", { type: "session_shutdown" }, ctx);
+		});
+	});
+
 	test("a start refused by the poller lock leaves no bridge behind", async () => {
 		await withAgentDir(async (dir) => {
 			writeAccount(dir);

@@ -332,11 +332,10 @@ describe("/wechat logout", () => {
 		expect(logouts()).toBe(0);
 	});
 
-	test("closes the bridge and clears the account on confirmation", async () => {
-		const { deps, events, logouts } = harness();
+	test("clears the account through the runtime's logout on confirmation", async () => {
+		const { deps, logouts } = harness();
 		const { ctx, notices } = fakeCtx({ confirm: true });
 		await handler(deps)("logout", ctx);
-		expect(events).toEqual(["close"]);
 		expect(logouts()).toBe(1);
 		expect(notices.at(-1)?.message).toBe("WeChat logged out.");
 	});
