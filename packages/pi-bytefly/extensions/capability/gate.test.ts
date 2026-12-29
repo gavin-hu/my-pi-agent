@@ -226,6 +226,7 @@ describe("the tool_call gate", () => {
 		expect(await gate.call(bash("npx pkg"), tui)).toBeUndefined();
 		expect(await gate.call(bash("npx pkg"), tui)).toBeUndefined();
 		expect(gate.titles).toHaveLength(1);
+		expect(gate.titles[0]?.title).toBe("Allow bash: npx pkg?");
 		expect(gate.titles[0]?.choices).toEqual([ASK_CHOICES[0], ASK_CHOICES[1], ASK_REPO_CHOICE, ASK_CHOICES[2]]);
 		expect(gate.entries).toEqual([]);
 		expect(calls).toBe(1);
@@ -236,6 +237,15 @@ describe("the tool_call gate", () => {
 		expect(session.entries).toEqual([
 			{ customType: CAPABILITY_ASK_ENTRY, data: { key: "capability:package.run:unpinned:npx:pkg" } },
 		]);
+	});
+
+	test("names the command or path in the ask title", async () => {
+		const gate = harness(async () => ASK_CHOICES[2]);
+		const tui = gate.ctx({ mode: "tui", hasUI: true });
+		expect((await gate.call(bash("rm -rf ~/foo"), tui))?.block).toBe(true);
+		expect(gate.titles.at(-1)?.title).toBe("Allow bash: rm -rf ~/foo?");
+		expect((await gate.call({ toolName: "write", input: { path: "/etc/hosts" } }, tui))?.block).toBe(true);
+		expect(gate.titles.at(-1)?.title).toBe("Allow write: /etc/hosts?");
 	});
 
 	test("offers no repository grant for broad atoms while session and once stay available", async () => {
@@ -489,7 +499,32 @@ describe("the /capability command and injected context", () => {
 
 		await gate.run("wat", gate.ctx());
 		expect(gate.notes.at(-1)?.level).toBe("warning");
-		expect(gate.notes.at(-1)?.text).toContain("takes on, off, snippets, status, profile, explain, grants or revoke");
+		expect(gate.notes.at(-1)?.text).toContain("takes on, off, status, profile, explain, grants or revoke");
+	});
+
+	test("reports ignored config entries in status", async () => {
+		const workspace = mkdtempSync(join(tmpdir(), "bytefly-capability-bad-config-"));
+		const agentDir = mkdtempSync(join(tmpdir(), "bytefly-capability-bad-agent-"));
+		const previous = process.env.PI_CODING_AGENT_DIR;
+		process.env.PI_CODING_AGENT_DIR = agentDir;
+		try {
+			mkdirSync(join(workspace, ".pi"), { recursive: true });
+			writeFileSync(
+				join(workspace, ".pi", "bytefly.json"),
+				JSON.stringify({ capability: { rules: [{ effect: "fs.write", tier: "nope" }] } }),
+			);
+			const gate = harness();
+			const ctx = gate.ctx({ cwd: workspace });
+			await gate.handler("session_start")(undefined, ctx);
+			await gate.run("", ctx);
+			expect(gate.notes.at(-1)?.text).toContain('ignored  project rules[0]: tier "nope"');
+			gate.handler("session_shutdown")(undefined, ctx);
+		} finally {
+			if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
+			else process.env.PI_CODING_AGENT_DIR = previous;
+			rmSync(workspace, { recursive: true, force: true });
+			rmSync(agentDir, { recursive: true, force: true });
+		}
 	});
 
 	test("explains a command without running it", async () => {
@@ -519,13 +554,13 @@ describe("the /capability command and injected context", () => {
 		expect(gate.completions("")).toEqual([
 			{ value: "on", label: "on" },
 			{ value: "off", label: "off" },
-			{ value: "snippets", label: "snippets" },
 			{ value: "status", label: "status" },
 			{ value: "profile", label: "profile" },
 			{ value: "explain", label: "explain" },
 			{ value: "grants", label: "grants" },
 			{ value: "revoke", label: "revoke" },
 		]);
+		expect(gate.completions("sn")).toBeNull();
 		expect(gate.completions("on x")).toBeNull();
 	});
 

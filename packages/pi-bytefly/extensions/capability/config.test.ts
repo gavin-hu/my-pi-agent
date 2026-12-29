@@ -84,6 +84,22 @@ describe("reading one layer", () => {
 		expect(layer.rules).toEqual([{ effect: "package.run", tier: "deny", pinned: false, ruleId: "no-unpinned" }]);
 		expect(layer.grants).toHaveLength(1);
 	});
+
+	test("names every malformed entry it drops, including a bad profile", () => {
+		const layer = readCapabilityLayer({
+			profile: "loose",
+			rules: [{ effect: "fs.write", tier: "nope" }, { effect: "fs.write", tier: "ask", scope: "moon" }],
+			grants: "nope",
+		});
+		expect(layer.rules).toEqual([]);
+		expect(layer.grants).toEqual([]);
+		expect(layer.rejected).toEqual([
+			'profile "loose" is not workspace, strict or off',
+			'rules[0]: tier "nope" is not allow, ask or deny',
+			'rules[1]: scope "moon" is not a known scope',
+			"grants must be an array",
+		]);
+	});
 });
 
 describe("merging user and project layers", () => {
@@ -155,6 +171,24 @@ describe("loading and writing the user document", () => {
 		expect(loaded.profile).toBe("strict");
 		expect(loaded.rules.map((rule) => rule.effect)).toEqual(["fs.delete", "package.run"]);
 		expect(loaded.grants).toEqual([]);
+	});
+
+	test("reports dropped user and project entries from the loaded state", () => {
+		const { root, agentDir } = freshDirs("rejected");
+		writeFileSync(
+			join(agentDir, "bytefly.json"),
+			JSON.stringify({ capability: { rules: [{ effect: "fs.write", tier: "nope" }] } }),
+		);
+		mkdirSync(join(root, ".pi"), { recursive: true });
+		writeFileSync(
+			join(root, ".pi", "bytefly.json"),
+			JSON.stringify({ capability: { profile: "loose" } }),
+		);
+		const loaded = loadCapabilityState(root, { agentDir });
+		expect(loaded.rejected).toEqual([
+			'user rules[0]: tier "nope" is not allow, ask or deny',
+			'project profile "loose" is not workspace, strict or off',
+		]);
 	});
 
 	test("adds, loads and removes a repository grant in the user document", () => {

@@ -91,4 +91,10 @@ describe("the assembled brief", () => {
 		expect(off).toContain("sandbox  none");
 		expect(off).not.toContain("Capabilities:");
 	});
+
+	test("status brief lists rejected config entries and the model brief stays quiet", () => {
+		const rejected = ['user rules[0]: tier "nope" is not allow, ask or deny'];
+		expect(statusBrief({ ...facts, rejected })).toContain('ignored  user rules[0]: tier "nope"');
+		expect(modelBrief({ ...facts, rejected })).not.toContain("ignored");
+	});
 });

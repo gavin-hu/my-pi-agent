@@ -26,6 +26,7 @@ import {
 	type Verdict,
 } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { collectSandboxBackend } from "@gavin-hu/pi-bytefly/lib/host/sandbox.ts";
+import { BASH_TOOL, EDIT_TOOL, JOB_TOOL, POWERSHELL_TOOL, WRITE_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { createEnvironmentSource, modelBrief, statusBrief, type CapabilityBrief } from "./brief.ts";
 import {
@@ -52,7 +53,7 @@ export const CAPABILITY_ASK_ENTRY = "capability-ask";
 export const CAPABILITY_PROFILE_ENTRY = "capability-profile";
 
 /** The command's words, besides asking for the state. */
-const VERBS = ["on", "off", "snippets", "status", "profile", "explain", "grants", "revoke"] as const;
+const VERBS = ["on", "off", "status", "profile", "explain", "grants", "revoke"] as const;
 
 const PROFILE_SETTINGS: ReadonlySet<string> = new Set(["workspace", "strict", "off"]);
 
@@ -93,6 +94,8 @@ export default function capability(pi: ExtensionAPI): void {
 	let policyTable: PolicyTable = buildPolicyTable();
 	/** Effective rules loaded from bytefly.json: user rules, tightened project rules and repo grants. */
 	let rules: CapabilityRule[] = [];
+	/** Malformed config entries dropped while reading, shown by `/capability status`. */
+	let rejected: string[] = [];
 	let askGate: AskGate | undefined;
 	let stopGate: (() => void) | undefined;
 	let profileEnvSaved = false;
@@ -136,6 +139,7 @@ export default function capability(pi: ExtensionAPI): void {
 	const refreshConfig = (root: string) => {
 		const loaded = loadCapabilityState(root);
 		rules = loaded.rules;
+		rejected = loaded.rejected;
 		return loaded;
 	};
 	const ask = (): AskGate =>
@@ -188,6 +192,7 @@ export default function capability(pi: ExtensionAPI): void {
 		profile,
 		environment: await environment.lineFor(effectiveCwdOf(ctx)),
 		sandbox: collectSandboxBackend(pi),
+		rejected,
 	});
 
 	pi.on("session_start", (_event, ctx) => {
@@ -265,7 +270,7 @@ export default function capability(pi: ExtensionAPI): void {
 
 	pi.registerCommand("capability", {
 		description:
-			"What this session can do: `/capability` prints the profile and index, `profile [workspace|strict|off]` changes it, `explain <command>` reads a command's effects, `grants` lists repository grants, `revoke <id>` removes one, and `on`/`off`/`snippets` stay as compatibility verbs.",
+			"What this session can do: `/capability` prints the profile and index, `profile [workspace|strict|off]` changes it, `explain <command>` reads a command's effects, `grants` lists repository grants and session allowances, `revoke <id>` removes one, and `on`/`off` stay as compatibility verbs.",
 		getArgumentCompletions: (prefix) => {
 			const space = prefix.search(/\s/);
 			if (space >= 0) {
@@ -369,7 +374,7 @@ export default function capability(pi: ExtensionAPI): void {
 				return;
 			} else if (verb !== "" && verb !== "status") {
 				ctx.ui.notify(
-					`\`/capability\` takes on, off, snippets, status, profile, explain, grants or revoke — not "${verb}".`,
+					`\`/capability\` takes on, off, status, profile, explain, grants or revoke — not "${verb}".`,
 					"warning",
 				);
 				return;
@@ -384,10 +389,39 @@ function askTitle(call: string, verdict: Verdict): string {
 	return verdict.prefix?.includes("Plan mode") === true ? `Planning: ${call}` : `Allow ${call}?`;
 }
 
-/** What a call is called in the ask dialog: the tool, and its verb when it names one. */
+/** What a call is called in the ask dialog: the tool, its verb, and the command or path it names. */
 function subjectOf(toolName: string, input: unknown): string {
-	const action = (input as { action?: unknown } | undefined)?.action;
-	return typeof action === "string" ? `${toolName} ${action}` : toolName;
+	const fields = input as { action?: unknown; command?: unknown; path?: unknown; file_path?: unknown } | undefined;
+	const action = typeof fields?.action === "string" ? fields.action : undefined;
+	const base = action === undefined ? toolName : `${toolName} ${action}`;
+	const detail = subjectDetail(toolName, fields);
+	return detail === undefined ? base : `${base}: ${detail}`;
+}
+
+/** The command or path a call names, truncated to one line for the dialog title. */
+function subjectDetail(
+	toolName: string,
+	fields: { action?: unknown; command?: unknown; path?: unknown; file_path?: unknown } | undefined,
+): string | undefined {
+	if (fields === undefined) return undefined;
+	if (
+		toolName === BASH_TOOL ||
+		toolName === POWERSHELL_TOOL ||
+		(toolName === JOB_TOOL && fields.action === "start")
+	) {
+		return typeof fields.command === "string" ? oneLine(fields.command, 60) : undefined;
+	}
+	if (toolName === WRITE_TOOL || toolName === EDIT_TOOL) {
+		const path = typeof fields.path === "string" ? fields.path : fields.file_path;
+		return typeof path === "string" && path !== "" ? oneLine(path, 60) : undefined;
+	}
+	return undefined;
+}
+
+/** Collapse whitespace and cut to a readable length. */
+function oneLine(text: string, limit: number): string {
+	const flat = text.replace(/\s+/g, " ").trim();
+	return flat.length <= limit ? flat : `${flat.slice(0, limit - 1)}…`;
 }
 
 /** Whether the message is the index this extension injects, by custom type rather than by its text. */

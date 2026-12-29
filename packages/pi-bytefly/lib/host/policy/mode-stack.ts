@@ -33,6 +33,8 @@ export interface Verdict {
 	prefix?: string;
 	/** The effect atoms the call was judged to have, when the judge could name them. */
 	effects?: readonly string[];
+	/** The atom or effect label that decided the call, when the judge named one. */
+	deciding?: string;
 	/** The policy rule that decided the call, when one matched. */
 	ruleId?: string;
 	/** The selector that would allow the deciding atom, for a pasted rule or repository grant. */
@@ -223,6 +225,7 @@ export function stack(modes: readonly Mode[], options: { tools?: ToolLookup; tab
 			...(best.verdict.key ? { key: best.verdict.key } : {}),
 			...(prefix === undefined ? {} : { prefix }),
 			...(best.verdict.effects === undefined ? {} : { effects: best.verdict.effects }),
+			...(best.verdict.deciding === undefined ? {} : { deciding: best.verdict.deciding }),
 			...(best.verdict.ruleId === undefined ? {} : { ruleId: best.verdict.ruleId }),
 			...(best.verdict.selector === undefined ? {} : { selector: best.verdict.selector }),
 			...(best.verdict.hint === undefined ? {} : { hint: best.verdict.hint }),

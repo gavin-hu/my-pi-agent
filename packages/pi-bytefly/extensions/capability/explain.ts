@@ -36,11 +36,19 @@ export function explainCommand(command: string, options: ExplainOptions): Explan
 /** Render one explanation for the terminal. */
 export function formatExplanation(explanation: Explanation): string {
 	const effects = explanation.atoms.length === 0 ? "(none)" : explanation.atoms.map(atomLabel).join(" · ");
+	const verdict = explanation.verdict;
 	const lines = [
 		`profile  ${explanation.profile}`,
 		`effects  ${effects}`,
-		`verdict  ${explanation.verdict.tier} — ${explanation.verdict.why}`,
+		`verdict  ${verdict.tier} — ${verdict.why}`,
 	];
-	if (explanation.verdict.ruleId !== undefined) lines.push(`rule     ${explanation.verdict.ruleId}`);
+	if (verdict.deciding !== undefined) lines.push(`decided  ${verdict.deciding}`);
+	if (verdict.ruleId !== undefined) lines.push(`rule     ${verdict.ruleId}`);
+	if (verdict.tier === "ask" && verdict.key !== undefined) lines.push(`key      ${verdict.key}`);
+	if (verdict.tier === "ask" && verdict.selector !== undefined) {
+		lines.push(`allow    ${JSON.stringify(verdict.selector)}`);
+	} else if (verdict.tier === "ask" && verdict.hint !== undefined) {
+		lines.push(`allow    ${verdict.hint}`);
+	}
 	return lines.join("\n");
 }

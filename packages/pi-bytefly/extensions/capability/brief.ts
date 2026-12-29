@@ -56,6 +56,8 @@ export interface CapabilityBrief {
 	environment: string;
 	/** The active sandbox backend, when one is registered. */
 	sandbox?: string;
+	/** Malformed config entries dropped while reading, with their reasons. */
+	rejected?: readonly string[];
 }
 
 /** The environment, policy and sandbox rows shared by both brief faces. */
@@ -70,7 +72,11 @@ export function modelBrief(brief: CapabilityBrief): string {
 
 /** The `/capability` status notice: the effective profile first; `off` hides the contract. */
 export function statusBrief(brief: CapabilityBrief): string {
-	const lines = [`profile ${brief.profile}`, ...factLines(brief)];
+	const lines = [
+		`profile ${brief.profile}`,
+		...factLines(brief),
+		...(brief.rejected ?? []).map((entry) => `ignored  ${entry}`),
+	];
 	return brief.profile === "off" ? lines.join("\n") : `${lines.join("\n")}\n\n${contractText()}`;
 }
 
