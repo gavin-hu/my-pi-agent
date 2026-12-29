@@ -17,7 +17,7 @@ import { PLAN_SECTIONS } from "./sections.ts";
 
 /** Longest quote one note may carry: a selection, clipped, and never a second paragraph. */
 export const MAX_QUOTE_LENGTH = 500;
-/** Most notes one save may carry: a page can hold more than a plan may carry. */
+/** Most notes a plan may carry, on either surface. */
 export const MAX_NOTES = 200;
 /** Longest note: a note, not a second plan. */
 export const MAX_NOTE_LENGTH = 2000;
@@ -26,10 +26,10 @@ export const MAX_NOTE_LENGTH = 2000;
  * Which reader is asking: a page's request body, or the plan file.
  *
  * The wire is the weaker reader on purpose: a request posts the list the page holds on every save, so
- * it is bounded and forgiving where the file is exact — a section only has to be named (the write
- * refuses one the body has lost, `plan-note.ts`) and a quote may be empty, which is the same fact as
- * none to the page that drew it. The file is the record a reader reopens and a signature covers, so
- * there every field is read to the strongest claim it can make.
+ * a section only has to be named (the write refuses one the body has lost, `plan-note.ts`) and a
+ * quote may be empty, which is the same fact as none to the page that drew it. The file is the record
+ * a reader reopens and a signature covers, so there the section and quote must be exact. The record
+ * bounds — note length and count — hold on both surfaces.
  */
 export type NoteSurface = "wire" | "file";
 
@@ -144,7 +144,7 @@ const NOTE_RULES: readonly NoteRule[] = [
 		read(fields, surface) {
 			const value = fields.text;
 			if (typeof value !== "string" || value.trim() === "") return { why: "must say what it says" };
-			if (surface === "wire" && value.length > MAX_NOTE_LENGTH) return { why: `is past ${MAX_NOTE_LENGTH} characters` };
+			if (value.length > MAX_NOTE_LENGTH) return { why: `is past ${MAX_NOTE_LENGTH} characters` };
 			return { text: value };
 		},
 	},

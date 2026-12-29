@@ -29,7 +29,7 @@ import {
 	withItemStatus,
 	type DocItem,
 } from "./scan.ts";
-import { sectionAliasHeadings, sectionHeadings, sectionTitle } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
+import { sectionHeadings, sectionTitle } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 
 /** Who approved a plan, and what that approval covered: one digest per signed section. */
 export interface DocumentApproval {
@@ -162,15 +162,9 @@ function alternativeOf(line: string): PlanAlternative {
 	};
 }
 
-/** The alternatives section's body under its current heading, or a stored heading it kept. */
+/** The alternatives section's body under its current heading or a stored heading it kept. */
 function alternativesBody(body: string): string {
-	const current = sectionBodyOf(body, "alternatives");
-	if (current !== undefined) return current;
-	for (const title of sectionAliasHeadings("alternatives")) {
-		const stored = sectionText(body, title);
-		if (stored !== undefined) return stored;
-	}
-	return "";
+	return sectionBodyOf(body, "alternatives") ?? "";
 }
 
 /**

@@ -164,6 +164,21 @@ export function hasLedger(text: string): boolean {
 }
 
 /**
+ * The plan body above the ledger frame, trimmed like any body; the whole text when it carries no
+ * frame. One structural reader so the file parser and the digest cannot disagree about where the
+ * body ends or mistake a body comment for the frame.
+ */
+export function bodyOfLedger(text: string): string {
+	const starts = [LEDGER_MARKER, LEGACY_LEDGER_MARKER]
+		.map((marker) => text.indexOf(marker))
+		.filter((at) => at >= 0);
+	if (starts.length === 0) return text;
+	const at = Math.min(...starts);
+	const lineStart = text.lastIndexOf("\n", at - 1) + 1;
+	return text.slice(0, lineStart).replace(/^\n+/, "").replace(/\s+$/, "");
+}
+
+/**
  * Whether this text spells either opener.
  *
  * One predicate for two questions — "is this a ledger file" and "may this body be written" — because
@@ -344,6 +359,7 @@ export function coerceNotes(value: unknown): PlanNote[] | undefined {
 function notesOf(value: unknown): PlanNote[] | string | undefined {
 	if (value === undefined) return undefined;
 	if (!Array.isArray(value)) return "`notes` must be a list";
+	if (value.length > MAX_NOTES) return `\`notes\` holds at most ${MAX_NOTES} notes`;
 	const found: PlanNote[] = [];
 	for (const [index, item] of value.entries()) {
 		const read = readNote(item, "file");

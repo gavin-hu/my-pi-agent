@@ -12,7 +12,15 @@
  * again, and this reader says so on line 1.
  */
 
-import { hasLedger, LEDGER_SCHEMA, type LedgerError, type PlanLedger, type PlanState, readLedger } from "./ledger.ts";
+import {
+	bodyOfLedger,
+	hasLedger,
+	LEDGER_SCHEMA,
+	type LedgerError,
+	type PlanLedger,
+	type PlanState,
+	readLedger,
+} from "./ledger.ts";
 
 /** A file this build reads: one shape, whichever dialect it was written in. */
 export type PlanFile = { body: string; ledger: PlanLedger };
@@ -39,16 +47,6 @@ export function opensPromiseBlock(content: string): boolean {
 	return BLOCK_OPEN.test(content.split("\n")[0] ?? "");
 }
 
-/** A body with the blank lines that border it removed, so every caller gets one shape. */
-function trimBody(text: string): string {
-	return text.replace(/^\n+/, "").replace(/\s+$/, "");
-}
-
-/** The body of a ledger file: every line above the frame's opener, trimmed like any body. */
-function bodyBefore(content: string, marker: number): string {
-	return trimBody(content.split("\n").slice(0, marker).join("\n"));
-}
-
 /**
  * A plan file as this build reads it.
  *
@@ -68,7 +66,7 @@ export function readPlanFile(content: string): PlanFileRead {
 	if (hasLedger(content)) {
 		const read = readLedger(content);
 		if (!read.ok) return { ok: false, error: read.error };
-		return { ok: true, file: { body: bodyBefore(content, read.marker), ledger: read.ledger } };
+		return { ok: true, file: { body: bodyOfLedger(content), ledger: read.ledger } };
 	}
 	return {
 		ok: false,

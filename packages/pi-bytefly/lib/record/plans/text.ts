@@ -9,7 +9,6 @@
  *
  * - **The ledger and a schema-1 promise block** are the machine half: a revision bump or an
  *   approval stamp is not a change to what anybody read.
- * - **Stored feedback** (`> [!REVIEW]`) is a reviewer's margin note, not the author's words.
  * - **A checkbox** is progress, and progress never un-approves a plan. A `[DONE:n]` a build of
  *   another age wrote into the words is not progress: it is text, and it signs like text.
  * - **Soft wraps** are an editor: a paragraph's lines are joined, and a list item's continuation
@@ -23,13 +22,19 @@
 import { createHash } from "node:crypto";
 import { stripControlChars } from "../../base/text.ts";
 import { type MarkdownBlock, scanBlocks, splitLines } from "../../base/markdown/scan.ts";
+import { bodyOfLedger } from "./ledger.ts";
+import { opensPromiseBlock } from "./plan-file.ts";
 
 /** Spaces a tab expands to, so two editors' indentation is one text. */
 const TAB_WIDTH = 4;
-/** The machine half at the end of a stored plan: the ledger's one HTML comment. */
-const LEDGER = /\n*<!--[\s\S]*-->\s*$/;
-/** A schema-1 plan's promise block: the front matter before the first section. */
-const PROMISE_BLOCK = /^---\n[\s\S]*?\n---[ \t]*\n?/;
+
+/** Drop the schema-1 promise block's front matter when the file opens with one. */
+function stripPromiseBlock(content: string): string {
+	if (!opensPromiseBlock(content)) return content;
+	const lines = content.split("\n");
+	const close = lines.findIndex((line, index) => index > 0 && /^---[ \t]*$/.test(line));
+	return close > 0 ? lines.slice(close + 1).join("\n") : content;
+}
 /** Characters a plan's digest keeps: short enough for a card file, long enough to tell two plans apart. */
 const DIGEST_LENGTH = 12;
 
@@ -76,7 +81,7 @@ function planBlockWords(block: MarkdownBlock): string {
  * `plan` sign a section and `board` hash the file.
  */
 export function planWords(content: string): string {
-	const body = sanitized(content).replace(PROMISE_BLOCK, "").replace(LEDGER, "");
+	const body = bodyOfLedger(stripPromiseBlock(sanitized(content)));
 	return scanBlocks(splitLines(body))
 		.filter((block) => block.kind !== "blank")
 		.map(planBlockWords)
