@@ -7,6 +7,8 @@
 import { describe, expect, test } from "bun:test";
 import { WEB_RESET_CSS } from "./reset.ts";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
+import { WEB_LAYER_CSS, WEB_NOTES_CSS, WEB_NOTES_ROWS_CSS, WEB_SHELL_CSS } from "./shell.ts";
+import { WEB_TURN_CSS } from "./components/turn.ts";
 import { appHead, button, chip, docHead } from "../page/atoms.ts";
 import { keysSheet } from "../page/controls.ts";
 import { markIcon, TAB_TITLE_JS, tabTitle, themeToggle } from "../page/atoms.ts";
@@ -98,10 +100,67 @@ describe("web components", () => {
 		);
 	});
 
-	test("leaves the shared focus ring on inputs, with the field rule as the one exception", () => {
-		expect(WEB_COMPONENTS_CSS).not.toMatch(/\.bf-input\{[^}]*outline:none/);
-		expect(WEB_COMPONENTS_CSS).not.toMatch(/\.bf-dialog__input\{[^}]*outline:none/);
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-field .bf-input:focus-visible{outline:none}");
+	test("leaves the shared focus ring on every input and control", () => {
+		expect(WEB_COMPONENTS_CSS).not.toMatch(/outline\s*:\s*none/);
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-textarea{");
+	});
+
+	test("keeps ghost actions in the button face and primary hover off a brightness filter", () => {
+		expect(WEB_COMPONENTS_CSS).not.toContain("filter:brightness");
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-btn--primary:hover{background:var(--accent);color:var(--on-accent);text-decoration:underline}",
+		);
+		expect(WEB_COMPONENTS_CSS).not.toMatch(/\.bf-btn--ghost\{[^}]*font:inherit/);
+	});
+
+	test("draws no border-left or border-top edge anywhere in the kit", () => {
+		// The spinner's border-top-color is a decorative arc, not an edge, and is the one exception.
+		const kit = [
+			WEB_COMPONENTS_CSS.replace(WEB_TURN_CSS, ""),
+			WEB_SHELL_CSS,
+			WEB_NOTES_CSS,
+			WEB_NOTES_ROWS_CSS,
+			WEB_LAYER_CSS,
+		].join("\n");
+		expect(kit).not.toMatch(/border-(?:left|top)\s*:/);
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-comment--resolved{box-shadow:inset 0 0 0 1px var(--inset-container),inset 0 -2px 0 var(--success)}",
+		);
+	});
+
+	test("rings an open menu trigger and caps the list in either direction", () => {
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-menu[open] .bf-menu__trigger{box-shadow:inset 0 0 0 1px var(--accent)");
+		expect(WEB_COMPONENTS_CSS).toContain("max-height:min(320px,40vh);overflow-y:auto");
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-menu__list{position:absolute;top:100%;z-index:5;display:flex;flex-direction:column;gap:2px;max-width:calc(100vw - 2*var(--space-4));max-height:min(320px,40vh);overflow-y:auto;margin-top:6px;padding:var(--space-1);border:0;",
+		);
+		// A dialog's action row sits under a rule on what precedes it, never a border over itself.
+		expect(WEB_COMPONENTS_CSS).not.toMatch(/border-(?:left|top)\s*:/);
+	});
+
+	test("gives the kit's small controls and inline buttons a finger's target", () => {
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-btn,.bf-tabs__item,.bf-field--button{min-height:44px}");
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-option,.bf-dialog__option{min-height:44px}");
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-sort{min-height:44px;min-width:44px}");
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-tree__row{min-height:44px}");
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-tree__tw--toggle::after{inset:-14px -16px}");
+	});
+
+	test("prints no glyph under the kit's smallest text step", () => {
+		expect(WEB_COMPONENTS_CSS).not.toMatch(/font-size:(?:[0-9]|1[01])px/);
+	});
+
+	test("lets the table keep auto columns by default and leaves document prose flat", () => {
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-table{width:100%;border-collapse:collapse;table-layout:auto;font-size:var(--fs-md)}",
+		);
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-md blockquote{margin-left:0;padding-left:0;padding-bottom:var(--space-1);color:var(--muted);box-shadow:inset 0 -2px 0 var(--border)}",
+		);
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-md li.task{list-style:none;margin-left:-1.3em;padding-left:1.3em;text-indent:-1.3em}",
+		);
+		expect(WEB_COMPONENTS_CSS).toContain("@container (width <= 600px){.bf-md td{min-width:10em}}");
 	});
 });
 
@@ -297,6 +356,18 @@ describe("web theme runtime", () => {
 		expect(WEB_THEME_CSS).toContain(':root[data-theme="cool-light"]{');
 		expect(WEB_THEME_TOKENS["warm-light"]).toBeDefined();
 		expect(WEB_THEME_CSS).toContain(':root[data-theme="warm-light"]{');
+	});
+
+	test("resets paper to the light palette with a selector that outranks every active data-theme", () => {
+		const print = WEB_THEME_CSS.slice(WEB_THEME_CSS.lastIndexOf("@media print{"));
+		expect(print.startsWith("@media print{:root:root{")).toBe(true);
+		expect(print).toContain("color-scheme:light");
+		// The print selector has the same (0,2,0) specificity as every `:root[data-theme]` rule above
+		// it, and lands after them, so a selected dark theme cannot keep its canvas on paper.
+		const defaultLight = defaultWebTokens("light");
+		for (const [token, value] of Object.entries(defaultLight)) {
+			expect(print, `print light token ${token}`).toContain(`${token}:${value}`);
+		}
 	});
 
 	test("maps Pi theme settings to light/dark palette slots without a per-theme table", () => {

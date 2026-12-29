@@ -196,7 +196,9 @@ quote chip.
 A `bf-notice` callout is the one toned box: a paper wash in its tone (`warn`, `danger`, `accent`),
 a bold caption closed by a 2px tone rule, a muted sentence and an optional action at the row's
 end — no `border-left` and no `border-top`, because the edge is the paper tone and the rule under
-the caption. A page places it and adds only its own content.
+the caption. The same edge rule holds across the kit and its page sheets: no component draws
+`border-left` or `border-top`; an edge becomes a rule under the item, ink, a paper tone, an
+outline, or space. A page places its notice and adds only its own content.
 
 The kit is eleven families, one file each under [`components/`](./components/): identity (the lockup
 and its states), turn (the mark a round wears while it runs), control (what a reader acts with), panel
@@ -217,7 +219,7 @@ three hours earlier.
 Two things bound a document now, and neither is a width on a block. A fence's row folds at its
 spaces (`white-space:pre-wrap` with `overflow-wrap:normal`) and scrolls only the row that has no
 break opportunity in it; and the table's frame is a `container-type:inline-size`, so a box under
-600px floors every cell at 14em and the wrapper scrolls horizontally instead of stacking one word
+600px floors every cell at 10em and the wrapper scrolls horizontally instead of stacking one word
 per line.
 
 `--measure-prose` and `--measure-wide` stay in [`tokens.ts`](./tokens.ts) as a **page's** levers:
@@ -229,9 +231,10 @@ the document, and #1511's gutter rules were retired with the centring they belon
 ### The document is flat
 
 The shared `.bf-md` prose is flat (card #1786): no border or background on a block — inline code,
-fences, tables, blockquotes and `kbd` carry ink alone — and the hierarchy comes from ink, weight,
-space and rules under captions and items. A section heading, a fence caption, a table head and an
-unlabelled fence close with an inset 2px rule in `--border`; table rows close with a 1px hairline
+fences, tables and `kbd` carry ink alone, a blockquote closes with a rule under it, never a box —
+and the hierarchy comes from ink, weight, space and rules under captions and items. A section
+heading, a fence caption, a table head, a blockquote and an unlabelled fence close with an inset
+2px rule in `--border`; table rows close with a 1px hairline
 and no trailing rule; the task checkbox is a control and keeps a visible outline, `<mark>` keeps
 its semantic highlight and `<hr>` its brand rule. The shared sheet means the plan review inherits
 the typography change; page-specific box and padding stay in each page.

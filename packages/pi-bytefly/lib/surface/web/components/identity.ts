@@ -33,13 +33,13 @@ export const WEB_IDENTITY_CSS = `.bf-brand{position:relative;display:inline-flex
 /* A tag is a glyph and a word: the glyph is a mark before the word, the tone is the word's
    colour. No rail, no box and no radius, because a box in this kit is a container or an action. */
 .bf-tag{display:inline-flex;align-items:center;gap:5px;font:var(--fs-xs) var(--font-ui);color:var(--muted);white-space:nowrap}
-.bf-tag__glyph{font-size:10px;line-height:1}
+.bf-tag__glyph{font-size:var(--fs-xs);line-height:1}
 .bf-tag--trunc{max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* The live state and its one action: borderless, the tone is the text's colour, so a new state
    never costs a new shape. */
 .bf-live,.bf-reload{display:inline-flex;align-items:center;gap:5px;border:0;background:none;padding:0;font:var(--fs-xs) var(--font-ui)}
 .bf-live{color:var(--accent)}
-.bf-live__glyph{font-size:9px;line-height:1}
+.bf-live__glyph{font-size:var(--fs-xs);line-height:1}
 .bf-live__text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bf-reload{appearance:none;color:var(--warn);cursor:pointer;min-height:24px}
 /* The reload is the smallest control a page draws — 12px of word with no padding is 14 — and it is

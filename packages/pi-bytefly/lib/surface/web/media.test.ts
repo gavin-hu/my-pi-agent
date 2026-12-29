@@ -111,12 +111,13 @@ describe("the answers a page asks for", () => {
 	test("and states one target for the family, at both pointers", () => {
 		// The icon rule above fixed one variant. The switch, the boxed action and the prompt line were
 		// left at their type's own height — 21 for the prompt line, 26 for a tab — so the floor is the
-		// family's, and the two inline variants stand outside it: their box is the row's line height.
+		// family's: a pointer's 24 skips the inline variants to keep the row's line height, while a
+		// finger's 44 includes every button, ghost and small included.
 		expect(WEB_COMPONENTS_CSS).toContain(
 			".bf-btn:not(.bf-btn--sm,.bf-btn--ghost),.bf-tabs__item,.bf-field--button{min-height:24px}",
 		);
 		expect(WEB_COMPONENTS_CSS).toContain(
-			"@media (pointer:coarse){\n.bf-btn:not(.bf-btn--sm,.bf-btn--ghost),.bf-tabs__item,.bf-field--button{min-height:44px}\n}",
+			"@media (pointer:coarse){\n.bf-btn,.bf-tabs__item,.bf-field--button{min-height:44px}\n}",
 		);
 		// The reload is the smallest control a page draws — 14px of word with no padding — and the one
 		// action a stale page offers, so it takes the same pair beside its own rule.

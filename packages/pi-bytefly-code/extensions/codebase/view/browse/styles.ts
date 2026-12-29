@@ -42,6 +42,7 @@ export const BROWSE_RULES = `${RAIL_CSS}
 .browse-crumbs a:hover,.browse-crumbs a:focus-visible{color:var(--text);text-decoration:underline}
 .browse-crumbs__here{color:var(--text)}
 .browse-crumbs__sep{color:var(--dim)}
+.browse-listing{table-layout:fixed}
 .browse-listing th.bf-table__size,.browse-listing th.bf-table__when{text-align:right}
 .browse-listing th.bf-table__size{width:96px}
 .browse-listing th.bf-table__when{width:140px}
@@ -52,9 +53,9 @@ body.palette-open{overflow:hidden}
 /* The changes tag: the dot marks it, the words are the UI's face, and the totals are figures a
    reader compares, so they keep the same width from one tick to the next. */
 .browse-changes{gap:5px}
-.browse-changes__dot{color:var(--warn);font-size:9px;line-height:1}
+.browse-changes__dot{color:var(--warn);font-size:var(--fs-xs);line-height:1}
 .browse-changes__totals{font-variant-numeric:tabular-nums}
-.browse-change{color:var(--warn);font-size:9px;line-height:1;flex:0 0 auto}
+.browse-change{color:var(--warn);font-size:var(--fs-xs);line-height:1;flex:0 0 auto}
 .browse-diff-add{color:var(--success)}
 .browse-diff-del{color:var(--danger)}
 /* The page's own gutter on the pane. The pane zeroes its padding for the pages that bring a card and
