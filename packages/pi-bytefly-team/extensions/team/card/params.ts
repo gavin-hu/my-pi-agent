@@ -1,21 +1,15 @@
 /**
- * The `card` tool's parameters.
+ * The `card` tool's verb definitions and derived parameter schema.
  *
- * One action-shaped tool, so every field is optional except the action — and the id, which only the
- * verbs that name one require (the schema cannot say "required for fifteen of eighteen", so the call
- * does, in one sentence). Each verb reads only its own fields, which is what `tool/verbs.ts`'s field
- * table states and `strayField` holds a caller to: a field published to a verb that never reads it is refused
- * rather than dropped in silence.
- *
- * The collection's three verbs — `list`, `add`, `sweep` — were the `board` tool's until #1607, so their
- * fields live here beside the card's: one noun, one schema, and a model learns one shape.
- *
- * `id` takes `4` or `#4`: the schema stays a string because `#` is how a person writes it and the
- * boundary (`card.ts`) is where that is normalized.
+ * One definition per verb owns its document, policy answers and fields; `tool/define.ts` derives the
+ * flat parameter schema and the `CARD_VERBS` table from it. The `contract` verb carries its four
+ * promises and rule words in a nested object so `paths` keeps one meaning here (path hints) and one
+ * in the contract (the `open`/`lead`/`closed` rule).
  */
 
 import type { Static } from "typebox";
 import { Type } from "typebox";
+import type { Lane } from "../board/types.ts";
 import { ESCALATION_REASONS } from "../board/escalation.ts";
 import { LANES, MAX_WAITING } from "../board/lane.ts";
 import { MAX_DEPENDS, MAX_NOTE, MAX_PATH, MAX_PATHS, MAX_PLAN, MAX_TITLE } from "../board/card.ts";
@@ -23,177 +17,312 @@ import { CARD_TYPES, PRIORITIES } from "../board/mark.ts";
 import { MAX_CONTRACT } from "../board/contract.ts";
 import { MAX_LABEL } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
-import { CARD_ACTIONS } from "../tool/verbs.ts";
+import { verbSurface, type VerbDef } from "../tool/define.ts";
 
-/** The parameters: the collection's filters, a card's id, and every field the verbs read. */
-export const CardParams = Type.Object({
-	action: StringEnum(CARD_ACTIONS, {
-		// The field publishes the choice and the description publishes the meanings: the id rule has its
-		// own two homes, the description and the call, so a third copy here is paid on every request for
-		// nothing (#1426).
-		description: "One of the verbs the description lists.",
-	}),
-	id: Type.Optional(
-		Type.String({
-			description:
-				'The card id: required by every verb except `list`, `add` and `sweep`; `sweep` also accepts it; e.g. "4" or "#4".',
-		}),
-	),
-	lane: Type.Optional(
-		StringEnum(LANES, {
-			description: "`list`: only this lane; naming a lane keeps its `done` cards visible.",
-		}),
-	),
-	mine: Type.Optional(Type.Boolean({ description: "`list`: only the cards this session holds." })),
-	query: Type.Optional(
-		Type.String({
-			description: "`list`: cards whose id, title, holder or text matches.",
-		}),
-	),
-	round: Type.Optional(
-		Type.Boolean({
-			description: "`list`: print the lead's rollup over the whole board.",
-		}),
-	),
-	archived: Type.Optional(
-		Type.Boolean({
-			description: "`list`: read the archive — finished cards `sweep` set aside.",
-		}),
-	),
-	olderThan: Type.Optional(
-		Type.String({
-			description: "`sweep`: only cards finished at least this long ago; absent sweeps all.",
-		}),
-	),
-	from: Type.Optional(
-		Type.String({
-			maxLength: MAX_LABEL,
-			description: "`release`: the holder to take it back from. Absent releases your own.",
-		}),
-	),
-	why: Type.Optional(
-		Type.String({
-			maxLength: MAX_WAITING,
-			description: "`park`, required: what it waits on; `resume`: the ruling that lifts it.",
-		}),
-	),
-	reason: Type.Optional(
-		Type.String({
-			description: `\`park\`: escalation reason (${ESCALATION_REASONS.join("|")}); required when the park asks the person or the seat parks under \`lead\` authority.`,
-		}),
-	),
-	instruction: Type.Optional(
-		Type.String({
-			maxLength: MAX_CONTRACT,
-			description: "`close` to `done`: why, for an unsigned merge on the chain.",
-		}),
-	),
-	landed: Type.Optional(
-		Type.String({
-			maxLength: 40,
-			description: "`close` to `done`: a merge no chain names.",
-		}),
-	),
-	note: Type.Optional(
-		Type.String({
-			maxLength: MAX_NOTE,
-			description: "`note`: text to append; `add`: first note; `sign`/`present`/`hand`: include.",
-		}),
-	),
-	path: Type.Optional(
-		Type.String({
+/** The `card` tool's verbs: the collection first, then one card by the id every later verb names. */
+export const CARD_ACTIONS = [
+	"list",
+	"add",
+	"sweep",
+	"show",
+	"edit",
+	"take",
+	"release",
+	"resume",
+	"park",
+	"note",
+	"contract",
+	"present",
+	"sign",
+	"resign",
+	"close",
+	"hand",
+	"drop",
+	"land",
+] as const;
+
+/** One `card` verb. */
+export type CardAction = (typeof CARD_ACTIONS)[number];
+
+const ID = Type.String({
+	description:
+		'The card id: required by every verb except `list`, `add` and `sweep`; `sweep` also accepts it; e.g. "4" or "#4".',
+});
+const NOTE = Type.String({
+	maxLength: MAX_NOTE,
+	description: "`note`: text to append; `add`: first note; `sign`/`present`/`hand`: include.",
+});
+const PATH_HINTS = Type.Array(Type.String({ maxLength: MAX_PATH }), {
+	maxItems: MAX_PATHS,
+	description: "`add`/`edit`: path hints (prefixes); `[]` clears.",
+});
+const CARD_TYPE = StringEnum([...CARD_TYPES, ""], {
+	description: '`add`/`edit`: what the card changes about the package; `""` withdraws it.',
+});
+const BREAKING = Type.Boolean({
+	description: "`add`/`edit`: an existing user must change something; `false` clears it.",
+});
+const PRIORITY = StringEnum(PRIORITIES, {
+	description: "`add`/`edit`: how urgent the feature is; `normal` is the default.",
+});
+const TITLE = Type.String({
+	maxLength: MAX_TITLE,
+	description: "`add`, required: the feature's outcome, one line; `edit`: the same, replacing it.",
+});
+const WHY = Type.String({
+	maxLength: MAX_WAITING,
+	description: "`park`, required: what it waits on; `resume`: the ruling that lifts it.",
+});
+const REASON = StringEnum(ESCALATION_REASONS, {
+	description:
+		"`park`: escalation reason (authority|judgment|context|risk); required when the park asks the person or the seat parks under `lead` authority.",
+});
+const UNTIL = Type.String({
+	description: "`park`: how long it stays aside, in the same ages (`30d`, `12h`, `90m`).",
+});
+const ROOT = Type.String({
+	description:
+		"`present`, or a reviewer's `sign`: the card's worktree, or a checkout at its commit — not a store or plan path.",
+});
+const RULE_WORD = StringEnum(["open", "lead", "closed"], {
+	description: "`contract`: recorded word `open`/`lead`/`closed` (default `closed`), shown, not executed.",
+});
+const CONTRACT = Type.Object(
+	{
+		path: Type.String({
 			maxLength: MAX_PLAN,
 			description:
 				"`contract`, required: the approved plan file, as `plan` action `write` returned it after `plan` action `present` approved it.",
 		}),
-	),
-	goal: Type.Optional(
-		Type.String({ maxLength: MAX_CONTRACT, description: "`contract`, required: what the feature is for, one line." }),
-	),
-	acceptance: Type.Optional(
-		Type.String({
+		goal: Type.String({ maxLength: MAX_CONTRACT, description: "`contract`, required: what the feature is for, one line." }),
+		acceptance: Type.String({
 			maxLength: MAX_CONTRACT,
 			description: "`contract`, required: how a reader can tell it is done, one line.",
 		}),
-	),
-	verify: Type.Optional(
-		Type.String({
-			maxLength: MAX_CONTRACT,
-			description:
-				"`contract`, required unless `project.check` is set: the command the spot-check runs; the `project` tool's `verify` action records the project command after confirmation.",
-		}),
-	),
-	scopeOut: Type.Optional(
-		Type.String({
+		scopeOut: Type.String({
 			maxLength: MAX_CONTRACT,
 			description: "`contract`, required: what this deliberately does not do, one line.",
 		}),
-	),
-	authority: Type.Optional(Type.String({ description: "`contract`: `person`/`lead`, clamped under the board." })),
-	deps: Type.Optional(
-		Type.String({
-			description: "`contract`: recorded word `open`/`lead`/`closed` (default `closed`); shown, not executed.",
-		}),
-	),
-	tests: Type.Optional(
-		Type.String({
-			description: "`contract`: recorded word `open`/`lead`/`closed` (default `closed`); shown, not executed.",
-		}),
-	),
-	title: Type.Optional(
-		Type.String({
-			maxLength: MAX_TITLE,
-			description: "`add`, required: the feature's outcome, one line; `edit`: the same, replacing it.",
-		}),
-	),
-	paths: Type.Optional(
-		Type.Unsafe<string[] | "open" | "lead" | "closed">({
-			type: ["array", "string"],
-			items: { type: "string", maxLength: MAX_PATH },
-			maxItems: MAX_PATHS,
-			description:
-				"`add`/`edit`: path hints (prefixes); `[]` clears; `contract`: recorded word `open`/`lead`/`closed` (default `closed`), not executed.",
-		}),
-	),
-	priority: Type.Optional(
-		StringEnum(PRIORITIES, {
-			description: "`add`/`edit`: how urgent the feature is; `normal` is the default.",
-		}),
-	),
-	type: Type.Optional(
-		StringEnum([...CARD_TYPES, ""], {
-			description: '`add`/`edit`: what the card changes about the package; `""` withdraws it.',
-		}),
-	),
-	breaking: Type.Optional(
-		Type.Boolean({
-			description: "`add`/`edit`: an existing user must change something; `false` clears it.",
-		}),
-	),
-	dependsOn: Type.Optional(
-		Type.Array(Type.String(), {
-			maxItems: MAX_DEPENDS,
-			description: "`edit`: cards this one waits for; `[]` clears.",
-		}),
-	),
-	to: Type.Optional(
-		Type.String({
-			maxLength: MAX_LABEL,
-			description: "`hand`, required: a peer's name or id, or `*` for every live session.",
-		}),
-	),
-	root: Type.Optional(
-		Type.String({
-			description:
-				"`present`, or a reviewer's `sign`: the card's worktree, or a checkout at its commit — not a store or plan path.",
-		}),
-	),
-	until: Type.Optional(
-		Type.String({
-			description: "`park`: how long it stays aside, in the same ages (`30d`, `12h`, `90m`).",
-		}),
-	),
-});
+		verify: Type.Optional(
+			Type.String({
+				maxLength: MAX_CONTRACT,
+				description:
+					"`contract`, required unless `project.check` is set: the command the spot-check runs; the `project` tool's `verify` action records the project command after confirmation.",
+			}),
+		),
+		authority: Type.Optional(
+			StringEnum(["person", "lead"], { description: "`contract`: `person`/`lead`, clamped under the board." }),
+		),
+		deps: Type.Optional(RULE_WORD),
+		tests: Type.Optional(RULE_WORD),
+		paths: Type.Optional(RULE_WORD),
+	},
+	{ description: "`contract`: the card's four promises, the plan file and its recorded rule words." },
+);
+
+const DEFS = [
+	{
+		action: "list",
+		kind: "read",
+		effect: "state",
+		doc: "shows the board; `round` adds the lead's rollup over the whole board",
+		params: {
+			lane: StringEnum(LANES, {
+				description: "`list`: only this lane; naming a lane keeps its `done` cards visible.",
+			}),
+			mine: Type.Boolean({ description: "`list`: only the cards this session holds." }),
+			query: Type.String({ description: "`list`: cards whose id, title, holder or text matches." }),
+			round: Type.Boolean({ description: "`list`: print the lead's rollup over the whole board." }),
+			archived: Type.Boolean({ description: "`list`: read the archive — finished cards `sweep` set aside." }),
+		},
+	},
+	{
+		action: "add",
+		kind: "write",
+		effect: "state",
+		doc: "creates a `backlog` card",
+		params: { title: TITLE, paths: PATH_HINTS, type: CARD_TYPE, breaking: BREAKING, priority: PRIORITY, note: NOTE },
+	},
+	{
+		action: "sweep",
+		kind: "write",
+		effect: "state",
+		doc: "sets finished cards aside — `id` or `olderThan`, never one an open card waits on",
+		params: {
+			id: ID,
+			olderThan: Type.String({ description: "`sweep`: only cards finished at least this long ago; absent sweeps all." }),
+		},
+	},
+	{
+		action: "show",
+		kind: "read",
+		effect: "state",
+		doc: "reads it",
+		params: { id: ID },
+	},
+	{
+		action: "edit",
+		kind: "write",
+		effect: "state",
+		doc: "fixes what the card says",
+		params: {
+			id: ID,
+			title: TITLE,
+			paths: PATH_HINTS,
+			type: CARD_TYPE,
+			breaking: BREAKING,
+			priority: PRIORITY,
+			dependsOn: Type.Array(Type.String(), {
+				maxItems: MAX_DEPENDS,
+				description: "`edit`: cards this one waits for; `[]` clears.",
+			}),
+		},
+	},
+	{
+		action: "take",
+		kind: "write",
+		effect: "state",
+		doc: "pulls it into the lane its facts derive, if the lane has room",
+		params: { id: ID },
+	},
+	{
+		action: "release",
+		kind: "write",
+		effect: "state",
+		doc: "gives it back to `backlog`, leaving the holder's claims",
+		params: {
+			id: ID,
+			from: Type.String({
+				maxLength: MAX_LABEL,
+				description: "`release`: the holder to take it back from. Absent releases your own.",
+			}),
+		},
+	},
+	{
+		action: "resume",
+		kind: "write",
+		effect: "state",
+		doc: "opens the lane its facts allow — off a park or shelf",
+		params: { id: ID, why: WHY },
+	},
+	{
+		action: "park",
+		kind: "write",
+		effect: "state",
+		doc: "sets it aside, out of the lane and the pool count",
+		params: { id: ID, why: WHY, until: UNTIL, reason: REASON },
+	},
+	{
+		action: "note",
+		kind: "write",
+		effect: "state",
+		doc: "appends to its history",
+		params: { id: ID, note: NOTE },
+	},
+	{
+		action: "contract",
+		kind: "write",
+		effect: "state",
+		doc: "records the approved plan file (after `plan` action `present`) and the card's four promises, and drops any approval",
+		params: { id: ID, contract: CONTRACT },
+	},
+	{
+		action: "present",
+		kind: "write",
+		effect: "depends",
+		doc: "asks the signature its lane owes — the contract's approval in `plan` (the plan is reviewed by `plan` action `present`), the run past `execute`",
+		params: { id: ID, note: NOTE, root: ROOT },
+	},
+	{
+		action: "sign",
+		kind: "write",
+		effect: "state",
+		doc: "writes the signature its gate owes, as the pen allows; an independent team reviewer runs the contract's verify itself (name `root` for its tree) and signs that run",
+		params: { id: ID, note: NOTE, root: ROOT },
+	},
+	{
+		action: "resign",
+		kind: "write",
+		effect: "state",
+		doc: "drops the spot-check a moved trunk outgrew, keeping contract and approval",
+		params: { id: ID },
+	},
+	{
+		action: "close",
+		kind: "write",
+		effect: "state",
+		doc: "ends a card in `execute`, recording the merge the caller names",
+		params: {
+			id: ID,
+			instruction: Type.String({
+				maxLength: MAX_CONTRACT,
+				description: "`close` to `done`: why, for an unsigned merge on the chain.",
+			}),
+			landed: Type.String({ maxLength: 40, description: "`close` to `done`: a merge no chain names." }),
+		},
+	},
+	{
+		action: "hand",
+		kind: "write",
+		effect: "state",
+		doc: "offers it to a peer, who claims it; the card stays nobody's",
+		params: {
+			id: ID,
+			to: Type.String({
+				maxLength: MAX_LABEL,
+				description: "`hand`, required: a peer's name or id, or `*` for every live session.",
+			}),
+			note: NOTE,
+		},
+	},
+	{
+		action: "drop",
+		kind: "write",
+		effect: "state",
+		doc: "deletes a `backlog` or a `done` card, or one you hold",
+		params: { id: ID },
+	},
+	{
+		action: "land",
+		kind: "write",
+		effect: "work",
+		doc: "lands a reviewed card, from the seat or the keyboard",
+		params: { id: ID },
+	},
+] as const satisfies readonly VerbDef<CardAction>[];
+
+const surface = verbSurface("card", "the card", [...DEFS]);
+
+/** The `card` tool's derived verb table. */
+export const CARD_VERBS = surface.verbs;
+
+/** The `card` tool's parameter schema. */
+export const CardParams = surface.params;
 
 /** The parameters as the schema validates them. */
-export type CardArgs = Static<typeof CardParams>;
+export interface CardArgs {
+	action: CardAction;
+	id?: string;
+	lane?: Lane;
+	mine?: boolean;
+	query?: string;
+	round?: boolean;
+	archived?: boolean;
+	olderThan?: string;
+	from?: string;
+	why?: string;
+	reason?: Static<typeof REASON>;
+	until?: string;
+	note?: string;
+	contract?: Static<typeof CONTRACT>;
+	instruction?: string;
+	landed?: string;
+	title?: string;
+	paths?: string[];
+	priority?: Static<typeof PRIORITY>;
+	type?: Static<typeof CARD_TYPE>;
+	breaking?: boolean;
+	dependsOn?: string[];
+	to?: string;
+	root?: string;
+}

@@ -157,10 +157,7 @@ describe("runCard", () => {
 			args: {
 				action: "contract",
 				id: "1",
-				goal: "g",
-				acceptance: "a",
-				scopeOut: "s",
-				verify: "bun run check",
+				contract: { goal: "g", acceptance: "a", scopeOut: "s", verify: "bun run check" },
 			} as never,
 		});
 		expect(failed(result)).toBe(true);

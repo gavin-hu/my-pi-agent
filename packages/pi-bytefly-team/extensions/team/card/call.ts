@@ -25,7 +25,7 @@ import { attempt } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { createDeliver, type Deliver } from "../session/client.ts";
 import type { ToolFailure, ToolResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
-import { type AnyVerb, normalize, VERBS, type Verbs } from "../tool/verbs.ts";
+import { type AnyVerb, normalize, type Verbs } from "../tool/verbs.ts";
 import { strayFieldOf } from "../tool/stray.ts";
 import type { Lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import { actorOf } from "../roster/who.ts";
@@ -168,15 +168,7 @@ export async function openCall<
 	// verbs keep their membership checks; a card call only needs an actor and the store.
 	// Before the store and before any card: a refused call has done nothing, so it cannot have read a
 	// card, joined anything, or sent a message on its way to the refusal.
-	const strayField = strayFieldOf;
-	// The other tool's table is the sibling: a field this verb does not read may be that tool's verb's,
-	// and the refusal has to name the call that would take it — a split surface answering "belongs to
-	// no action" would send the caller looking for a bug in its own arguments.
-	const siblings = VERBS.filter((table) => table.tool !== verbs.tool).map((table) => ({
-		tool: table.tool,
-		fields: table.fields,
-	}));
-	const stray = await strayField(action, args as Record<string, unknown>, verbs.fields, siblings);
+	const stray = await strayFieldOf(action, args as Record<string, unknown>, verbs.fields);
 	if (stray !== undefined) return { ok: false, result: refusal(action as AnyVerb, me, stray) };
 	// The store is the round's ground: outside a git repository the open refuses with its sentence,
 	// and a call that reached a hidden tool learns why as a refusal rather than a thrown call.

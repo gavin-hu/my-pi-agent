@@ -410,7 +410,8 @@ async function contract(call: CardCall, args: CardArgs): Promise<CallResult> {
 	// working directory can say where the plan store is, and only the locked pass can say whether the
 	// file is still there when the write lands.
 	const { planForContract } = await import("./artifact.ts");
-	const file = args.path;
+	const fields = args.contract;
+	const file = fields?.path;
 	const planDir = file === undefined ? undefined : await call.runtime.planDir(call.ctx.cwd);
 	const plan = planDir === undefined || file === undefined ? undefined : () => planForContract(planDir, file);
 	// The peer is the one session that knows its wording is ready, so the same write tells the lead — by
@@ -428,19 +429,19 @@ async function contract(call: CardCall, args: CardArgs): Promise<CallResult> {
 			...(read?.kind === "lease" ? { seat: read.lease.holder } : {}),
 		});
 	};
-	const verify = args.verify === undefined || args.verify === "" ? call.store.config().gate : args.verify;
+	const verify = fields?.verify === undefined || fields.verify === "" ? call.store.config().gate : fields.verify;
 	return await call.write(
 		{
 			kind: "contract",
 			...(plan === undefined ? {} : { artifact: plan }),
-			goal: args.goal,
-			acceptance: args.acceptance,
-			scopeOut: args.scopeOut,
+			goal: fields?.goal,
+			acceptance: fields?.acceptance,
+			scopeOut: fields?.scopeOut,
 			verify,
-			...(args.authority === undefined ? {} : { authority: args.authority }),
-			...(args.deps === undefined ? {} : { deps: args.deps }),
-			...(args.tests === undefined ? {} : { tests: args.tests }),
-			...(args.paths === undefined ? {} : { paths: args.paths }),
+			...(fields?.authority === undefined ? {} : { authority: fields.authority }),
+			...(fields?.deps === undefined ? {} : { deps: fields.deps }),
+			...(fields?.tests === undefined ? {} : { tests: fields.tests }),
+			...(fields?.paths === undefined ? {} : { paths: fields.paths }),
 		},
 		{ notice },
 	);

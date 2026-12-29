@@ -13,7 +13,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { Actor } from "../board/contract.ts";
-import { TEAM_VERBS, VERBS } from "../tool/verbs.ts";
+import { TEAM_VERBS } from "../tool/verbs.ts";
 import { teamPatch } from "../roster/name.ts";
 import { notDeliveredLine, sendOutcome } from "../session/client.ts";
 import { askId, askText, DEFAULT_QUESTION } from "../inbox/mail.ts";
@@ -160,19 +160,6 @@ function seatOf(raw: unknown): Actor | undefined {
 	};
 }
 
-/**
- * The other tools' tables, asked before a stray field is refused.
- *
- * Since #1607 the two tools are one noun to a model, so a field this verb does not read is often the
- * other tool's: `lane` is `card list`'s, `contract` is `card contract`'s. A refusal that answered
- * "belongs to no action" would send a caller looking for a bug in its own arguments, so the tables
- * come with the question — the list `card/call.ts:176` builds from the other side.
- */
-const SIBLINGS = VERBS.filter((table) => table.tool !== TEAM_VERBS.tool).map((table) => ({
-	tool: table.tool,
-	fields: table.fields,
-}));
-
 /** Why a name cannot be decided here: the list and the retirements are the cards half's records. */
 const NAMES_OFF =
 	"the cards are off in this build — a name comes from `team.names`, which they hold. Turn the `team` extension on with `pi config`.";
@@ -217,7 +204,7 @@ export function registerTools(
 				if (refused !== undefined) return errorResult(action, refused);
 				// Before the join and before any mailbox read: a refused call has touched nothing, and a
 				// field that reaches an action which never reads it would otherwise be dropped in silence.
-				const stray = await strayFieldOf(action, args, TEAM_VERBS.fields, SIBLINGS);
+				const stray = await strayFieldOf(action, args, TEAM_VERBS.fields);
 				if (stray !== undefined) return errorResult(action, stray);
 				try {
 					await bus.start(ctx);
