@@ -7,8 +7,9 @@
  */
 
 import { atomLabel, type EffectAtom } from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
-import type { Verdict } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
-import { judgeCommand, type CapabilityProfileOptions, type ShellFlavor } from "./profile.ts";
+import { stack, type Verdict } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import { BASH_TOOL, POWERSHELL_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { capabilityMode, judgeCommand, type CapabilityProfileOptions, type ShellFlavor } from "./profile.ts";
 
 /** What `explain` needs: the profile options and the shell grammar the command is written in. */
 export interface ExplainOptions extends CapabilityProfileOptions {
@@ -26,8 +27,10 @@ export interface Explanation {
 /** Explain one command without running it, through the same extractor and verdict path as the gate. */
 export function explainCommand(command: string, options: ExplainOptions): Explanation {
 	const shell = options.shell ?? "posix";
+	const toolName = shell === "posix" ? BASH_TOOL : POWERSHELL_TOOL;
 	const decision = judgeCommand(command, { ...options, shell });
-	return { profile: options.profile, shell, atoms: decision.atoms, verdict: decision.verdict };
+	const verdict = stack([capabilityMode({ ...options, shell })]).verdict(toolName, { command });
+	return { profile: options.profile, shell, atoms: decision.atoms, verdict };
 }
 
 /** Render one explanation for the terminal. */

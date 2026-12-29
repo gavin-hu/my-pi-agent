@@ -555,6 +555,7 @@ function classify(text: string, options: EffectOptions, context: SegmentContext)
 	const head = words[0];
 	if (head === undefined) return [];
 	const name = bare(head);
+	if (name === "") return [{ kind: "unknown", why: "The command's program could not be determined." }];
 	const args = words.slice(1);
 	const atoms: EffectAtom[] = [];
 	const exec = (origin: ProcessOrigin = "program"): void => {
