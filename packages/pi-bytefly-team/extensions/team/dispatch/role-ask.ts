@@ -8,7 +8,8 @@
 
 import { rm } from "node:fs/promises";
 import { dirname } from "node:path";
-import { dropIfEmpty, readJsonAs, writeJsonAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { readJsonAs, writeJsonAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { dropIfEmpty } from "../empty-dir.ts";
 import { busPaths } from "../session/layout.ts";
 import { isBusMessage } from "../session/mail.ts";
 import { type RoleAddress, roleInboxId } from "../role/role-address.ts";

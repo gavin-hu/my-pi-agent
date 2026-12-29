@@ -12,7 +12,7 @@
 
 import { mkdir, readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { DIR_MODE, ensureDir } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { DIR_MODE, ensurePrivateDir } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 
 const JOB_ID = /^j(\d+)$/;
 
@@ -50,7 +50,7 @@ function nextNumber(names: readonly string[]): number {
  * writer taking `j7` is the one case this loop exists for, and it is not an error.
  */
 export async function reserveJobId(dir: string): Promise<string> {
-	await ensureDir(dir);
+	ensurePrivateDir(dir);
 	let next = nextNumber(await readdir(dir).catch(() => []));
 	for (;;) {
 		const id = `j${next}`;

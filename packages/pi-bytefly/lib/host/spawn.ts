@@ -178,22 +178,22 @@ export interface KillSeams {
 /**
  * Execute a {@link KillPlan}: run the command, or signal each target in order.
  *
- * The group attempt may answer `ESRCH` for a pid that is not a group leader, and
- * the final attempt is the fallback, so its failure means "already gone" — a
- * kill of a dead process is not an error a caller can act on.
+ * `ESRCH` means the target is already gone, which is not an error a caller can act on — the group
+ * attempt may answer it for a pid that is not a group leader. Any other failure, including on the
+ * final target, is reported: a permission error is not "already gone".
  */
 export function applyKillPlan(plan: KillPlan, signal: NodeJS.Signals, seams: KillSeams): void {
 	if (plan.command) {
 		seams.run(plan.command.file, plan.command.args);
 		return;
 	}
-	for (const [index, target] of plan.targets.entries()) {
-		const isFallback = index === plan.targets.length - 1;
+	for (const target of plan.targets) {
 		try {
 			seams.kill(target, signal);
 			return;
 		} catch (error) {
-			if (!isFallback && (error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+			if ((error as NodeJS.ErrnoException).code === "ESRCH") continue;
+			throw error;
 		}
 	}
 }
@@ -202,12 +202,13 @@ export function applyKillPlan(plan: KillPlan, signal: NodeJS.Signals, seams: Kil
 const processSeams: KillSeams = {
 	kill: (pid, signal) => process.kill(pid, signal),
 	run: (file, args) => {
-		const child = nodeSpawn(file, args, { stdio: "ignore" });
-		// `taskkill` may be missing; an unhandled error event would crash the session for a kill
-		// that already had nothing to signal.
-		child.on("error", () => undefined);
-		child.unref();
-		return child;
+		// `taskkill` may be missing or the pid already gone; a kill that has nothing to signal must
+		// not crash the session, and the synchronous call returns only after the attempt finished.
+		try {
+			execFileSync(file, args, { stdio: "ignore" });
+		} catch {
+			// Nothing to signal or no tool to signal with.
+		}
 	},
 };
 

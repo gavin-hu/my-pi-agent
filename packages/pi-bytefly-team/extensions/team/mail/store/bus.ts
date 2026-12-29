@@ -9,8 +9,7 @@
 
 import { rm, stat } from "node:fs/promises";
 import {
-	dropIfEmpty,
-	ensureDir,
+	ensurePrivateDir,
 	JSON_SUFFIX,
 	listJson,
 	publishNew,
@@ -20,6 +19,7 @@ import {
 	replaceJson,
 	writeJsonAtomic,
 } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { dropIfEmpty } from "../../empty-dir.ts";
 import { busPaths, storedName } from "../../session/layout.ts";
 import { loadOrRepair } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import type { HostRecord } from "../../session/hosts.ts";
@@ -268,7 +268,7 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 	return {
 		dir,
 		async ensure() {
-			await Promise.all([ensureDir(sessionsDir), ensureDir(paths.mail), ensureDir(claimsDir)]);
+			for (const dir of [sessionsDir, paths.mail, claimsDir]) ensurePrivateDir(dir);
 		},
 
 		async writeSession(record) {
@@ -357,7 +357,7 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 
 		async writeHost(identity, at) {
 			const record: HostRecord = { host: identity.id, name: identity.name, lastSeen: at };
-			await ensureDir(hostsDir);
+			ensurePrivateDir(hostsDir);
 			// The create is exclusive so two sessions of one machine cannot each make its row; after
 			// that every write is this machine's own, which is what keeps the file one file.
 			if (await publishNew(paths.hostOf(identity.id), record)) return;
