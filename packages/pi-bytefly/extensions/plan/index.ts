@@ -22,7 +22,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { fileURLToPath } from "node:url";
 import { answerOn } from "@gavin-hu/pi-bytefly/lib/host/bus-request.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
-import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { isPursued, type Goal } from "@gavin-hu/pi-bytefly/lib/record/goal/record.ts";
 import {

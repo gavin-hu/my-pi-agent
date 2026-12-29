@@ -9,7 +9,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
 import { JOB_FINISHED, type JobFinishedEvent, type PendingBurst } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { registerPendingChannel } from "@gavin-hu/pi-bytefly/lib/host/pending-source.ts";
 import { ensureDeferredToolSearch } from "@gavin-hu/pi-bytefly/lib/host/tool-search.ts";

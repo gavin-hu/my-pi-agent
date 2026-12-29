@@ -27,7 +27,7 @@ export function hostHeaderName(host: string): string {
 }
 
 /** A request target split into the parts a router matches on. */
-export interface ParsedRequestUrl {
+interface ParsedRequestUrl {
 	/** The path, with the leading slash and no query. */
 	pathname: string;
 	/** The parsed query string. */

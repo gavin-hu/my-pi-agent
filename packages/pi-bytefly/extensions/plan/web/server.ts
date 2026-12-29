@@ -12,16 +12,18 @@
 
 import { type Launch, openPageInBrowser, urlLauncher } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 import {
-	type HttpMount,
 	jsonHeaders,
-	type LoopbackRequest,
-	type LoopbackReply,
-	type MountOutcome,
-	type MountSource,
 	parseRequestUrl,
 	type ServeResponse,
 	mintToken,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type {
+	HttpMount,
+	LoopbackRequest,
+	LoopbackReply,
+	MountOutcome,
+	MountSource,
+} from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { type ArmTimer, defaultInterval, type RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import type { InteractionLanguage } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 import { createTeardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";

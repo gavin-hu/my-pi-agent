@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { GATE_CHOICES } from "./dialog.ts";
 import capability, { CAPABILITY_CONTEXT_TYPE, existsIn, isCapabilityContext, temporaryIn } from "./index.ts";
 

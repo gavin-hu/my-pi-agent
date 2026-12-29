@@ -33,7 +33,7 @@ import {
 } from "./atoms.ts";
 
 /** The document itself: the tab's title, the stylesheet path, and its one `h1`. */
-export interface PageFrameDoc {
+interface PageFrameDoc {
 	/** The browser tab's title, as `tabTitle` words it. */
 	title: string;
 	/** The mount prefix this page answers under; `""` for the origin's root. */
@@ -67,7 +67,7 @@ export interface PageFrameRail {
 }
 
 /** The pane: the document, and its one optional row. */
-export interface PageFramePane {
+interface PageFramePane {
 	/** The `<main>`'s id, which is also the skip link's target and the client's scroll box. */
 	mainId: string;
 	/** The pane's accessible name; the skip link reads `Skip to <label>`. */
@@ -99,7 +99,7 @@ export interface PageFramePane {
  * never do, because the shell's ladder gives them a column, then a raised column, then a bottom sheet,
  * each one always drawn. A summary field here would be markup no page supplies and no reader opens.
  */
-export interface PageFrameAside {
+interface PageFrameAside {
 	/** The client's own handle for the region, e.g. `review-notes`. */
 	id: string;
 	/** The region's accessible name. */
@@ -113,7 +113,7 @@ export interface PageFrameAside {
 }
 
 /** The body: what must precede the shell, the rail, the pane, and the notes beside it. */
-export interface PageFrameBody {
+interface PageFrameBody {
 	/** Markup that must land before the shell: a sprite, a noscript style, a live region. */
 	before?: Html;
 	/** The list beside the pane; absent for a page that is one document. */
@@ -124,7 +124,7 @@ export interface PageFrameBody {
 }
 
 /** The tail: the footer's one line, and everything the page puts after it. */
-export interface PageFrameTail {
+interface PageFrameTail {
 	footer: PageFooterOptions;
 	/** The page's own tail: its key sheet, dialogs, JSON island and client. */
 	after?: Html;

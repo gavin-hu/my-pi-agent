@@ -14,7 +14,7 @@ import { SEPARATORS } from "./glyphs.ts";
 import { paint } from "./tokens.ts";
 
 /** The render context fields the elapsed timer needs. */
-export interface ToolRenderClock {
+interface ToolRenderClock {
 	/** Pi's per-call render state, opaque here: this module only ever casts it. */
 	state: unknown;
 	invalidate(): void;

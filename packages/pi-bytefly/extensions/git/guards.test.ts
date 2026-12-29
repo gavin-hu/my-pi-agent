@@ -5,7 +5,7 @@
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { ENV_GIT_READ_ONLY, ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { ENV_GIT_READ_ONLY, ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { formatGitResult, MAX_GIT_OUTPUT, registerGitTool } from "./tool.ts";
 
 interface RegisteredTool {

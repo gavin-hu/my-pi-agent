@@ -9,7 +9,7 @@
 import { GIT_TOOL } from "../tool-names.ts";
 
 /** Whether a verb reads the surface or writes it. */
-export type VerbKind = "read" | "write";
+type VerbKind = "read" | "write";
 
 /**
  * What a verb's call can do to the working tree.
@@ -19,7 +19,7 @@ export type VerbKind = "read" | "write";
  * alone: a presentation runs its contract's command only at the review gate, so the result's own
  * `sign` decides it.
  */
-export type VerbEffect = "none" | "state" | "work" | "depends";
+type VerbEffect = "none" | "state" | "work" | "depends";
 
 /** One tool's verbs, and every answer each of them owes. */
 export interface Verbs<Action extends string> {
@@ -31,6 +31,8 @@ export interface Verbs<Action extends string> {
 	readonly actions: readonly Action[];
 	/** Whether each verb reads or writes. */
 	readonly kind: Readonly<Record<Action, VerbKind>>;
+	/** Verbs whose write reaches a remote rather than the checkout's tree. */
+	readonly remote?: readonly Action[];
 	/** What each verb can do to a working tree. */
 	readonly effect: Readonly<Record<Action, VerbEffect>>;
 	/** What each verb does, in one sentence: the description is this table said once. */
@@ -83,7 +85,7 @@ export function isWorkAction<Action extends string>(verbs: Verbs<Action>, raw: u
 	if (action === undefined) return false;
 	const effect = verbs.effect[action];
 	if (effect === "depends") return isPresentedRun(details);
-	return effect === "work";
+	return effect === "work" && !(verbs.remote ?? []).includes(action);
 }
 
 /**
@@ -128,13 +130,15 @@ export const GIT_ACTIONS = [
 ] as const;
 
 /** One `git` verb. */
-export type GitAction = (typeof GIT_ACTIONS)[number];
+type GitAction = (typeof GIT_ACTIONS)[number];
 
 /**
  * The `git` tool: eighteen verbs, ten of them reads.
  *
  * The read half is ten argv that touch nothing, and `effect: "none"` where the write half says
- * `work`: each changes the tree or a ref. No verb here destroys what its argv cannot name.
+ * `work`: each changes the tree or a ref. The two remote verbs are named `remote`, so the tree-work
+ * question and the effect table's admission class both read one place rather than each keeping a
+ * second list. No verb here destroys what its argv cannot name.
  */
 export const GIT_VERBS: Verbs<GitAction> = {
 	tool: GIT_TOOL,
@@ -160,6 +164,7 @@ export const GIT_VERBS: Verbs<GitAction> = {
 		fetch: "write",
 		push: "write",
 	},
+	remote: ["fetch", "push"],
 	effect: {
 		status: "none",
 		diff: "none",

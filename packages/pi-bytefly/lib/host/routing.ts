@@ -38,9 +38,10 @@ import {
 	WEB_SEARCH_TOOL,
 	WORKTREE_TOOL,
 } from "./tool-names.ts";
+import { GIT_ACTIONS } from "./policy/verbs.ts";
 
 /** One domain a tool owns, and the shell command whose invocation of it is the tool's. */
-export interface Route {
+interface Route {
 	/** The tool that owns the domain. */
 	tool: string;
 	/** The shell program whose subcommands this route reads, when a shell command can reach it. */
@@ -53,39 +54,21 @@ export interface Route {
 	rule: string;
 }
 
-/**
- * The git subcommands the `git` tool owns one-to-one, each mapped to the action that answers it.
- *
- * `branch` is deliberately absent: shell `git branch` lists branches and takes flags, while the tool's
- * `branch` action creates or deletes one. A route that pointed the listing at `branch` would ask a
- * reader to create a branch to see the list, so the exception is stated beside the map and pinned by
- * the suite.
- */
-export const GIT_SHELL_VERBS: Readonly<Record<string, string>> = {
-	status: "status",
-	diff: "diff",
-	log: "log",
-	show: "show",
-	blame: "blame",
-	"ls-tree": "ls-tree",
-	"cat-file": "cat-file",
-	"rev-parse": "rev-parse",
-	"merge-base": "merge-base",
-	describe: "describe",
-	add: "add",
-	commit: "commit",
-	restore: "restore",
-	merge: "merge",
-	switch: "switch",
-	fetch: "fetch",
-	push: "push",
-};
-
 /** The `git` actions a shell command cannot be routed to one-to-one, with the reason each is left out. */
 export const GIT_SHELL_EXCEPTIONS: Readonly<Record<string, string>> = {
 	branch:
 		"the tool's `branch` creates or deletes one branch; shell `git branch` also lists and takes flags — no one-to-one action",
 };
+
+/**
+ * The git subcommands the `git` tool owns one-to-one, each mapped to the action that answers it.
+ *
+ * Derived from the tool's one verb list, minus the stated exception: a new verb cannot be added to
+ * the tool and forgotten by the route.
+ */
+export const GIT_SHELL_VERBS: Readonly<Record<string, string>> = Object.fromEntries(
+	GIT_ACTIONS.filter((action) => !(action in GIT_SHELL_EXCEPTIONS)).map((action) => [action, action]),
+);
 
 /**
  * The `codegraph` subcommands the `code` tool owns, each mapped to the action that answers it.
@@ -207,7 +190,7 @@ const GIT_INLINE_FLAGS: readonly string[] = [
 ];
 
 /** The first non-option word in a word list, after any leading options it can follow. */
-export function firstSubcommand(args: readonly string[]): string | undefined {
+function firstSubcommand(args: readonly string[]): string | undefined {
 	for (const word of args) {
 		if (word === "--" || word.startsWith("-")) continue;
 		return word;
@@ -222,7 +205,7 @@ export function firstSubcommand(args: readonly string[]): string | undefined {
  * nothing. The walk stops at the first word that is not an option, the same rule the worktree guard
  * reads so `git log -C` (copy detection) is never mistaken for a global `-C`.
  */
-export function gitSubcommand(args: readonly string[]): string | undefined {
+function gitSubcommand(args: readonly string[]): string | undefined {
 	for (let index = 0; index < args.length; index += 1) {
 		const word = args[index] ?? "";
 		if (word === "--") continue;
@@ -273,7 +256,7 @@ export function routeRule(tool: string): string {
 }
 
 /** What the route composer reads from the session: every offered tool, the active set, and the loader. */
-export interface RouteToolsInfo {
+interface RouteToolsInfo {
 	all: readonly { name: string; exposure?: string }[];
 	active: readonly string[];
 	hidden?: readonly string[];

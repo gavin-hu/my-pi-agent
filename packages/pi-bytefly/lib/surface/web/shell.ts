@@ -34,16 +34,7 @@
  * wrapper absolutely and scrolls an inner region instead.
  */
 
-/** Viewport width, in px, at and below which the sidebar becomes a disclosure. */
-export const SIDEBAR_COLLAPSE_MAX = 860;
-
-/**
- * Viewport width, in px, at and below which the plan review's rail folds to a band.
- *
- * The review names the same number as its own collapse; the notes drawer has to know where the
- * band's row ends, because a drawer from the body's top covered it (card 1631).
- */
-export const NOTES_DRAWER_MAX = 1180;
+import { NOTES_DRAWER_MAX, SIDEBAR_COLLAPSE_MAX } from "./breakpoints.ts";
 
 /**
  * The sidebar's collapse, at the width the page asks for: the body stacks, the sidebar becomes a
@@ -182,7 +173,7 @@ export function narrowShell(maxWidth: number): string {
  * meant to reach. Derived from the shell's constant rather than spelled again, so the warning and
  * the collapse it speaks for cannot drift apart.
  */
-export function narrowWarning(maxWidth: number): string {
+function narrowWarning(maxWidth: number): string {
 	return `.bf-app__width-warning{display:none;padding:var(--space-2) var(--space-6);background:var(--search-soft);color:var(--text);border-bottom:1px solid var(--border)}
 @media (max-width:${maxWidth - 0.02}px){.bf-app__width-warning{display:block}}`;
 }

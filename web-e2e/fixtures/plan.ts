@@ -7,7 +7,7 @@
  * tabs opened for the slot; closing a review clears the slot and never releases the mount.
  */
 
-import type { HttpMount } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { HttpMount } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import type { Page } from "@playwright/test";
 import {
 	handleReviewRequest,

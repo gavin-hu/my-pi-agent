@@ -13,7 +13,9 @@ import { WEB_MEDIA_CSS } from "./media.ts";
 import { WEB_HIDDEN_CSS, WEB_RESET_CSS } from "./reset.ts";
 import { pageSheet, SHEET_LAYERS } from "./sheet.ts";
 import { WEB_SHELL_CSS } from "./shell.ts";
-import { WEB_THEME_CSS } from "./tokens.ts";
+import { webThemeCss } from "./tokens.ts";
+
+const WEB_THEME_CSS = webThemeCss();
 
 /** The page's own rule, which has to land in the last layer to have the last word. */
 const OWN = ".review-sheet__row{border:1px solid var(--border)}";

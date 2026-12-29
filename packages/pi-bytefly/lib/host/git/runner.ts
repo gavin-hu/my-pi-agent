@@ -12,7 +12,7 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../../base/errors.ts";
-import { withProcessEnv } from "../env.ts";
+import { withProcessEnv } from "../environment.ts";
 
 export interface GitResult {
 	stdout: string;

@@ -10,7 +10,8 @@
 
 import type { LoopbackHandler } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { scriptResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/response.ts";
-import { THEME_JS_PATH, themeScript, webThemeSlots } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
+import { themeScript, webThemeSlots } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
+import { THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/paths.ts";
 
 /** Wrap `handler` so a successful `/theme.js` reply carries the session's palette slots. */
 export function withThemeScript(handler: LoopbackHandler, theme: () => string | undefined): LoopbackHandler {

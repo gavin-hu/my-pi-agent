@@ -59,7 +59,7 @@ export const EDIT_TOOL = "edit";
 
 /**
  * The `bash` tool. Plan mode keeps it only so read-only git stays possible, and
- * `lib/host/git/read-command.ts` is the one body that decides — so the name is here rather
+ * `lib/host/git/read.ts` is the one body that decides — so the name is here rather
  * than spelled once per guard.
  */
 export const BASH_TOOL = "bash";

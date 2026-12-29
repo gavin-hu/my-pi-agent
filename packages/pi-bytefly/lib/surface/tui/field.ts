@@ -26,7 +26,7 @@ import { ConfirmState } from "./confirm.ts";
 import { paint } from "./tokens.ts";
 
 /** What taking one key did, so a screen can tell "nothing was open" from "a question was answered". */
-export type FieldOutcome = "none" | "consumed" | "accepted";
+type FieldOutcome = "none" | "consumed" | "accepted";
 
 /**
  * The multi-line editor a screen hands in, as the field needs to see it.

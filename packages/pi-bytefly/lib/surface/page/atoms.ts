@@ -10,17 +10,14 @@
  */
 
 import { escapeHtml } from "../../base/escape.ts";
-import { type Html, raw } from "../../base/html.ts";
+import { attributes, type Html, raw } from "../../base/html.ts";
 import { pageSource } from "../../base/page-source.ts";
-import { THEME_JS_PATH } from "./theme.ts";
-import { SIDEBAR_COLLAPSE_MAX } from "../web/shell.ts";
+import { SIDEBAR_COLLAPSE_MAX } from "../web/breakpoints.ts";
 import { defaultWebTokens } from "../web/tokens.ts";
-
-/** Where a page's one stylesheet answers inside its mount, beside the theme bootstrap. */
-export const PAGE_CSS_PATH = "/app.css";
+import { PAGE_CSS_PATH, THEME_JS_PATH } from "./paths.ts";
 
 /** Options for {@link docHead}. */
-export interface DocHeadOptions {
+interface DocHeadOptions {
 	/** Page title, escaped. */
 	title: string;
 	/**
@@ -104,7 +101,7 @@ export function docHead(options: DocHeadOptions): Html {
 <title>${escapeHtml(options.title)}</title>
 ${markIcon()}
 <link rel="stylesheet" href="${escapeHtml(styleHref)}">
-<script src="${base}${THEME_JS_PATH}"></script>`);
+<script src="${escapeHtml(`${base}${THEME_JS_PATH}`)}"></script>`);
 }
 
 /**
@@ -169,7 +166,7 @@ function markSvg(fills: { top: string; bottom: string }): string {
  * The two links are the markup's answer, for a reader whose scripts have not run: the dark icon is
  * the plain `rel="icon"` — the page paints dark at `:root` — and the light one is the override a
  * light system asks for. The scripts are the answer for a reader who *chose* an appearance: on
- * `html[data-theme]` set by `THEME_JS` or the toggle, `markIcons` points both links at that
+ * `html[data-theme]` set by the theme bootstrap or the toggle, `markIcons` points both links at that
  * appearance through these ids. Without it a page toggled light on a dark system kept a mark tuned
  * for the other one, because a stored choice and a system preference are two different facts.
  */
@@ -219,7 +216,7 @@ export function themeToggle(): Html {
  * name that reads right to left still does.
  */
 /** What the identity row's subject says: the label, and the whole value it stands for. */
-export interface PageSubjectOptions {
+interface PageSubjectOptions {
 	/** Element id, for a client that repaints the label. */
 	id?: string;
 	/** Visible label, escaped. */
@@ -244,12 +241,9 @@ function liveChip(options: {
 	hidden?: boolean;
 	attrs?: Record<string, string>;
 }): Html {
-	const title = options.title === undefined ? "" : ` title="${escapeHtml(options.title)}"`;
-	const attrs = Object.entries(options.attrs ?? {})
-		.map(([key, value]) => ` ${key}="${escapeHtml(value)}"`)
-		.join("");
+	const attrs = attributes([["title", options.title], ...Object.entries(options.attrs ?? {})]);
 	return raw(
-		`<span class="bf-live bf-tone--accent" id="${escapeHtml(options.id)}"${title}${attrs}${options.hidden ? " hidden" : ""}><span class="bf-live__glyph" aria-hidden="true">◉</span><span class="bf-spin bf-live__spin" aria-hidden="true"></span><span class="bf-live__text">${escapeHtml(options.label)}</span></span>`,
+		`<span class="bf-live bf-tone--accent" id="${escapeHtml(options.id)}"${attrs}${options.hidden ? " hidden" : ""}><span class="bf-live__glyph" aria-hidden="true">◉</span><span class="bf-spin bf-live__spin" aria-hidden="true"></span><span class="bf-live__text">${escapeHtml(options.label)}</span></span>`,
 	);
 }
 
@@ -261,7 +255,7 @@ function reloadChip(options: { title: string }): Html {
 }
 
 /** Options for {@link liveBadge}: the chip's start state and the reload control beside it. */
-export interface LiveBadgeOptions {
+interface LiveBadgeOptions {
 	id: string;
 	label: string;
 	title?: string;
@@ -375,7 +369,7 @@ export function pageFooter(options: PageFooterOptions): Html {
 export type ChipTone = "accent" | "success" | "warn" | "danger" | "dim" | "muted";
 
 /** Options for {@link chip}. */
-export interface ChipOptions {
+interface ChipOptions {
 	/** Visible text, escaped. */
 	label: string;
 	/** Optional tone modifier. */
@@ -393,9 +387,7 @@ export function chip(options: ChipOptions): Html {
 	const tone = options.tone ? ` bf-tone--${options.tone}` : "";
 	const page = options.className ? ` ${options.className}` : "";
 	const icon = options.icon ? `<span class="bf-tag__glyph" aria-hidden="true">${options.icon}</span>` : "";
-	const attrs = Object.entries(options.attrs ?? {})
-		.map(([key, value]) => ` ${key}="${escapeHtml(value)}"`)
-		.join("");
+	const attrs = attributes(Object.entries(options.attrs ?? {}));
 	return raw(`<span class="bf-tag${tone}${page}"${attrs}>${icon}${escapeHtml(options.label)}</span>`);
 }
 
@@ -403,7 +395,7 @@ export function chip(options: ChipOptions): Html {
 export type ButtonVariant = "primary" | "ghost" | "icon";
 
 /** Options for {@link button}. */
-export interface ButtonOptions {
+interface ButtonOptions {
 	/** Visible text, escaped. */
 	label: string;
 	/** Optional variant modifier. */
@@ -421,20 +413,20 @@ export interface ButtonOptions {
 /** A `type="button"` control wired to the kit classes. */
 export function button(options: ButtonOptions): Html {
 	const classes = options.variant ? `bf-btn bf-btn--${options.variant}` : "bf-btn";
-	const attrs: Array<[string, string]> = [];
+	const attrs: Array<[string, string | undefined]> = [];
 	if (options.id) attrs.push(["id", options.id]);
 	if (options.title) attrs.push(["title", options.title]);
 	if (options.pressed !== undefined) attrs.push(["aria-pressed", String(options.pressed)]);
 	for (const [key, value] of Object.entries(options.attrs ?? {})) attrs.push([key, value]);
-	const rendered = attrs.map(([key, value]) => ` ${key}="${escapeHtml(value)}"`).join("");
+	const rendered = attributes(attrs);
 	return raw(`<button type="button" class="${classes}"${rendered}>${escapeHtml(options.label)}</button>`);
 }
 
-export type NoticeTone = "warn" | "danger" | "accent";
+type NoticeTone = "warn" | "danger" | "accent";
 type NoticeText = { tone?: NoticeTone; caption?: string; captionId?: string; sentence?: string; sentenceId?: string };
 type NoticeShape = { action?: Html; body?: Html; id?: string; hidden?: boolean; className?: string };
 function noticeImpl(o: NoticeText & NoticeShape): Html {
-	const attr = (name: string, v?: string): string => (v === undefined ? "" : ` ${name}="${escapeHtml(v)}"`);
+	const attr = (name: string, v?: string): string => attributes([[name, v]]);
 	const tone = o.tone === undefined ? "" : ` bf-notice--${o.tone}`;
 	const cls = `bf-notice${tone}${o.className === undefined ? "" : ` ${o.className}`}`;
 	const part = (n: string, w?: string, i?: string): string =>
@@ -442,7 +434,13 @@ function noticeImpl(o: NoticeText & NoticeShape): Html {
 	const cap = part("cap", o.caption, o.captionId);
 	const text = part("text", o.sentence, o.sentenceId);
 	const action = o.action === undefined ? "" : `<span class="bf-notice__action">${o.action}</span>`;
-	const row = cap + text + action === "" ? "" : `<p class="bf-notice__row">${cap}${text}${action}</p>`;
+	const empty =
+		o.caption === undefined &&
+		o.captionId === undefined &&
+		o.sentence === undefined &&
+		o.sentenceId === undefined &&
+		o.action === undefined;
+	const row = empty ? "" : `<p class="bf-notice__row">${cap}${text}${action}</p>`;
 	const hidden = o.hidden ? " hidden" : "";
 	return raw(`<div class="${cls}"${attr("id", o.id)}${hidden} role="status">${row}${o.body ?? ""}</div>`);
 }

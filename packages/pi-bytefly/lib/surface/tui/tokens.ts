@@ -78,7 +78,7 @@ export type TuiRole =
 	| "human";
 
 /** Role -> theme color. The single place the kit names a Pi token. */
-export const TUI_TOKENS: Readonly<Record<TuiRole, ThemeColor>> = {
+const TUI_TOKENS: Readonly<Record<TuiRole, ThemeColor>> = {
 	accent: "accent",
 	title: "accent",
 	label: "text",

@@ -10,7 +10,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import { ENV_GIT_READ_ONLY } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { ENV_GIT_READ_ONLY } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { isPlanModeEnabled } from "@gavin-hu/pi-bytefly/lib/host/mode-state.ts";
 import { routeRule } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { strayField } from "@gavin-hu/pi-bytefly/lib/host/stray-fields.ts";

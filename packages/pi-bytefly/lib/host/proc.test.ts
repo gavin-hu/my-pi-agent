@@ -130,7 +130,7 @@ describe("applyKillPlan", () => {
 		]);
 	});
 
-	test("swallows a failure on the fallback, because the pid is already gone", () => {
+	test("swallows an ESRCH on the fallback, because the pid is already gone", () => {
 		const { seams } = host(() => errno("ESRCH"));
 		expect(() => applyKillPlan(killPlan(4242, false, POSIX), "SIGKILL", seams)).not.toThrow();
 	});
@@ -139,6 +139,12 @@ describe("applyKillPlan", () => {
 		const { kills, seams } = host(() => errno("EPERM"));
 		expect(() => applyKillPlan(killPlan(4242, false, POSIX), "SIGTERM", seams)).toThrow("EPERM");
 		expect(kills).toHaveLength(1);
+	});
+
+	test("reports a fallback failure that is not a missing pid", () => {
+		const { kills, seams } = host((pid) => (pid === -4242 ? errno("ESRCH") : errno("EPERM")));
+		expect(() => applyKillPlan(killPlan(4242, false, POSIX), "SIGTERM", seams)).toThrow("EPERM");
+		expect(kills).toHaveLength(2);
 	});
 
 	test("runs the command instead of signalling on Windows", () => {

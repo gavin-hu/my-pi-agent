@@ -57,7 +57,7 @@ export function toolResultDetails(entry: unknown, toolName: string): Record<stri
 }
 
 /** One text block in a tool result. */
-export interface ToolErrorContent {
+interface ToolErrorContent {
 	type: "text";
 	text: string;
 }

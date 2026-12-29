@@ -15,7 +15,7 @@
 export const USAGE_COUNTERS = ["input", "output", "cacheRead", "cacheWrite", "cost"] as const;
 
 /** One counter in a usage accumulator. */
-export type UsageCounter = (typeof USAGE_COUNTERS)[number];
+type UsageCounter = (typeof USAGE_COUNTERS)[number];
 
 /** A usage accumulator: one running total per counter. */
 export type UsageCounts = Record<UsageCounter, number>;

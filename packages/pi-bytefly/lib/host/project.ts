@@ -14,16 +14,16 @@ import { defaultBranch, repoStateFor, type RepoStateProbeOptions } from "./git/r
 import { createExecRunner } from "./git/runner.ts";
 
 /** The base-owned project settings section: the recorded check command and nothing else yet. */
-export interface ProjectConfig {
+interface ProjectConfig {
 	/** The command a person confirmed as this project's check, absent until recorded. */
 	check?: string;
 }
 
 /** Nowhere states a project check until a file does. */
-export const DEFAULT_PROJECT_CONFIG: ProjectConfig = {};
+const DEFAULT_PROJECT_CONFIG: ProjectConfig = {};
 
 /** The project settings a section asks for; a missing check keeps the base, an invalid one clears it. */
-export function normalizeProjectConfig(
+function normalizeProjectConfig(
 	raw: Record<string, unknown> | undefined,
 	base: ProjectConfig = DEFAULT_PROJECT_CONFIG,
 ): ProjectConfig {
@@ -37,7 +37,7 @@ export function loadProjectConfig(cwd: string, options: { agentDir?: string } = 
 }
 
 /** The instruction files Pi loads, in the order it chooses the first that exists. */
-export const INSTRUCTION_FILES = ["AGENTS.override.md", "AGENTS.md", "AGENTS.MD", "CLAUDE.md", "CLAUDE.MD"] as const;
+const INSTRUCTION_FILES = ["AGENTS.override.md", "AGENTS.md", "AGENTS.MD", "CLAUDE.md", "CLAUDE.MD"] as const;
 
 /** The first instruction file at the project root, or undefined when none exists. */
 export function instructionFileAt(cwd: string): string | undefined {
@@ -80,7 +80,7 @@ export async function probeRepo(
 }
 
 /** The package manager a manifest or lockfile names, defaulting to npm. */
-export function packageManagerAt(root: string, pkg?: Record<string, unknown>): string {
+function packageManagerAt(root: string, pkg?: Record<string, unknown>): string {
 	const declared = typeof pkg?.packageManager === "string" ? pkg.packageManager.trim() : "";
 	const name = declared.split("@")[0];
 	if (name === "bun" || name === "pnpm" || name === "yarn" || name === "npm") return name;
@@ -91,7 +91,7 @@ export function packageManagerAt(root: string, pkg?: Record<string, unknown>): s
 }
 
 /** The script order a fresh project's check falls on, most complete first. */
-export const CHECK_SCRIPTS = ["check", "test", "typecheck", "build"] as const;
+const CHECK_SCRIPTS = ["check", "test", "typecheck", "build"] as const;
 
 /** Detect a check command from a manifest or Makefile target; every answer is an unrecorded suggestion. */
 export function detectCheckCommand(cwd: string, options: { root?: string } = {}): ProjectCheck | undefined {

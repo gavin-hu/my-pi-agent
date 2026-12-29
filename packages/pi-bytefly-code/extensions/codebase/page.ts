@@ -20,13 +20,15 @@ import {
 	eventHeaders,
 	jsonError,
 	jsonHeaders,
-	type LoopbackHandler,
-	type LoopbackReply,
-	type LoopbackRequest,
-	type MountOutcome,
 	parseRequestUrl,
+	tokenMatches,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
-import { tokenMatches } from "@gavin-hu/pi-bytefly/lib/surface/http/token.ts";
+import type {
+	LoopbackHandler,
+	LoopbackReply,
+	LoopbackRequest,
+	MountOutcome,
+} from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { createStreams, type StreamRegistry } from "@gavin-hu/pi-bytefly/lib/surface/stream/server.ts";
 import { LIVE_MAX_CLIENTS } from "./config/browse.ts";
 import { BROWSE, CODEBASE, REVIEW, switchHref, viewHref, type View } from "./shell/views.ts";

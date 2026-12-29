@@ -49,6 +49,97 @@ export function isAssignment(word: string): boolean {
 	return /^[A-Za-z_][A-Za-z0-9_]*=/.test(word);
 }
 
+type ShellQuote = "'" | '"';
+
+type ShellEvent =
+	| {
+			readonly kind: "char";
+			readonly value: string;
+			readonly raw: string;
+			readonly at: number;
+			readonly end: number;
+			readonly quote: ShellQuote | null;
+			readonly escaped: boolean;
+	  }
+	| {
+			readonly kind: "delim";
+			readonly quote: ShellQuote;
+			readonly opening: boolean;
+			readonly raw: string;
+			readonly at: number;
+			readonly end: number;
+	  };
+
+type ShellVisitor = (event: ShellEvent) => "stop" | undefined;
+
+/**
+ * The one lexical walk over a shell string: quotes, backslash escapes and positions, read the same
+ * way by every grammar helper below. A helper supplies only what it does with a character; it never
+ * re-derives quote or escape state.
+ *
+ * Returns the index where the visitor stopped, or the end of the text. With `quotes: false` the walk
+ * treats quote characters as text, for a context (backticks) whose own grammar owns them.
+ */
+function walkShell(text: string, visit: ShellVisitor, start = 0, quotes = true): number {
+	let quote: ShellQuote | null = null;
+	let i = start;
+	while (i < text.length) {
+		const ch = text[i] ?? "";
+		const at = i;
+		if (quotes && quote === "'") {
+			if (ch === "'") {
+				if (visit({ kind: "delim", quote, opening: false, raw: ch, at, end: at + 1 }) === "stop") return at;
+				quote = null;
+				i += 1;
+				continue;
+			}
+			if (visit({ kind: "char", value: ch, raw: ch, at, end: at + 1, quote, escaped: false }) === "stop") return at;
+			i += 1;
+			continue;
+		}
+		if (quotes && quote === '"') {
+			if (ch === '"') {
+				if (visit({ kind: "delim", quote, opening: false, raw: ch, at, end: at + 1 }) === "stop") return at;
+				quote = null;
+				i += 1;
+				continue;
+			}
+			if (ch === "\\" && i + 1 < text.length && isShellEscapable(text[i + 1] ?? "")) {
+				const next = text[i + 1] ?? "";
+				if (
+					visit({ kind: "char", value: next, raw: text.slice(i, i + 2), at, end: at + 2, quote, escaped: true }) ===
+					"stop"
+				)
+					return at;
+				i += 2;
+				continue;
+			}
+			if (visit({ kind: "char", value: ch, raw: ch, at, end: at + 1, quote, escaped: false }) === "stop") return at;
+			i += 1;
+			continue;
+		}
+		if (quotes && (ch === "'" || ch === '"')) {
+			if (visit({ kind: "delim", quote: ch, opening: true, raw: ch, at, end: at + 1 }) === "stop") return at;
+			quote = ch;
+			i += 1;
+			continue;
+		}
+		if (ch === "\\" && i + 1 < text.length && isShellEscapable(text[i + 1] ?? "")) {
+			const next = text[i + 1] ?? "";
+			if (
+				visit({ kind: "char", value: next, raw: text.slice(i, i + 2), at, end: at + 2, quote: null, escaped: true }) ===
+				"stop"
+			)
+				return at;
+			i += 2;
+			continue;
+		}
+		if (visit({ kind: "char", value: ch, raw: ch, at, end: at + 1, quote: null, escaped: false }) === "stop") return at;
+		i += 1;
+	}
+	return text.length;
+}
+
 /**
  * Split a command on unquoted `;`, `&`, `|`, and newlines, preserving quotes and escapes.
  *
@@ -57,59 +148,48 @@ export function isAssignment(word: string): boolean {
 export function splitShellSegments(command: string): ShellSegment[] {
 	const segments: ShellSegment[] = [];
 	let current = "";
-	let quote: string | null = null;
 	const push = (operator: string) => {
 		const text = current.trim();
 		if (text !== "") segments.push({ text, after: operator });
 		current = "";
 	};
-	for (let i = 0; i < command.length; i++) {
-		const ch = command[i];
-		if (quote) {
-			current += ch;
-			if (ch === "\\" && quote === '"' && i + 1 < command.length) {
-				const next = command[i + 1];
-				if (isShellEscapable(next)) current += command[++i];
-			} else if (ch === quote) {
-				quote = null;
-			}
-			continue;
+	let skipUntil = 0;
+	walkShell(command, (event) => {
+		if (event.at < skipUntil) return;
+		if (event.kind === "delim") {
+			current += event.raw;
+			return;
 		}
-		if (ch === "'" || ch === '"') {
-			quote = ch;
-			current += ch;
-			continue;
+		if (event.quote !== null || event.escaped) {
+			current += event.raw;
+			return;
 		}
-		if (ch === "\\" && i + 1 < command.length) {
-			current += ch;
-			current += command[++i];
-			continue;
-		}
-		const pair = command.slice(i, i + 2);
-		if (pair === "&&" || pair === "||") {
+		const ch = event.value;
+		const prev = command[event.at - 1];
+		const next = command[event.at + 1];
+		if ((ch === "&" && next === "&") || (ch === "|" && next === "|")) {
+			const pair = `${ch}${ch}`;
 			push(pair);
-			i += 1;
-			continue;
+			skipUntil = event.at + 2;
+			return;
 		}
 		if (ch === "|") {
-			if (command[i + 1] === "&") i += 1;
 			push("|");
-			continue;
+			if (next === "&") skipUntil = event.at + 2;
+			return;
 		}
 		if (ch === ";" || ch === "\n") {
 			push(ch);
-			continue;
+			return;
 		}
 		if (ch === "&") {
-			const prev = command[i - 1];
-			const next = command[i + 1];
 			// `2>&1` and `&> f` name a stream, not a second command.
 			if (prev === ">" || prev === "<" || next === ">") current += ch;
 			else push("&");
-			continue;
+			return;
 		}
-		current += ch;
-	}
+		current += event.raw;
+	});
 	push("");
 	return segments;
 }
@@ -125,45 +205,27 @@ export function tokenizeShell(segment: string): ShellWord[] {
 	let current = "";
 	let leadingQuoted = false;
 	let started = false;
-	let quote: string | null = null;
 	const push = () => {
 		if (started) words.push({ text: current, leadingQuoted });
 		current = "";
 		leadingQuoted = false;
 		started = false;
 	};
-	for (let i = 0; i < segment.length; i++) {
-		const ch = segment[i];
-		if (quote) {
-			if (ch === "\\" && quote === '"' && i + 1 < segment.length) {
-				const next = segment[i + 1];
-				if (isShellEscapable(next)) current += segment[++i];
-				else current += ch;
-			} else if (ch === quote) {
-				quote = null;
-			} else {
-				current += ch;
-			}
-			continue;
-		}
-		if (ch === "'" || ch === '"') {
-			if (!started) {
+	walkShell(segment, (event) => {
+		if (event.kind === "delim") {
+			if (event.opening && !started) {
 				started = true;
 				leadingQuoted = true;
 			}
-			quote = ch;
-		} else if (ch === " " || ch === "\t") {
-			push();
-		} else if (ch === "\\" && i + 1 < segment.length) {
-			started = true;
-			const next = segment[i + 1];
-			if (isShellEscapable(next)) current += segment[++i];
-			else current += ch;
-		} else {
-			started = true;
-			current += ch;
+			return;
 		}
-	}
+		if (event.quote === null && !event.escaped && (event.value === " " || event.value === "\t")) {
+			push();
+			return;
+		}
+		started = true;
+		current += event.value;
+	});
 	push();
 	return words;
 }
@@ -201,22 +263,12 @@ export function bare(word: string): string {
 	return name.toLowerCase().replace(/\.(?:exe|com)$/, "");
 }
 
-/** The index just after the first shell word, quote-aware. */
+/** The index just after the first shell word, quote- and escape-aware. */
 function firstWordEnd(text: string): number {
-	let quoted: string | undefined;
-	for (let index = 0; index < text.length; index += 1) {
-		const char = text[index];
-		if (quoted !== undefined) {
-			if (char === quoted) quoted = undefined;
-			continue;
-		}
-		if (char === "'" || char === '"') {
-			quoted = char;
-			continue;
-		}
-		if (/\s/.test(char ?? "")) return index;
-	}
-	return text.length;
+	return walkShell(text, (event) => {
+		if (event.kind === "char" && event.quote === null && !event.escaped && /\s/.test(event.value)) return "stop";
+		return undefined;
+	});
 }
 
 /** A leading assignment, control keyword, group or subshell is syntax, not the command. */
@@ -258,149 +310,88 @@ export function normalizeShellSegment(text: string): string {
 
 /** The closing backtick after `start`, or undefined when the quote is unterminated. */
 function backtickEnd(text: string, start: number): number | undefined {
-	for (let index = start; index < text.length; index += 1) {
-		if (text[index] === "\\") {
-			index += 1;
-			continue;
-		}
-		if (text[index] === "`") return index;
-	}
-	return undefined;
+	let closed: number | undefined;
+	walkShell(
+		text,
+		(event) => {
+			if (event.kind === "char" && event.value === "`" && !event.escaped) {
+				closed = event.at;
+				return "stop";
+			}
+			return undefined;
+		},
+		start,
+		false,
+	);
+	return closed;
 }
 
 /** The closing parenthesis for a substitution opened at `open`, quote-aware. */
 function parenEnd(text: string, open: number): number | undefined {
-	let quote: "'" | '"' | undefined;
 	let depth = 1;
-	for (let index = open + 1; index < text.length; index += 1) {
-		const char = text[index];
-		if (quote === "'") {
-			if (char === "'") quote = undefined;
-			continue;
-		}
-		if (char === "\\") {
-			index += 1;
-			continue;
-		}
-		if (quote === '"' && char === '"') {
-			quote = undefined;
-			continue;
-		}
-		if (quote === undefined && (char === "'" || char === '"')) {
-			quote = char;
-			continue;
-		}
-		if (quote !== undefined) continue;
-		if (char === "(") depth += 1;
-		if (char === ")") {
-			depth -= 1;
-			if (depth === 0) return index;
-		}
-	}
-	return undefined;
+	let closed: number | undefined;
+	walkShell(
+		text,
+		(event) => {
+			if (event.kind === "char" && event.quote === null && !event.escaped) {
+				if (event.value === "(") depth += 1;
+				if (event.value === ")") {
+					depth -= 1;
+					if (depth === 0) {
+						closed = event.at;
+						return "stop";
+					}
+				}
+			}
+			return undefined;
+		},
+		open + 1,
+	);
+	return closed;
 }
 
 /** Command-substitution bodies in a segment, quote-aware so quoted text stays text. */
 export function nestedShellBodies(text: string): string[] {
 	const bodies: string[] = [];
-	let quote: "'" | '"' | undefined;
-	let index = 0;
-	while (index < text.length) {
-		const char = text[index];
-		if (quote === "'") {
-			if (char === "'") quote = undefined;
-			index += 1;
-			continue;
-		}
-		if (char === "\\") {
-			index += 2;
-			continue;
-		}
-		if (quote === '"' && char === '"') {
-			quote = undefined;
-			index += 1;
-			continue;
-		}
-		if (quote === undefined && (char === "'" || char === '"')) {
-			quote = char;
-			index += 1;
-			continue;
-		}
+	let skipUntil = 0;
+	walkShell(text, (event) => {
+		if (event.at < skipUntil || event.kind === "delim" || event.quote === "'" || event.escaped) return;
+		const char = event.value;
 		if (char === "`") {
-			const closed = backtickEnd(text, index + 1);
+			const closed = backtickEnd(text, event.at + 1);
 			if (closed !== undefined) {
-				bodies.push(text.slice(index + 1, closed));
-				index = closed + 1;
-				continue;
+				bodies.push(text.slice(event.at + 1, closed));
+				skipUntil = closed + 1;
 			}
-			index += 1;
-			continue;
+			return;
 		}
-		if ((char === "$" || char === "<" || char === ">") && text[index + 1] === "(") {
-			const closed = parenEnd(text, index + 1);
+		if ((char === "$" || char === "<" || char === ">") && text[event.end] === "(") {
+			const closed = parenEnd(text, event.end);
 			if (closed !== undefined) {
-				bodies.push(text.slice(index + 2, closed));
-				index = closed + 1;
-				continue;
+				bodies.push(text.slice(event.end + 1, closed));
+				skipUntil = closed + 1;
 			}
-			index += 2;
-			continue;
 		}
-		index += 1;
-	}
+	});
 	return bodies;
 }
 
 /** Read a shell word starting at `start`, skipping leading blanks, unquoting the result. */
-export function readShellWord(text: string, start: number): { raw: string; end: number } {
+function readShellWord(text: string, start: number): { raw: string; end: number } {
 	let i = start;
 	while (i < text.length && (text[i] === " " || text[i] === "\t")) i++;
 	let raw = "";
-	let quote: string | null = null;
-	while (i < text.length) {
-		const ch = text[i];
-		if (quote) {
-			if (ch === "\\" && quote === '"' && i + 1 < text.length) {
-				const next = text[i + 1];
-				if (isShellEscapable(next)) {
-					raw += next;
-					i += 2;
-				} else {
-					raw += ch;
-					i += 1;
-				}
-				continue;
-			}
-			if (ch === quote) {
-				quote = null;
-				i++;
-				continue;
-			}
-			raw += ch;
-			i++;
-			continue;
-		}
-		if (ch === "'" || ch === '"') {
-			quote = ch;
-			i++;
-			continue;
-		}
-		if (ch === "\\" && i + 1 < text.length) {
-			const next = text[i + 1];
-			if (isShellEscapable(next)) {
-				raw += next;
-				i += 2;
-			} else {
-				raw += ch;
-				i += 1;
-			}
-			continue;
-		}
-		if (ch === " " || ch === "\t") break;
-		raw += ch;
-		i++;
-	}
-	return { raw, end: i };
+	const end = walkShell(
+		text,
+		(event) => {
+			if (event.kind === "delim") return;
+			if (event.quote === null && !event.escaped && (event.value === " " || event.value === "\t")) return "stop";
+			raw += event.value;
+			return undefined;
+		},
+		i,
+	);
+	return { raw, end };
 }
 
 /**
@@ -409,53 +400,37 @@ export function readShellWord(text: string, start: number): { raw: string; end: 
  */
 export function redirectionTargets(segment: string): Redirect[] {
 	const redirects: Redirect[] = [];
-	let quote: string | null = null;
-	for (let i = 0; i < segment.length; i++) {
-		const ch = segment[i];
-		if (quote) {
-			if (ch === "\\" && quote === '"' && i + 1 < segment.length) {
-				i++;
-				continue;
-			}
-			if (ch === quote) quote = null;
-			continue;
-		}
-		if (ch === "'" || ch === '"') {
-			quote = ch;
-			continue;
-		}
-		if (ch === "\\") {
-			i++;
-			continue;
-		}
-		if (ch !== ">" && ch !== "<") continue;
-
-		const two = segment.slice(i, i + 2);
-		const three = segment.slice(i, i + 3);
+	let skipUntil = 0;
+	walkShell(segment, (event) => {
+		if (event.at < skipUntil || event.kind === "delim") return;
+		if (event.quote !== null || event.escaped || (event.value !== ">" && event.value !== "<")) return;
+		const ch = event.value;
+		const two = segment.slice(event.at, event.at + 2);
+		const three = segment.slice(event.at, event.at + 3);
 		if (three === "<<<") {
-			i += 2;
-			continue;
+			skipUntil = event.at + 3;
+			return;
 		}
 		if (two === "<<") {
-			i += 1;
-			continue;
+			skipUntil = event.at + 2;
+			return;
 		}
 		if (two === ">&" || two === "<&") {
-			const operand = readShellWord(segment, i + 2);
+			const operand = readShellWord(segment, event.at + 2);
 			if (operand.raw === "" || /^\d+$/.test(operand.raw) || operand.raw === "-") {
-				i += 1;
-				continue;
+				skipUntil = event.at + 2;
+				return;
 			}
 			redirects.push({ target: operand.raw, write: ch === ">" });
-			i = operand.end - 1;
-			continue;
+			skipUntil = operand.end;
+			return;
 		}
 		const write = ch === ">" || two === "<>";
-		if (two === ">>" || two === ">|") i += 1;
-		const word = readShellWord(segment, i + 1);
+		const operandStart = two === ">>" || two === ">|" ? event.at + 2 : event.at + 1;
+		const word = readShellWord(segment, operandStart);
 		if (word.raw) redirects.push({ target: word.raw, write });
-		i = word.end - 1;
-	}
+		skipUntil = word.end;
+	});
 	return redirects;
 }
 

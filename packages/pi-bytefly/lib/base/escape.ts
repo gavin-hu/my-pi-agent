@@ -30,6 +30,25 @@ export function escapeHtml(value: string): string {
 }
 
 /**
+ * A string as a JavaScript double-quoted literal, safe to embed in a served script or inline `<script>`.
+ *
+ * JSON quoting covers escapes and control characters; `<`, U+2028 and U+2029 are escaped as well so a
+ * value cannot close a script element or break a line in an older JavaScript parser.
+ */
+export function jsString(value: string): string {
+	return JSON.stringify(value)
+		.replace(/</g, "\\u003c")
+		.replace(/\u2028/g, "\\u2028")
+		.replace(/\u2029/g, "\\u2029");
+}
+
+/** A property name from a page's options as a JavaScript identifier, refusing anything else. */
+export function jsIdentifier(value: string): string {
+	if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(value)) throw new Error(`not a JavaScript identifier: ${value}`);
+	return value;
+}
+
+/**
  * One numeric character reference as text: U+FFFD when it is a surrogate, zero,
  * or out of range, so an entity cannot inject an unpaired half of a pair.
  */

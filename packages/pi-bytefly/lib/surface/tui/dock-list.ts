@@ -41,7 +41,7 @@ import { type PressRun, type Verb } from "./verbs.ts";
 /** Rows the body shows when the terminal height is unknown. */
 const SCREEN_DEFAULT_ROWS = 14;
 
-export interface DockListScreenOptions {
+interface DockListScreenOptions {
 	theme: Theme;
 	/** The header rule's label, and the pane's title when the opened row supplies none. */
 	title: string;

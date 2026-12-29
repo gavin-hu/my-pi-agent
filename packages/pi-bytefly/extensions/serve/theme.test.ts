@@ -5,7 +5,8 @@
 
 import { describe, expect, test } from "bun:test";
 import type { LoopbackHandler, LoopbackReply, LoopbackRequest } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
-import { THEME_JS_PATH, themeScript, webThemeSlots } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
+import { themeScript, webThemeSlots } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
+import { THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/paths.ts";
 import { withThemeScript } from "./theme.ts";
 
 function request(url: string): LoopbackRequest {

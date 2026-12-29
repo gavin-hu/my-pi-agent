@@ -15,7 +15,8 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import { effectiveCwdOf, ENV_GIT_READ_ONLY, sessionIdOf, worktreeRoot } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { effectiveCwdOf, ENV_GIT_READ_ONLY, worktreeRoot } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
+import { sessionIdOf } from "@gavin-hu/pi-bytefly/lib/host/session-context.ts";
 import { gitOnPath, insideRepository } from "@gavin-hu/pi-bytefly/lib/host/git/probe.ts";
 import {
 	createExecRunner,

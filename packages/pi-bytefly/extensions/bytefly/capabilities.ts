@@ -11,8 +11,8 @@
  * loads each extension with its own module cache.
  */
 
-import { messageOf } from "../base/errors.ts";
-import { processSlot } from "./process-state.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { processSlot } from "@gavin-hu/pi-bytefly/lib/host/process-state.ts";
 
 /** The merged settings a host returns, or the subset this pack reads. */
 export type HostSettings = Partial<ReturnType<import("@earendil-works/pi-coding-agent").ExtensionAPI["getSettings"]>>;

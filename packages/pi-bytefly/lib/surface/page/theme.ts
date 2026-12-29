@@ -22,14 +22,8 @@ import { INPUT_MODALITY_JS } from "./modality.ts";
 /** localStorage key for the browser's explicit light/dark choice, shared by both surfaces. */
 export const WEB_THEME_STORAGE_KEY = "pi-web-theme";
 
-/**
- * Where both routers serve {@link THEME_JS}. `docHead` emits the same path, so
- * the script tag and the route cannot drift apart.
- */
-export const THEME_JS_PATH = "/theme.js";
-
 /** One page's palette slots: the light and dark CSS palette keys, and an optional pinned appearance. */
-export interface WebThemeSlots {
+interface WebThemeSlots {
 	/** The palette key painted for the light appearance. */
 	readonly light: string;
 	/** The palette key painted for the dark appearance. */
@@ -79,9 +73,6 @@ export function webThemeSlots(
 	return lightPalette !== undefined && darkPalette !== undefined ? slots : { ...slots, pin: single.appearance };
 }
 
-/** The default slots, resolved from the shipped files so this module spells no palette key. */
-const DEFAULT_SLOTS: WebThemeSlots = webThemeSlots(undefined);
-
 /**
  * The tab's two icons, pointed at one appearance.
  *
@@ -106,15 +97,13 @@ const MARK_ICONS_JS =
  * the active palette's `--accent` and `--signature`, so a theme other than the default keeps its
  * own mark in the tab.
  */
-export function themeScript(slots: WebThemeSlots = DEFAULT_SLOTS): string {
-	const light = JSON.stringify(slots.light);
-	const dark = JSON.stringify(slots.dark);
-	const pin = slots.pin === undefined ? "null" : JSON.stringify(slots.pin);
+export function themeScript(slots?: WebThemeSlots): string {
+	const resolved = slots ?? webThemeSlots(undefined);
+	const light = JSON.stringify(resolved.light);
+	const dark = JSON.stringify(resolved.dark);
+	const pin = resolved.pin === undefined ? "null" : JSON.stringify(resolved.pin);
 	return `(function(){${MARK_ICONS_JS}${INPUT_MODALITY_JS}var L=${light},D=${dark},P=${pin};try{var r=document.documentElement;r.setAttribute("data-light-palette",L);r.setAttribute("data-dark-palette",D);var s=localStorage.getItem("${WEB_THEME_STORAGE_KEY}"),k;if(s==="light"||s==="dark"){k=s==="light"?L:D;}else if(P){k=P==="light"?L:D;}else{var m=window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches;k=m?L:D;}r.setAttribute("data-theme",k);markIcons(k);}catch(e){}})();`;
 }
-
-/** The static bootstrap the routers serve when no session theme is supplied (also the default slots). */
-export const THEME_JS = themeScript();
 
 /**
  * The toggle wiring both clients embed. It finds `#theme-toggle`, paints its

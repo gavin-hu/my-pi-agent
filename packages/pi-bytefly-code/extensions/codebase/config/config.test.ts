@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
-import { ENV_CHECKOUT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { ENV_CHECKOUT } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { DEFAULT_CONFIG, LIVE_INTERVAL_MIN, loadConfig } from "./browse.ts";
 import { DEFAULT_REVIEW_CONFIG, loadReviewConfig } from "./review.ts";
 

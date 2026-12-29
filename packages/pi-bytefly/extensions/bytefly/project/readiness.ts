@@ -5,7 +5,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { ProjectReadiness, ReadinessAction } from "@gavin-hu/pi-bytefly/lib/base/project.ts";
-import { hostSettings } from "@gavin-hu/pi-bytefly/lib/host/capabilities.ts";
+import { hostSettings } from "../capabilities.ts";
 import { noticeMessage, retainNewest, type NoticeMessage } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
 import { PROJECT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { ensureDeferredToolSearch } from "@gavin-hu/pi-bytefly/lib/host/tool-search.ts";

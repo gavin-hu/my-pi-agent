@@ -15,7 +15,7 @@
 import { clampScroll, navigateScroll } from "./cursor.ts";
 
 /** A patch for the pane's contents; each field given replaces that field. */
-export interface PaneSource {
+interface PaneSource {
 	/** Title shown after the pane's prefix, e.g. `j1 build`. */
 	title?: string;
 	/** The lines, newest last. */

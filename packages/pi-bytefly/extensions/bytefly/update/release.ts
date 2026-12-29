@@ -14,7 +14,7 @@
  */
 
 import { type ExtensionAPI, VERSION } from "@earendil-works/pi-coding-agent";
-import { recordHostPatchSupport } from "@gavin-hu/pi-bytefly/lib/host/capabilities.ts";
+import { recordHostPatchSupport } from "../capabilities.ts";
 import { hostPatchFallbackNotice, piReleaseNotice } from "./format.ts";
 import { paintLatest, type UpdateSource } from "./state.ts";
 import { suppressPiReleaseNotice, type ReleaseNoticeShim } from "./suppress.ts";

@@ -22,7 +22,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
 import { PENDING_NUDGE } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { createDrain } from "./drain.ts";
 

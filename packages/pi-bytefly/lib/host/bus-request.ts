@@ -27,7 +27,7 @@ import type { ArmTimer } from "./timer.ts";
  * listeners all answer today, so this is the guard against the one failure mode with no end,
  * not a schedule they are expected to meet.
  */
-export const ANSWER_BOUND_MS = 10_000;
+const ANSWER_BOUND_MS = 10_000;
 
 /**
  * The bound's one timer, cleared when the request settles, and the reason it is built here.
@@ -62,7 +62,7 @@ const boundTimer: ArmTimer = (ms, fn) => {
 export type BusAnswer<T> = T | Promise<T>;
 
 /** One question for one channel. */
-export interface BusRequest<T, P> {
+interface BusRequest<T, P> {
 	/** The `pi.events` channel the owner answers on. */
 	channel: string;
 	/**
@@ -94,7 +94,7 @@ export interface BusRequest<T, P> {
 }
 
 /** The seams a suite drives instead of the host: the bound's timer, and nothing else. */
-export interface BusRequestSeams {
+interface BusRequestSeams {
 	/** How the bound is armed; a `setTimeout` cleared on settle unless a suite supplies one. */
 	timer?: ArmTimer;
 }
@@ -148,7 +148,7 @@ export function requestOverBus<T, P>(
 }
 
 /** The one field an answer needs: the `respond` the helper calls, once. */
-export interface BusAnswerer<T> {
+interface BusAnswerer<T> {
 	respond(answer: BusAnswer<T>): void;
 }
 

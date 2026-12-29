@@ -6,7 +6,7 @@
  * arrows, telling the page what the view became through one event.
  */
 
-import { escapeHtml } from "../../base/escape.ts";
+import { escapeHtml, jsIdentifier, jsString } from "../../base/escape.ts";
 import { type Html, raw } from "../../base/html.ts";
 
 /**
@@ -18,10 +18,10 @@ import { type Html, raw } from "../../base/html.ts";
  * the accent because it is a mode a reader answers, while a place and a route ink it. One mode per
  * strip, so no page can paint a tablist's selection one way and a filter's another.
  */
-export type TabMode = "panel" | "filter" | "links";
+type TabMode = "panel" | "filter" | "links";
 
 /** One place in a strip. */
-export interface TabItem {
+interface TabItem {
 	/** Visible label, escaped. */
 	label: string;
 	/** What the item selects, and the tail of its id (`{strip}-{value}`). */
@@ -39,7 +39,7 @@ export interface TabItem {
 }
 
 /** Options for {@link tabStrip}. */
-export interface TabStripOptions {
+interface TabStripOptions {
 	/** What the strip means, which decides its roles and its paint. */
 	mode: TabMode;
 	/** The strip's id; every item id derives from it. */
@@ -130,7 +130,7 @@ export function tabStrip(options: TabStripOptions): Html {
 }
 
 /** Options for {@link tablistScript}. */
-export interface TablistOptions {
+interface TablistOptions {
 	/** Id of the strip's root: the element `tabStrip` drew with `role="tablist"`. */
 	rootId: string;
 	/** Property to expose on `window`, so the page can select a tab from its own truth. */
@@ -151,14 +151,14 @@ export interface TablistOptions {
  */
 export function tablistScript(options: TablistOptions): string {
 	const expose = options.globalName
-		? `window.${options.globalName} = {
+		? `window.${jsIdentifier(options.globalName)} = {
     select: function (value) { select(value, false); },
     current: function () { return current; }
   };`
 		: "";
 	return `(function () {
   "use strict";
-  var root = document.getElementById("${options.rootId}");
+  var root = document.getElementById(${jsString(options.rootId)});
   // A page that serves no strip, and one whose strip a frame replaced, both land here: the wiring
   // is additive, so no strip means nothing to wire rather than a client that throws on first paint.
   if (!root) return;

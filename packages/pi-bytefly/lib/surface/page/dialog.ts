@@ -7,11 +7,11 @@
  * existing hidden-state readers stay truthful.
  */
 
-import { escapeHtml } from "../../base/escape.ts";
+import { escapeHtml, jsIdentifier, jsString } from "../../base/escape.ts";
 import { type Html, raw } from "../../base/html.ts";
 
 /** Options for {@link dialog}: the dialog's own ids and the body inside its panel. */
-export interface DialogOptions {
+interface DialogOptions {
 	/** Id of the dialog root. */
 	id: string;
 	/** Id of the heading that names it, through `aria-labelledby`. */
@@ -34,7 +34,7 @@ export function dialog(options: DialogOptions): Html {
 }
 
 /** Options for {@link dialogScript}. */
-export interface DialogScriptOptions {
+interface DialogScriptOptions {
 	/** Id of the dialog root: the element carrying `.bf-dialog` and `hidden`. */
 	dialogId: string;
 	/** Id of the dialog's own close button, when the markup has one. */
@@ -66,13 +66,13 @@ const TABBABLE =
  * element that opened it lives in this script's closure.
  */
 export function dialogScript(options: DialogScriptOptions): string {
-	const trigger = options.triggerId ? `document.getElementById("${options.triggerId}")` : "null";
-	const closer = options.closeId ? `document.getElementById("${options.closeId}")` : "null";
+	const trigger = options.triggerId ? `document.getElementById(${jsString(options.triggerId)})` : "null";
+	const closer = options.closeId ? `document.getElementById(${jsString(options.closeId)})` : "null";
 	const click = options.pageOpens
 		? `// The page's own handler opens this sheet: the trigger reports the state, and takes no click here.`
 		: `trigger.addEventListener("click", function () { toggle(); });`;
 	const expose = options.globalName
-		? `window.${options.globalName} = {
+		? `window.${jsIdentifier(options.globalName)} = {
     open: function (returnToId) { toggle(true, returnToId); },
     toggle: toggle,
     close: function () { toggle(false); },
@@ -81,7 +81,7 @@ export function dialogScript(options: DialogScriptOptions): string {
 		: "";
 	return `(function () {
   "use strict";
-  var dialog = document.getElementById("${options.dialogId}");
+  var dialog = document.getElementById(${jsString(options.dialogId)});
   if (!dialog) return;
   var opener = null;
   /** The id the opener carried, which outlives the node a frame may replace. */

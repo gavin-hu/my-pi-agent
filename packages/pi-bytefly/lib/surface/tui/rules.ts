@@ -20,7 +20,7 @@ import { GLYPHS } from "./glyphs.ts";
 import { paint, type TuiRole } from "./tokens.ts";
 
 /** The glyph and colors a rule is drawn with. */
-export interface RuleStyle {
+interface RuleStyle {
 	/** Single-column fill glyph. Default `─` (a centered rule defaults to `─` too). */
 	glyph?: string;
 	/** The label's role. */
@@ -30,7 +30,7 @@ export interface RuleStyle {
 }
 
 /** A centered rule's style adds the padding around the label. */
-export interface CenteredRuleStyle extends RuleStyle {
+interface CenteredRuleStyle extends RuleStyle {
 	/** Spaces on each side of the label. Default 1. */
 	pad?: number;
 }

@@ -39,9 +39,10 @@ describe("the verb tables", () => {
 		expect(isPresentedRun(undefined)).toBe(false);
 	});
 
-	test("splits the git table into ten reads and eight writes, and calls only the writes work", () => {
+	test("splits the git table into ten reads and eight writes, and counts only the tree writes as work", () => {
 		// The one tool whose reads change nothing at all, and whose writes change the tree or a ref: a log
 		// that counted as work would make the todo nudge lie, and a commit that did not would hide the work.
+		// The two remote writes reach origin, not the working tree.
 		const reads = GIT_ACTIONS.filter((verb) => GIT_VERBS.kind[verb] === "read");
 		const writes = GIT_ACTIONS.filter((verb) => GIT_VERBS.kind[verb] === "write");
 		expect(reads).toHaveLength(10);
@@ -52,7 +53,7 @@ describe("the verb tables", () => {
 		}
 		for (const verb of writes) {
 			expect(isReadAction(GIT_VERBS, verb), verb).toBe(false);
-			expect(isWorkAction(GIT_VERBS, verb), verb).toBe(true);
+			expect(isWorkAction(GIT_VERBS, verb), verb).toBe(!(GIT_VERBS.remote ?? []).includes(verb));
 		}
 	});
 

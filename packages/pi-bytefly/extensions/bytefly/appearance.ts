@@ -4,7 +4,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { applyHostTheme } from "@gavin-hu/pi-bytefly/lib/host/capabilities.ts";
+import { applyHostTheme } from "./capabilities.ts";
 import { explicitPiSettings } from "./settings/pi-settings.ts";
 
 /** The shipped palette used when the reader has stated no theme. */

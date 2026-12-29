@@ -15,7 +15,7 @@ import type {
 	LoopbackReply,
 	MountOutcome,
 	MountSpec,
-} from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+} from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import type { EventSink } from "@gavin-hu/pi-bytefly/lib/surface/stream/server.ts";
 import type { ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { comparisonOf } from "../../fixtures/review-scope.ts";

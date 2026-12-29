@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { ENV_DISABLED_EXTENSIONS } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { ENV_DISABLED_EXTENSIONS } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { fakeCtx } from "../../fixtures/context.ts";
 import { withAgentDir, withEnv } from "../../fixtures/env.ts";

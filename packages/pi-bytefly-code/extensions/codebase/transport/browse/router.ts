@@ -19,7 +19,7 @@ import {
 	scriptResponse,
 	type ServeResponse,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
-import { PAGE_CSS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import { PAGE_CSS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/paths.ts";
 import { browseClientJs } from "../../view/browse/client.ts";
 import { BROWSE_CSS, BROWSE_NOJS_CSS, BROWSE_NOJS_CSS_PATH } from "../../view/browse/styles.ts";
 import type { LivePage } from "../../shell/chrome.ts";

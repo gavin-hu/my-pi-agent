@@ -19,7 +19,7 @@ import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isInside } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { readJsonResult } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { isPidAlive } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import {

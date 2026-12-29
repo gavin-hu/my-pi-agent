@@ -26,7 +26,7 @@ import { scanShell } from "./highlight/shell.ts";
 import { scanSql } from "./highlight/sql.ts";
 import { scanYaml } from "./highlight/yaml.ts";
 import type { HighlightLanguage } from "./highlight/languages.ts";
-import { createState, type TokenClass } from "./highlight/markup.ts";
+import { createState } from "./highlight/markup.ts";
 import { createBudget, type ScanBudget } from "./highlight-scan.ts";
 
 /** Which language a file or a fence asks for: `./highlight/languages.ts`. */
@@ -34,7 +34,6 @@ export { detectLanguage, fenceLanguage } from "./highlight/languages.ts";
 export type { HighlightLanguage };
 
 /** The token classes a scan emits: `./highlight/markup.ts`. */
-export type { TokenClass };
 
 /**
  * Highlight a file's lines, carrying state (block comments, template literals,
@@ -72,11 +71,15 @@ export function highlightLines(
 			case "python":
 				return scanPython(line, state);
 			case "yaml":
-				return scanYaml(line, budget);
+				return scanYaml(line, state);
 			case "sql":
 				return scanSql(line, state);
-			default:
-				return scanShell(line, budget);
+			case "shell":
+				return scanShell(line, state);
+			default: {
+				const exhaustive: never = language;
+				return exhaustive;
+			}
 		}
 	});
 	return budget.spent ? lines.map((line) => escapeHtml(line)) : out;

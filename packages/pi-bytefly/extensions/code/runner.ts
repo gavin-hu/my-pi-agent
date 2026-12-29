@@ -8,7 +8,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { withProcessEnv } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { withProcessEnv } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
 import { findExecutable } from "@gavin-hu/pi-bytefly/lib/host/executable.ts";
 
 export interface CodeResult {

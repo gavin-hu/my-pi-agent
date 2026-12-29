@@ -14,7 +14,7 @@
 import { findQuote } from "../highlight-scan.ts";
 
 /** One token a scan read, and where the line stands after it. */
-export interface Run {
+interface Run {
 	/** The token's text, unescaped and unclassed, from where the scan found it to its end. */
 	readonly text: string;
 	/** The index after the token; the line's length when the token stayed open. */

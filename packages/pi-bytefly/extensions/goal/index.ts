@@ -14,7 +14,7 @@
 
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
 import { isPursued } from "@gavin-hu/pi-bytefly/lib/record/goal/record.ts";
 import { registerCommands } from "./commands.ts";
 import { formatGoalTodoLine, type GoalTodoSummary } from "./format.ts";

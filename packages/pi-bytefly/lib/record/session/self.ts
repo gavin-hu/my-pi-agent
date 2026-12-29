@@ -12,6 +12,7 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { sessionIdOf as contextSessionIdOf } from "../../host/session-context.ts";
 
 /** The name a person gave this session, or `undefined` when the host holds none. */
 export function sessionNameOf(ctx: Pick<ExtensionContext, "sessionManager">): string | undefined {
@@ -24,10 +25,5 @@ export function sessionNameOf(ctx: Pick<ExtensionContext, "sessionManager">): st
 
 /** The id the host filed this session under, or `undefined` when it reports none. */
 export function sessionIdOf(ctx: Pick<ExtensionContext, "sessionManager">): string | undefined {
-	try {
-		const id = ctx.sessionManager.getSessionId();
-		return typeof id === "string" && id !== "" ? id : undefined;
-	} catch {
-		return undefined;
-	}
+	return contextSessionIdOf(ctx);
 }

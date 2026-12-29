@@ -16,7 +16,7 @@
 
 import { randomBytes } from "node:crypto";
 import { chmodSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { link, readdir, rename, rm, rmdir, stat, writeFile } from "node:fs/promises";
+import { link, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 
 /** The mode a directory a store owns is created with: owner only. */
@@ -419,21 +419,4 @@ export async function replaceJson(path: string, value: unknown): Promise<void> {
 	} finally {
 		await rm(temp, { force: true }).catch(() => undefined);
 	}
-}
-
-/** Create a directory a store writes into, owner-only, narrowing one that is already there. */
-export async function ensureDir(dir: string): Promise<void> {
-	ensurePrivateDir(dir);
-}
-
-/**
- * Drop a recipient's directory once it holds no files, so a bus does not keep one empty directory
- * for every session that ever joined it. An inbox with mail stays, because a session's id survives a
- * resume and its mail is still its own; non-recursive removal also loses the race to a message that
- * lands meanwhile.
- */
-export async function dropIfEmpty(dir: string): Promise<void> {
-	const entries = await readdir(dir).catch(() => null);
-	if (!entries || entries.length > 0) return;
-	await rmdir(dir).catch(() => {});
 }

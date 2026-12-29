@@ -184,8 +184,6 @@ export function effectOf(toolName: string, input?: unknown, table?: PolicyTable)
 	return effect.byAction((input as { action?: unknown } | undefined)?.action);
 }
 
-const GIT_REMOTE_ACTIONS: ReadonlySet<string> = new Set(["fetch", "push"]);
-
 /**
  * One `git` call's class, from the verb's own table.
  *
@@ -198,7 +196,7 @@ const GIT_REMOTE_ACTIONS: ReadonlySet<string> = new Set(["fetch", "push"]);
 function gitVerbClass(raw: unknown): EffectClass {
 	const verb = normalize(GIT_VERBS, raw);
 	if (verb === undefined || GIT_VERBS.kind[verb] === "read") return "none";
-	return GIT_REMOTE_ACTIONS.has(verb) ? "remote" : "tree";
+	return (GIT_VERBS.remote ?? []).includes(verb) ? "remote" : "tree";
 }
 
 /** Whether the table has a row for `toolName`. */

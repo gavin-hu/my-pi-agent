@@ -64,7 +64,7 @@ export function lazy<T>(load: () => Promise<T>): Lazy<T> {
  * a missing proxy becomes the answer "no page is waiting" rather than an error. A member that
  * loads says `get`, one that must answer at once says `peek`, and that choice is the spec's.
  */
-export type LazySeam<T> = { readonly [K in keyof T]-?: (load: Lazy<T>) => T[K] };
+type LazySeam<T> = { readonly [K in keyof T]-?: (load: Lazy<T>) => T[K] };
 
 /**
  * Build the seam a load stands behind: every member answers from `load`, and nothing it does not

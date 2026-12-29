@@ -19,7 +19,7 @@ import { messageOf } from "../base/errors.ts";
 import { isRemoteTurn, type UIContextCarrier } from "../host/interaction.ts";
 
 /** A command and its arguments, ready to spawn without a shell. */
-export interface BrowserCommand {
+interface BrowserCommand {
 	command: string;
 	args: string[];
 }
@@ -33,7 +33,7 @@ export interface BrowserCommand {
  * parameters, and a token is one of them. WSL gets its own opener:
  * `xdg-open` there usually exists and opens nothing.
  */
-export function browserCommand(
+function browserCommand(
 	url: string,
 	platform: NodeJS.Platform = process.platform,
 	env: NodeJS.ProcessEnv = process.env,
@@ -50,7 +50,7 @@ export function browserCommand(
 }
 
 /** What a launched child reports: a start failure, or how it ended. */
-export interface LauncherChild {
+interface LauncherChild {
 	on(event: "error", listener: (error: Error) => void): unknown;
 	on(event: "exit", listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown;
 	on(event: "spawn", listener: () => void): unknown;
@@ -68,10 +68,10 @@ export function urlLauncher(sink: (url: string) => void): Launch {
 }
 
 /** What the policy decided, before any launcher failure is known. */
-export type OpenOutcome = "opened" | "skipped-remote" | "skipped-off";
+type OpenOutcome = "opened" | "skipped-remote" | "skipped-off";
 
 /** The decision a page makes, and where its launcher comes from. */
-export interface OpenPageOptions {
+interface OpenPageOptions {
 	/** The project's `serve.autoOpen`: whether a page opens a tab at all. */
 	autoOpen: boolean;
 	/** Whether this turn is answered from outside the terminal (`isRemoteTurn`). */
@@ -129,7 +129,7 @@ export function openPageInBrowser(url: string, options: OpenPageOptions): OpenOu
 }
 
 /** What a page tells `openPageFor`: what to call itself, and where its launcher comes from. */
-export interface OpenPageForOptions {
+interface OpenPageForOptions {
 	/** The word the notices begin with — the page's own name, so two openers read apart. */
 	label: string;
 	/** The project's `serve.autoOpen`: whether a page opens a tab at all. */

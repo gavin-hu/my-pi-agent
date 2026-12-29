@@ -14,6 +14,11 @@ describe("planWords", () => {
 		expect(planWords('# Plan\n\nThe words.\n\n<!-- __PLAN_LEDGER__ {"revision":1} -->\n')).toBe("# Plan\n\nThe words.");
 	});
 
+	test("keeps prose after an ordinary body comment, stripping only the ledger frame", () => {
+		const body = '# Plan\n\n<!-- aside -->\n\nAfter words.\n\n<!-- __PLAN_LEDGER__ {"revision":1} -->\n';
+		expect(planWords(body)).toContain("After words.");
+	});
+
 	test("drops a schema-1 promise block before the body", () => {
 		expect(planWords("---\nrevision: 1\n---\n\n# Plan\n\nBody.\n")).toBe("# Plan\n\nBody.");
 	});

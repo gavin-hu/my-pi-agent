@@ -25,7 +25,7 @@ import { messageOf } from "../base/errors.ts";
 import { type ArmTimer, defaultTimer } from "./timer.ts";
 
 /** The close deadline: a socket close or a git unlock measures 5–40 ms; past this is a defect. */
-export const TEARDOWN_MS = 250;
+const TEARDOWN_MS = 250;
 
 /** A deferred start, and the one thing a shutdown does to it. */
 export interface StartHandle {
@@ -36,7 +36,7 @@ export interface StartHandle {
 }
 
 /** How one close reports a miss. */
-export interface CloseOptions {
+interface CloseOptions {
 	/** A close's own deadline; `TEARDOWN_MS` unless the caller has a reason. */
 	readonly ms?: number;
 	/** The line a person sees when the close missed its deadline, or threw. */
@@ -56,7 +56,7 @@ export interface Teardown {
 }
 
 /** The clock a close's deadline arms; a test injects one rather than waiting 250 ms. */
-export interface TeardownOptions {
+interface TeardownOptions {
 	readonly timer?: ArmTimer;
 }
 

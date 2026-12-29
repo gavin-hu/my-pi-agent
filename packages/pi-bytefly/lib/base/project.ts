@@ -6,7 +6,7 @@
  * what is missing or which door opens it.
  */
 
-export type ProjectRepoKind = "none" | "unborn" | "repo" | "no-git";
+type ProjectRepoKind = "none" | "unborn" | "repo" | "no-git";
 
 /** What kind of tree the session stands in, and the branches worth naming. */
 export interface ProjectRepo {
@@ -46,13 +46,13 @@ export interface ProjectCheck {
 }
 
 /** Appearance facts the probe can show without writing anything. */
-export interface ProjectLook {
+interface ProjectLook {
 	theme?: string;
 	explicitTheme: boolean;
 }
 
 /** Price facts the footer uses, shown so a reader knows the default before an unpriced turn. */
-export interface ProjectPrice {
+interface ProjectPrice {
 	currency: "CNY" | "USD";
 	model?: string;
 }
@@ -75,7 +75,7 @@ export type ReadinessAction =
 	| "set-check"
 	| "provide-check";
 
-export type ReadinessState = "ok" | "missing" | "unknown";
+type ReadinessState = "ok" | "missing" | "unknown";
 
 /** One row of the checklist: fact, evidence, and its single door. */
 export interface ReadinessItem {

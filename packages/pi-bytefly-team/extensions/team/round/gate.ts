@@ -5,7 +5,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import type { Card } from "../board/card.ts";
 import type { BoardDeferred } from "../deferred.ts";
 import type { BoardSession } from "../card/session.ts";

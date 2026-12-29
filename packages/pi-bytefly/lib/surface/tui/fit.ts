@@ -17,7 +17,7 @@ import { sliceByColumn, stripTerminalSequences, truncateToWidth, visibleWidth } 
 import { sanitizeLine, sanitizeUntrustedLine } from "../../base/text.ts";
 
 /** The columns a label gets before it stops reading as a label. */
-export const LABEL_WIDTH = 48;
+const LABEL_WIDTH = 48;
 
 /**
  * The columns a row's label keeps before the row's trailing cell is priced down.
@@ -111,17 +111,17 @@ export function clipLine(text: string, width: number, mode: LineClip = "end"): s
  * painted fragment) and needs nothing; a kind rather than a bare `identity` because a caller
  * that reaches for it has to say which of the three it means.
  */
-export type Kind = "prose" | "program" | "typed";
+type Kind = "prose" | "program" | "typed";
 
 /** The sanitizer a kind of text gets, as one table so no call site chooses one. */
-export const TEXT_POLICY: Readonly<Record<Kind, (text: string) => string>> = {
+const TEXT_POLICY: Readonly<Record<Kind, (text: string) => string>> = {
 	prose: sanitizeLine,
 	program: sanitizeUntrustedLine,
 	typed: (text) => text,
 };
 
 /** One kind's sanitizer, for a caller that has text and a provenance but no label to draw. */
-export function sanitizeFor(kind: Kind, text: string): string {
+function sanitizeFor(kind: Kind, text: string): string {
 	return TEXT_POLICY[kind](text);
 }
 
@@ -149,7 +149,7 @@ export function padTo(text: string, width: number): string {
 /**
  * Where a row's cells land on one line, and what separates them.
  */
-export interface CellsOptions {
+interface CellsOptions {
 	/**
 	 * Columns that must separate two cells. Default 1 for `edges`, 2 for `pair`; `drop`
 	 * spends `separator` instead.
@@ -292,7 +292,7 @@ export function flowCells(items: readonly string[], width: number): string[] {
 export const BODY_INDENT = 2;
 
 /** How an indented block is placed. */
-export interface IndentOptions {
+interface IndentOptions {
 	/** Columns the body is indented; a headline sits `BODY_INDENT` to its left. */
 	indent?: number;
 	/**

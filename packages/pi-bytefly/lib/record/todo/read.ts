@@ -37,7 +37,7 @@ export type ListRefusal =
 	| { reason: "two-in-progress" };
 
 /** The list, or the one reason it is not one. */
-export type ListRead = { ok: true; items: TodoItem[] } | { ok: false; refusal: ListRefusal };
+type ListRead = { ok: true; items: TodoItem[] } | { ok: false; refusal: ListRefusal };
 
 /**
  * Validate and normalize a todo list, answering a refusal instead of throwing.

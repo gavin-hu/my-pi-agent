@@ -20,7 +20,7 @@ import { GLYPHS, SEPARATORS } from "./glyphs.ts";
 import { paint, type TuiRole } from "./tokens.ts";
 
 /** One part of a row's trailing cell: its text, and the role that text is painted in. */
-export interface CellPart {
+interface CellPart {
 	text: string;
 	role: TuiRole;
 }
@@ -33,17 +33,17 @@ export interface CellPart {
  * and the word saying nobody was told — without the second inheriting the first's ink. The
  * row paints them, so no part carries an escape sequence in or out.
  */
-export type Cell = string | readonly CellPart[];
+type Cell = string | readonly CellPart[];
 
 /**
  * How a row spends more than one line: `clip` keeps it to one with `…` (the default), and `wrap`
  * folds its label under the row's own label column rather than losing the tail of it.
  */
-export type Fold = "clip" | "wrap";
+type Fold = "clip" | "wrap";
 
 /** One selectable list row. */
 
-export interface ListRow {
+interface ListRow {
 	/** Draw the `❯` marker in the accent role. A blank marker column is reserved either way. */
 	selected?: boolean;
 	/**
@@ -293,7 +293,7 @@ export function chip(theme: Theme, glyph: string, label: string, role: TuiRole =
 }
 
 /** A fixed-width label column followed by its value. */
-export interface KeyValueRow {
+interface KeyValueRow {
 	label: string;
 	value: string;
 	/** Columns the label column occupies. Default 12. */
@@ -334,7 +334,7 @@ export function emptyState(theme: Theme, width: number, state: EmptyState): stri
 }
 
 /** A row a live list can order: it has a start time. */
-export interface LiveRow {
+interface LiveRow {
 	startedAt: number;
 }
 

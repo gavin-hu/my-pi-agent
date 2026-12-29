@@ -27,6 +27,7 @@
  * the card face and the terminal share, so a blocked card is described one way everywhere.
  */
 
+import { fillSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 import { browserSource } from "./browser-source.ts";
 
 export function activeJs(rules: {
@@ -36,12 +37,13 @@ export function activeJs(rules: {
 	handWords: string;
 	penHand: string;
 }): string {
-	return activeTemplate
-		.replace("__DECISION_LABEL__", rules.decisionLabels)
-		.replace("__SAME_LABEL__", rules.sameWord)
-		.replace("__LABEL_KEY__", rules.labelKey)
-		.replace("__HAND_WORDS__", rules.handWords)
-		.replace("__PEN_HAND__", rules.penHand);
+	return fillSource(activeTemplate, [
+		["__DECISION_LABEL__", rules.decisionLabels],
+		["__SAME_LABEL__", rules.sameWord],
+		["__LABEL_KEY__", rules.labelKey],
+		["__HAND_WORDS__", rules.handWords],
+		["__PEN_HAND__", rules.penHand],
+	]);
 }
 
 const activeTemplate = browserSource("active.js");
