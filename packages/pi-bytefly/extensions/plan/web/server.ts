@@ -134,8 +134,8 @@ export interface PlanReviewOptions {
 /** Starts and tracks review sessions. */
 export interface PlanWebReview {
 	start(cwd: string, plan: StoredPlan, options?: PlanReviewOptions): Promise<PlanStart>;
-	/** The session currently serving a review, if any. */
-	current(): PlanReviewSession | undefined;
+	/** Every plan path a page is currently serving, reviews and views alike. */
+	openPaths(): ReadonlySet<string>;
 	/**
 	 * Whether a page a save parked is still open: a reader waiting for a revision, which the next
 	 * `present` for that file answers rather than re-asking in the terminal. Required, because the
@@ -547,7 +547,11 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		return { kind: "open", session };
 	};
 
-	const current = (): PlanReviewSession | undefined => [...sessions].at(-1);
+	const openPaths = (): ReadonlySet<string> => {
+		const paths = new Set<string>();
+		for (const session of sessions) if (session.path !== undefined) paths.add(session.path);
+		return paths;
+	};
 
 	/** Whether a parked page is still open on this plan, which is what a publish asks first. */
 	const parkedFor = (path: string): boolean => parkedOn(path) !== undefined;
@@ -569,7 +573,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 
 	return {
 		start,
-		current,
+		openPaths,
 		parkedFor,
 		closeFor,
 		closeAll: async () => {

@@ -253,7 +253,7 @@ describe("orphan repo stores", () => {
 			const door = {
 				pi: fakePi(),
 				ctx: { cwd: elsewhere },
-				web: { current: () => undefined },
+				web: { openPaths: () => new Set<string>() },
 				runtime: {
 					deferred: {
 						prune: {

@@ -7,7 +7,7 @@
  * `server.ts` once, and `closeAll` on shutdown only closes a review that was already
  * opened, so a session that never reviewed a plan imports none of the server.
  *
- * The synchronous reads (`current`, `parkedFor`) answer from what is already loaded, which is the
+ * The synchronous reads (`openPaths`, `parkedFor`) answer from what is already loaded, which is the
  * truth: no review can be open before a load.
  *
  * `start` forwards the answer unchanged — a `refused` arm is the loaded module's reason, and a
@@ -45,7 +45,7 @@ export function createLazyPlanWebReview(
 	const review = lazy(async () => (await load()).createPlanWebReview(store, deps));
 	return lazySeam(review, {
 		start: (r) => async (cwd, plan, options) => (await r.get()).start(cwd, plan, options),
-		current: (r) => () => r.peek()?.current(),
+		openPaths: (r) => () => r.peek()?.openPaths() ?? new Set(),
 		// The fact the ask routes on, and the reason this spec exists: a parked page is a reader
 		// waiting for the revision, so answering "none" sends `present` to the terminal screen behind
 		// their back. Peek, because an ask before any review must not import the server to learn that
