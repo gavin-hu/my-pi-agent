@@ -8,10 +8,14 @@
  * read; none of it is authoritative, and none of it is sent anywhere.
  */
 
+import { fillSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 import { browserSource } from "./browser-source.ts";
 
 export function liveJs(rules: { picker: string; ageTick: string }): string {
-	return liveTemplate.replace("__PICKER_MQ__", rules.picker).replace("__AGE_TICK_MS__", rules.ageTick);
+	return fillSource(liveTemplate, [
+		["__PICKER_MQ__", rules.picker],
+		["__AGE_TICK_MS__", rules.ageTick],
+	]);
 }
 
 const liveTemplate = browserSource("live.js");

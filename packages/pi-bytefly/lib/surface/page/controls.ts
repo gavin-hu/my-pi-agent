@@ -8,7 +8,7 @@
  */
 
 import { escapeHtml } from "../../base/escape.ts";
-import { type Html, raw } from "../../base/html.ts";
+import { attributes, type Html, raw } from "../../base/html.ts";
 import type { ButtonVariant } from "./atoms.ts";
 import { dialog } from "./dialog.ts";
 
@@ -76,11 +76,11 @@ export interface MenuOptions {
 function menuItem(item: MenuItem): string {
 	const classes = item.className === undefined ? "bf-btn bf-menu__item" : `bf-btn bf-menu__item ${item.className}`;
 	const id = item.id === undefined ? "" : ` id="${escapeHtml(item.id)}"`;
-	const attrs: Array<[string, string]> = [];
+	const attrs: Array<[string, string | undefined]> = [];
 	if (item.title !== undefined) attrs.push(["title", item.title]);
 	if (item.current !== undefined) attrs.push(["aria-current", item.current]);
 	for (const [key, value] of Object.entries(item.attrs ?? {})) attrs.push([key, value]);
-	const rendered = attrs.map(([key, value]) => ` ${key}="${escapeHtml(value)}"`).join("");
+	const rendered = attributes(attrs);
 	const meta = item.meta === undefined ? "" : `<span class="bf-menu__meta">${escapeHtml(item.meta)}</span>`;
 	const body = `${escapeHtml(item.label)}${meta}`;
 	if (item.href !== undefined) {

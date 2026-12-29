@@ -6,7 +6,7 @@
  * arrows, telling the page what the view became through one event.
  */
 
-import { escapeHtml } from "../../base/escape.ts";
+import { escapeHtml, jsIdentifier, jsString } from "../../base/escape.ts";
 import { type Html, raw } from "../../base/html.ts";
 
 /**
@@ -151,14 +151,14 @@ export interface TablistOptions {
  */
 export function tablistScript(options: TablistOptions): string {
 	const expose = options.globalName
-		? `window.${options.globalName} = {
+		? `window.${jsIdentifier(options.globalName)} = {
     select: function (value) { select(value, false); },
     current: function () { return current; }
   };`
 		: "";
 	return `(function () {
   "use strict";
-  var root = document.getElementById("${options.rootId}");
+  var root = document.getElementById(${jsString(options.rootId)});
   // A page that serves no strip, and one whose strip a frame replaced, both land here: the wiring
   // is additive, so no strip means nothing to wire rather than a client that throws on first paint.
   if (!root) return;

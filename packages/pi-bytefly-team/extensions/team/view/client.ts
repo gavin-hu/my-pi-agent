@@ -12,7 +12,7 @@
  * as numbers so a suite can drive a short one.
  */
 
-import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
+import { fillSource, pageSource } from "@gavin-hu/pi-bytefly/lib/base/page-source.ts";
 import { AGE_WORDS_JS, FORMAT_AGE_JS, PLURAL_JS } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { MATCH_RANK_JS } from "../board/card.ts";
 import { HAND_WORDS_JS } from "../board/contract.ts";
@@ -73,11 +73,6 @@ const BOARD_CLIENT_IMPORTS = [
 	'import { renderInline } from "./kit/inline.js";',
 	'import { shape } from "./kit/shape.js";',
 ].join("\n");
-
-/** Replace each token in declaration order, without interpreting `$` in a body. */
-function fillSource(source: string, fills: ReadonlyArray<readonly [string, string]>): string {
-	return fills.reduce((text, [token, value]) => text.replace(token, () => value), source);
-}
 
 const START = `(function () {
   "use strict";

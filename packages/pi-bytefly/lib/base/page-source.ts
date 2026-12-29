@@ -67,3 +67,13 @@ export function moduleSource(fn: (...args: never[]) => unknown): string {
 	}
 	return `export ${source}`;
 }
+
+/**
+ * Fill a page source's holes with the bodies it carries, in the order given.
+ *
+ * The replacement is a function rather than a string, so a body's `$&`/`$'` text is
+ * inserted literally instead of interpreted as a `String.replace` pattern.
+ */
+export function fillSource(source: string, fills: readonly (readonly [token: string, value: string])[]): string {
+	return fills.reduce((text, [token, value]) => text.replace(token, () => value), source);
+}

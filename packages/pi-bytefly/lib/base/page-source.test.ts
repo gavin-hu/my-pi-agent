@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { holeIn, moduleSource, pageSource } from "./page-source.ts";
+import { fillSource, holeIn, moduleSource, pageSource } from "./page-source.ts";
 import { pathRef } from "./text.ts";
 
 /** A function from source, so a case can hold the text form to a hole comment. */
@@ -34,6 +34,19 @@ describe("pageSource", () => {
 		);
 		// The one spelling that is a property and not a hole: a body may keep its null prototype.
 		expect(pageSource(fromSource(`function f() { return { __proto__: null }; }`))).toContain("__proto__");
+	});
+});
+
+describe("fillSource", () => {
+	test("inserts a body literally, without interpreting $ replacement patterns", () => {
+		let calls = 0;
+		const body = () => {
+			calls += 1;
+		};
+		const source = "before __BODY__ after";
+		const filled = fillSource(source, [["__BODY__", `const marker = "$&"; ${String(body)}`]]);
+		expect(filled).toContain('const marker = "$&";');
+		expect(calls).toBe(0);
 	});
 });
 
