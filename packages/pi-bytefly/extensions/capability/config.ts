@@ -67,6 +67,7 @@ const EFFECT_KINDS: ReadonlySet<string> = new Set([
 	"net.read",
 	"net.write",
 	"git.remote",
+	"git.destructive",
 	"resource.walk",
 	"unknown",
 ]);
@@ -95,7 +96,7 @@ export function readCapabilityRule(raw: unknown): CapabilityRule | undefined {
 		if (typeof record.ruleId !== "string") return undefined;
 		rule.ruleId = record.ruleId;
 	}
-	for (const key of ["program", "host", "path", "repo"] as const) {
+	for (const key of ["program", "host", "path", "verb", "repo"] as const) {
 		if (record[key] === undefined) continue;
 		if (typeof record[key] !== "string") return undefined;
 		rule[key] = record[key] as string;

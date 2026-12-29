@@ -11,6 +11,7 @@
  * fixture table answers them without a filesystem.
  */
 
+import { posix } from "node:path";
 import {
 	atomLabel,
 	type EffectAtom,
@@ -240,15 +241,39 @@ function scopeFor(options: EffectOptions, path: string): PathScope {
 	return (options.scope ?? defaultScope)(path);
 }
 
+/** Whether a path is absolute or home-relative, so it does not depend on the shell's cwd. */
+function isAnchoredPath(path: string): boolean {
+	return (
+		path.startsWith("/") ||
+		path.startsWith("~") ||
+		path.startsWith("$HOME") ||
+		path.startsWith("${HOME}") ||
+		/^[A-Za-z]:[\\/]/.test(path)
+	);
+}
+
+/** Resolve one path word against the tracked shell cwd; undefined when cwd itself is unknown. */
+function resolvePath(path: string, cwd: string | undefined): string | undefined {
+	if (isAnchoredPath(path)) return path;
+	if (cwd === undefined) return undefined;
+	return posix.normalize(posix.join(cwd, path));
+}
+
 /** Add one file-effect atom for a non-device path. */
 function addPath(
 	atoms: EffectAtom[],
 	kind: "fs.read" | "fs.write" | "fs.delete",
 	path: string,
 	options: EffectOptions,
+	cwd: string | undefined,
 ): void {
 	if (!looksLikePath(path) || isDevice(path)) return;
-	atoms.push({ kind, path, scope: scopeFor(options, path) });
+	const resolved = resolvePath(path, cwd);
+	if (resolved === undefined) {
+		atoms.push({ kind: "unknown", why: "The command's working directory could not be determined." });
+		return;
+	}
+	atoms.push({ kind, path: resolved, scope: scopeFor(options, resolved) });
 }
 
 /** Wrapper flags read before the command: whether it escalates privilege or reaches another machine. */
@@ -316,7 +341,9 @@ export function effectsOf(command: string, options: EffectOptions = {}): readonl
 	const flavor = options.shell ?? "posix";
 	if (command.trim() === "") return [];
 	if (flavor !== "posix") return [{ kind: "unknown", why: `${flavor} commands are not classified yet.` }];
-	const atoms = dedupe(collect(command, options, 0, { privileged: false, remote: false, remoteContent: false }));
+	const atoms = dedupe(
+		collect(command, options, 0, { privileged: false, remote: false, remoteContent: false, cwd: "." }),
+	);
 	return atoms.length === 0 ? [] : atoms;
 }
 
@@ -329,6 +356,7 @@ interface Context {
 	privileged: boolean;
 	remote: boolean;
 	remoteContent: boolean;
+	cwd: string | undefined;
 }
 
 interface SegmentContext extends Context {
@@ -336,17 +364,154 @@ interface SegmentContext extends Context {
 	pipedIn: boolean;
 }
 
+type DynamicMarker = "variable" | "substitution" | "glob" | "tilde-user";
+
+const DYNAMIC_WHY: Readonly<Record<DynamicMarker, string>> = {
+	variable: "The command uses an unexpanded variable.",
+	substitution: "The command contains command substitution.",
+	glob: "The command contains a glob pattern.",
+	"tilde-user": "The command uses a ~user path.",
+};
+
+/** Dynamic shell syntax that the walker cannot resolve statically, read quote-aware. */
+function dynamicMarkers(segment: string): Set<DynamicMarker> {
+	const markers = new Set<DynamicMarker>();
+	let quote: "'" | '"' | null = null;
+	let wordStart = true;
+	const variable = (at: number): number => {
+		const next = segment[at + 1];
+		if (next === "(") {
+			markers.add("substitution");
+			return at + 1;
+		}
+		if (next === "{") {
+			const close = segment.indexOf("}", at + 2);
+			if (close < 0) return segment.length - 1;
+			if (segment.slice(at + 2, close) !== "HOME") markers.add("variable");
+			return close;
+		}
+		if (next !== undefined && /[A-Za-z0-9_@*#?$!-]/.test(next)) {
+			if (/[A-Za-z_]/.test(next)) {
+				let end = at + 2;
+				while (end < segment.length && /[A-Za-z0-9_]/.test(segment[end] as string)) end += 1;
+				if (segment.slice(at + 1, end) !== "HOME") markers.add("variable");
+				return end - 1;
+			}
+			markers.add("variable");
+			return at + 1;
+		}
+		return at;
+	};
+	for (let index = 0; index < segment.length; index += 1) {
+		const ch = segment[index] as string;
+		if (quote === "'") {
+			if (ch === "'") {
+				quote = null;
+				wordStart = false;
+			}
+			continue;
+		}
+		if (ch === "\\") {
+			index += 1;
+			wordStart = false;
+			continue;
+		}
+		if (quote === '"') {
+			if (ch === '"') quote = null;
+			else if (ch === "`") markers.add("substitution");
+			else if (ch === "$") index = variable(index);
+			continue;
+		}
+		if (ch === "'" || ch === '"') {
+			quote = ch;
+			wordStart = false;
+			continue;
+		}
+		if (ch === "`") {
+			markers.add("substitution");
+			wordStart = false;
+			continue;
+		}
+		if ((ch === "<" || ch === ">") && segment[index + 1] === "(") {
+			markers.add("substitution");
+			index += 1;
+			wordStart = false;
+			continue;
+		}
+		if (ch === "$") {
+			index = variable(index);
+			wordStart = false;
+			continue;
+		}
+		if (ch === "*" || ch === "?") {
+			markers.add("glob");
+			wordStart = false;
+			continue;
+		}
+		if (ch === "[") {
+			const rest = segment.slice(index + 1);
+			const close = rest.search(/\s/);
+			const bracket = rest.slice(0, close < 0 ? rest.length : close);
+			if (bracket.includes("]")) markers.add("glob");
+			wordStart = false;
+			continue;
+		}
+		if (ch === "~" && wordStart) {
+			const next = segment[index + 1];
+			if (next !== undefined && next !== "/" && next !== "\\" && !/[\s;|&()<>]/.test(next)) {
+				markers.add("tilde-user");
+			}
+			wordStart = false;
+			continue;
+		}
+		wordStart = /[\s;|&()<>]/.test(ch);
+	}
+	return markers;
+}
+
+/** The cwd a `cd` segment leaves behind; undefined when it cannot be known statically. */
+function nextCwd(cwd: string | undefined, args: readonly string[], dynamic: boolean): string | undefined {
+	if (dynamic) return undefined;
+	let literal = false;
+	let target: string | undefined;
+	for (const arg of args) {
+		if (!literal && arg === "--") {
+			literal = true;
+			continue;
+		}
+		if (!literal && arg.startsWith("-") && arg !== "-") continue;
+		target = arg;
+		break;
+	}
+	if (target === undefined) return "~";
+	if (target === "-") return undefined;
+	if (target.startsWith("~") || /^[A-Za-z]:[\\/]/.test(target)) return posix.normalize(target);
+	if (target.startsWith("/")) return posix.normalize(target);
+	if (cwd === undefined) return undefined;
+	return posix.normalize(posix.join(cwd, target));
+}
+
 /** Walk one command, recursing through substitutions and wrappers. */
 function collect(command: string, options: EffectOptions, depth: number, context: Context): EffectAtom[] {
 	if (depth > 4) return [{ kind: "unknown", why: "nested command depth exceeded." }];
 	const atoms: EffectAtom[] = [];
 	const segments = splitShellSegments(stripHeredocs(command));
+	let cwd = context.cwd;
 	for (const [index, segment] of segments.entries()) {
-		for (const body of nestedShellBodies(segment.text)) atoms.push(...collect(body, options, depth + 1, context));
-		for (const redirect of redirectionTargets(segment.text)) {
-			addPath(atoms, redirect.write ? "fs.write" : "fs.read", redirect.target, options);
-		}
+		const current: Context = { ...context, cwd };
+		for (const body of nestedShellBodies(segment.text)) atoms.push(...collect(body, options, depth + 1, current));
+		const markers = dynamicMarkers(segment.text);
 		const cleaned = normalizeShellSegment(segment.text);
+		const words = wordsOf(cleaned);
+		const head = bare(words[0] ?? "");
+		if (markers.size > 0) {
+			if (head === "cd") cwd = nextCwd(cwd, words.slice(1), true);
+			for (const marker of markers) atoms.push({ kind: "unknown", why: DYNAMIC_WHY[marker] });
+			continue;
+		}
+		for (const redirect of redirectionTargets(segment.text)) {
+			addPath(atoms, redirect.write ? "fs.write" : "fs.read", redirect.target, options, cwd);
+		}
 		if (cleaned === "") continue;
 		const pipedFromFetch =
 			index > 0 && segments[index - 1]?.after === "|" && isFetchSegment(segments[index - 1] as ShellSegment);
@@ -356,6 +521,7 @@ function collect(command: string, options: EffectOptions, depth: number, context
 			privileged: context.privileged || wrapper.privileged,
 			remote: context.remote || wrapper.remote,
 			remoteContent: context.remoteContent || pipedFromFetch,
+			cwd,
 		};
 		const opened = unwrapShellCommand(cleaned);
 		if (opened !== undefined) {
@@ -369,6 +535,7 @@ function collect(command: string, options: EffectOptions, depth: number, context
 				pipedIn,
 			}),
 		);
+		if (head === "cd") cwd = nextCwd(cwd, words.slice(1), false);
 	}
 	return atoms;
 }
@@ -404,19 +571,22 @@ function classify(text: string, options: EffectOptions, context: SegmentContext)
 			...(host === undefined ? {} : { host }),
 		});
 		const output = flagValue(args, ["-o", "--output"]);
-		if (output !== undefined) addPath(atoms, "fs.write", output, options);
+		if (output !== undefined) addPath(atoms, "fs.write", output, options, context.cwd);
 		exec();
 		return atoms;
 	}
 
 	if (name === "git") {
-		const subcommand = gitSubcommand(args);
+		const invocation = gitInvocation(args);
+		const subcommand = invocation.subcommand;
 		if (subcommand === "push" || subcommand === "fetch") {
 			atoms.push({
 				kind: "git.remote",
 				...(subcommand === "push" && gitForced(args) ? { forced: true } : {}),
 			});
 		}
+		const verb = destructiveGitVerb(subcommand, invocation.rest);
+		if (verb !== undefined) atoms.push({ kind: "git.destructive", verb });
 		exec();
 		return atoms;
 	}
@@ -429,35 +599,35 @@ function classify(text: string, options: EffectOptions, context: SegmentContext)
 	}
 
 	if (isInPlace(name, args)) {
-		for (const file of inPlaceFiles(name, args)) addPath(atoms, "fs.write", file, options);
+		for (const file of inPlaceFiles(name, args)) addPath(atoms, "fs.write", file, options, context.cwd);
 		exec();
 		return atoms;
 	}
 
 	if (WRITERS.has(name)) {
 		const values = name === "truncate" ? TRUNCATE_VALUE_FLAGS : undefined;
-		for (const operand of operands(args, values)) addPath(atoms, "fs.write", operand, options);
+		for (const operand of operands(args, values)) addPath(atoms, "fs.write", operand, options, context.cwd);
 		exec();
 		return atoms;
 	}
 
 	if (name === "dd") {
 		for (const arg of args) {
-			if (arg.startsWith("if=")) addPath(atoms, "fs.read", arg.slice(3), options);
-			if (arg.startsWith("of=")) addPath(atoms, "fs.write", arg.slice(3), options);
+			if (arg.startsWith("if=")) addPath(atoms, "fs.read", arg.slice(3), options, context.cwd);
+			if (arg.startsWith("of=")) addPath(atoms, "fs.write", arg.slice(3), options, context.cwd);
 		}
 		exec();
 		return atoms;
 	}
 
 	if (DELETE_COMMANDS.has(name)) {
-		for (const operand of operands(args)) addPath(atoms, "fs.delete", operand, options);
+		for (const operand of operands(args)) addPath(atoms, "fs.delete", operand, options, context.cwd);
 		exec();
 		return atoms;
 	}
 
 	if (name === "find" && args.includes("-delete")) {
-		for (const root of findRoots(args)) addPath(atoms, "fs.delete", root, options);
+		for (const root of findRoots(args)) addPath(atoms, "fs.delete", root, options, context.cwd);
 	}
 
 	if (name === "cp" || name === "mv" || name === "ln") {
@@ -466,11 +636,11 @@ function classify(text: string, options: EffectOptions, context: SegmentContext)
 			const destination = paths[paths.length - 1] as string;
 			const sources = paths.slice(0, -1);
 			if (name === "mv") {
-				for (const source of sources) addPath(atoms, "fs.delete", source, options);
+				for (const source of sources) addPath(atoms, "fs.delete", source, options, context.cwd);
 			} else if (name === "cp") {
-				for (const source of sources) addPath(atoms, "fs.read", source, options);
+				for (const source of sources) addPath(atoms, "fs.read", source, options, context.cwd);
 			}
-			addPath(atoms, "fs.write", destination, options);
+			addPath(atoms, "fs.write", destination, options, context.cwd);
 		}
 		exec();
 		return atoms;
@@ -481,7 +651,7 @@ function classify(text: string, options: EffectOptions, context: SegmentContext)
 			name === "mkdir" ? MKDIR_VALUE_FLAGS : name === "chmod" || name === "chown" ? CHMOD_VALUE_FLAGS : undefined;
 		const paths = operands(args, values);
 		const files = name === "chmod" || name === "chown" ? paths.slice(1) : paths;
-		for (const file of files) addPath(atoms, "fs.write", file, options);
+		for (const file of files) addPath(atoms, "fs.write", file, options, context.cwd);
 		exec();
 		return atoms;
 	}
@@ -489,7 +659,7 @@ function classify(text: string, options: EffectOptions, context: SegmentContext)
 	if (isWalk(name, args)) atoms.push({ kind: "resource.walk", root: "disk" });
 
 	if (READERS.has(name)) {
-		for (const path of readPaths(name, args)) addPath(atoms, "fs.read", path, options);
+		for (const path of readPaths(name, args)) addPath(atoms, "fs.read", path, options, context.cwd);
 		exec();
 		return atoms;
 	}
@@ -504,6 +674,12 @@ function classify(text: string, options: EffectOptions, context: SegmentContext)
 
 	if (name in CODE_FLAGS || SHELL_INTERPRETERS.has(name)) {
 		exec(interpreterOrigin(name, args, options, context));
+		return atoms;
+	}
+
+	if (isDirectScript(head)) {
+		const script = resolvePath(head, context.cwd);
+		exec(script === undefined ? "unknown" : options.exists?.(script) === true ? "workspace-script" : "external");
 		return atoms;
 	}
 
@@ -710,7 +886,13 @@ function hostOf(args: readonly string[]): string | undefined {
 	return undefined;
 }
 
-function gitSubcommand(args: readonly string[]): string | undefined {
+interface GitInvocation {
+	subcommand: string | undefined;
+	rest: readonly string[];
+}
+
+/** The git subcommand and the arguments after it, skipping git's global options. */
+function gitInvocation(args: readonly string[]): GitInvocation {
 	const valueFlags = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"]);
 	for (let index = 0; index < args.length; index++) {
 		const arg = args[index] as string;
@@ -718,9 +900,65 @@ function gitSubcommand(args: readonly string[]): string | undefined {
 			if (valueFlags.has(arg)) index += 1;
 			continue;
 		}
-		return arg;
+		return { subcommand: arg, rest: args.slice(index + 1) };
 	}
-	return undefined;
+	return { subcommand: undefined, rest: [] };
+}
+
+function hasFlag(args: readonly string[], predicate: (arg: string) => boolean): boolean {
+	return args.some(predicate);
+}
+
+/** Known git invocations that discard work or rewrite history in place. */
+function destructiveGitVerb(subcommand: string | undefined, rest: readonly string[]): string | undefined {
+	switch (subcommand) {
+		case "reset":
+			return rest.includes("--hard") ? "reset --hard" : undefined;
+		case "clean": {
+			const dryRun = rest.includes("--dry-run") || rest.some((arg) => /^-[A-Za-z]*n[A-Za-z]*$/.test(arg));
+			if (dryRun) return undefined;
+			const force = hasFlag(rest, (arg) => arg === "--force" || /^-[A-Za-z]*f[A-Za-z]*$/.test(arg));
+			return force ? "clean -f" : undefined;
+		}
+		case "checkout": {
+			const discards = rest.includes("--") || hasFlag(rest, (arg) => arg === "." || arg === "-f" || arg === "--force");
+			return discards ? "checkout --" : undefined;
+		}
+		case "restore": {
+			const stagedOnly =
+				(rest.includes("--staged") || rest.some((arg) => /^-[A-Za-z]*S[A-Za-z]*$/.test(arg))) &&
+				!rest.includes("--worktree") &&
+				!rest.some((arg) => /^-[A-Za-z]*W[A-Za-z]*$/.test(arg));
+			return rest.length > 0 && !stagedOnly ? "restore" : undefined;
+		}
+		case "branch": {
+			const force = hasFlag(
+				rest,
+				(arg) =>
+					/^-[A-Za-z]*D[A-Za-z]*$/.test(arg) ||
+					arg === "-f" ||
+					arg === "--force" ||
+					(arg === "-d" && rest.some((word) => word === "-f" || word === "--force")),
+			);
+			const deletes = rest.includes("-d") || rest.includes("--delete") || force;
+			return deletes && force ? "branch -D" : undefined;
+		}
+		case "stash":
+			return rest[0] === "drop" || rest[0] === "clear" ? `stash ${rest[0]}` : undefined;
+		case "rm":
+			return "rm";
+		case "filter-branch":
+			return "filter-branch";
+		case "update-ref":
+			return rest.includes("-d") ? "update-ref -d" : undefined;
+		default:
+			return undefined;
+	}
+}
+
+/** A command head that names a file path rather than a bare program on PATH. */
+function isDirectScript(word: string): boolean {
+	return word.includes("/") || word.includes("\\") || word.startsWith(".") || /^[A-Za-z]:[\\/]/.test(word);
 }
 
 function gitForced(args: readonly string[]): boolean {

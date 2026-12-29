@@ -115,6 +115,70 @@ describe("the shell effect walker", () => {
 		});
 	});
 
+	test("tracks cd changes so relative paths are not scoped to the original workspace", () => {
+		expect(effectsOf("cd /etc && rm passwd", options)).toContainEqual({
+			kind: "fs.delete",
+			path: "/etc/passwd",
+			scope: "system",
+		});
+		expect(effectsOf("cd /tmp && rm out.log", options)).toContainEqual({
+			kind: "fs.delete",
+			path: "/tmp/out.log",
+			scope: "temp",
+		});
+	});
+
+	test("marks unexpanded variables, substitutions, globs and ~user as unknown", () => {
+		expect(effectsOf("rm $TARGET", options)).toContainEqual({
+			kind: "unknown",
+			why: "The command uses an unexpanded variable.",
+		});
+		expect(effectsOf("rm $(cat list)", options)).toContainEqual({
+			kind: "unknown",
+			why: "The command contains command substitution.",
+		});
+		expect(effectsOf("rm *.tmp", options)).toContainEqual({
+			kind: "unknown",
+			why: "The command contains a glob pattern.",
+		});
+		expect(effectsOf("cat ~root/file", options)).toContainEqual({
+			kind: "unknown",
+			why: "The command uses a ~user path.",
+		});
+		expect(effectsOf("rm $TARGET", options).some((atom) => atom.kind === "fs.delete")).toBe(false);
+	});
+
+	test("gives destructive git verbs explicit atoms", () => {
+		expect(effectsOf("git reset --hard", options)).toContainEqual({
+			kind: "git.destructive",
+			verb: "reset --hard",
+		});
+		expect(effectsOf("git clean -fd", options)).toContainEqual({
+			kind: "git.destructive",
+			verb: "clean -f",
+		});
+		expect(effectsOf("git checkout -- file.ts", options)).toContainEqual({
+			kind: "git.destructive",
+			verb: "checkout --",
+		});
+		expect(effectsOf("git clean -n", options).some((atom) => atom.kind === "git.destructive")).toBe(false);
+		expect(effectsOf("git checkout main", options).some((atom) => atom.kind === "git.destructive")).toBe(false);
+	});
+
+	test("classifies a directly executed script by whether it lives in the workspace", () => {
+		const exists = (path: string) => path === "script.sh";
+		expect(effectsOf("./script.sh", { ...options, exists })).toContainEqual({
+			kind: "process.exec",
+			program: "script.sh",
+			origin: "workspace-script",
+		});
+		expect(effectsOf("./missing.sh", { ...options, exists })).toContainEqual({
+			kind: "process.exec",
+			program: "missing.sh",
+			origin: "external",
+		});
+	});
+
 	test("does not guess at PowerShell or cmd", () => {
 		expect(effectsOfPowerShell("Get-ChildItem", options)).toEqual([
 			{ kind: "unknown", why: "powershell commands are not classified yet." },
