@@ -129,11 +129,11 @@ export async function readState(
 	const read = stateAnswer(await answer(context));
 	if ("facts" in read) {
 		return textResult(context.leadState(read.facts), {
-			action: "state",
+			action: "seat",
 			me: input.me,
 			facts: read.facts as SeatFacts,
 		});
 	}
 	const message = "stale" in read ? stateStale() : stateUnreadable(read.error);
-	return toolError<SeatReadDetails>(message, { action: "state", me: input.me, error: message });
+	return toolError<SeatReadDetails>(message, { action: "seat", me: input.me, error: message });
 }

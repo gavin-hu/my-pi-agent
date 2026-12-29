@@ -178,7 +178,7 @@ export type SeatFacts = Static<typeof SeatFactsSchema>;
 
 /** The seat read's structured details: the serving session and the four sections' facts. */
 export const SeatReadDetailsSchema = Type.Object({
-	action: StringEnum(["state"] as const),
+	action: StringEnum(["seat"] as const),
 	me: Type.Optional(ActorSchema),
 	facts: Type.Optional(SeatFactsSchema),
 	error: Type.Optional(Type.String()),

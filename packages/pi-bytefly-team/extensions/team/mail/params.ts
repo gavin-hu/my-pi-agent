@@ -30,10 +30,11 @@ export const TEAM_ACTIONS = [
 	"unclaim",
 	"send",
 	"read",
-	"discard",
-	"withdraw",
-	"status",
-	"state",
+	"ack",
+	"discardMail",
+	"withdrawAsk",
+	"standing",
+	"seat",
 ] as const;
 
 /** One `team` verb. */
@@ -70,8 +71,11 @@ const PATHS = Type.Array(Type.String(), {
 const LIMIT = Type.Integer({ minimum: 1, maximum: MAX_LIMIT, description: "`read`: page size (20)." });
 const AFTER = Type.String({ maxLength: MAX_CURSOR, description: "`read`: newer; not with `before`." });
 const BEFORE = Type.String({ maxLength: MAX_CURSOR, description: "`read`: older; not with `after`." });
-const ONE_ID = Type.String({ maxLength: MAX_CURSOR, description: "`withdraw`: the id `send` answered with." });
-const MANY_IDS = Type.Array(Type.String(), { maxItems: MAX_DISCARD, description: "`discard`: ids `status` or `read` printed." });
+const ONE_ID = Type.String({ maxLength: MAX_CURSOR, description: "`withdrawAsk`: the id `send` answered with." });
+const MANY_IDS = Type.Array(Type.String(), {
+	maxItems: MAX_DISCARD,
+	description: "`ack`/`discardMail`: ids `standing` or `read` printed.",
+});
 
 const DEFS = [
 	{
@@ -106,36 +110,43 @@ const DEFS = [
 	},
 	{
 		action: "read",
-		kind: "write",
-		effect: "state",
-		doc: "pages the inbox and marks what it showed",
+		kind: "read",
+		effect: "none",
+		doc: "pages the inbox without marking or clearing anything; explicit `after`/`before` cursors walk newer or older",
 		params: { limit: LIMIT, after: AFTER, before: BEFORE },
 	},
 	{
-		action: "discard",
+		action: "ack",
+		kind: "write",
+		effect: "state",
+		doc: "marks the named shown ids told and lets the section clear them when it clears on read",
+		params: { ids: MANY_IDS },
+	},
+	{
+		action: "discardMail",
 		kind: "write",
 		effect: "state",
 		doc: "ends messages by id, this session's and copies no live session holds",
 		params: { ids: MANY_IDS },
 	},
 	{
-		action: "withdraw",
+		action: "withdrawAsk",
 		kind: "write",
 		effect: "state",
 		doc: "removes an ask's copies that no live session holds",
 		params: { id: ONE_ID },
 	},
 	{
-		action: "status",
+		action: "standing",
 		kind: "read",
-		effect: "state",
+		effect: "none",
 		doc: "prints this session's standing: its name, its mail and its watch",
 		params: {},
 	},
 	{
-		action: "state",
+		action: "seat",
 		kind: "read",
-		effect: "state",
+		effect: "none",
 		doc: "the seat's four sections: what needs a decision, and what is owed a sign",
 		params: {},
 	},

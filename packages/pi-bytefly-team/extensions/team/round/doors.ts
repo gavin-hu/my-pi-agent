@@ -33,7 +33,7 @@ export function closedDoors(): TeamDoors {
 	return {
 		state: async () => {
 			const { toolError } = await import("@gavin-hu/pi-bytefly/lib/host/tool-result.ts");
-			const details: SeatReadDetails = { action: "state", me: { id: "", label: "team" }, error: CARDS_OFF };
+			const details: SeatReadDetails = { action: "seat", me: { id: "", label: "team" }, error: CARDS_OFF };
 			return toolError<SeatReadDetails>(CARDS_OFF, details);
 		},
 	};

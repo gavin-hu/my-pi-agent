@@ -291,26 +291,22 @@ export interface BoardSnapshot {
  */
 export interface TeamToolDetails {
 	action:
-		| "join"
-		| "leave"
-		| "name"
 		| "claim"
 		| "unclaim"
-		| "status"
-		| "state"
+		| "standing"
+		| "seat"
 		| "send"
 		| "read"
-		| "withdraw"
-		| "discard";
-	/** The serving session, with `join` and `state`: the word a line prints, and the seat it holds. */
+		| "ack"
+		| "withdrawAsk"
+		| "discardMail";
+	/** The serving session, with `seat`: the word a line prints, and the seat it holds. */
 	me?: Actor;
-	/** With join and name: the word the record holds after the call. */
-	name?: string;
 	/** With claim: the paths the bus gave this session. */
 	claimed?: string[];
 	/** With claim: the paths held elsewhere, each spelled `path by owner`. */
 	held?: string[];
-	/** With leave and unclaim: the paths given back. */
+	/** With unclaim: the paths given back. */
 	released?: string[];
 	/** With unclaim: the paths a release found not ours. */
 	notOwned?: string[];
@@ -335,9 +331,11 @@ export interface TeamToolDetails {
 	after?: string;
 	/** With read: the id an older page continues from, when the page walked back into history. */
 	before?: string;
-	/** With discard and withdraw: the ids this call ended. */
+	/** With ack: the ids the section cleared under `clearOnRead`. */
+	cleared?: string[];
+	/** With discardMail and withdrawAsk: the ids this call ended. */
 	discarded?: string[];
-	/** With discard and withdraw: the ids it kept, each with the reason it stayed. */
+	/** With discardMail and withdrawAsk: the ids it kept, each with the reason it stayed. */
 	kept?: KeptMail[];
 	error?: string;
 	/** Stable refusal category for the error mirror. */

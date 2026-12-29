@@ -33,7 +33,7 @@ function resultRows(labels: readonly string[], tone: "ok" | "warn"): BusRow[] {
  */
 export function resultSections(details: TeamToolDetails): TailResultInput<BusRow> | undefined {
 	switch (details.action) {
-		case "status": {
+		case "standing": {
 			const board = sessionRows(details.status);
 			const claims = board.flatMap((row) => row.claims);
 			const unaccounted = details.status?.unaccounted;
@@ -79,12 +79,6 @@ export function resultSections(details: TeamToolDetails): TailResultInput<BusRow
 			}
 			return sections.length > 0 ? { kind: "sections", sections } : undefined;
 		}
-		case "leave": {
-			const released = details.released ?? [];
-			return released.length === 0
-				? undefined
-				: { kind: "sections", sections: [section(resultRows(released, "ok"), "Released")] };
-		}
 		case "claim": {
 			const claimed = details.claimed ?? [];
 			const held = details.held ?? [];
@@ -101,7 +95,7 @@ export function resultSections(details: TeamToolDetails): TailResultInput<BusRow
 			if (notOwned.length > 0) sections.push(section(resultRows(notOwned, "warn"), "Not ours"));
 			return sections.length > 0 ? { kind: "sections", sections } : undefined;
 		}
-		case "discard": {
+		case "discardMail": {
 			const discarded = details.discarded ?? [];
 			const kept = (details.kept ?? []).map(keptMailText);
 			const sections: TailSection<BusRow>[] = [];
@@ -109,13 +103,19 @@ export function resultSections(details: TeamToolDetails): TailResultInput<BusRow
 			if (kept.length > 0) sections.push(section(resultRows(kept, "warn"), "Kept"));
 			return sections.length > 0 ? { kind: "sections", sections } : undefined;
 		}
-		case "withdraw": {
+		case "withdrawAsk": {
 			const discarded = details.discarded ?? [];
 			const kept = (details.kept ?? []).map(keptMailText);
 			const sections: TailSection<BusRow>[] = [];
 			if (discarded.length > 0) sections.push(section(resultRows(discarded, "ok"), "Withdrawn"));
 			if (kept.length > 0) sections.push(section(resultRows(kept, "warn"), "Kept"));
 			return sections.length > 0 ? { kind: "sections", sections } : undefined;
+		}
+		case "ack": {
+			const cleared = details.cleared ?? [];
+			return cleared.length === 0
+				? undefined
+				: { kind: "sections", sections: [section(resultRows(cleared, "ok"), "Cleared")] };
 		}
 		case "read": {
 			const messages = details.messages ?? [];
@@ -185,22 +185,6 @@ export function collapsedMailLine(
 					separator: paint(theme, "faint", sep),
 				});
 	switch (details.action) {
-		case "join": {
-			// The record's own word, when the session gave one; a join that gave none says only that it
-			// joined, which is all the record then holds.
-			const named = details.name === undefined ? "" : sanitizeLine(details.name);
-			return line([paint(theme, "ok", named === "" ? "Joined" : `Joined as ${named}`)]);
-		}
-		case "leave": {
-			const released = details.released ?? [];
-			return line([
-				paint(theme, "ok", "Left the round"),
-				...(released.length === 0 ? [] : [paint(theme, "meta", `${plural(released.length, "claim")} released`)]),
-			]);
-		}
-		case "name": {
-			return line([paint(theme, "ok", `Named ${sanitizeLine(details.name ?? "")}`)]);
-		}
 		case "claim": {
 			const claimed = details.claimed ?? [];
 			const held = details.held ?? [];
@@ -221,7 +205,7 @@ export function collapsedMailLine(
 				...(notOwned.length === 0 ? [] : [paint(theme, "warn", `${plural(notOwned.length, "path")} not ours`)]),
 			]);
 		}
-		case "status": {
+		case "standing": {
 			// The cells are the board's, so a gone session and a reader that has not joined
 			// read the same on the bar as on `/mails` — and the summary stays one line,
 			// where a sentence spelling out what to do next would wrap it.
@@ -234,9 +218,8 @@ export function collapsedMailLine(
 			);
 			return line(cells);
 		}
-		case "state": {
-			// The seat's read answers the cards half's `me` and nothing else this line can draw: who is
-			// serving, and whether they hold the pen. The four sections are the text the model reads.
+		case "seat": {
+			// The seat's read answers the cards half's `me`; the four sections' facts ride details and text.
 			const me = details.me;
 			if (me === undefined) return line([paint(theme, "meta", "No seat")]);
 			return line([paint(theme, "label", sanitizeLine(me.label)), paint(theme, "faint", me.seat ?? "no seat")]);
@@ -281,17 +264,24 @@ export function collapsedMailLine(
 			if (cells.length > 0) return line(cells);
 			return line([paint(theme, "meta", details.action === "read" ? "Nothing to read" : "Inbox empty")]);
 		}
-		case "withdraw": {
+		case "withdrawAsk": {
 			// The line the call already answered with: this surface adds no second sentence for a verb whose
 			// whole promise is that nothing was taken from a peer.
 			return line([paint(theme, "ok", "Withdrawn")]);
 		}
-		case "discard": {
+		case "discardMail": {
 			// Counted, not named: the ids are the answer's own words, and a bar that listed them would push
 			// the one number a caller acts on off the line.
 			const discarded = details.discarded ?? [];
 			if (discarded.length === 0) return line([paint(theme, "meta", "Nothing discarded")]);
 			return line([paint(theme, "ok", `Discarded ${discarded.length}`)]);
+		}
+		case "ack": {
+			const cleared = details.cleared ?? [];
+			return line([
+				paint(theme, "ok", "Acknowledged"),
+				...(cleared.length === 0 ? [] : [paint(theme, "meta", `${plural(cleared.length, "note")} cleared`)]),
+			]);
 		}
 		default:
 			// A verb this build does not draw says its own name rather than nothing: this switch is over

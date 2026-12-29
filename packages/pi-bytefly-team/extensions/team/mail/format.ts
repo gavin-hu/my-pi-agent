@@ -383,9 +383,10 @@ export function formatRead(
 ): ReadPage {
 	const read = formatInbox(messages, waiting, unreadable, next, note, direction);
 	if (read.shown === 0) return read;
-	const keeping = "Marked told; every file is kept, so `read` shows them again.";
-	const ended = `Marked told, and ${cleared?.length === 1 ? "one note" : `${cleared?.length} notes`} cleared — \`read\` shows what is left.`;
-	return { ...read, text: `${read.text}\n${cleared === undefined ? keeping : ended}` };
+	const keeping = cleared === undefined
+		? "Every file is kept; `ack` with the ids you saw marks them told."
+		: `Acknowledged, and ${cleared.length === 1 ? "one note" : `${cleared.length} notes`} cleared — \`read\` shows what is left.`;
+	return { ...read, text: `${read.text}\n${keeping}` };
 }
 
 /** What a read asked to start from, and what the page did instead. */

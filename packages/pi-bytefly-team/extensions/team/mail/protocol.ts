@@ -384,17 +384,23 @@ export interface ReadCursor {
 }
 
 /**
- * The cursor one read names, or the sentence that refuses two.
+ * The cursor one read names, or the sentence that refuses a bad one.
  *
  * One cursor per call because a page has one direction: `after` walks newer, `before` walks older, and
- * a call naming both is asking for two pages at once. A value that cannot be an id is not refused
- * here — the page falls to this session's own position, and the note names the value it could not
- * use — so a model that misremembers an id loses a sentence rather than a turn.
+ * a call naming both is asking for two pages at once. A value that cannot be a message id is refused
+ * here rather than guessed at: a pure read never falls back to another page or mutates a cursor nobody
+ * named correctly.
  */
 export function settleReadCursor(input: {
 	after: unknown;
 	before: unknown;
 }): { cursor?: ReadCursor } | { error: string } {
+	if (input.after !== undefined && normalizeCursor(input.after) === undefined) {
+		return { error: `\`after\` must be a message id, got ${JSON.stringify(input.after)}.` };
+	}
+	if (input.before !== undefined && normalizeCursor(input.before) === undefined) {
+		return { error: `\`before\` must be a message id, got ${JSON.stringify(input.before)}.` };
+	}
 	const after = normalizeCursor(input.after);
 	const before = normalizeCursor(input.before);
 	if (after !== undefined && before !== undefined) {

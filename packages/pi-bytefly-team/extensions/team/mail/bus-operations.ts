@@ -11,7 +11,7 @@ import type { SessionBus, Unregistration } from "./bus-types.ts";
 import type { MailDoors } from "./mail-doors.ts";
 import type { MailWatch, WatchingState } from "./mail-watch.ts";
 import type { PaneFacts } from "./own-record.ts";
-import { MAX_LIMIT, NOT_ON_BUS, type ReadCursor } from "./protocol.ts";
+import { MAX_LIMIT, NOT_ON_BUS } from "./protocol.ts";
 import type { RecordWriter } from "./record.ts";
 import { type BusStore, recordTypes, releaseClaimed } from "./store/bus.ts";
 import type { SessionRecord, SessionStatus } from "./types.ts";
@@ -42,8 +42,6 @@ export interface BusOperationsSeams {
 	writer(): RecordWriter | undefined;
 	watch: MailWatch;
 	degraded(): readonly string[];
-	remember(cursor: ReadCursor | undefined): void;
-	pageFor(id: string): ReadCursor | undefined;
 	shownFor(id: string): ShownAsk[];
 	rememberAsks(id: string, asks: ShownAsk[]): void;
 	remove(): Promise<typeof import("./remove.ts")>;
@@ -80,8 +78,6 @@ export function createBusOperations(seams: BusOperationsSeams, lifecycle: BusLif
 						self: () => seams.self(),
 						member: () => seams.member(),
 						stateOf: (session) => seams.stateOf(session),
-						pageFor: (id) => seams.pageFor(id),
-						remember: (cursor) => seams.remember(cursor),
 						shownFor: (id) => seams.shownFor(id),
 						rememberAsks: (id, asks) => seams.rememberAsks(id, asks),
 						refresh: () => seams.watch.refresh(),
@@ -186,9 +182,8 @@ export function createBusOperations(seams: BusOperationsSeams, lifecycle: BusLif
 			return (await mailDoors()).read(limit, after, before);
 		},
 
-		/** The cursor the page this caller printed ended on, so a later cursor it cannot use continues there. */
-		rememberPage(cursor) {
-			seams.remember(cursor);
+		async ack(ids) {
+			return (await mailDoors()).ack(ids);
 		},
 
 		async claim(rawPaths) {

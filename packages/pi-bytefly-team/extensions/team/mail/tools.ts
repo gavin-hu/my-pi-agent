@@ -11,7 +11,7 @@
  * noun now. `card take` still claims a card's paths; `claim` is the path lock a session takes on its own.
  */
 
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { TEAM_VERBS } from "../tool/verbs.ts";
 import { notDeliveredLine, sendOutcome } from "../session/client.ts";
 import { askId, askText, DEFAULT_QUESTION } from "../inbox/mail.ts";
@@ -30,7 +30,7 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import type { SessionBus, TeamDoors } from "./bus-types.ts";
-import { cursorNote, formatAsk, formatRead, formatSend, formatStatus, keptMailText } from "./format.ts";
+import { formatAsk, formatRead, formatSend, formatStatus, keptMailText } from "./format.ts";
 import {
 	NOT_ON_BUS,
 	normalizeAction,
@@ -85,11 +85,11 @@ function callSubject(action: string, args: Record<string, unknown>): string {
 		const paths = stringsOf(args.paths);
 		return paths.length === 0 ? action : `${action} ${paths.join(", ")}`;
 	}
-	if (action === "withdraw") {
+	if (action === "withdrawAsk") {
 		const id = stringOf(args.id);
 		return id === "" ? action : `${action} ${id}`;
 	}
-	if (action === "discard") {
+	if (action === "ack" || action === "discardMail") {
 		const ids = stringsOf(args.ids);
 		return ids.length === 0 ? action : `${action} ${ids.join(", ")}`;
 	}
@@ -188,18 +188,18 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 								{ action, released: released.released, notOwned: released.notOwned },
 							);
 						}
-						case "status": {
+						case "standing": {
 							const status = await bus.status();
 							// The clock the unaccounted ages are read with: passed rather than reached for inside.
 							return textResult(formatStatus(status, Date.now()), { action, status });
 						}
-						case "state": {
+						case "seat": {
 							// The seat's read, from the cards half: a build with the cards off still publishes this verb,
 							// and the sentence it answers with is the one a reader can act on.
 							if (doors === undefined) {
 								return errorResult(
 									action,
-									`the cards are off in this build — \`state\` reads them. Turn the \`team\` extension on with \`pi config\`.`,
+									`the cards are off in this build — \`seat\` reads them. Turn the \`team\` extension on with \`pi config\`.`,
 								);
 							}
 							return await doors.state(ctx);
@@ -274,12 +274,12 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 								},
 							);
 						}
-						case "withdraw": {
+						case "withdrawAsk": {
 							// The bus ends the ask and refuses one this session did not send: nothing is removed until
 							// the file's own `from` says it is ours, which is why the refusal needs no separate read here.
 							const id = typeof args.id === "string" ? normalizeCursor(args.id) : undefined;
 							if (id === undefined)
-								return errorResult(action, "withdraw names one ask: `id` is what `send` answered with.");
+								return errorResult(action, "withdrawAsk names one ask: `id` is what `send` answered with.");
 							const result = await bus.withdraw(id);
 							return textResult(withdrawLine(result), {
 								action,
@@ -287,68 +287,48 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 								kept: result.kept,
 							});
 						}
-						case "discard": {
-							// The ids come from `status` or `read`; the store, never this door, decides whether a copy is
+						case "discardMail": {
+							// The ids come from `standing` or `read`; the store, never this door, decides whether a copy is
 							// somebody's, so a mistaken id costs a sentence instead of a peer's mail.
 							const named = Array.isArray(args.ids) ? args.ids : [];
 							const ids = named.map((entry) => normalizeCursor(entry));
 							if (ids.length === 0 || ids.some((id) => id === undefined))
 								return errorResult(
 									action,
-									"discard names the ids `status` or `read` printed: `ids` is a list of them.",
+									"discardMail names the ids `standing` or `read` printed: `ids` is a list of them.",
 								);
 							const result = await bus.discard(ids as string[]);
 							return textResult(discardLine(result), { action, discarded: result.discarded, kept: result.kept });
 						}
+						case "ack": {
+							const named = Array.isArray(args.ids) ? args.ids : [];
+							const ids = named.map((entry) => normalizeCursor(entry));
+							if (ids.length === 0 || ids.some((id) => id === undefined))
+								return errorResult(action, "ack names the ids `read` printed: `ids` is a list of them.");
+							const cleared = await bus.ack(ids as string[]);
+							return textResult(
+								cleared.length === 0
+									? "Marked told."
+									: `Marked told; cleared ${cleared.length} ${cleared.length === 1 ? "note" : "notes"}.`,
+								{ action, ...(cleared.length === 0 ? {} : { cleared }) },
+							);
+						}
 						case "read": {
-							// Marks what it shows as told, so the count falls and no notice repeats it — and keeps every
-							// file unless the section clears on read, which is the call for a burst the notice only
-							// previewed. A bare read is the newest
-							// page, which is what the pending line asks a session to answer: an inbox is mostly the
-							// session's own history, so a page that started at the front spent its calls on what a landing
-							// had already answered. `after` walks newer and `before` walks older, each naming the row past
-							// the one it printed, so the whole inbox is reachable from either end.
-							//
-							// A cursor the page cannot use is not a refusal. The runtime continues from the position this
-							// session's own last page printed, then from the newest page, and the note says which value was
-							// refused and where the page started — the one place a model learns that an id it sent names
-							// its peer's copy and reads after nothing here.
+							// A pure page: nothing is marked, cleared or remembered here. `after` walks newer and `before`
+							// walks older from the row the previous page printed; a malformed cursor is a refusal, not a
+							// guess. `ack` is the explicit second half that marks the shown ids told.
 							const settled = settleReadCursor({ after: args.after, before: args.before });
 							if ("error" in settled) return errorResult(action, settled.error);
 							const page = await bus.read(normalizeLimit(args.limit), args.after, args.before);
-							const field = args.before === undefined ? "after" : "before";
-							const asked = field === "after" ? args.after : args.before;
-							const note =
-								asked === undefined
-									? undefined
-									: cursorNote({ asked, field, wellFormed: normalizeCursor(asked) !== undefined, cursor: page.cursor });
 							// An inbox with nothing in it has no direction to speak of: the page says `Inbox empty.`,
 							// not `Nothing older.`, which would answer a question nobody asked.
 							const direction = page.unread.size === 0 ? "newer" : page.direction;
-							// A row the section cleared is a file this call ended, so the tail walks from the last row that
-							// is still there: a cursor into a cleared page would name mail nobody can read again.
-							const kept =
-								page.cleared === undefined
-									? page.mail
-									: page.mail.filter((message) => !page.cleared?.includes(message.id));
-							const read = formatRead(
-								page.mail,
-								page.remaining,
-								page.unreadable,
-								kept.at(-1)?.id,
-								note,
-								direction,
-								page.cleared,
-							);
-							// The position is the last row this session *showed*: the printed cursor when the byte budget
-							// cut the page, and the last row loaded otherwise.
-							bus.rememberPage(read.cursor);
+							const read = formatRead(page.mail, page.remaining, page.unreadable, page.mail.at(-1)?.id, undefined, direction);
 							return textResult(read.text, {
 								action,
 								messages: page.mail,
 								...(read.cursor === undefined ? {} : { [read.cursor.field]: read.cursor.id }),
 								...(page.unreadable.length === 0 ? {} : { unreadable: page.unreadable }),
-								...(page.cleared === undefined ? {} : { cleared: page.cleared }),
 							});
 						}
 					}

@@ -241,26 +241,14 @@ export interface SessionChannel {
 		resolved?: RoleSendResolution;
 	}>;
 	/**
-	 * Show up to `limit` messages without deleting them, marking what it shows as told.
+	 * Page the inbox without marking or clearing anything; an explicit cursor walks newer or older.
 	 *
-	 * The one read of the mail there is: the count falls because the mail reached the model, and every
-	 * file is kept — a burst a notice only previewed is read again rather than eaten. No cursor is the
-	 * newest page: the tail of the inbox, which is what the pending line asks a session to answer and
-	 * what a session that fell behind actually needs. `after` walks newer from an id and `before` walks
-	 * older from one, so history is reachable from the end a reader is standing at. A value that cannot
-	 * be a message id, or one this inbox does not hold, does not refuse the read: the page continues from
-	 * the position this session's own last page printed, then from the newest page, and the door words
-	 * that — a caller that named a cursor does not have to be right about it.
+	 * A malformed cursor is refused rather than guessed at, and no state changes: `ack` is the
+	 * explicit second half that marks the shown ids told and applies `clearOnRead`.
 	 */
 	read(limit?: number, after?: string, before?: string): Promise<InboxPeek>;
-	/**
-	 * The cursor the page a caller printed ended on, so a later cursor it cannot use continues there.
-	 *
-	 * The formatting side owns this word because the page the store returns is bounded by `limit`
-	 * while the text the model saw is bounded by bytes as well: a cursor naming a row the byte budget
-	 * cut would skip it. It carries the field too, so a page that walked back goes on walking back.
-	 */
-	rememberPage(cursor?: { field: "after" | "before"; id: string }): void;
+	/** Mark the shown ids told and clear the notes `clearOnRead` ends; returns the cleared ids. */
+	ack(ids: readonly string[]): Promise<string[]>;
 	/** Whether the armed watch asked for a triggered turn; the settle retry reads it. */
 	wantsWake(): boolean;
 	/** A run began: stamp the record, so a peer reads this session as at work. */
