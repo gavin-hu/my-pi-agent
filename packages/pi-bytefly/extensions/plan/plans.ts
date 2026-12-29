@@ -323,7 +323,7 @@ export function createPlanStore(
 			const carried =
 				previous === undefined
 					? { content: input.content, dropped: 0 }
-					: (await import("./plan-note.ts")).carryNotes(previous, input.content);
+					: (await deferred.planNote.get()).carryNotes(previous, input.content);
 			const content = carried.content;
 			const nextBytes = checkedBytes(content);
 
@@ -481,7 +481,7 @@ export function createPlanStore(
 			if (options.expect !== undefined && options.expect !== actual) {
 				throw new PlanMovedError();
 			}
-			const { answerNotes, withPlanNotes } = await import("./plan-note.ts");
+			const { answerNotes, withPlanNotes } = await deferred.planNote.get();
 			// A claim is the ledger's own note answered, so it is written over the plan's list rather
 			// than replacing it — and it is not held to `withPlanNotes`' rule that a note names a
 			// section the body still holds: a note whose section a revision deleted keeps its outcome.

@@ -10,11 +10,11 @@ import type { PlanAction } from "./doc/verbs.ts";
 export type { PlanAction };
 
 /**
- * The five modules the plan entry reaches only from a call, one loader each.
+ * The six modules the plan entry reaches only from a call, one loader each.
  *
- * `runtime.ts` builds the record and is the only place any of the four `import()` literals
- * appears; every other site calls `.get()` on the loader it was handed, so a module deferred
- * from several places is evaluated once per session rather than once per site.
+ * `runtime.ts` builds the record and is the only place these `import()` literals appear; every
+ * other site calls `.get()` on the loader it was handed, so a module deferred from several places
+ * is evaluated once per session rather than once per site.
  */
 export interface PlanDeferred {
 	/** The write helpers: the atomic write, the revision chain, and the store's own removal. */
@@ -29,6 +29,8 @@ export interface PlanDeferred {
 	storePaths: Lazy<typeof import("@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts")>;
 	/** The section's leaves: the store's bound, and the model's entry door. */
 	planConfig: Lazy<typeof import("./config.ts")>;
+	/** The note rules: carrying notes across a refinement, and recording their outcomes. */
+	planNote: Lazy<typeof import("./plan-note.ts")>;
 }
 
 /**

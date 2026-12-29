@@ -121,7 +121,7 @@ export interface PlanRuntime {
 	/** The repository seam this runtime forwards to its store and sweeps, when one was supplied. */
 	readonly repo?: StoreRepo;
 	/**
-	 * The four modules a call needs and registration does not: one loader each, so a target has
+	 * The six modules a call needs and registration does not: one loader each, so a target has
 	 * one `import()` literal and every site shares its first load.
 	 */
 	deferred: PlanDeferred;
@@ -278,6 +278,7 @@ export function planDeferred(): PlanDeferred {
 		prune: lazy(() => import("./prune.ts")),
 		storePaths: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts")),
 		planConfig: lazy(() => import("./config.ts")),
+		planNote: lazy(() => import("./plan-note.ts")),
 	};
 }
 
