@@ -83,17 +83,21 @@ function hintText(theme: Theme, hint: ScreenHint): string {
  * by what a reader cannot discover otherwise — the mode's exit before an extra —
  * because the tail is what a narrow terminal loses.
  */
-export function screenHint(theme: Theme, width: number, hints: readonly ScreenHint[], indent = BODY_INDENT): string {
+/** One row whose cells drop whole when the width runs out, marked by the overflow glyph. */
+function droppedRow(theme: Theme, parts: readonly string[], width: number, indent: number, role: TuiRole): string {
 	const target = Math.max(1, width);
-	// Keep a column for the hint itself, however deep the caller indents.
+	// Keep a column for the row itself, however deep the caller indents.
 	const lead = " ".repeat(Math.max(0, Math.min(Math.floor(indent), target - 1)));
-	const separator = paint(theme, "faint", SEPARATORS.item);
-	const dropped = paint(theme, "faint", GLYPHS.overflow);
-	const parts = hints.map((hint) => hintText(theme, hint));
+	const separator = paint(theme, role, SEPARATORS.item);
+	const dropped = paint(theme, role, GLYPHS.overflow);
 	return clip(
 		`${lead}${cells(parts, Math.max(1, target - visibleWidth(lead)), { align: "drop", separator, overflow: dropped })}`,
 		target,
 	);
+}
+
+export function screenHint(theme: Theme, width: number, hints: readonly ScreenHint[], indent = BODY_INDENT): string {
+	return droppedRow(theme, hints.map((hint) => hintText(theme, hint)), width, indent, "faint");
 }
 
 /**
@@ -116,14 +120,7 @@ export function summaryRow(
 	indent = BODY_INDENT,
 ): string | undefined {
 	if (parts.length === 0) return undefined;
-	const target = Math.max(1, width);
-	const lead = " ".repeat(Math.max(0, Math.min(Math.floor(indent), target - 1)));
-	const separator = paint(theme, "meta", SEPARATORS.item);
-	const dropped = paint(theme, "meta", GLYPHS.overflow);
-	return clip(
-		`${lead}${cells(parts, Math.max(1, target - visibleWidth(lead)), { align: "drop", separator, overflow: dropped })}`,
-		target,
-	);
+	return droppedRow(theme, parts, width, indent, "meta");
 }
 
 /**

@@ -13,14 +13,8 @@ import { appHead, button, chip, docHead } from "../page/atoms.ts";
 import { keysSheet } from "../page/controls.ts";
 import { markIcon, TAB_TITLE_JS, tabTitle, themeToggle } from "../page/atoms.ts";
 import { dialogScript, keysDialogScript } from "../page/dialog.ts";
-import {
-	THEME_JS,
-	THEME_JS_PATH,
-	THEME_TOGGLE_JS,
-	WEB_THEME_STORAGE_KEY,
-	themeScript,
-	webThemeSlots,
-} from "../page/theme.ts";
+import { THEME_TOGGLE_JS, WEB_THEME_STORAGE_KEY, themeScript, webThemeSlots } from "../page/theme.ts";
+import { THEME_JS_PATH } from "../page/paths.ts";
 import { INLINE_MODULE_JS } from "../../base/markdown/inline.ts";
 import { RUNTIME_MODULE_JS } from "../page/client-script.ts";
 import { chipNode, el } from "../page/client/dom.ts";
@@ -29,7 +23,11 @@ import { typing } from "../page/client/keys.ts";
 import { paintStatus } from "../page/client/status.ts";
 import { raw } from "../../base/html.ts";
 import { defaultShippedTheme, shippedThemes, type ShippedTheme } from "../../host/themes.ts";
-import { defaultWebTokens, WEB_THEME_CSS, WEB_THEME_TOKENS } from "./tokens.ts";
+import { defaultWebTokens, webThemeCss, webThemeTokens } from "./tokens.ts";
+
+const THEME_JS = themeScript();
+const WEB_THEME_CSS = webThemeCss();
+const WEB_THEME_TOKENS = webThemeTokens();
 
 const RUNTIME_BODY = RUNTIME_MODULE_JS.replace(/^export /gm, "");
 const INLINE_BODY = INLINE_MODULE_JS.slice(

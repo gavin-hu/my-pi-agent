@@ -28,7 +28,7 @@ import {
 	cssResponse,
 	scriptResponse,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
-import { PAGE_CSS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import { PAGE_CSS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/paths.ts";
 import { tokenMatches } from "@gavin-hu/pi-bytefly/lib/surface/http/token.ts";
 import { isInsideReal } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 import type { DiffSide } from "../../diff/modes.ts";

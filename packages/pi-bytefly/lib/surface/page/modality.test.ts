@@ -8,7 +8,9 @@
 import { describe, expect, test } from "bun:test";
 import { MODALITY_ATTR, WEB_RESET_CSS } from "../web/reset.ts";
 import { INPUT_MODALITY_JS } from "./modality.ts";
-import { THEME_JS } from "./theme.ts";
+import { themeScript } from "./theme.ts";
+
+const THEME_JS = themeScript();
 
 describe("input modality", () => {
 	test("names the attribute once on the document element", () => {

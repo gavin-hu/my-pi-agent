@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { PAGE_CSS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import { PAGE_CSS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/paths.ts";
 import { handleReviewRequest, type ReviewContext } from "./web-router.ts";
 import { REVIEW_CSS } from "./styles.ts";
 

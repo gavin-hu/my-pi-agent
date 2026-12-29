@@ -5,7 +5,10 @@
 
 import { describe, expect, test } from "bun:test";
 import { ratio } from "@gavin-hu/pi-bytefly/lib/base/theme.ts";
-import { WEB_THEME_CSS, WEB_THEME_TOKENS } from "@gavin-hu/pi-bytefly/lib/surface/web/tokens.ts";
+import { webThemeCss, webThemeTokens } from "@gavin-hu/pi-bytefly/lib/surface/web/tokens.ts";
+
+const WEB_THEME_CSS = webThemeCss();
+const WEB_THEME_TOKENS = webThemeTokens();
 import { BOARD_CSS, LANE_PAPER } from "./styles.ts";
 
 /** `#rrggbb` (or `#rgb`) and `rgba(r,g,b,a)` as channels. */

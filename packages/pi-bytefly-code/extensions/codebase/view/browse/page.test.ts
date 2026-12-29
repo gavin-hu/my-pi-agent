@@ -7,7 +7,9 @@ import { describe, expect, test } from "bun:test";
 import { WEB_COMPONENTS_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/components.ts";
 import { WEB_RESET_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/reset.ts";
 import { narrowShell, WEB_SHELL_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
-import { WEB_THEME_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/tokens.ts";
+import { webThemeCss } from "@gavin-hu/pi-bytefly/lib/surface/web/tokens.ts";
+
+const WEB_THEME_CSS = webThemeCss();
 import {
 	changedFile,
 	changeSummary,

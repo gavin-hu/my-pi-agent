@@ -12,12 +12,9 @@
 import { escapeHtml } from "../../base/escape.ts";
 import { attributes, type Html, raw } from "../../base/html.ts";
 import { pageSource } from "../../base/page-source.ts";
-import { THEME_JS_PATH } from "./theme.ts";
-import { SIDEBAR_COLLAPSE_MAX } from "../web/shell.ts";
+import { SIDEBAR_COLLAPSE_MAX } from "../web/breakpoints.ts";
 import { defaultWebTokens } from "../web/tokens.ts";
-
-/** Where a page's one stylesheet answers inside its mount, beside the theme bootstrap. */
-export const PAGE_CSS_PATH = "/app.css";
+import { PAGE_CSS_PATH, THEME_JS_PATH } from "./paths.ts";
 
 /** Options for {@link docHead}. */
 export interface DocHeadOptions {
@@ -169,7 +166,7 @@ function markSvg(fills: { top: string; bottom: string }): string {
  * The two links are the markup's answer, for a reader whose scripts have not run: the dark icon is
  * the plain `rel="icon"` — the page paints dark at `:root` — and the light one is the override a
  * light system asks for. The scripts are the answer for a reader who *chose* an appearance: on
- * `html[data-theme]` set by `THEME_JS` or the toggle, `markIcons` points both links at that
+ * `html[data-theme]` set by the theme bootstrap or the toggle, `markIcons` points both links at that
  * appearance through these ids. Without it a page toggled light on a dark system kept a mark tuned
  * for the other one, because a stored choice and a system preference are two different facts.
  */

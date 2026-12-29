@@ -9,7 +9,10 @@
 
 import { describe, expect, test } from "bun:test";
 import { docHead, markIcon } from "../page/atoms.ts";
-import { THEME_JS, THEME_JS_PATH, THEME_TOGGLE_JS } from "../page/theme.ts";
+import { THEME_TOGGLE_JS, themeScript } from "../page/theme.ts";
+
+const THEME_JS = themeScript();
+import { THEME_JS_PATH } from "../page/paths.ts";
 import { coarsePointer, hoverless, motionAllowed, reducedMotion, WEB_MEDIA_CSS } from "./media.ts";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
 
