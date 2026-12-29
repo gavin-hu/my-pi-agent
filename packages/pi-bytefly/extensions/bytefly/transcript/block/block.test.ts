@@ -438,8 +438,14 @@ describe("tool policy and row state", () => {
 	});
 
 	test("reads list counts and shell outcomes through the typed adapters", () => {
-		expect(listSummary("grep", { content: [{ type: "text", text: "No matches found" }] })).toEqual({ count: 0, noun: "hit" });
-		expect(listSummary("ls", { content: [{ type: "text", text: "(empty directory)" }] })).toEqual({ count: 0, noun: "entry" });
+		expect(listSummary("grep", { content: [{ type: "text", text: "No matches found" }] })).toEqual({
+			count: 0,
+			noun: "hit",
+		});
+		expect(listSummary("ls", { content: [{ type: "text", text: "(empty directory)" }] })).toEqual({
+			count: 0,
+			noun: "entry",
+		});
 		expect(listSummary("read", { content: [{ type: "text", text: "a file" }] })).toBeUndefined();
 		const failed = shellOutcome(
 			{ content: [{ type: "text", text: "\n\nCommand exited with code 7" }], details: undefined },
@@ -500,7 +506,13 @@ describe("tool policy and row state", () => {
 		);
 		expect(plain(partial.body)).toContain("hit");
 		expect(resultFailures).toEqual([]);
-		const final = draw(resultResolver, { pattern: "x" }, { content: [{ type: "text", text: "hit" }] }, {}, { state: {} });
+		const final = draw(
+			resultResolver,
+			{ pattern: "x" },
+			{ content: [{ type: "text", text: "hit" }] },
+			{},
+			{ state: {} },
+		);
 		expect(plain(final.body)).toContain("hit");
 		expect(resultFailures).toEqual([{ tool: "grep", phase: "result", message: "result failed" }]);
 	});

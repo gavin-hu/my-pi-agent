@@ -22,11 +22,9 @@
  * `read`/`edit` put the name in `toolTitle` and the subject in `accent`, the
  * shell renderers paint `$ cmd` as one `toolTitle` run, and `callFallback`
  * already paints name-then-subject. So the block decides the split once, in
- * `retypeCall`, on the *plain* text — an escape sequence is a token's rendering,
- * and the themes own it. Only the editing touches escapes, and only to swap the
- * `accent` and `toolTitle` openings the base already wrote, which is what keeps a
- * path's OSC 8 hyperlink and a `warning` line range exactly as the base drew
- * them.
+ * `retypeCall`, through the token model in `./ansi.ts`: visible text locates the name,
+ * SGR colour specs are demoted (combined runs included), and OSC 8 hyperlinks and
+ * other escapes pass through untouched.
  *
  * The frame is the only place this can live. Pi's shell renderers ignore the
  * theme they are handed (they paint through the module's own), so a theme facade
@@ -186,12 +184,7 @@ function moreNote(hidden: number, width: number, theme: Theme | undefined): stri
  * "… 0 more lines". A trailing host `[Truncated: …]` warning is kept whole below the note,
  * so the pack's cap cannot swallow the host's own truncation report.
  */
-function capBody(
-	body: readonly string[],
-	maxLines: number,
-	width: number,
-	theme: Theme | undefined,
-): string[] {
+function capBody(body: readonly string[], maxLines: number, width: number, theme: Theme | undefined): string[] {
 	const start = body.findIndex((line) => !isBlank(line));
 	if (start === -1) return [...body];
 	// The host appends its warning after its own more row; once the warning starts it runs to
@@ -236,10 +229,7 @@ function frameLines(
 	const indent = outputPad + BODY_INDENT;
 	// The cap runs first, on what the base drew: a hidden row costs the retype nothing, and
 	// the note is a body row like any other, so it is retyped, spelled and railed with them.
-	const shown =
-		options.maxLines === undefined
-			? body
-			: capBody(body, options.maxLines, w - indent, options.theme);
+	const shown = options.maxLines === undefined ? body : capBody(body, options.maxLines, w - indent, options.theme);
 	// The call is retyped before it is placed, so the frame edits the base's own
 	// strings and the indent, the rail, and the clip are applied to a line whose
 	// escapes are already final. The call's own wrapped tail goes with the headline:

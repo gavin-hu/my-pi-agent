@@ -144,7 +144,11 @@ function roleColor(theme: Theme, role: TuiRole): ColorSpec | undefined {
 }
 
 /** Replace every `spec` in `params` with `next`, returning new params or undefined. */
-function replaceColor(params: readonly string[], specs: readonly ColorSpec[], next: ColorSpec | undefined): string[] | undefined {
+function replaceColor(
+	params: readonly string[],
+	specs: readonly ColorSpec[],
+	next: ColorSpec | undefined,
+): string[] | undefined {
 	if (next === undefined || specs.length === 0) return undefined;
 	const out: string[] = [];
 	let changed = false;
@@ -184,7 +188,11 @@ function withoutBold(params: readonly string[]): string[] {
 }
 
 /** A combined SGR token with its call-accent colour demoted to the subject role. */
-function demoteSgr(raw: string, specs: readonly ColorSpec[], subject: ColorSpec | undefined): string | "drop" | undefined {
+function demoteSgr(
+	raw: string,
+	specs: readonly ColorSpec[],
+	subject: ColorSpec | undefined,
+): string | "drop" | undefined {
 	const params = sgrParams(raw);
 	if (params === undefined) return undefined;
 	const recolored = replaceColor(params, specs, subject) ?? [...params];
@@ -233,9 +241,7 @@ function retypeHeadline(
 	if (theme === undefined) return serializeAnsi(tokens);
 	const subjectStart = end + (after === " " ? 1 : 0);
 	if (subjectStart >= visible.length) return serializeAnsi(tokens);
-	const specs = callRoles
-		.map((role) => roleColor(theme, role))
-		.filter((spec): spec is ColorSpec => spec !== undefined);
+	const specs = callRoles.map((role) => roleColor(theme, role)).filter((spec): spec is ColorSpec => spec !== undefined);
 	const subject = roleColor(theme, subjectRole);
 	let bold = false;
 	let pos = 0;

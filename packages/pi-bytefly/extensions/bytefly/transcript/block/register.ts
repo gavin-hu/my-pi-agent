@@ -55,6 +55,10 @@
  * applies it after every render, so a component rebuilt on the settled result
  * (`edit` re-adds its header from `renderResult`) is retyped exactly like the one
  * Pi drew on the first frame. That is why no renderer's string is touched here.
+ *
+ * The module map: `./policy.ts` holds one descriptor per special tool, `./row-state.ts`
+ * holds the row's typed share between call and result, `./outcome.ts` owns host outcome
+ * parsing, `./ansi.ts` owns call-line rewriting, and `./diff.ts` draws the edit grid.
  */
 
 import { homedir } from "node:os";

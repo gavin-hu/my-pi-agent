@@ -12,7 +12,13 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { formatDuration, formatSize, plural, sanitizeLine, stripControlChars } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import {
+	formatDuration,
+	formatSize,
+	plural,
+	sanitizeLine,
+	stripControlChars,
+} from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { stripTerminalSequences } from "@earendil-works/pi-tui";
 import { asNumber } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
 import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
@@ -48,15 +54,17 @@ interface ListResultRule {
 
 const LIST_RESULT_RULES: Readonly<Record<string, ListResultRule>> = {
 	grep: {
-		count: (output, lines) =>
-			output === "No matches found" ? 0 : lines.filter((line) => /:\d+: /.test(line)).length,
+		count: (output, lines) => (output === "No matches found" ? 0 : lines.filter((line) => /:\d+: /.test(line)).length),
 	},
 	find: { count: (output, lines) => (output === "No files found matching pattern" ? 0 : lines.length) },
 	ls: { count: (output, lines) => (output === "(empty directory)" ? 0 : lines.length) },
 };
 
 /** The count and noun a settled grep/find/ls result puts on its call line. */
-export function listSummary(toolName: string, result: { content: readonly { type: string; text?: string }[] }): ListSummary | undefined {
+export function listSummary(
+	toolName: string,
+	result: { content: readonly { type: string; text?: string }[] },
+): ListSummary | undefined {
 	if (!policyFor(toolName).compacted) return undefined;
 	const rule = Object.hasOwn(LIST_RESULT_RULES, toolName) ? LIST_RESULT_RULES[toolName] : undefined;
 	if (rule === undefined) return undefined;
