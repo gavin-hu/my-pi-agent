@@ -1,10 +1,11 @@
 /**
- * The capability register's own invariants: the contract is a short index naming the policy door
- * and the escape hatches, and the environment line names what a tool may assume before a gate.
+ * The capability brief's own invariants: the contract is a short index naming the policy door and
+ * the escape hatches, the environment line names what a tool may assume before a gate, and the
+ * assembled model and status faces carry only the current facts.
  */
 
 import { describe, expect, test } from "bun:test";
-import { contractText, environmentLine } from "./register.ts";
+import { contractText, environmentLine, modelBrief, statusBrief } from "./brief.ts";
 
 describe("the environment line", () => {
 	test("names the non-git directory as still open to plan and todo", () => {
@@ -60,5 +61,34 @@ describe("the contract", () => {
 
 	test("leaves install and missing-program guidance to tool-guide", () => {
 		expect(lines.some((line) => line.startsWith("missing"))).toBe(false);
+	});
+});
+
+describe("the assembled brief", () => {
+	const facts = {
+		profile: "strict" as const,
+		environment: "env      repository · main checkout",
+		sandbox: "seccomp",
+	};
+
+	test("model brief carries the contract, environment, policy and sandbox", () => {
+		const text = modelBrief(facts);
+		expect(text).toContain(contractText());
+		expect(text).toContain("env      repository · main checkout");
+		expect(text).toContain("policy   strict");
+		expect(text).toContain("sandbox  seccomp");
+		expect(text).not.toContain("snippets");
+	});
+
+	test("status brief names the profile and hides the contract when off", () => {
+		const open = statusBrief({ ...facts, profile: "workspace" });
+		expect(open).toContain("profile workspace");
+		expect(open).toContain("policy   workspace");
+		expect(open).toContain(contractText());
+		expect(open).not.toContain("snippets");
+		const off = statusBrief({ ...facts, profile: "off", sandbox: undefined });
+		expect(off).toContain("profile off");
+		expect(off).toContain("sandbox  none");
+		expect(off).not.toContain("Capabilities:");
 	});
 });

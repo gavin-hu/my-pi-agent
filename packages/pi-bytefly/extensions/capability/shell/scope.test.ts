@@ -4,10 +4,10 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { existsIn, scopeOf, temporaryIn } from "./scope.ts";
+import { existsIn, scopeOf, scopeResolver, temporaryIn } from "./scope.ts";
 
 const workspace = mkdtempSync(join(tmpdir(), "bytefly-scope-workspace-"));
 afterAll(() => rmSync(workspace, { recursive: true, force: true }));
@@ -26,6 +26,31 @@ describe("path scope", () => {
 		const options = { root: workspace };
 		expect(scopeOf(".", options)).toBe("workspace");
 		expect(scopeOf("./nested/file.ts", options)).toBe("workspace");
+	});
+
+	test("canonicalizes the root, home and secret roots once per resolver", () => {
+		const calls = new Map<string, number>();
+		const scope = scopeResolver({
+			root: workspace,
+			io: {
+				realpath: (path) => {
+					calls.set(path, (calls.get(path) ?? 0) + 1);
+					return realpathSync(path);
+				},
+			},
+		});
+		const home = homedir();
+		const secret = join(home, ".ssh");
+		expect(calls.get(workspace)).toBe(1);
+		expect(calls.get(home)).toBe(1);
+		expect(calls.get(secret)).toBe(1);
+		for (let index = 0; index < 20; index += 1) {
+			expect(scope(join(workspace, `nested/missing-${index}.ts`))).toBe("workspace");
+		}
+		expect(scope(join(home, ".ssh", "id_rsa"))).toBe("secret");
+		expect(calls.get(workspace)).toBe(1);
+		expect(calls.get(home)).toBe(1);
+		expect(calls.get(secret)).toBe(1);
 	});
 
 	test("accepts a script in the workspace and temp but rejects a path outside it", () => {
