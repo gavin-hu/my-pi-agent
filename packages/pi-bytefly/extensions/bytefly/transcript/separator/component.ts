@@ -33,6 +33,8 @@ export class SeparatorComponent implements Component {
 
 	render(width: number): string[] {
 		const w = Math.max(1, width);
-		return this.cache.lines(w, undefined, () => separatorLine(this.data, w, this.theme, this.pad));
+		return this.cache.keyed([w, this.data, this.theme, this.pad], () =>
+			separatorLine(this.data, w, this.theme, this.pad),
+		);
 	}
 }

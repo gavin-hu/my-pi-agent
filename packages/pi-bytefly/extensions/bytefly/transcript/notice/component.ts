@@ -120,6 +120,8 @@ export class NoticeComponent implements Component {
 
 	render(width: number): string[] {
 		const w = Math.max(1, width);
-		return this.cache.lines(w, undefined, () => noticeLines(this.details, this.theme, w, this.pad, this.glyph));
+		return this.cache.keyed([w, this.details, this.theme, this.pad, this.glyph], () =>
+			noticeLines(this.details, this.theme, w, this.pad, this.glyph),
+		);
 	}
 }

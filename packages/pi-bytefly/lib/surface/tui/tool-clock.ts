@@ -25,29 +25,60 @@ interface ElapsedState {
 	startedAt?: number;
 	/** The 1s repaint loop, present only while the call is running. */
 	elapsedTimer?: ReturnType<typeof setInterval>;
+	/** The repaint callback kept on the row state, so the interval holds only a weak ref. */
+	elapsedInvalidate?: () => void;
+}
+
+/** Optional timer seam: tests substitute fake intervals and a weak ref, production omits it. */
+interface ClockTimers {
+	setInterval?: (handler: () => void, timeout: number) => ReturnType<typeof setInterval>;
+	clearInterval?: (handle: ReturnType<typeof setInterval>) => void;
+	weakRef?: (target: object) => { deref(): object | undefined };
 }
 
 /**
  * Keep a running call repainting once a second, and stop when it finishes.
  *
  * Returns the call's start time so a renderer can print `now - startedAt`.
- * The interval is `unref`'d so it never holds the process open; a final render
- * with `running: false` clears it. Tests pass an explicit `now` for determinism.
+ * The interval is `unref`'d so it never holds the process open, and it reaches the
+ * row state only through a `WeakRef` so an abandoned running row can be collected
+ * and its interval clears itself on the next tick. A final render with
+ * `running: false` clears it immediately. Tests pass an explicit `now` and seam.
  */
 export function syncElapsedTimer(
 	running: boolean,
 	context: ToolRenderClock | undefined,
 	now = Date.now(),
+	timers: ClockTimers = {},
 ): number | undefined {
-	if (!context?.state) return undefined;
-	const state = context.state as ElapsedState;
+	const target = context?.state;
+	if (typeof target !== "object" || target === null) return undefined;
+	const state = target as ElapsedState;
 	if (running && state.startedAt === undefined) state.startedAt = now;
-	if (running && !state.elapsedTimer) {
-		state.elapsedTimer = setInterval(() => context.invalidate(), 1000);
-		(state.elapsedTimer as { unref?: () => void }).unref?.();
-	} else if (!running && state.elapsedTimer) {
-		clearInterval(state.elapsedTimer);
-		state.elapsedTimer = undefined;
+	const clearTimer = timers.clearInterval ?? clearInterval;
+	if (running) {
+		state.elapsedInvalidate = () => context?.invalidate();
+		if (state.elapsedTimer === undefined) {
+			const schedule = timers.setInterval ?? setInterval;
+			const makeWeakRef = timers.weakRef ?? ((value: object) => new WeakRef(value));
+			const ref = makeWeakRef(target);
+			const timer = schedule(() => {
+				const live = ref.deref() as ElapsedState | undefined;
+				if (live === undefined || live.elapsedInvalidate === undefined) {
+					clearTimer(timer);
+					return;
+				}
+				live.elapsedInvalidate();
+			}, 1000) as ReturnType<typeof setInterval>;
+			(timer as { unref?: () => void }).unref?.();
+			state.elapsedTimer = timer;
+		}
+	} else {
+		if (state.elapsedTimer !== undefined) {
+			clearTimer(state.elapsedTimer);
+			state.elapsedTimer = undefined;
+		}
+		state.elapsedInvalidate = undefined;
 	}
 	return state.startedAt;
 }

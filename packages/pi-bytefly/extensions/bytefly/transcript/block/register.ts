@@ -155,10 +155,9 @@ function editPreviewOf(component: Component | undefined): EditPreview | undefine
 	return undefined;
 }
 
-/** Clear the host's own timer fields on a state copy so its shell result draws no timer row. */
-function timerlessState(state: unknown): Record<string, unknown> {
-	const source = typeof state === "object" && state !== null ? (state as Record<string, unknown>) : {};
-	return { ...source, startedAt: undefined, endedAt: undefined, interval: undefined };
+/** A fresh inert render state: the shell result base must draw no timer row of its own. */
+function shellInertState(): Record<string, unknown> {
+	return {};
 }
 
 /** The painted rail glyph for a row's state: running spends the accent, a failure red. */
@@ -349,7 +348,7 @@ export function registerToolBlocks(
 							...context,
 							outputPad: 0,
 							lastComponent: row.base.result,
-							state: timerlessState(context.state),
+							state: shellInertState(),
 							durationMs: undefined,
 						}
 					: {
