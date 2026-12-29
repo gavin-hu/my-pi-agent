@@ -172,13 +172,16 @@ function staticClosureOf(entry: string, packs: readonly Pack[]): string[] {
  * typed home for the chip and dock-chrome slots shared across Pi's module caches. Raised again for
  * `bytefly` when `host/capabilities.ts` became its one host-probe module, and for `goal`, `question`
  * and `serve` when `host/channel.ts` replaced the narrower `host/event-bus.ts` they reach through
- * rails and the mount contract (the other entries already carried that module).
+ * rails and the mount contract (the other entries already carried that module). Raised by three for
+ * `bytefly` when the transcript block split its per-tool policy, typed row state and ANSI call
+ * rewriting into `policy.ts`, `row-state.ts` and `ansi.ts`, replacing its tool-name sets and
+ * escaped-string surgery.
  */
 const BASELINE: Readonly<Record<string, number>> = {
 	"packages/pi-bytefly-code/extensions/codebase/index.ts": 37,
 	"packages/pi-bytefly-team/extensions/team/index.ts": 122,
 	"packages/pi-bytefly-wechat/extensions/wechat/index.ts": 45,
-	"packages/pi-bytefly/extensions/bytefly/index.ts": 108,
+	"packages/pi-bytefly/extensions/bytefly/index.ts": 111,
 	"packages/pi-bytefly/extensions/capability/index.ts": 11,
 	"packages/pi-bytefly/extensions/code/index.ts": 38,
 	"packages/pi-bytefly/extensions/context/index.ts": 9,
