@@ -13,11 +13,6 @@
  * State lives in this closure, not at module scope, because `lib/` is loaded
  * with isolated module caches and is value-only.
  *
- * `assertDeferredPresent` reads those deferrals back for the modules a session
- * will load later: a specifier whose file is gone — a module moved under a process
- * that started before the move — is one error at session start naming the file
- * that wrote it, instead of a tool call failing mid-turn.
- *
  * Freshness is the same seam: `digestOfFiles` hashes the files a load depends on, and `keyedSpecifier`
  * turns a module's own specifier into a key this process can import a second copy under. That is
  * what a merge needs, and it is why the key's form is spelled here once rather than at each caller
@@ -28,8 +23,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 
 /** A value loaded on first use, with a way to ask whether it is already here. */
 export interface Lazy<T> {
@@ -136,62 +130,6 @@ export function keyedSpecifier(specifier: string, digest: string): string {
 }
 
 /**
- * The deferred specifiers one module's source names, in order and as written.
- *
- * Only a literal `import("…")` is read. A specifier built from a variable cannot
- * be checked before it runs, so it is skipped rather than guessed at: a guard that
- * reported a path the source never wrote would be worse than none.
- */
-export function deferredSpecifiers(source: string): string[] {
-	const specifiers: string[] = [];
-	for (const match of source.matchAll(/\bimport\(\s*["'](\.[^"'\n]*)["']/g)) {
-		const specifier = match[1];
-		if (specifier !== undefined) specifiers.push(specifier);
-	}
-	return specifiers;
-}
-
-/** One specifier the tree does not have, with the file that wrote it and where it looked. */
-interface MissingDeferral {
-	file: string;
-	specifier: string;
-	dir: string;
-}
-
-/**
- * Throw once, naming each miss, when a module a session will defer to is not
- * where the source says it is.
- *
- * A read and a stat, never an import: the deferred module is still not evaluated at
- * start, so a session pays one source read and a few stats rather than a module,
- * and no entry's registration budget moves. `files` are relative to `base`, which
- * is the calling entry's `import.meta.url` — an entry names the files of its own
- * that write a `import(`, so the list is one a reader can check by eye.
- */
-export function assertDeferredPresent(base: string, files: readonly string[]): void {
-	const missing: MissingDeferral[] = [];
-	for (const file of files) {
-		const source = new URL(file, base);
-		const text = readFileSync(fileURLToPath(source), "utf8");
-		for (const specifier of deferredSpecifiers(text)) {
-			const target = new URL(specifier, source);
-			if (existsSync(fileURLToPath(target))) continue;
-			missing.push({ file, specifier, dir: fileURLToPath(new URL(".", target)) });
-		}
-	}
-	const first = missing[0];
-	if (first === undefined) return;
-	throw new Error(
-		[
-			`deferred module missing: ${first.file} names ${first.specifier}`,
-			`  absent from ${first.dir}`,
-			...missing.slice(1).map((miss) => `  also ${miss.file} names ${miss.specifier}, absent from ${miss.dir}`),
-			"  the tree moved under this process: /reload, or start a new session",
-		].join("\n"),
-	);
-}
-
-/**
  * Whether a failure is the runtime saying the tree no longer has the module it named.
  *
  * The distinction a caller needs: a specifier the process still holds and a file that is gone is a
@@ -209,10 +147,9 @@ export function moduleGone(error: unknown): boolean {
 /**
  * One deferred load, with a module the tree no longer has answering in the words of its repair.
  *
- * `assertDeferredPresent` is this fact at session start, where the session can still stop cleanly; a
- * load a session makes later — the bus's file layer, a sweep — has no start to fail at, so the
- * failure arrives mid-turn with nothing but the specifier to show. This keeps the specifier and adds
- * the door: `/reload` re-reads what the process holds, and that is the whole repair.
+ * A load a session makes later — the bus's file layer, a sweep — arrives mid-turn with nothing but
+ * the specifier to show. This keeps the specifier and adds the door: `/reload` re-reads what the
+ * process holds, and that is the whole repair.
  *
  * Every other failure passes through as it came, because a module's own throw is its own. An
  * `instead` is the caller whose load is maintenance — the value stands in and the door still

@@ -86,11 +86,6 @@ export function registerWorktree(
 	// --- lifecycle ---------------------------------------------------------
 
 	pi.on("session_start", async (event, ctx) => {
-		// The three files of this extension that write an `import(`, checked against the tree
-		// they are sitting in: the guard rides its own import so registration saves nothing for
-		// it, and a module moved under this process fails here instead of in a tool call.
-		const { assertDeferredPresent } = await import("@gavin-hu/pi-bytefly/lib/host/lazy.ts");
-		assertDeferredPresent(import.meta.url, ["index.ts", "commands.ts", "registry.ts"]);
 		const sessionId = sessionIdOf(ctx);
 		runtime.setSession(sessionId);
 		runtime.setBaseCwd(ctx.cwd);

@@ -23,7 +23,6 @@ import { fileURLToPath } from "node:url";
 import { answerOn } from "@gavin-hu/pi-bytefly/lib/host/bus-request.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
-import { assertDeferredPresent } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { isPursued, type Goal } from "@gavin-hu/pi-bytefly/lib/record/goal/record.ts";
 import {
@@ -235,10 +234,6 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	};
 
 	pi.on("session_start", async (_event, ctx) => {
-		// A module moved since this process loaded plan leaves a deferred specifier below
-		// naming a file the tree no longer has: fail here, once, naming it, rather than in
-		// the tool call that would have loaded it.
-		assertDeferredPresent(import.meta.url, ["index.ts"]);
 		policy = createPlanPolicy(pi, collectPolicyContributions(pi));
 		// `serve` keys the socket, the remembered port, and the pin by this id, and draws
 		// the port chip in the context it filed with it: a review that asks under another
