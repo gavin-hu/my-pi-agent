@@ -11,9 +11,9 @@ import {
 
 describe("hostSettings", () => {
 	test("returns the host's merged settings", () => {
-		expect(hostSettings({ getSettings: () => ({ theme: "dark", outputPad: 3 }) })).toEqual({
+		expect(hostSettings({ getSettings: () => ({ theme: "dark", outputPad: 1 }) })).toEqual({
 			theme: "dark",
-			outputPad: 3,
+			outputPad: 1,
 		});
 	});
 

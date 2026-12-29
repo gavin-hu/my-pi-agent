@@ -15,7 +15,7 @@
 import { resolve } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { DEFAULT_CONFIG, daemonLimitsOf, loadConfig, type JobsConfig } from "./config.ts";
 import type { ClientRequest, DialBounds, Dialer, Link } from "./dial.ts";
 import type { LogsResult } from "./daemon/logs.ts";
@@ -183,7 +183,7 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		}
 	};
 
-	const effectiveCwd = (ctx: ExtensionContext): string => resolveEffectiveCwd(ctx.cwd);
+	const effectiveCwd = (ctx: ExtensionContext): string => effectiveCwdOf(ctx);
 
 	const load = async (ctx: ExtensionContext): Promise<void> => {
 		lastCtx = ctx;

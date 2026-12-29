@@ -139,7 +139,7 @@ async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: ExtensionCont
 		{ sessionIdOf },
 		{ readHostIdentity },
 		{ readTeamConfig },
-		{ resolveEffectiveCwd },
+		{ effectiveCwdOf },
 	] = await Promise.all([
 		import("../board/open.ts"),
 		import("../session/roster-read.ts"),
@@ -178,7 +178,7 @@ async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: ExtensionCont
 	return async (ctx) => {
 		const id = sessionIdOf(ctx);
 		if (id === undefined) return null;
-		const base = resolveEffectiveCwd(ctx.cwd);
+		const base = effectiveCwdOf(ctx);
 		const [located, machine] = await Promise.all([rootOf(base), hostId()]);
 		const rows = await readRoster(located.dir, { host: machine });
 		const membership = membershipOf(rows, { id, pid: process.pid }, Date.now());

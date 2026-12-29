@@ -7,6 +7,7 @@
 
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { processSlot } from "./process-state.ts";
 
 /**
  * Overlay environment variables for one synchronous call and restore them before returning.
@@ -60,6 +61,97 @@ export const ENV_DISABLED_EXTENSIONS = "PI_DISABLED_EXTENSIONS";
 /** Env var that turns off Pi's automatic network activity, including our own. */
 export const ENV_OFFLINE = "PI_OFFLINE";
 
+/** One session's worktree binding; absent fields mean the session is not bound. */
+export interface WorktreeBinding {
+	readonly root?: string;
+	readonly branch?: string;
+	readonly checkout?: string;
+}
+
+interface WorktreeBindings {
+	readonly bySession: Map<string, WorktreeBinding | null>;
+	mirrored: string | undefined;
+}
+
+const WORKTREE_BINDINGS_KEY = "@gavin-hu/my-pi-agent/worktree-bindings";
+
+/** The process-wide map that keeps one session's worktree from leaking into another's reads. */
+function worktreeBindings(): WorktreeBindings {
+	return processSlot<WorktreeBindings>(WORKTREE_BINDINGS_KEY, () => ({ bySession: new Map(), mirrored: undefined }));
+}
+
+function envString(name: string): string | undefined {
+	const value = process.env[name];
+	return value && value !== "" ? value : undefined;
+}
+
+function writeWorktreeEnv(binding: WorktreeBinding | undefined): void {
+	if (!binding?.root) {
+		delete process.env[ENV_ROOT];
+		delete process.env[ENV_BRANCH];
+		delete process.env[ENV_CHECKOUT];
+		return;
+	}
+	process.env[ENV_ROOT] = binding.root;
+	if (binding.checkout) process.env[ENV_CHECKOUT] = binding.checkout;
+	else delete process.env[ENV_CHECKOUT];
+	if (binding.branch) process.env[ENV_BRANCH] = binding.branch;
+	else delete process.env[ENV_BRANCH];
+}
+
+/**
+ * Put one session's binding in the process env mirror, or republish another active session's
+ * binding when this one clears. In-process readers keyed by session never consult the mirror;
+ * it exists for child processes, which inherit the env at spawn and cannot see this registry.
+ */
+function mirrorAfterChange(sessionId: string): void {
+	const record = worktreeBindings();
+	const current = record.bySession.get(sessionId);
+	if (current?.root) {
+		writeWorktreeEnv(current);
+		record.mirrored = sessionId;
+		return;
+	}
+	record.mirrored = undefined;
+	let fallbackId: string | undefined;
+	let fallback: WorktreeBinding | undefined;
+	for (const [id, binding] of record.bySession) {
+		if (binding?.root) {
+			fallbackId = id;
+			fallback = binding;
+		}
+	}
+	writeWorktreeEnv(fallback);
+	record.mirrored = fallbackId;
+}
+
+/**
+ * Bind one session's effective worktree and mirror it to the child-process env.
+ *
+ * `null` marks the session explicitly unbound: it will not inherit another session's mirror.
+ */
+export function bindWorktree(sessionId: string, binding: WorktreeBinding | null): void {
+	worktreeBindings().bySession.set(sessionId, binding);
+	mirrorAfterChange(sessionId);
+}
+
+/** Remove one session's binding; any other active session's binding becomes the env mirror. */
+export function clearWorktreeBinding(sessionId: string): void {
+	worktreeBindings().bySession.delete(sessionId);
+	mirrorAfterChange(sessionId);
+}
+
+/** The session's binding, `null` when it is known unbound, `undefined` when the registry cannot answer. */
+function bindingFor(sessionId: string | undefined): WorktreeBinding | null | undefined {
+	if (sessionId === undefined) return undefined;
+	const record = worktreeBindings();
+	if (record.bySession.has(sessionId)) return record.bySession.get(sessionId) ?? null;
+	// A process that has live session bindings must not let an unknown session borrow the
+	// env mirror another session published. Empty registry keeps env as the fallback for
+	// tests and for a child whose worktree extension is disabled.
+	return record.bySession.size > 0 ? null : undefined;
+}
+
 /** What the environment says about one extension this session. */
 export type ExtensionEnablement = "on" | "disabled";
 
@@ -110,31 +202,54 @@ export function isOffline(): boolean {
 }
 
 /**
- * The active worktree root from the environment, whether or not it still exists.
+ * The active worktree root for a session (or the env mirror when no session is named), whether
+ * or not it still exists.
  *
  * A missing directory stays the answer rather than falling back to the session's checkout: tools
  * fail on the missing path instead of silently operating on the tree isolation meant to protect.
  */
-export function worktreeRoot(): string | undefined {
-	const root = process.env[ENV_ROOT];
-	return root && root !== "" ? root : undefined;
+export function worktreeRoot(sessionId?: string): string | undefined {
+	const binding = bindingFor(sessionId);
+	if (binding === undefined) return envString(ENV_ROOT);
+	return binding?.root && binding.root !== "" ? binding.root : undefined;
 }
 
-/** Whether this process is bound to a published worktree root. */
-export function worktreeIsolated(): boolean {
-	return worktreeRoot() !== undefined;
+/** Whether this session (or the process env mirror) is bound to a worktree root. */
+export function worktreeIsolated(sessionId?: string): boolean {
+	return worktreeRoot(sessionId) !== undefined;
 }
 
 /** The branch published with the active worktree, absent on a detached or ordinary checkout. */
-export function worktreeBranch(): string | undefined {
-	if (!worktreeIsolated()) return undefined;
-	const branch = process.env[ENV_BRANCH];
-	return branch && branch !== "" ? branch : undefined;
+export function worktreeBranch(sessionId?: string): string | undefined {
+	const binding = bindingFor(sessionId);
+	if (binding === undefined) return worktreeIsolated() ? envString(ENV_BRANCH) : undefined;
+	if (!binding?.root) return undefined;
+	return binding.branch && binding.branch !== "" ? binding.branch : undefined;
 }
 
 /** `cwd`, or the active worktree root when this session is isolated. */
-export function resolveEffectiveCwd(cwd: string): string {
-	return worktreeRoot() ?? cwd;
+export function resolveEffectiveCwd(cwd: string, sessionId?: string): string {
+	return worktreeRoot(sessionId) ?? cwd;
+}
+
+/** The part of a Pi context that identifies its session when a worktree read needs it. */
+export interface SessionContextLike {
+	sessionManager?: { getSessionId?(): string };
+}
+
+/** The session id a context carries, or `undefined` when the context or manager cannot give one. */
+export function sessionIdOf(ctx: SessionContextLike | undefined): string | undefined {
+	try {
+		const id = ctx?.sessionManager?.getSessionId?.();
+		return typeof id === "string" && id !== "" ? id : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+/** The session's effective working directory, resolved against its own worktree binding. */
+export function effectiveCwdOf(ctx: { cwd: string } & SessionContextLike): string {
+	return resolveEffectiveCwd(ctx.cwd, sessionIdOf(ctx));
 }
 
 /**
@@ -149,8 +264,9 @@ export function resolveEffectiveCwd(cwd: string): string {
  * `undefined` is the ordinary answer everywhere else — an ordinary checkout, a subdirectory, a bare
  * store, a submodule — and the caller then uses `cwd`, which is where that tree's settings are.
  */
-export function checkoutRoot(cwd: string): string | undefined {
-	const named = process.env[ENV_CHECKOUT];
+export function checkoutRoot(cwd: string, sessionId?: string): string | undefined {
+	const binding = bindingFor(sessionId);
+	const named = binding === undefined ? envString(ENV_CHECKOUT) : binding?.checkout ? binding.checkout : undefined;
 	if (named && existsSync(named)) return named;
 	return linkedWorktreeCheckout(cwd);
 }
@@ -192,8 +308,8 @@ export function linkedWorktreeCheckout(cwd: string): string | undefined {
  * paths, so a raw root and a realpath'd candidate read as an escape. A path that does not
  * resolve is returned as given, which is the caller's own input rather than a guess.
  */
-export function effectiveRealCwd(cwd: string): string {
-	const root = resolveEffectiveCwd(cwd);
+export function effectiveRealCwd(cwd: string, sessionId?: string): string {
+	const root = resolveEffectiveCwd(cwd, sessionId);
 	try {
 		return realpathSync.native(root);
 	} catch {

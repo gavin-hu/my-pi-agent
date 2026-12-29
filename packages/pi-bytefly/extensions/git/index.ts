@@ -12,7 +12,7 @@
 
 import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { effectiveCwdOf, isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { ensureBaselineCommit, initializeRepository } from "@gavin-hu/pi-bytefly/lib/host/git/activate.ts";
 import { gitOnPath, insideRepository } from "@gavin-hu/pi-bytefly/lib/host/git/probe.ts";
 import { repoStateFor } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
@@ -42,7 +42,7 @@ export function registerProjectActivation(pi: ExtensionAPI, deps: ProjectActivat
 	pi.on("tool_call", async (event, ctx) => {
 		if (event.toolName !== WRITE_TOOL && event.toolName !== EDIT_TOOL) return undefined;
 		if (!ctx.hasUI) return undefined;
-		const root = resolveEffectiveCwd(ctx.cwd);
+		const root = effectiveCwdOf(ctx);
 		if (offeredFor === root) return undefined;
 		offeredFor = root;
 		if (!insideRepository(root)) {

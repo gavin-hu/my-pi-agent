@@ -22,7 +22,7 @@ import { penHand, signMark, signWord } from "../board/sign.ts";
 import { parkEscalation } from "../escalation/ledger.ts";
 import { effectiveAuthority } from "../board/settings.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { repoStateFor } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import { createDeliver } from "../session/client.ts";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
@@ -114,7 +114,7 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 			case "take": {
 				// A solo board takes as it always has: the actor names the holder, and joining is only
 				// what reaches peers and mail.
-				const state = await repoStateFor(call.pi, resolveEffectiveCwd(call.ctx.cwd));
+				const state = await repoStateFor(call.pi, effectiveCwdOf(call.ctx));
 				const required = call.store.config().worktreeRequired;
 				if (required) {
 					const premise = worktreePremise(state);
@@ -263,7 +263,7 @@ async function resumeCard(call: CardCall, raw: string, args: CardArgs): Promise<
 	// An owned card's resume is work resumed: with `team.worktree.required` on it takes the same tree
 	// the claim does. A shelved pool card has no owner and no work, so it unshelves as before.
 	if (card.lane !== "backlog" && call.store.config().worktreeRequired) {
-		const premise = worktreePremise(await repoStateFor(call.pi, resolveEffectiveCwd(call.ctx.cwd)));
+		const premise = worktreePremise(await repoStateFor(call.pi, effectiveCwdOf(call.ctx)));
 		if (premise !== undefined) return refusal(call.action, call.me, worktreeRequiredRefusal(premise), card);
 	}
 	// A park is not a lane move: the ruling is recorded and the lane is the one the card's facts allow.

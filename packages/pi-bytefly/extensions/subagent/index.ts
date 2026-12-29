@@ -17,7 +17,7 @@
  */
 
 import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { effectiveCwdOf, isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { SUBAGENT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import {
 	type AgentConfig,
@@ -145,7 +145,7 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 			// A subagent is a fresh process and may not load the worktree extension, so
 			// it must start in the active worktree root itself rather than the parent's
 			// recorded cwd (Pi has no mutable session cwd).
-			const root = resolveEffectiveCwd(ctx.cwd);
+			const root = effectiveCwdOf(ctx);
 			const defaults: DispatchDefaults = {
 				model: ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : undefined,
 				thinkingLevel: ctx.thinkingLevel,

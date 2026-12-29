@@ -15,7 +15,7 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import { ENV_GIT_READ_ONLY, ENV_ROOT, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { effectiveCwdOf, ENV_GIT_READ_ONLY, sessionIdOf, worktreeRoot } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { gitOnPath, insideRepository } from "@gavin-hu/pi-bytefly/lib/host/git/probe.ts";
 import {
 	createExecRunner,
@@ -116,11 +116,11 @@ export function registerGitTool(pi: ExtensionAPI, deps: GitToolDeps = {}): void 
 			const readOnly = gitReadOnlyRefusal(args.action);
 			if (readOnly !== undefined) return refused(args, readOnly);
 			if (!(deps.gitAvailable ?? gitOnPath)()) return refused(args, GIT_NOT_INSTALLED);
-			const cwd = resolveEffectiveCwd(ctx.cwd);
+			const cwd = effectiveCwdOf(ctx);
 			// A directory with no repository answers before any process exists: a raw `fatal` on every read
 			// taught a model in a non-git project to retry instead of reading the files it already has.
 			if (!insideRepository(cwd)) return refused(args, GIT_NOT_A_REPOSITORY);
-			const blocked = worktreeRefusal(args) ?? (await amendDrift(run, args, cwd));
+			const blocked = worktreeRefusal(args, sessionIdOf(ctx)) ?? (await amendDrift(run, args, cwd));
 			if (blocked !== undefined) return refused(args, blocked);
 			let argv: string[];
 			let stagedAdd: string[] | undefined;
@@ -201,10 +201,10 @@ function refused(args: GitArgs, text: string) {
  * variable is the worktree extension's, and reading it is the half this tool does not move. Deleting
  * another branch leaves this checkout's branch where it is.
  */
-function worktreeRefusal(args: GitArgs): string | undefined {
+function worktreeRefusal(args: GitArgs, sessionId?: string): string | undefined {
 	const changesBranch = args.action === "switch" || (args.action === "branch" && args.delete !== true);
 	if (!changesBranch) return undefined;
-	const root = process.env[ENV_ROOT];
+	const root = worktreeRoot(sessionId);
 	if (root === undefined || root === "") return undefined;
 	return `\`git\` ${args.action} is refused inside a managed worktree (${root}): that branch is the task's identity — \`worktree\` action \`exit\` first.`;
 }

@@ -5,6 +5,7 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { currentBranch, defaultBranch, type RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
+import { sessionIdOf } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { loadConfig } from "./config.ts";
 import { WorktreeCancelledError } from "./errors.ts";
 import {
@@ -207,7 +208,7 @@ export async function exitWorktree(
 
 	runtime.setActive(null);
 	persistState((customType, data) => pi.appendEntry(customType, data), { ...state, active: false });
-	runtime.applyWorktreeEnv(null);
+	runtime.applyWorktreeEnv(null, sessionIdOf(ctx));
 	runtime.publishWorktree(null);
 	runtime.setStatus(ctx, undefined);
 

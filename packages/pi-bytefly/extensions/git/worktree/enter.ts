@@ -8,7 +8,7 @@ import { basename, join, resolve } from "node:path";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { currentBranch, gitOnPath, hasCommits, revParse } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { isInside } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
-import { linkedWorktreeCheckout } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { linkedWorktreeCheckout, sessionIdOf } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { loadConfig, type WorktreeConfig } from "./config.ts";
@@ -299,7 +299,7 @@ export async function enterWorktree(
 	} catch {
 		// The registry is a cache; entering must still succeed.
 	}
-	runtime.applyWorktreeEnv(state);
+	runtime.applyWorktreeEnv(state, sessionIdOf(ctx));
 	runtime.publishWorktree(state);
 	runtime.setStatus(ctx, `${GLYPHS.worktree} ${worktreeLabel(state)}`);
 	const summary =

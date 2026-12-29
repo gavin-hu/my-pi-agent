@@ -22,7 +22,7 @@
 
 import { existsSync } from "node:fs";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionAreaEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { isExtensionAreaEnabled, sessionIdOf } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import type { Teardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
@@ -91,6 +91,8 @@ export function registerWorktree(
 		// it, and a module moved under this process fails here instead of in a tool call.
 		const { assertDeferredPresent } = await import("@gavin-hu/pi-bytefly/lib/host/lazy.ts");
 		assertDeferredPresent(import.meta.url, ["index.ts", "commands.ts", "registry.ts"]);
+		const sessionId = sessionIdOf(ctx);
+		runtime.setSession(sessionId);
 		runtime.setBaseCwd(ctx.cwd);
 		runtime.setActive(null);
 		runtime.clearConfigCache();
@@ -169,10 +171,9 @@ export function registerWorktree(
 			if (reconciled !== undefined) ctx.ui.notify(reconciled, "info");
 		}
 
-		// Keep the process environment in step with the restored binding: a peer
-		// extension or a child process reads PI_WORKTREE_* (lib/env.ts), and this
-		// session may have replaced one that exported a different root.
-		runtime.applyWorktreeEnv(runtime.getActive());
+		// Keep the session binding and its child-process env mirror in step with the restored
+		// binding: a peer extension reads through the session id, and a child inherits the env.
+		runtime.applyWorktreeEnv(runtime.getActive(), sessionId);
 	});
 
 	pi.on("session_tree", async (_event, ctx) => {
@@ -194,7 +195,9 @@ export function registerWorktree(
 				.catch(() => {});
 		}
 		// Do not leave this session's root exported for the next one in this process.
-		runtime.applyWorktreeEnv(null);
+		const sessionId = runtime.getSession() ?? sessionIdOf(ctx);
+		runtime.applyWorktreeEnv(null, sessionId);
+		runtime.setSession(undefined);
 		runtime.setStatus(ctx, undefined);
 	});
 

@@ -20,7 +20,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { cardArg, normalizeCardId } from "../board/card.ts";
 import type { Verification } from "../board/contract.ts";
 import type { Lane } from "../board/lane.ts";
-import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { attempt } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { createDeliver, type Deliver } from "../session/client.ts";
 import type { ToolFailure, ToolResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
@@ -290,7 +290,7 @@ async function verifiedFor(
 	// The tree the review names, or the session's own: `root` is the card's worktree (or a checkout at its
 	// commit) when the signer is not in it. A root of another repository is refused before the store's
 	// cache is read or any run is attempted.
-	const base = resolveEffectiveCwd(call.ctx.cwd);
+	const base = effectiveCwdOf(call.ctx);
 	const cwd = root === undefined ? base : resolve(base, root);
 	if (root !== undefined) {
 		const refusal = await module.foreignTreeSentence(call.pi, base, cwd);

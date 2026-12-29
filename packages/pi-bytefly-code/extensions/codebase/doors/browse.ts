@@ -16,7 +16,7 @@ import { stat } from "node:fs/promises";
 import { join, relative } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { encodePath, isInside, posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
-import { effectiveRealCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { effectiveRealCwd, sessionIdOf } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import type { RepoHint } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import type { Launch } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 import type { ServeConfig } from "../config/browse.ts";
@@ -50,7 +50,7 @@ interface RunningServer {
 
 /** The session's root as the page serves it, canonicalized. */
 function baseOf(ctx: ExtensionContext): string {
-	return effectiveRealCwd(ctx.cwd);
+	return effectiveRealCwd(ctx.cwd, sessionIdOf(ctx));
 }
 
 /**
