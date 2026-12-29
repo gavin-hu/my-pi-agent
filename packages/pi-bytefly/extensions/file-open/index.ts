@@ -11,7 +11,7 @@
 
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { effectiveCwdOf, isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { routeRule } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { ensureDeferredToolSearch } from "@gavin-hu/pi-bytefly/lib/host/tool-search.ts";
 import { failedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
@@ -77,7 +77,7 @@ export default function fileOpen(pi: ExtensionAPI, deps: FileOpenDeps = {}): voi
 		options: { mention?: boolean } = {},
 	): Promise<string> => {
 		const { openTarget, resolveTarget } = await import("./open.ts");
-		const root = resolveEffectiveCwd(ctx.cwd);
+		const root = effectiveCwdOf(ctx);
 		const target = resolveTarget(root, raw, options);
 		await (deps.open ?? openTarget)(mode, target, {
 			onError: (error) => ctx.ui.notify(`Could not open ${target}: ${error.message}`, "error"),

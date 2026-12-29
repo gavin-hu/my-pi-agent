@@ -14,7 +14,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
-import { HTTP_MOUNT_CHANNEL, type MountRequest } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
+import { HTTP_MOUNT } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { loadServeConfig } from "@gavin-hu/pi-bytefly/lib/host/serve-config.ts";
 import { GLYPHS, setChip, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
@@ -65,10 +65,7 @@ export default function serve(pi: ExtensionAPI): void {
 		onPort: publishChip,
 	});
 
-	pi.events.on(HTTP_MOUNT_CHANNEL, (data) => {
-		const request = data as Partial<MountRequest> | undefined;
-		if (request?.spec === undefined) return;
-		const mount = request as MountRequest;
+	HTTP_MOUNT.on(pi, (mount) => {
 		registry.handle({
 			...mount,
 			spec: { ...mount.spec, handler: withThemeScript(mount.spec.handler, () => pi.getSettings().theme) },

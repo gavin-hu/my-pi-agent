@@ -3,10 +3,14 @@ import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+	bindWorktree,
+	clearWorktreeBinding,
 	ENV_BRANCH,
 	ENV_ROOT,
+	effectiveCwdOf,
 	effectiveRealCwd,
 	resolveEffectiveCwd,
+	sessionIdOf,
 	withProcessEnv,
 	worktreeBranch,
 	worktreeIsolated,
@@ -16,6 +20,12 @@ import {
 let dir = "";
 let previousRoot: string | undefined;
 let previousBranch: string | undefined;
+const sessions: string[] = [];
+
+function session(id: string): string {
+	sessions.push(id);
+	return id;
+}
 
 beforeEach(() => {
 	dir = realpathSync.native(mkdtempSync(join(tmpdir(), "pi-env-")));
@@ -26,6 +36,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	for (const id of sessions.splice(0)) clearWorktreeBinding(id);
 	if (previousRoot === undefined) delete process.env[ENV_ROOT];
 	else process.env[ENV_ROOT] = previousRoot;
 	if (previousBranch === undefined) delete process.env[ENV_BRANCH];
@@ -104,5 +115,50 @@ describe("workspace environment", () => {
 		expect(worktreeBranch()).toBe("worktree-missing");
 		expect(resolveEffectiveCwd("/main")).toBe(missing);
 		expect(effectiveRealCwd("/main")).toBe(missing);
+	});
+});
+
+describe("session worktree bindings", () => {
+	test("one session's binding does not leak into another session's reads", () => {
+		const a = session("session-a");
+		const b = session("session-b");
+		const rootA = join(dir, "wt-a");
+		const rootB = join(dir, "wt-b");
+		bindWorktree(a, { root: rootA, branch: "feature-a", checkout: dir });
+		bindWorktree(b, null);
+
+		expect(worktreeRoot(a)).toBe(rootA);
+		expect(worktreeBranch(a)).toBe("feature-a");
+		expect(resolveEffectiveCwd("/main", a)).toBe(rootA);
+		expect(worktreeRoot(b)).toBeUndefined();
+		expect(resolveEffectiveCwd("/main", b)).toBe("/main");
+		// The env mirror still carries the active child-process view for the bound session.
+		expect(process.env[ENV_ROOT]).toBe(rootA);
+
+		bindWorktree(b, { root: rootB, branch: "feature-b", checkout: dir });
+		expect(process.env[ENV_ROOT]).toBe(rootB);
+		clearWorktreeBinding(b);
+		expect(worktreeRoot(a)).toBe(rootA);
+		expect(process.env[ENV_ROOT]).toBe(rootA);
+		clearWorktreeBinding(a);
+		expect(process.env[ENV_ROOT]).toBeUndefined();
+	});
+
+	test("an unknown session does not borrow another session's env mirror", () => {
+		const a = session("session-known");
+		bindWorktree(a, { root: join(dir, "wt-a"), branch: "feature", checkout: dir });
+		expect(worktreeRoot("session-unknown")).toBeUndefined();
+		expect(resolveEffectiveCwd("/main", "session-unknown")).toBe("/main");
+	});
+
+	test("reads the session id and resolves the effective cwd from a context", () => {
+		const id = session("session-ctx");
+		const root = join(dir, "wt-ctx");
+		bindWorktree(id, { root, checkout: dir });
+		const ctx = { cwd: "/main", sessionManager: { getSessionId: () => id } };
+		expect(sessionIdOf(ctx)).toBe(id);
+		expect(effectiveCwdOf(ctx)).toBe(root);
+		expect(sessionIdOf({ sessionManager: { getSessionId: () => "" } })).toBeUndefined();
+		expect(sessionIdOf(undefined)).toBeUndefined();
 	});
 });

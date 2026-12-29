@@ -1,24 +1,13 @@
 /**
  * The lazy seam: one load, shared by concurrent callers, and a failure that can
- * be retried — plus the guard that reads a module's deferrals back against the
- * tree it is sitting in, and the key a second evaluation is imported under.
+ * be retried — plus freshness digests and the key a second evaluation is imported under.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
-import {
-	assertDeferredPresent,
-	loadOrRepair,
-	deferredSpecifiers,
-	digestOfFiles,
-	keyedSpecifier,
-	lazy,
-	lazySeam,
-	moduleGone,
-} from "./lazy.ts";
+import { digestOfFiles, keyedSpecifier, lazy, lazySeam, loadOrRepair, moduleGone } from "./lazy.ts";
 
 /**
  * One entry, run by a real runtime, printing whether two imports were one module.
@@ -109,54 +98,16 @@ describe("lazy seam", () => {
 	});
 });
 
-describe("deferred modules", () => {
+describe("digest of files", () => {
 	let dir = "";
-	let base = "";
 
 	beforeAll(() => {
 		dir = mkdtempSync(join(tmpdir(), "pi-lazy-"));
-		base = pathToFileURL(join(dir, "entry.ts")).href;
 		writeFileSync(join(dir, "here.ts"), "export const here = true;\n");
-		writeFileSync(join(dir, "entry.ts"), 'await import("./here.ts");\n');
-		writeFileSync(join(dir, "gone.ts"), 'await import("./missing.ts");\n');
-		writeFileSync(join(dir, "twice.ts"), 'await import("./missing.ts");\nawait import("../elsewhere.ts");\n');
-		writeFileSync(join(dir, "built.ts"), 'const specifier = "./missing.ts";\nawait import(specifier);\n');
 	});
 
 	afterAll(() => {
 		rmSync(dir, { recursive: true, force: true });
-	});
-
-	test("reads a written specifier and skips one built from a variable", () => {
-		expect(deferredSpecifiers('await import("./a.ts");\nawait import("../b.ts");')).toEqual(["./a.ts", "../b.ts"]);
-		expect(deferredSpecifiers('const name = "./a.ts";\nawait import(name);')).toEqual([]);
-		expect(deferredSpecifiers('await import("only-a-package");')).toEqual([]);
-	});
-
-	test("is silent when every deferred module is where the source says", () => {
-		expect(() => assertDeferredPresent(base, ["entry.ts", "here.ts"])).not.toThrow();
-	});
-
-	test("names the file and the specifier it cannot find", () => {
-		expect(() => assertDeferredPresent(base, ["gone.ts"])).toThrow(
-			/deferred module missing: gone\.ts names \.\/missing\.ts\n {2}absent from .*pi-lazy-/,
-		);
-		expect(() => assertDeferredPresent(base, ["gone.ts"])).toThrow(/\/reload, or start a new session/);
-	});
-
-	test("reports every miss, including one in another file", () => {
-		let message = "";
-		try {
-			assertDeferredPresent(base, ["gone.ts", "twice.ts"]);
-		} catch (error) {
-			message = (error as Error).message;
-		}
-		expect(message).toContain("gone.ts names ./missing.ts");
-		expect(message).toContain("twice.ts names ../elsewhere.ts");
-	});
-
-	test("does not guess at a specifier its source never wrote", () => {
-		expect(() => assertDeferredPresent(base, ["built.ts"])).not.toThrow();
 	});
 
 	test("digests the files in the order given, and refuses one it cannot read", () => {

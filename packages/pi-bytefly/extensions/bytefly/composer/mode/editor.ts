@@ -60,6 +60,7 @@ import {
 	type TUI,
 	visibleWidth,
 } from "@earendil-works/pi-tui";
+import { hostEditorSlot } from "@gavin-hu/pi-bytefly/lib/host/capabilities.ts";
 import { isPlanExtensionLoaded, requestPlanToggle } from "@gavin-hu/pi-bytefly/lib/host/mode-entry.ts";
 import { isPlanModeEnabled } from "@gavin-hu/pi-bytefly/lib/host/mode-state.ts";
 import { type BorderStatus, onBorderStatus } from "@gavin-hu/pi-bytefly/lib/host/rails.ts";
@@ -256,6 +257,8 @@ export function attachModeKey(
 	host?: ModeEditorHost,
 ): ModeKeyHandle | undefined {
 	if (!isPlanExtensionLoaded(pi)) return undefined;
+	const slot = hostEditorSlot<EditorFactory>(ctx.ui);
+	if (slot === undefined) return undefined;
 	const active = host ?? createModeEditorHost(pi, ctx);
 	active.bind(ctx);
 	/** The installed instance, so a published status reaches the row being drawn. */
@@ -269,7 +272,7 @@ export function attachModeKey(
 	const unsubscribe = onBorderStatus(pi, (status) => installed?.setBorderStatus(status));
 	const bindings = getKeybindings();
 	const previous = bindings.getUserBindings()[THINKING_CYCLE];
-	ctx.ui.setEditorComponent(factory);
+	slot.set(factory);
 	bindings.setUserBindings({ ...bindings.getUserBindings(), [THINKING_CYCLE]: [] });
 
 	return {
@@ -277,7 +280,7 @@ export function attachModeKey(
 		release() {
 			unsubscribe();
 			installed = undefined;
-			if (ctx.ui.getEditorComponent() === factory) ctx.ui.setEditorComponent(undefined);
+			if (slot.get() === factory) slot.set(undefined);
 			const current = bindings.getUserBindings()[THINKING_CYCLE];
 			if (!Array.isArray(current) || current.length > 0) return;
 			const restored = { ...bindings.getUserBindings() };
@@ -304,6 +307,8 @@ export function reseatModeKey(
 	tornDown: () => boolean,
 	defer: Defer,
 ): () => void {
+	const slot = hostEditorSlot<EditorFactory>(ui);
+	if (slot === undefined) return () => {};
 	let cancelled = false;
 	let cancelPending: (() => void) | undefined;
 	const arm = (): void => {
@@ -314,7 +319,7 @@ export function reseatModeKey(
 				arm();
 				return;
 			}
-			if (ui.getEditorComponent() === undefined) ui.setEditorComponent(factory);
+			if (slot.get() === undefined) slot.set(factory);
 		});
 	};
 	arm();

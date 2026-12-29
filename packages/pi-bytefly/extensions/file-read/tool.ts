@@ -13,7 +13,7 @@
 import { stat } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { routeRule } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { failedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
@@ -91,7 +91,7 @@ export function registerReadTool(pi: ExtensionAPI, deps: ReadToolDeps = {}): voi
 			try {
 				const args = params as ReadArgs;
 				const config = loadConfig(ctx.cwd);
-				const root = resolveEffectiveCwd(ctx.cwd);
+				const root = effectiveCwdOf(ctx);
 				const { display, abs } = resolveReadPath(root, args.path);
 
 				const format = detectFormat(display);

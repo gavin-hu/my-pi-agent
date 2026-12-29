@@ -174,6 +174,12 @@ A TUI surface is built from Pi's built-in design system and `lib/surface/tui/`, 
 keeps its list here: [`pi-bytefly/lib/surface/tui/README.md`](./packages/pi-bytefly/lib/surface/tui/README.md) is what a screen
 must do, and [`pi-bytefly/lib/README.md`](./packages/pi-bytefly/lib/README.md)'s `surface/tui/` row is every module in the kit.
 
+Extension event hooks need no catch-all wrapper for an unexpected throw: Pi's `ExtensionRunner`
+catches a handler's error and reports it through its own error path, so one failing hook does not
+take the turn or the other handlers down. A handler still contains failures of its own partial
+state — a listener that must settle or restore what it started — and returns `undefined` to leave
+the host's default behaviour in place.
+
 ## Tool and prompt surface
 
 Everything an extension puts in front of the model — `description`, `promptSnippet`,

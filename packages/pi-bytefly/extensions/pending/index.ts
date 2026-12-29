@@ -23,7 +23,7 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
-import { PENDING_NUDGE_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import { PENDING_NUDGE } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { createDrain } from "./drain.ts";
 
 export default function pending(pi: ExtensionAPI): void {
@@ -39,7 +39,7 @@ export default function pending(pi: ExtensionAPI): void {
 	 */
 	let off: (() => void) | undefined = arm();
 	function arm(): () => void {
-		return pi.events.on(PENDING_NUDGE_CHANNEL, () => drain.nudge());
+		return PENDING_NUDGE.on(pi, () => drain.nudge());
 	}
 
 	pi.on("session_start", () => {

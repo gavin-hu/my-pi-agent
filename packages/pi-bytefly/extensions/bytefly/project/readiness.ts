@@ -5,6 +5,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { ProjectReadiness, ReadinessAction } from "@gavin-hu/pi-bytefly/lib/base/project.ts";
+import { hostSettings } from "@gavin-hu/pi-bytefly/lib/host/capabilities.ts";
 import { noticeMessage, retainNewest, type NoticeMessage } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
 import { PROJECT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { ensureDeferredToolSearch } from "@gavin-hu/pi-bytefly/lib/host/tool-search.ts";
@@ -109,7 +110,7 @@ async function readinessOf(
 	ctx: Pick<ExtensionContext, "cwd" | "model">,
 	deps: ProjectReadinessDeps,
 ): Promise<ProjectReadiness> {
-	const settings = pi.getSettings?.() ?? {};
+	const settings = hostSettings(pi);
 	const model = ctx.model === undefined ? undefined : `${ctx.model.provider}/${ctx.model.id}`;
 	return readProjectReadiness(pi, {
 		cwd: ctx.cwd,

@@ -16,13 +16,13 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import type { Card } from "../board/card.ts";
 import { cardRef, holds, normalizeCardId } from "../board/card.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import { ARTIFACT_LANDED_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/artifacts.ts";
+import { ARTIFACT_LANDED } from "@gavin-hu/pi-bytefly/lib/host/artifacts.ts";
 import { planArtifactLanded } from "../artifact/event.ts";
 import type { Actor } from "../board/contract.ts";
 import { isPerson, landOwed, speaks } from "../board/sign.ts";
 import { type BoardAuthority, effectiveAuthority } from "../board/settings.ts";
 import { createExecRunner } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
-import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { createDeliver, type Deliver } from "../session/client.ts";
 import type { BoardSession } from "./session.ts";
 import type { CardOp } from "./answer.ts";
@@ -380,7 +380,7 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 	await seated.renew(holder);
 	const answer = await loaded.verb.landCard({
 		card,
-		cwd: resolveEffectiveCwd(ctx.cwd),
+		cwd: effectiveCwdOf(ctx),
 		reviewed,
 		run: createExecRunner(pi),
 		verb: loaded.verb,
@@ -409,7 +409,7 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 		resume: async (trunk) => {
 			if (card.landing?.sha !== reviewed.sha || card.landing.branch !== reviewed.branch) return undefined;
 			const proof = await landedChain(
-				{ read: store.read, root: () => resolveEffectiveCwd(ctx.cwd) },
+				{ read: store.read, root: () => effectiveCwdOf(ctx) },
 				card.id,
 				pi,
 				undefined,
@@ -448,7 +448,7 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 		const artifact = planArtifactLanded(held.planPath, answer.merge, held.landed?.at ?? Date.now(), me.label);
 		if (artifact !== undefined) {
 			try {
-				pi.events.emit(ARTIFACT_LANDED_CHANNEL, artifact);
+				ARTIFACT_LANDED.emit(pi, artifact);
 			} catch {
 				// A listener that answers with a throw is answered by nobody: the landing stands, and the
 				// plan it named keeps the close it last recorded.

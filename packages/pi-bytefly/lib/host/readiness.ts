@@ -8,8 +8,7 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { ReadinessItem } from "../base/project.ts";
-import { eventBusOf } from "./event-bus.ts";
-import { READINESS_COLLECT_CHANNEL, type ReadinessCollectEvent, type ReadinessCollectFacts } from "./events.ts";
+import { READINESS_COLLECT, type ReadinessCollectEvent, type ReadinessCollectFacts } from "./events.ts";
 
 /** One pack's answer: the row it owns for the facts base already read, or nothing. */
 export type ReadinessContributor = (facts: ReadinessCollectFacts) => ReadinessItem | undefined;
@@ -20,15 +19,13 @@ export function collectReadinessContributions(
 	facts: ReadinessCollectFacts,
 ): readonly ReadinessItem[] {
 	const rows: ReadinessItem[] = [];
-	const events = eventBusOf(pi);
-	if (typeof events?.emit !== "function") return rows;
 	const payload: ReadinessCollectEvent = {
 		facts,
 		add: (row: ReadinessItem) => {
 			rows.push(row);
 		},
 	};
-	events.emit(READINESS_COLLECT_CHANNEL, payload);
+	READINESS_COLLECT.emit(pi, payload);
 	return rows;
 }
 
@@ -37,12 +34,7 @@ export function registerReadinessContribution(
 	pi: Pick<ExtensionAPI, "events">,
 	contribute: ReadinessContributor,
 ): () => void {
-	const events = eventBusOf(pi);
-	if (typeof events?.on !== "function") return () => {};
-	return events.on(READINESS_COLLECT_CHANNEL, (data: unknown) => {
-		if (typeof data !== "object" || data === null) return;
-		const payload = data as Partial<ReadinessCollectEvent>;
-		if (typeof payload.add !== "function" || payload.facts === undefined) return;
+	return READINESS_COLLECT.on(pi, (payload) => {
 		const row = contribute(payload.facts);
 		if (row !== undefined) payload.add(row);
 	});

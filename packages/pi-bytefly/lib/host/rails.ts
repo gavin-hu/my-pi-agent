@@ -36,6 +36,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { accepted, type Channel, decodeVoid, defineChannel, isRecord, refused } from "./channel.ts";
 
 /** Rails in render order, top to bottom. */
 const RAIL_ORDER = ["goal", "todo", "where"] as const;
@@ -48,15 +49,21 @@ function channel(id: RailId): string {
 	return `my-pi-agent/rails-changed/${id}`;
 }
 
+const RAIL_CHANNELS: Readonly<Record<RailId, Channel<void>>> = {
+	goal: defineChannel<void>(channel("goal"), decodeVoid),
+	todo: defineChannel<void>(channel("todo"), decodeVoid),
+	where: defineChannel<void>(channel("where"), decodeVoid),
+};
+
 /** Announce that the rail at `id` changed. Call after `ctx.ui.setWidget(...)`. */
 export function announceRailChanged(pi: Pick<ExtensionAPI, "events">, id: RailId): void {
-	pi.events.emit(channel(id), undefined);
+	RAIL_CHANNELS[id].emit(pi, undefined);
 }
 
 /** Run `handler` whenever any rail above `id` announces; returns an unsubscribe. */
 export function onUpperRailChanged(pi: Pick<ExtensionAPI, "events">, id: RailId, handler: () => void): () => void {
 	const upper = RAIL_ORDER.slice(0, RAIL_ORDER.indexOf(id));
-	const unsubs = upper.map((rail) => pi.events.on(channel(rail), () => handler()));
+	const unsubs = upper.map((rail) => RAIL_CHANNELS[rail].on(pi, () => handler()));
 	return () => {
 		for (const unsub of unsubs) unsub();
 	};
@@ -65,9 +72,13 @@ export function onUpperRailChanged(pi: Pick<ExtensionAPI, "events">, id: RailId,
 /** EventBus channel: a dock screen opened (true) or closed (false). */
 const SCREEN_CHANNEL = "my-pi-agent/rails-screen";
 
+const SCREEN = defineChannel<boolean>(SCREEN_CHANNEL, (data) =>
+	typeof data === "boolean" ? accepted(data) : refused(),
+);
+
 /** Tell the rails whether a dock screen is open. */
 function setRailsSuppressed(pi: Pick<ExtensionAPI, "events">, suppressed: boolean): void {
-	pi.events.emit(SCREEN_CHANNEL, suppressed);
+	SCREEN.emit(pi, suppressed);
 }
 
 /** Run an async dock screen with every rail hidden; always restores afterwards. */
@@ -90,8 +101,8 @@ export function onRailsSuppressed(
 	onChange: (suppressed: boolean) => void,
 ): () => void {
 	let depth = 0;
-	return pi.events.on(SCREEN_CHANNEL, (data) => {
-		depth = Math.max(0, depth + (data === true ? 1 : -1));
+	return SCREEN.on(pi, (data) => {
+		depth = Math.max(0, depth + (data ? 1 : -1));
 		onChange(depth > 0);
 	});
 }
@@ -113,12 +124,18 @@ export interface BorderStatus {
 /** EventBus channel: the border status a long-running verb is in, or `undefined` for none. */
 const BORDER_CHANNEL = "my-pi-agent/border-status";
 
+const BORDER = defineChannel<BorderStatus | undefined>(BORDER_CHANNEL, (data) => {
+	if (data === undefined) return accepted(undefined);
+	if (!isRecord(data) || typeof data.text !== "string" || typeof data.brief !== "string") return refused();
+	return accepted({ text: data.text, brief: data.brief });
+});
+
 /**
  * Publish, or clear, the border status. `undefined` is the clear, and a clear nobody asked for
  * costs nothing: an editor with no status draws the row it was given.
  */
 export function setBorderStatus(pi: Pick<ExtensionAPI, "events">, status: BorderStatus | undefined): void {
-	pi.events.emit(BORDER_CHANNEL, status);
+	BORDER.emit(pi, status);
 }
 
 /** Run `onChange` on every published border status, cleared ones included; returns the unsubscribe. */
@@ -126,5 +143,5 @@ export function onBorderStatus(
 	pi: Pick<ExtensionAPI, "events">,
 	onChange: (status: BorderStatus | undefined) => void,
 ): () => void {
-	return pi.events.on(BORDER_CHANNEL, (data) => onChange(data as BorderStatus | undefined));
+	return BORDER.on(pi, onChange);
 }

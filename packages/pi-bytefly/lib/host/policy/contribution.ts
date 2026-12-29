@@ -8,7 +8,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { eventBusOf } from "../event-bus.ts";
+import { accepted, defineChannel, isRecord, refused } from "../channel.ts";
 import { ROUTE_EXEMPT } from "../routing.ts";
 import { EFFECTS, type Effect, type PolicyTable } from "./effect-table.ts";
 import type { Rule } from "./mode-stack.ts";
@@ -35,6 +35,12 @@ export interface PolicyContributionEvent {
 	add(contribution: PolicyContribution): void;
 }
 
+/** Policy contribution channel: base asks every loaded extension at session start. */
+export const POLICY_CONTRIBUTION = defineChannel<PolicyContributionEvent>(POLICY_CONTRIBUTION_CHANNEL, (data) => {
+	if (!isRecord(data) || typeof data.add !== "function") return refused();
+	return accepted(data as unknown as PolicyContributionEvent);
+});
+
 /** Merge contributions over base into one cached table. */
 export function buildPolicyTable(contributions: readonly PolicyContribution[] = []): PolicyTable {
 	const effects: Record<string, Effect> = { ...EFFECTS };
@@ -51,9 +57,7 @@ export function buildPolicyTable(contributions: readonly PolicyContribution[] = 
 /** Ask every loaded extension for its policy contribution, synchronously over `pi.events`. */
 export function collectPolicyContributions(pi: Pick<ExtensionAPI, "events">): readonly PolicyContribution[] {
 	const collected: PolicyContribution[] = [];
-	const events = eventBusOf(pi);
-	if (typeof events?.emit !== "function") return collected;
-	events.emit(POLICY_CONTRIBUTION_CHANNEL, {
+	POLICY_CONTRIBUTION.emit(pi, {
 		add: (contribution: PolicyContribution) => {
 			collected.push(contribution);
 		},
@@ -66,12 +70,7 @@ export function registerPolicyContribution(
 	pi: Pick<ExtensionAPI, "events">,
 	contribution: PolicyContribution,
 ): () => void {
-	const events = eventBusOf(pi);
-	if (typeof events?.on !== "function") return () => {};
-	return events.on(POLICY_CONTRIBUTION_CHANNEL, (data: unknown) => {
-		if (typeof data !== "object" || data === null) return;
-		const add = (data as { add?: unknown }).add;
-		if (typeof add !== "function") return;
-		add(contribution);
+	return POLICY_CONTRIBUTION.on(pi, (payload) => {
+		payload.add(contribution);
 	});
 }

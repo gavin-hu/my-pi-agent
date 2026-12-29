@@ -5,7 +5,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import type { Card } from "../board/card.ts";
 import type { BoardDeferred } from "../deferred.ts";
 import type { BoardSession } from "../card/session.ts";
@@ -72,7 +72,7 @@ export function createRoundGate(input: RoundGateDeps): RoundGate {
 		held: readonly Card[],
 	): Promise<string | undefined> => {
 		if (!required || !held.some((card) => card.lane === "execute")) return undefined;
-		const root = resolveEffectiveCwd(ctx.cwd);
+		const root = effectiveCwdOf(ctx);
 		if (treeNow?.root === root) return treeNow.premise;
 		const [{ repoStateFor }, { worktreePremise }] = await Promise.all([
 			deferred.repoState.get(),

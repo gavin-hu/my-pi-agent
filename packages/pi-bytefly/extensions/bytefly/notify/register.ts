@@ -18,7 +18,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { JOB_FINISHED_CHANNEL, type JobFinishedEvent } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import { JOB_FINISHED } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { DEFAULT_NOTIFY_CONFIG, loadNotifyConfig } from "./config.ts";
 import { defaultSeams, type NotifySeams, sendNotification } from "./dispatch.ts";
 import { formatInputBody, formatJobBody, formatTurnBody, sessionLabel } from "./format.ts";
@@ -28,13 +28,6 @@ import type { NotifyConfig } from "./types.ts";
 export interface NotifyDeps {
 	/** Replace the process/platform/stdout/execFile seams entirely. */
 	seams?: NotifySeams;
-}
-
-/** Narrow an untrusted bus payload to a job completion. */
-function isJobFinished(value: unknown): value is JobFinishedEvent {
-	if (!value || typeof value !== "object") return false;
-	const event = value as Partial<JobFinishedEvent>;
-	return typeof event.id === "string" && typeof event.label === "string" && typeof event.status === "string";
 }
 
 /** What the notify capability offers the rest of bytefly. */
@@ -68,8 +61,8 @@ export function registerNotify(pi: ExtensionAPI, deps: NotifyDeps = {}): NotifyH
 		busy = false;
 		while (unsubscribes.length > 0) unsubscribes.pop()?.();
 		unsubscribes.push(
-			pi.events.on(JOB_FINISHED_CHANNEL, (data) => {
-				if (!config.jobFinished || !isJobFinished(data)) return;
+			JOB_FINISHED.on(pi, (data) => {
+				if (!config.jobFinished) return;
 				fire(formatJobBody(data));
 			}),
 		);

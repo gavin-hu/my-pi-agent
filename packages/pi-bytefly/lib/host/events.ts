@@ -21,6 +21,7 @@
  */
 
 import type { ProjectRepo, ReadinessItem } from "../base/project.ts";
+import { accepted, defineChannel, isRecord, refused } from "./channel.ts";
 
 export { POLICY_CONTRIBUTION_CHANNEL, type PolicyContributionEvent } from "./policy/contribution.ts";
 export { SETTINGS_CONTRIBUTION_CHANNEL, type SettingsContributionEvent } from "./settings.ts";
@@ -191,3 +192,90 @@ export interface JobFinishedEvent {
 	/** Signal name for `killed`, else `null`. */
 	signal: string | null;
 }
+
+/**
+ * Readiness collect channel: base asks every loaded extension for its rows.
+ *
+ * A listener adds rows through the payload's `add`; the decoder refuses a payload without the door
+ * or the facts that answer it.
+ */
+export const READINESS_COLLECT = defineChannel<ReadinessCollectEvent>(READINESS_COLLECT_CHANNEL, (data) => {
+	if (!isRecord(data) || typeof data.add !== "function" || data.facts === undefined) return refused();
+	return accepted(data as unknown as ReadinessCollectEvent);
+});
+
+/** Nudge channel: one empty signal asks the pending drain to raise a turn. */
+export const PENDING_NUDGE = defineChannel<Record<string, never>>(PENDING_NUDGE_CHANNEL, () => accepted({}));
+
+/** Collect channel: the drain asks every source what it still owes. */
+export const PENDING_COLLECT = defineChannel<PendingCollectEvent>(PENDING_COLLECT_CHANNEL, (data) => {
+	if (!isRecord(data) || typeof data.add !== "function") return refused();
+	return accepted(data as unknown as PendingCollectEvent);
+});
+
+/** Settle channel: what a send reported, so a source marks only its own ids. */
+export const PENDING_SETTLE = defineChannel<PendingSettleEvent>(PENDING_SETTLE_CHANNEL, (data) => {
+	if (!isRecord(data)) return refused();
+	const { source, ids, woke } = data;
+	if (typeof source !== "string" || !Array.isArray(ids) || !ids.every((id) => typeof id === "string")) return refused();
+	if (typeof woke !== "boolean") return refused();
+	return accepted({ source, ids: ids as string[], woke });
+});
+
+const FINISHED_STATUSES: ReadonlySet<string> = new Set(["exited", "failed", "killed", "unknown"]);
+
+/** Job finished channel: one job reached a terminal state. */
+export const JOB_FINISHED = defineChannel<JobFinishedEvent>(JOB_FINISHED_CHANNEL, (data) => {
+	if (!isRecord(data)) return refused();
+	const { id, label, status, exitCode, signal } = data;
+	if (typeof id !== "string" || typeof label !== "string") return refused();
+	if (typeof status !== "string" || !FINISHED_STATUSES.has(status)) return refused();
+	if (!(typeof exitCode === "number" || exitCode === null)) return refused();
+	if (!(typeof signal === "string" || signal === null)) return refused();
+	return accepted({
+		id,
+		label,
+		status: status as FinishedJobStatus,
+		exitCode: exitCode as number | null,
+		signal: signal as string | null,
+	});
+});
+
+/** Subagent finished channel: one child run spent its tokens and exited. */
+export const SUBAGENT_FINISHED = defineChannel<SubagentFinishedEvent>(SUBAGENT_FINISHED_CHANNEL, (data) => {
+	if (!isRecord(data)) return refused();
+	const { agent, provider, model, input, output, cacheRead, cacheWrite, recordedCost, at, exitCode } = data;
+	if (typeof agent !== "string") return refused();
+	if (!(typeof provider === "string" || provider === null)) return refused();
+	if (!(typeof model === "string" || model === null)) return refused();
+	for (const value of [input, output, cacheRead, cacheWrite, recordedCost, exitCode]) {
+		if (typeof value !== "number" || !Number.isFinite(value)) return refused();
+	}
+	if (!(at === null || (typeof at === "number" && Number.isFinite(at)))) return refused();
+	return accepted({
+		agent,
+		provider: provider as string | null,
+		model: model as string | null,
+		input: input as number,
+		output: output as number,
+		cacheRead: cacheRead as number,
+		cacheWrite: cacheWrite as number,
+		recordedCost: recordedCost as number,
+		at: at as number | null,
+		exitCode: exitCode as number,
+	});
+});
+
+/** Worktree changed channel: the session's active tree moved. */
+export const WORKTREE_CHANGED = defineChannel<WorktreeChangedEvent>(WORKTREE_CHANGED_CHANNEL, (data) => {
+	if (!isRecord(data) || typeof data.active !== "boolean") return refused();
+	if (data.path !== undefined && typeof data.path !== "string") return refused();
+	if (data.branch !== undefined && typeof data.branch !== "string") return refused();
+	if (data.borrowed !== undefined && typeof data.borrowed !== "boolean") return refused();
+	return accepted({
+		active: data.active,
+		...(data.path === undefined ? {} : { path: data.path }),
+		...(data.branch === undefined ? {} : { branch: data.branch }),
+		...(data.borrowed === undefined ? {} : { borrowed: data.borrowed }),
+	});
+});

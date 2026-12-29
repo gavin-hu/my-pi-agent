@@ -9,7 +9,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { loadConfig, type RewindConfig } from "../config/config.ts";
 import { createRewindRunner, repoRoot, revParse, type RunGit } from "../transport/git.ts";
 import { createOperationQueue } from "../transport/queue.ts";
@@ -71,7 +71,7 @@ export function createRuntime(pi: ExtensionAPI): RewindRuntime {
 	// Staging operations share one per-process temporary index file, so two of them must not interleave.
 	const queue = createOperationQueue();
 
-	const effectiveCwd = (ctx: ExtensionContext): string => resolveEffectiveCwd(ctx.cwd);
+	const effectiveCwd = (ctx: ExtensionContext): string => effectiveCwdOf(ctx);
 
 	const rootFor = async (ctx: ExtensionContext): Promise<string | undefined> => {
 		const cwd = effectiveCwd(ctx);

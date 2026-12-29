@@ -10,8 +10,8 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { createExecRunner, type RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { setChip, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
-import { ENV_BRANCH, ENV_CHECKOUT, ENV_ROOT, worktreeRoot } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
-import { WORKTREE_CHANGED_CHANNEL, type WorktreeChangedEvent } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import { bindWorktree, ENV_BRANCH, ENV_CHECKOUT, ENV_ROOT, worktreeRoot } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { WORKTREE_CHANGED, type WorktreeChangedEvent } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { loadConfig, type WorktreeConfig } from "./config.ts";
 import { sessionLockReason, type LockSelf } from "./git.ts";
 import type { WorktreeState } from "./state.ts";
@@ -36,6 +36,10 @@ export interface WorktreeRuntime {
 	getRoot(): string;
 	setBaseCwd(cwd: string): void;
 
+	/** The session this registration serves, so in-process worktree reads stay per-session. */
+	setSession(sessionId: string | undefined): void;
+	getSession(): string | undefined;
+
 	/** Overridden tools whose effective implementation is not ours, because skipOverrides excluded them. */
 	getInactiveOverrides(): string[];
 	setInactiveOverrides(names: string[]): void;
@@ -57,13 +61,14 @@ export interface WorktreeRuntime {
 	lockSelfFor(ctx: ExtensionContext): LockSelf;
 	lockReasonFor(ctx: ExtensionContext): string;
 	publishWorktree(state: WorktreeState | null): void;
-	applyWorktreeEnv(state: WorktreeState | null): void;
+	applyWorktreeEnv(state: WorktreeState | null, sessionId?: string): void;
 }
 
 /** Create the state and seams one registration owns. */
 export function createWorktreeRuntime(pi: ExtensionAPI): WorktreeRuntime {
 	let active: WorktreeState | null = null;
 	let baseCwd: string | undefined;
+	let sessionId: string | undefined;
 	let inactiveOverrides: string[] = [];
 	let gitignoreOffered = false;
 	let unverifiableCommands = 0;
@@ -86,10 +91,14 @@ export function createWorktreeRuntime(pi: ExtensionAPI): WorktreeRuntime {
 		setActive: (state) => {
 			active = state;
 		},
-		getRoot: () => worktreeRoot() ?? baseCwd ?? process.cwd(),
+		getRoot: () => worktreeRoot(sessionId) ?? baseCwd ?? process.cwd(),
 		setBaseCwd: (cwd) => {
 			baseCwd = cwd;
 		},
+		setSession: (next) => {
+			sessionId = next;
+		},
+		getSession: () => sessionId,
 		getInactiveOverrides: () => inactiveOverrides,
 		setInactiveOverrides: (names) => {
 			inactiveOverrides = names;
@@ -127,12 +136,22 @@ export function createWorktreeRuntime(pi: ExtensionAPI): WorktreeRuntime {
 				const event: WorktreeChangedEvent = state
 					? { active: true, path: state.path, branch: state.branch, borrowed: !!state.borrowed }
 					: { active: false };
-				pi.events.emit(WORKTREE_CHANGED_CHANNEL, event);
+				WORKTREE_CHANGED.emit(pi, event);
 			} catch {
 				// Event bus is optional.
 			}
 		},
-		applyWorktreeEnv: (state) => {
+		applyWorktreeEnv: (state, targetSession = sessionId) => {
+			// Session-scoped path: in-process readers use this binding, and the env mirror is
+			// republished for child processes. A test or caller with no session keeps the
+			// original process-wide mirror rule.
+			if (targetSession !== undefined) {
+				bindWorktree(
+					targetSession,
+					state ? { root: state.path, branch: state.branch, checkout: state.repoRoot } : null,
+				);
+				return;
+			}
 			if (state && !state.borrowed) {
 				process.env[ENV_ROOT] = state.path;
 				process.env[ENV_MAIN] = state.repoRoot;

@@ -16,6 +16,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import pkg from "../../../package.json";
+import { hostSettings, recordHostPatchSupport } from "@gavin-hu/pi-bytefly/lib/host/capabilities.ts";
 import { isOffline } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import {
 	isFresh,
@@ -101,7 +102,7 @@ export function registerUpdate(pi: ExtensionAPI, updates: UpdateSource, deps: Up
 	const activeCheck = (): PackageUpdateCheck => suppression?.check ?? fallbackCheck;
 
 	/** Identity of the settings a snapshot is read under. */
-	const keyFor = (ctx: ExtensionContext): string => updateCacheKey(ctx.cwd, pi.getSettings?.()?.packages);
+	const keyFor = (ctx: ExtensionContext): string => updateCacheKey(ctx.cwd, hostSettings(pi).packages);
 
 	/** A cache write never turns a read into a failed check. */
 	const writeCache = (entry: UpdateCacheEntry): void => {
@@ -183,6 +184,7 @@ export function registerUpdate(pi: ExtensionAPI, updates: UpdateSource, deps: Up
 		// Only the TUI installs the host shim and posts a notice.
 		if (ctx.mode !== "tui") return;
 		suppression ??= await suppress();
+		recordHostPatchSupport("package-updates", suppression.supported);
 		if (!suppression.supported && !warned) {
 			warned = true;
 			pi.sendMessage(hostPatchFallbackNotice("package updates", "checkForAvailableUpdates"));

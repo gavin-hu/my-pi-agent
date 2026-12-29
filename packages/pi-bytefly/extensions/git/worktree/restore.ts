@@ -8,6 +8,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { sessionIdOf } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { adoptedState, linkedWorktreeAt } from "./adopt.ts";
 import { checkCheckout, claimLock, liveLockSentence, unlockWorktree } from "./git.ts";
@@ -113,9 +114,10 @@ export async function reconcileSessionTree(runtime: WorktreeRuntime, ctx: Extens
 	}
 	runtime.clearConfigCache();
 	runtime.setBaseCwd(ctx.cwd);
+	runtime.setSession(sessionIdOf(ctx));
 
 	const state = await reconcileWorktree(runtime, ctx);
-	runtime.applyWorktreeEnv(state);
+	runtime.applyWorktreeEnv(state, sessionIdOf(ctx));
 	runtime.publishWorktree(state);
 	if (state) runtime.setStatus(ctx, `${GLYPHS.worktree} ${worktreeLabel(state)}`);
 	else runtime.setStatus(ctx, undefined);

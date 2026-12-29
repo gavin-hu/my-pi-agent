@@ -48,7 +48,7 @@ describe("the browse door following a worktree", () => {
 	test("a stale re-root cannot overwrite a newer root", async () => {
 		let command: ((args: string, ctx: ExtensionContext) => unknown) | undefined;
 		let sessionStart: SessionStart | undefined;
-		const worktree: Array<() => void> = [];
+		const worktree: Array<(event: unknown) => void> = [];
 		const pi = {
 			registerCommand: (_name: string, spec: { handler: (args: string, ctx: ExtensionContext) => unknown }) => {
 				command = spec.handler;
@@ -57,7 +57,7 @@ describe("the browse door following a worktree", () => {
 				if (event === "session_start") sessionStart = handler as SessionStart;
 			},
 			events: {
-				on: (_channel: string, handler: () => void) => {
+				on: (_channel: string, handler: (event: unknown) => void) => {
 					worktree.push(handler);
 					return () => undefined;
 				},
@@ -109,9 +109,9 @@ describe("the browse door following a worktree", () => {
 		expect(worktree).toHaveLength(1);
 
 		ctx.cwd = dirs[1] ?? "";
-		for (const listener of worktree) listener();
+		for (const listener of worktree) listener({ active: true, path: dirs[1] });
 		ctx.cwd = dirs[2] ?? "";
-		for (const listener of worktree) listener();
+		for (const listener of worktree) listener({ active: true, path: dirs[2] });
 		for (let turn = 0; turn < 100; turn += 1) {
 			if (entries(dirs[1] ?? "").length > 0 && entries(dirs[2] ?? "").length > 0) break;
 			await flush();
@@ -134,7 +134,7 @@ describe("the browse door following a worktree", () => {
 	test("a later session context drives follow and notifications", async () => {
 		let command: ((args: string, ctx: ExtensionContext) => unknown) | undefined;
 		let sessionStart: SessionStart | undefined;
-		let worktree: (() => void) | undefined;
+		let worktree: ((event: unknown) => void) | undefined;
 		const pi = {
 			registerCommand: (_name: string, spec: { handler: (args: string, ctx: ExtensionContext) => unknown }) => {
 				command = spec.handler;
@@ -143,7 +143,7 @@ describe("the browse door following a worktree", () => {
 				if (event === "session_start") sessionStart = handler as SessionStart;
 			},
 			events: {
-				on: (_channel: string, handler: () => void) => {
+				on: (_channel: string, handler: (event: unknown) => void) => {
 					worktree = handler;
 					return () => undefined;
 				},
@@ -190,7 +190,7 @@ describe("the browse door following a worktree", () => {
 		await command("", first);
 		expect(opened).toHaveLength(1);
 		await sessionStart?.(undefined, second);
-		worktree?.();
+		worktree?.({ active: true, path: dirs[1] });
 		for (let turn = 0; turn < 100 && !reroots.includes(dirs[1] ?? ""); turn += 1) await flush();
 
 		expect(reroots).toEqual([dirs[1]]);

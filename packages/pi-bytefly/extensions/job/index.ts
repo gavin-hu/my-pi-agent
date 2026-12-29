@@ -10,8 +10,7 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
-import { JOB_FINISHED_CHANNEL, type JobFinishedEvent } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
-import { type PendingBurst } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import { JOB_FINISHED, type JobFinishedEvent, type PendingBurst } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { registerPendingChannel } from "@gavin-hu/pi-bytefly/lib/host/pending-source.ts";
 import { ensureDeferredToolSearch } from "@gavin-hu/pi-bytefly/lib/host/tool-search.ts";
 import { registerCommands } from "./commands.ts";
@@ -97,7 +96,7 @@ export default function jobs(pi: ExtensionAPI, deps: JobsDeps = {}): void {
 			// runtime only knows the callback, never the channel.
 			runtime.onComplete = (job) => {
 				try {
-					pi.events.emit(JOB_FINISHED_CHANNEL, toFinishedEvent(job));
+					JOB_FINISHED.emit(pi, toFinishedEvent(job));
 				} catch {
 					// The event bus is optional.
 				}

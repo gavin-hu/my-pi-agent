@@ -26,7 +26,7 @@
 import { basename } from "node:path";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isInside } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
-import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { sessionIdOf, worktreeRoot } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { settingsRootFor } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 import { loadConfig } from "./config.ts";
 import { claimLock, listManagedWorktrees, replacedSessionOf, unlockWorktree } from "./git.ts";
@@ -78,7 +78,7 @@ function reconciled(
  */
 export async function reconcileOwnLocks(runtime: WorktreeRuntime, ctx: ExtensionContext): Promise<string | undefined> {
 	const self = runtime.lockSelfFor(ctx);
-	const standing = process.env[ENV_ROOT];
+	const standing = worktreeRoot(sessionIdOf(ctx));
 	const deadline = { timeoutMs: RECONCILE_GIT_MS };
 	// The repository key is two more git calls on the same start, and `repo-key.ts` is shared, so the
 	// deadline rides the host it reads rather than a parameter every caller would have to pass.

@@ -30,7 +30,7 @@ import { realpathSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve, sep } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { effectiveCwdOf, isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { retainNewest } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
 import { type RouteMatch, routeNudge, routeOf, routeRules } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { BASH_TOOL, JOB_TOOL, POWERSHELL_TOOL, TOOL_SEARCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
@@ -65,7 +65,7 @@ export default function capability(pi: ExtensionAPI): void {
 	/** Route tools already reminded this session, so a habit of bash git is answered once per tool. */
 	const nudged = new Set<string>();
 	const environmentFor = async (ctx: { cwd: string }): Promise<string> => {
-		const root = resolveEffectiveCwd(ctx.cwd);
+		const root = effectiveCwdOf(ctx);
 		if (envCache !== undefined && envCache.root === root) return envCache.line;
 		try {
 			const { repoStateFor } = await import("@gavin-hu/pi-bytefly/lib/host/git/read.ts");
@@ -92,7 +92,7 @@ export default function capability(pi: ExtensionAPI): void {
 		if (!state.gate || state.snippets) return undefined;
 		const command = commandOf(event.toolName, event.input);
 		if (command === undefined) return undefined;
-		const workspace = resolveEffectiveCwd(ctx.cwd);
+		const workspace = effectiveCwdOf(ctx);
 		const fragment = fragmentOf(command, { exists: existsIn(workspace), temporary: temporaryIn(workspace) });
 		if (fragment === undefined) return undefined;
 		// The tools this call can actually reach, read per call: a refusal names a reader only when the
