@@ -6,6 +6,80 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-29
+
+### Added
+
+- `rewind`: `/rewind <id>` restores any stored snapshot and `/rewind --undo` restores the newest pre-restore safety snapshot, both code-only through the shared plan, subset, confirm and safety-snapshot flow; a cancelled conversation rewind names the undo when code already moved.
+
+- `code`: a deferred, read-only `code` tool wraps the local CodeGraph CLI (`explore`, `node`, `search`, `files`, `callers`, `callees`, `impact`, `implementations`, `affected`, `cycles`, `status`) with typed argv, structured output, capped progress and refusals; index init and sync are lazy and opt-in through `code.autoIndex` (`ask`/`on`/`off`) and `code.autoSync`, follow the active worktree, and are skipped in plan mode and read-only children, and the tool joins capability routing, the read-only subagent roster and the pack manifests.
+
+- `git`: the tool gains a `merge` action and safe local branch deletion (`branch` with `delete: true`), `status` lists every untracked file, and actionable failures carry a structured `hint` naming the next step.
+
+- `team`: dispatch closes its loop — candidates respect `wip.perOwner`, a lost or quiet target is re-targeted from durable ledger state, parked role asks are re-filed from a dead target's inbox, and exhausted chains escalate — and an independent reviewer must be a team member whose sign records its own fresh verification run instead of reusing the presented one.
+
+- `todo`: the tool accepts `action` `add` and `update` over `replace`, appending rows or replacing those matched by content and validating the merged list without touching the stored list on refusal; `planStep` leaves the model input while results keep the full list.
+
+- `codebase`: the review handoff — sent comments, pending notices and settles — survives `/resume` and `/tree` through one branch-persisted ledger, and `code_review` is classified as session state.
+
+- `bytefly`: a one-time transcript notice warns when bytefly's host update or release patch falls back to inert.
+
+### Changed
+
+- `package`: the toolchain moves to Bun 1.5.0 with aligned `@types/bun`, and the type check uses Bun's incremental checker.
+
+- `ci`: the check workflow reads the Bun version from `package.json` and caches Bun dependency downloads.
+
+- `tools`: `job`, `project`, `open_path` and `code_review` register behind `tool_search` instead of directly, keeping their schemas out of every turn until loaded, while `subagent` and `worktree` stay direct.
+
+- `git`: `commit` commits the staged index when `paths` is omitted and stages named paths (including new files) when given with a 512-path bound; `amend` names its HEAD precondition `expectedHead`, and `push` defaults `ref` to the current branch and names its remote lease `expectedRemote`.
+
+- `worktree`: a worktree switch is one session-scoped workspace — the active binding restores on `/tree` as on start, project, capability, job and subagent read the active workspace root, relative cwd values resolve there and escapes are refused.
+
+- `site`: the landing page maps "Why" to the four packs with a Claude Code alternative lede, adds a Questions FAQ, section anchors and a one-row mobile nav, turns Quick start into a first planned task, gives copy buttons distinct accessible names and a polite live region, drops unreferenced screenshots and serves the WeChat phone shot as WebP.
+
+- `team`: the team package is regrouped by subject with its oversized factories and modules split, its browser client loaded from JS source modules, its static entry graph and line budgets ratcheted, and its mail, entry, notice and Mails surfaces covered by beside-path suites without behavior change.
+
+- `bytefly`: the package's shared seams are consolidated (one shell grammar, one process-env overlay around exec, injected per-registration worktree runtime, one atomic write path), the job daemon and plan/git leaf modules are split, and the served plan client shares one canonical DOM contract.
+
+- `codebase`: review routing and client code are de-duplicated, config and legacy sections are read in one pass, and browse and review clients are served from source files with one DOM contract and one request envelope.
+
+- `wechat`: the extension is reorganized into one lifecycle controller, one state store, one owner-identity accessor, a per-connection graph and a unified outbound delivery surface with no wire-protocol or config change.
+
+- `packages`: import-cycle and renamed-helper-copy gates widen to every pack, the base lib inventory and subpath targets are enforced, and shared numeric, result and text helpers are deduplicated.
+
+- `docs`: the base README documents rewind scopes, snapshot undo and config, and both entry READMEs name the `codegraph` PATH prerequisite for the `code` tool.
+
+### Fixed
+
+- `rewind`: snapshots are classified per tool call (git write verbs snapshot while session and remote calls do not), wake runs record a null conversation anchor, NUL, quoted and Unicode paths parse with `-z`, busy state is rechecked before apply, and the path picker draws per-file checkboxes with k/n directory counts and the timeline focus wraps its focused prompt.
+
+- `site`: the macOS title bar height and terminal window padding match the hero shot, the WeChat phone screenshot sizes itself in WebKit, and the hero shots and 1200x630 Open Graph card are refreshed for the page and Pi 1.12.0.
+
+- `plan`: `write` returns every section shape fault the review reports in one refusal, plan mode refuses `todo` and `goal` calls while planning, and spliced client bodies stay free of runtime imports.
+
+- `goal`: a successful `done` exposes `openTodos` in details and structured content, and a refused call names the action it attempted instead of reporting `clear`.
+
+- `question`: question text, option labels and descriptions are bounded, and the header clips to 12 display columns instead of code points.
+
+- `code`: index layout honors `CODEGRAPH_DIR` and WSL2 `.codegraph-wsl`, init from a subdirectory targets the checkout root, a failed sync keeps the root dirty for retry, skipped maintenance warns when a dirty index is stale, unknown plan mode fails closed, successful calls surface bounded stderr warnings, and expanded output renders every capped row.
+
+- `subagent`: workflow rollups count only settled steps and report failed, skipped and not-reached separately; rejected `steps` calls report workflow mode; fan-out items dropped by the run budget emit a note per affected step; pre-spawn validation refuses references the graph cannot resolve; unknown-agent results carry `finishedAt`, and the output schema parity and budget docs are guarded.
+
+- `codebase`: a stale worktree re-root is ignored after a newer one, and review loads fail honestly instead of reusing an empty part without a session context.
+
+- `bytefly`: the repository-identity memo drops stale negative probes after `project` activates git, a stale dock unregister no longer clears a replacement chrome panel, and the footer keeps the repository checkout's path and tracking branch while a worktree is active.
+
+- `git`: `branch` delete refusals name the accepted fields clearly.
+
+### Security
+
+- `rewind`: `refNamespace` is clamped under `refs/pi/`, unmarked refs are never swept, and `max` clamps to at least one snapshot, so a malformed config cannot list or delete branches.
+
+- `capability`: the shell gate and worktree guard share one shell grammar and wrapper table that unwraps `doas`, `builtin`, `stdbuf` and `caffeinate`, closing wrapper-smuggled commands.
+
+- `code`: `init` suppresses the CLI's noninteractive watch fallback so it cannot install git hooks outside the index directory.
+
 ## [0.39.0] - 2026-12-27
 
 ### Added
@@ -10520,7 +10594,8 @@ one installable Pi package.
   the worktree it ran in, and the rewind end-to-end test seeds its snapshot with
   the native repo root.
 
-[Unreleased]: https://github.com/gavin-hu/my-pi-agent/compare/v0.39.0...HEAD
+[Unreleased]: https://github.com/gavin-hu/my-pi-agent/compare/v0.40.0...HEAD
+[0.40.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.37.1...v0.38.0
 [0.37.1]: https://github.com/gavin-hu/my-pi-agent/compare/v0.37.0...v0.37.1
