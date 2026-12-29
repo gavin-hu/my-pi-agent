@@ -27,15 +27,16 @@ directory's `settings.json` and the project's `.pi/settings.json`.
 | Agents | the `[project readiness]` `agents` row, or a `read` of the root instruction files (`AGENTS.override.md`, `AGENTS.md`, `AGENTS.MD`, `CLAUDE.md`, `CLAUDE.MD`) | no instruction file exists at the project root | invoke the `init` skill (or `/skill:init`); it writes after plan approval |
 | Verify | the `[project readiness]` `verify` row, `.pi/bytefly.json`'s `project.check`, and the manifest script | no check command is found, or a detected manifest script is not recorded (`unknown`) | no command: ask the user for the check command, then call `project` with `action: verify` and `command`; detected but unrecorded: call `project` with `action: verify` after one confirmation; or name `verify` in the contract |
 | Environment | the `[project readiness]` `git` row, `/capability`, or the `env` line in the injected capability block | the line says `none` or `unborn` while the work names a `team`, `card`, `worktree` or landing call, or says `no-git` (no runnable git on PATH) | `no-git`: install git, then restart Pi; otherwise call the `project` tool with `action: git` after one confirmation, or keep the work to `plan`/`todo` where no git project exists |
+| Capability | `/capability` and the `policy`/`sandbox` lines in the injected capability block | no profile is printed, or `policy`/`sandbox` is missing, or the profile is not `workspace`, `strict` or `off` | set the session with `/capability profile workspace` (or `strict`/`off`), or change the Capability profile row in `/bytefly`; `sandbox: none` means the host has no sandbox, so use a container or Gondolin when isolation is needed |
 | Team | the `[project readiness]` `team` row and your own tool roster | the team pack is loaded, the directory is a git repository, and `card`/`team` are not active | enable the team extension in `/bytefly` or `pi config`, then restart Pi; a solo board needs no join |
 | Recall | the `[MEMORY]` block's tail, and `memory({ action: "list" })` | a policy the store holds is absent from the block, or a stored note is neither shown nor named in the tail's counts | `memory` verbs for one note; the store file by hand for the rest |
 | Seat | `team({ action: "state" })` | OWED names a signature the pen has not sent | `/board sign <id>` at the keyboard, or `card sign <id>` where the pen is the seat's |
 | Cards | `card({ action: "list" })` | a card reads execute, owes nobody a signature, and its owner has sat quiet past thirty minutes | the card's own verb: `card` close, `card` release, or `card` note |
 | Isolation | `worktree({ action: "list" })`, `git({ action: "status" })` | the session's checkout is detached, or its HEAD is not the branch its registry row records | `worktree` exit, then re-enter by path |
 
-Owners for the skip rule: Agents, Verify and Environment → `bytefly`; Recall → `memory`; Seat, Cards
-and Team → `team`; Isolation → `git`; Config → `bytefly`. Host and Load have no owning extension and
-never skip.
+Owners for the skip rule: Agents, Verify and Environment → `bytefly`; Capability → `capability`; Recall
+→ `memory`; Seat, Cards and Team → `team`; Isolation → `git`; Config → `bytefly`. Host and Load have no
+owning extension and never skip.
 
 ## Repo
 

@@ -39,6 +39,9 @@ export const ENV_DISABLED_EXTENSIONS = "PI_DISABLED_EXTENSIONS";
 /** Env var that turns off Pi's automatic network activity, including our own. */
 const ENV_OFFLINE = "PI_OFFLINE";
 
+/** Env var a child session inherits the parent's capability profile through. */
+export const ENV_CAPABILITY_PROFILE = "PI_CAPABILITY_PROFILE";
+
 /** What the environment says about one extension this session. */
 type ExtensionEnablement = "on" | "disabled";
 

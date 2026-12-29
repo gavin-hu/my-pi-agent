@@ -109,7 +109,7 @@ const ON_OFF: readonly SettingOption[] = [
  * the number following. Base alone holds fewer, and a facet's rows arrive only when that pack is
  * loaded.
  */
-export const MAX_SETTING_ROWS = 14;
+export const MAX_SETTING_ROWS = 15;
 
 /**
  * The base catalogue, in screen order.
@@ -231,6 +231,22 @@ export const BASE_SETTING_ROWS: readonly SettingDescriptor[] = [
 		json: "boolean",
 		options: ON_OFF,
 		config: { section: "job", path: ["wakeOnFinish"] },
+	},
+	{
+		id: "capability.profile",
+		group: "Session",
+		label: "Capability profile",
+		description:
+			"How risky shell effects are handled: workspace allows ordinary development commands and asks about outside writes, unpinned packages and network code; strict asks before any write, process or network call; off stops the gate. A project value can only tighten.",
+		source: "bytefly",
+		kind: "enum",
+		fallback: "workspace",
+		options: [
+			{ value: "workspace", label: "Workspace" },
+			{ value: "strict", label: "Strict" },
+			{ value: "off", label: "Off" },
+		],
+		config: { section: "capability", path: ["profile"] },
 	},
 	{
 		id: "rewind.autoSnapshots",

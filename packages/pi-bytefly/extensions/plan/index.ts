@@ -30,7 +30,13 @@ import {
 	PLAN_TOGGLE_REQUEST,
 	type PlanModeRequest,
 } from "@gavin-hu/pi-bytefly/lib/host/mode-entry.ts";
-import { collectPolicyContributions, type Policy } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import {
+	collectPolicyContributions,
+	policyGatePresent,
+	registerPolicyMode,
+	type Mode,
+	type Policy,
+} from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { QUESTION_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { clip } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import { setChip, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
@@ -40,7 +46,7 @@ import { PLAN_APPROVAL_SENTENCE } from "./doc/verbs.ts";
 import { createToolGate } from "./gate.ts";
 import { closeFromLanding, runStartPasses } from "./landing.ts";
 import { registerPlansCommand } from "./plans-command.ts";
-import { createPlanPolicy } from "./policy.ts";
+import { createPlanPolicy, planPolicyMode } from "./policy.ts";
 import { createPlanRuntime } from "./runtime.ts";
 import { registerToolTicks } from "./tool-ticks.ts";
 import { registerTools } from "./tools/register.ts";
@@ -129,6 +135,8 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	// Facets answer the policy bus at session start; until then base policy alone answers and every
 	// facet tool is conservatively unclassified.
 	let policy = createPlanPolicy(pi);
+	/** The active plan mode record the shared gate collects while planning. */
+	let activeMode: Mode | undefined;
 	const policyView: Pick<Policy, "allows" | "verdict"> = {
 		allows: (name) => policy.allows(name),
 		verdict: (name, input) => policy.verdict(name, input),
@@ -178,6 +186,9 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		const { ARTIFACT_LANDED } = await import("@gavin-hu/pi-bytefly/lib/host/artifacts.ts");
 		for (const unsubscribe of unsubscribes) unsubscribe();
 		unsubscribes.length = 0;
+		unsubscribes.push(
+			registerPolicyMode(pi, () => (runtime.isEnabled() && activeMode !== undefined ? [activeMode] : [])),
+		);
 		// The channel's own fact is the context it answers through; the rest of the guard — an object
 		// with a `respond` — is `answerOn`'s, here because four other listeners needed it too.
 		const answers = (request: PlanModeRequest): boolean => request.ctx !== undefined;
@@ -233,7 +244,9 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	};
 
 	pi.on("session_start", async (_event, ctx) => {
-		policy = createPlanPolicy(pi, collectPolicyContributions(pi));
+		const contributions = collectPolicyContributions(pi);
+		activeMode = planPolicyMode(contributions);
+		policy = createPlanPolicy(pi, contributions);
 		// `serve` keys the socket, the remembered port, and the pin by this id, and draws
 		// the port chip in the context it filed with it: a review that asks under another
 		// one gets a port nobody names.
@@ -269,6 +282,9 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	// in an in-flight request, and for the tools nobody knew about when the extension loaded.
 	pi.on("tool_call", async (event, ctx) => {
 		if (!runtime.isEnabled()) return undefined;
+		// The session's owning gate collects this mode when the capability extension is loaded; this
+		// gate stays as the fallback for a session that disabled it or loaded plan alone.
+		if (policyGatePresent(pi)) return undefined;
 		const reason = await gate.blockedReason(event.toolName, event.input, ctx);
 		return reason ? { block: true, reason } : undefined;
 	});

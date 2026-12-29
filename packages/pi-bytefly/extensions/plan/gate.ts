@@ -3,11 +3,13 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { notReadOnly, type Policy } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import { notReadOnly, type AskGate, type Policy } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { PLAN_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import type { AskGate } from "./ask.ts";
 import { PLAN_REFUSAL_PREFIX, planAskSubject } from "./policy.ts";
 import type { PlanRuntime } from "./runtime.ts";
+
+/** The custom entry a plan-mode session yes has always been recorded in. */
+export const PLAN_ASK_ENTRY = "plan-mode-ask";
 
 /** The one blocking decision a tool call gets while plan mode is on. */
 export interface ToolGate {
@@ -23,7 +25,13 @@ export function createToolGate(
 	// make outlive it. Loaded on the first call that needs it, so a session that never reaches the ask
 	// tier pays nothing for the dialog and the extension's static graph keeps its budget.
 	let askGate: Promise<AskGate> | undefined;
-	const ask = (): Promise<AskGate> => (askGate ??= import("./ask.ts").then((module) => module.createAskGate(pi)));
+	const ask = (): Promise<AskGate> =>
+		(askGate ??= import("@gavin-hu/pi-bytefly/lib/host/policy.ts").then((module) =>
+			module.createAskGate(pi, {
+				entry: PLAN_ASK_ENTRY,
+				title: (call) => `Planning: ${call}`,
+			}),
+		));
 
 	/**
 	 * Why a tool call is blocked while planning, or undefined when it may proceed. One answer: the

@@ -1,25 +1,10 @@
 /**
- * The register's own invariants: the install lines are usable, the contract is an index rather than an
- * inventory, and the hint a refusal carries is the register's.
- *
- * The shape pin is the one that matters now. The contract used to print a roster of the session's
- * tools, and a hand-kept copy of a list the harness owns drifts — it named five tools a session did
- * not have. So the suite holds the copy gone: five lines, three labels, and no `tools` line for one
- * to grow back on.
+ * The register's own invariants: the install lines are usable and the contract is a short index
+ * naming the policy door, the programs worth installing, and no session tool roster.
  */
 
 import { describe, expect, test } from "bun:test";
-import {
-	COMMANDS,
-	contractText,
-	environmentLine,
-	hintFor,
-	installLine,
-	MAX_TOOL_HINTS,
-	READ_TOOLS,
-	readTools,
-	REFUSED_LINE,
-} from "./register.ts";
+import { COMMANDS, contractText, environmentLine, installLine } from "./register.ts";
 
 describe("the environment line", () => {
 	test("names the non-git directory as still open to plan and todo", () => {
@@ -57,9 +42,9 @@ describe("the contract", () => {
 		expect(text.length).toBeLessThanOrEqual(1_100);
 	});
 
-	test("is the header, the refused families, the installs and the door — and nothing else", () => {
+	test("is the header, the policy row, the installs and the door — and nothing else", () => {
 		expect(lines.length).toBe(5);
-		for (const label of ["refused", "missing", "escape"]) {
+		for (const label of ["policy", "missing", "escape"]) {
 			expect(lines.filter((line) => line.startsWith(label)).length).toBe(1);
 		}
 	});
@@ -72,15 +57,9 @@ describe("the contract", () => {
 		for (const command of COMMANDS) expect(text.includes(command.name)).toBe(true);
 	});
 
-	test("names the two escapes the command offers", () => {
-		expect(text.includes("/capability snippets")).toBe(true);
-		expect(text.includes("/capability off")).toBe(true);
-	});
-
-	test("represents every refused family, so the contract is not narrower than the gate", () => {
-		for (const cue of ["-c", "sed -i", "redirect", "curl|sh", "npx", "wrappers", "find /"]) {
-			expect(REFUSED_LINE.includes(cue), cue).toBe(true);
-		}
+	test("names the profile and explain doors", () => {
+		expect(text.includes("/capability profile")).toBe(true);
+		expect(text.includes("/capability explain")).toBe(true);
 	});
 });
 
@@ -145,81 +124,7 @@ describe("the install lines", () => {
 		expect(new Set(names).size).toBe(names.length);
 	});
 
-	test("every verb is one line, because it is read in a refusal", () => {
+	test("every verb is one line, because it is read in a repair", () => {
 		expect(COMMANDS.filter((row) => row.verb.includes("\n"))).toEqual([]);
-	});
-});
-
-describe("the tools a refusal may name", () => {
-	const names = (available: readonly string[]) => readTools(available).map((row) => row.tool);
-
-	test("keeps table order, whatever order the session lists its tools in", () => {
-		expect(names(["grep", "read", "find"])).toEqual(["read", "grep", "find"]);
-	});
-
-	test("drops every row the session does not offer", () => {
-		expect(names(["read"])).toEqual(["read"]);
-		expect(names(["bash", "edit", "write"])).toEqual([]);
-	});
-
-	test("answers at most MAX_TOOL_HINTS, so the line stays one row", () => {
-		const all = READ_TOOLS.map((row) => row.tool);
-		expect(names(all).length).toBe(MAX_TOOL_HINTS);
-		expect(names(all)).toEqual(all.slice(0, MAX_TOOL_HINTS));
-	});
-
-	test("gives every row a phrase, because a row with none prints a bare name", () => {
-		expect(READ_TOOLS.filter((row) => row.phrase.trim() === "" || row.tool.trim() === "")).toEqual([]);
-	});
-
-	test("names no tool twice", () => {
-		const tools = READ_TOOLS.map((row) => row.tool);
-		expect(new Set(tools).size).toBe(tools.length);
-	});
-
-	test("holds a tool and a verb, never a keyword a command could match", () => {
-		// #1611's dictionary matched words in the refused command; a row here is a tool name, which the
-		// filter checks against the session's set and the command's text can never reach.
-		for (const row of READ_TOOLS) expect(row.phrase.startsWith("to ")).toBe(true);
-	});
-});
-
-describe("the install line a refusal carries", () => {
-	test("is found for the program the command was about", () => {
-		const row = hintFor("python3 -c 'resize(\"a.png\", 10, 10)'");
-		expect(row?.name).toBe("magick");
-		expect(row === undefined ? undefined : installLine(row, "darwin")).toBe("brew install imagemagick");
-	});
-
-	test("finds each row this card added by its own subject", () => {
-		const rows: readonly (readonly [string, string])[] = [
-			["python3 -c 'rg through the tree'", "rg"],
-			["python3 -c 'open a pull request'", "gh"],
-			["python3 -c 'query(sqlite, q)'", "sqlite3"],
-			["python3 -c 'to_postscript(f)'", "gs"],
-			["python3 -c 'run shellcheck(f)'", "shellcheck"],
-			["python3 -c 'draw(graphviz, g)'", "dot"],
-		];
-		for (const [command, name] of rows) expect(hintFor(command)?.name).toBe(name);
-	});
-
-	test("is the only answer the register gives, so a tool subject finds nothing", () => {
-		// A document is `read_doc`'s job, and this register no longer knows the name: the session's
-		// tools are the harness's to print, and a refusal must not promise one it may not have.
-		expect(hintFor("python3 -c 'print(open(\"report.pdf\").read())'")).toBeUndefined();
-	});
-
-	test("finds nothing in a program that is about nothing in the table", () => {
-		expect(hintFor("python3 -c 'print(1 + 1)'")).toBeUndefined();
-	});
-
-	test("does not read ordinary prose as a subject word", () => {
-		for (const word of ["lint", "search", "convert", "database", "issue", "diagram", "resize", "transcode"]) {
-			expect(hintFor(`python3 -c 'print("${word}")'`), word).toBeUndefined();
-		}
-	});
-
-	test("matches a word, not a word's inside", () => {
-		expect(hintFor("python3 -c 'import pdfium'")).toBeUndefined();
 	});
 });

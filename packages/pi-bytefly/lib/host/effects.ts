@@ -24,3 +24,42 @@ const EFFECT_CLASSES = ["none", "session", "record", "tree", "remote", "process"
 
 /** One surface a call can land on. */
 export type EffectClass = (typeof EFFECT_CLASSES)[number];
+
+/** Where a path argument lands, for a policy that reads effects rather than spellings. */
+export type PathScope = "workspace" | "temp" | "system" | "outside" | "secret";
+
+/** Where the code a process runs came from. */
+export type ProcessOrigin = "program" | "workspace-script" | "inline" | "external" | "remote-content" | "unknown";
+
+/** One effect a call has, named by what it touches and where. */
+export type EffectAtom =
+	| { kind: "fs.read" | "fs.write" | "fs.delete"; path: string; scope: PathScope }
+	| { kind: "process.exec"; program: string; origin: ProcessOrigin; privileged?: boolean }
+	| { kind: "package.run"; program: string; pinned: boolean }
+	| { kind: "net.read" | "net.write"; host?: string }
+	| { kind: "git.remote"; forced?: boolean }
+	| { kind: "resource.walk"; root: "disk" }
+	| { kind: "unknown"; why: string };
+
+/** The stable one-line spelling of an effect atom, for verdicts, explanations and deduplication. */
+export function atomLabel(atom: EffectAtom): string {
+	switch (atom.kind) {
+		case "fs.read":
+		case "fs.write":
+		case "fs.delete":
+			return `${atom.kind}(${atom.scope}) ${atom.path}`;
+		case "process.exec":
+			return `process.exec(${atom.origin}${atom.privileged === true ? ", privileged" : ""}) ${atom.program}`;
+		case "package.run":
+			return `package.run(${atom.pinned ? "pinned" : "unpinned"}) ${atom.program}`;
+		case "net.read":
+		case "net.write":
+			return atom.host === undefined ? atom.kind : `${atom.kind} ${atom.host}`;
+		case "git.remote":
+			return atom.forced === true ? "git.remote(forced)" : "git.remote";
+		case "resource.walk":
+			return `resource.walk(${atom.root})`;
+		case "unknown":
+			return `unknown(${atom.why})`;
+	}
+}
