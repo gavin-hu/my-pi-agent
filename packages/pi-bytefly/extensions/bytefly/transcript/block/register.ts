@@ -128,8 +128,6 @@ interface ListSummary {
 	count: number;
 	/** What one item is called on the call line. */
 	noun: string;
-	/** Rows the host's expanded body draws, so the collapsed note counts the truth. */
-	totalLines: number;
 }
 
 /** The plain text of a result's text blocks, as the host renderer reads it. */
@@ -159,7 +157,7 @@ function listSummary(
 	} else {
 		count = output === "(empty directory)" ? 0 : listLines.length;
 	}
-	return { count, noun: toolName === "grep" ? "hit" : "entry", totalLines: lines.length };
+	return { count, noun: toolName === "grep" ? "hit" : "entry" };
 }
 
 /** The suffix a settled list result puts on its call line, in the subject role. */
@@ -437,8 +435,11 @@ export function registerToolBlocks(
 							outputPad: 0,
 							lastComponent: memory.byteflyBaseResult,
 						};
+				// A compacted list's base draws its cap, not the frame's: render it expanded and let
+				// the frame own the one cap, so the note counts the rendered rows at this width.
+				const baseOptions = compacted ? { ...options, expanded: true } : options;
 				const inner = frameBase(
-					() => base?.renderResult?.(shown, options, resultOnCall ? withoutBackground(theme) : theme, baseContext),
+					() => base?.renderResult?.(shown, baseOptions, resultOnCall ? withoutBackground(theme) : theme, baseContext),
 					() => new Text(resultFallback(shown.content, theme, options.expanded), 0, 0),
 				);
 				memory.byteflyBaseResult = inner;
@@ -451,7 +452,6 @@ export function registerToolBlocks(
 					// though the result half retypes nothing.
 					theme,
 					maxLines: compacted && !options.expanded ? RESULT_PREVIEW_LINES : undefined,
-					totalLines: compacted && !options.expanded ? summary?.totalLines : undefined,
 				});
 			},
 		};

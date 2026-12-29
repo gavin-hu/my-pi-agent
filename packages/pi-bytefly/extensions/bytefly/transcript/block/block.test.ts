@@ -323,6 +323,19 @@ describe("grep/find/ls list blocks", () => {
 		expect(plain(expanded.call).match(/30 hits/g)).toHaveLength(1);
 	});
 
+	test("counts hidden rows from the rendered body when wrapped rows grow", () => {
+		const resolver = resolverFor("grep", hostListBase(GREP_CALL, 15, undefined));
+		const lines = Array.from({ length: 14 }, (_, index) => `src/file${index}.ts:${index + 1}: ${"word ".repeat(12)}`);
+		const result: HostResult = { content: [{ type: "text", text: lines.join("\n") }] };
+		const session: Session = { state: {} };
+		const collapsed = draw(resolver, { pattern: "needle", path: "src" }, result, { width: 24 }, session);
+		const expanded = draw(resolver, { pattern: "needle", path: "src" }, result, { width: 24, expanded: true }, session);
+		const match = /… (\d+) more lines/.exec(plain(collapsed.body));
+		expect(match).not.toBeNull();
+		const hidden = Number(match?.[1]);
+		expect(hidden).toBe(textLines(expanded.body).length - (textLines(collapsed.body).length - 1));
+	});
+
 	test("grep counts match rows, not context rows", () => {
 		const resolver = resolverFor("grep", hostListBase(GREP_CALL, 15, undefined));
 		const result: HostResult = {

@@ -83,11 +83,6 @@ export interface ToolBlockOptions {
 	 */
 	maxLines?: number;
 	/**
-	 * The rows the result actually holds, when the inner body itself capped its output. The
-	 * cap's note counts from this total rather than from the rows it can see.
-	 */
-	totalLines?: number;
-	/**
 	 * The path the call names, when it names one. It is drawn the short way — relative
 	 * to `cwd`, `~`-shortened under home — because the row already sits in that
 	 * repository, and the prefix says nothing a reader does not know.
@@ -296,7 +291,6 @@ function capBody(
 	maxLines: number,
 	width: number,
 	theme: Theme | undefined,
-	totalLines?: number,
 ): string[] {
 	const start = body.findIndex((line) => !isBlank(line));
 	if (start === -1) return [...body];
@@ -319,7 +313,7 @@ function capBody(
 	let contentLast = contentEnd;
 	while (contentLast > start && isBlank(body[contentLast - 1] ?? "")) contentLast--;
 	const content = body.slice(start, contentLast);
-	const hidden = totalLines === undefined ? content.length - maxLines : totalLines - maxLines;
+	const hidden = content.length - maxLines;
 	if (hidden <= 0) {
 		if (warningAt === -1 && contentLast === body.length) return [...body];
 		return [...body.slice(0, start), ...content, ...warning];
@@ -345,7 +339,7 @@ function frameLines(
 	const shown =
 		options.maxLines === undefined
 			? body
-			: capBody(body, options.maxLines, w - indent, options.theme, options.totalLines);
+			: capBody(body, options.maxLines, w - indent, options.theme);
 	// The call is retyped before it is placed, so the frame edits the base's own
 	// strings and the indent, the rail, and the clip are applied to a line whose
 	// escapes are already final. The call's own wrapped tail goes with the headline:
