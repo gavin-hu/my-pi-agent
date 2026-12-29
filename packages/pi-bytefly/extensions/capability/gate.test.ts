@@ -4,11 +4,16 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { ASK_CHOICES, registerPolicyMode, type Mode } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import {
+	ASK_CHOICES,
+	ASK_REPO_CHOICE,
+	registerPolicyMode,
+	type Mode,
+} from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import capability, { CAPABILITY_ASK_ENTRY, CAPABILITY_CONTEXT_TYPE, isCapabilityContext } from "./index.ts";
 
 type RawHandler = (event: unknown, ctx: unknown) => unknown;
@@ -172,6 +177,7 @@ describe("the tool_call gate", () => {
 			expect(answer?.block, command).toBe(true);
 			expect(answer?.reason, command).toContain(clue);
 			expect(answer?.reason, command).toContain("Nobody could be asked");
+			expect(answer?.reason, command).toContain("bytefly.json");
 		}
 		expect(gate.titles).toHaveLength(0);
 	});
@@ -192,7 +198,7 @@ describe("the tool_call gate", () => {
 		expect(await gate.call(bash("npx pkg"), tui)).toBeUndefined();
 		expect(await gate.call(bash("npx pkg"), tui)).toBeUndefined();
 		expect(gate.titles).toHaveLength(1);
-		expect(gate.titles[0]?.choices).toEqual([...ASK_CHOICES]);
+		expect(gate.titles[0]?.choices).toEqual([ASK_CHOICES[0], ASK_CHOICES[1], ASK_REPO_CHOICE, ASK_CHOICES[2]]);
 		expect(gate.entries).toEqual([]);
 		expect(calls).toBe(1);
 
@@ -202,6 +208,57 @@ describe("the tool_call gate", () => {
 		expect(session.entries).toEqual([
 			{ customType: CAPABILITY_ASK_ENTRY, data: { key: "capability:package.run:unpinned:npx" } },
 		]);
+	});
+
+	test("writes a repository grant, applies it on the next session, and revokes it", async () => {
+		const agentDir = mkdtempSync(join(tmpdir(), "bytefly-capability-agent-"));
+		const previous = process.env.PI_CODING_AGENT_DIR;
+		process.env.PI_CODING_AGENT_DIR = agentDir;
+		try {
+			const first = harness(async (title) => (title.includes("Allow") ? ASK_REPO_CHOICE : undefined));
+			const tui = first.ctx({ mode: "tui", hasUI: true });
+			expect(await first.call(bash("npx pkg"), tui)).toBeUndefined();
+			expect(first.entries).toEqual([]);
+			expect(first.notes.some((note) => note.text.includes("allowed for this repository"))).toBe(true);
+
+			const second = harness();
+			await second.handler("session_start")(undefined, second.ctx());
+			expect(await second.call(bash("npx pkg"))).toBeUndefined();
+			await second.run("grants", second.ctx());
+			expect(second.notes.at(-1)?.text).toContain("capability:package.run:unpinned:npx");
+			await second.run("revoke capability:package.run:unpinned:npx", second.ctx());
+			expect(second.notes.at(-1)?.text).toContain("revoked");
+
+			const third = harness();
+			await third.handler("session_start")(undefined, third.ctx());
+			expect((await third.call(bash("npx pkg")))?.block).toBe(true);
+		} finally {
+			if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
+			else process.env.PI_CODING_AGENT_DIR = previous;
+			rmSync(agentDir, { recursive: true, force: true });
+		}
+	});
+
+	test("loads a project's tightened profile on session start", async () => {
+		const workspace = mkdtempSync(join(tmpdir(), "bytefly-capability-project-"));
+		const agentDir = mkdtempSync(join(tmpdir(), "bytefly-capability-agent-"));
+		const previous = process.env.PI_CODING_AGENT_DIR;
+		process.env.PI_CODING_AGENT_DIR = agentDir;
+		try {
+			mkdirSync(join(workspace, ".pi"), { recursive: true });
+			writeFileSync(join(workspace, ".pi", "bytefly.json"), JSON.stringify({ capability: { profile: "strict" } }));
+			const gate = harness();
+			const ctx = gate.ctx({ cwd: workspace });
+			await gate.handler("session_start")(undefined, ctx);
+			const answer = await gate.call(bash("cat file.ts"), ctx);
+			expect(answer?.block).toBe(true);
+			expect(answer?.reason).toContain("starts `cat`");
+		} finally {
+			if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
+			else process.env.PI_CODING_AGENT_DIR = previous;
+			rmSync(workspace, { recursive: true, force: true });
+			rmSync(agentDir, { recursive: true, force: true });
+		}
 	});
 
 	test("lets the profile be tightened, suspended and restored", async () => {
@@ -253,7 +310,7 @@ describe("the /capability command and injected context", () => {
 
 		await gate.run("wat", gate.ctx());
 		expect(gate.notes.at(-1)?.level).toBe("warning");
-		expect(gate.notes.at(-1)?.text).toContain("takes on, off, snippets, status, profile or explain");
+		expect(gate.notes.at(-1)?.text).toContain("takes on, off, snippets, status, profile, explain, grants or revoke");
 	});
 
 	test("explains a command without running it", async () => {
@@ -288,6 +345,8 @@ describe("the /capability command and injected context", () => {
 			{ value: "status", label: "status" },
 			{ value: "profile", label: "profile" },
 			{ value: "explain", label: "explain" },
+			{ value: "grants", label: "grants" },
+			{ value: "revoke", label: "revoke" },
 		]);
 		expect(gate.completions("on x")).toBeNull();
 	});

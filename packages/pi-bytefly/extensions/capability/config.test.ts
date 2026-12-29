@@ -1,0 +1,163 @@
+/**
+ * The capability config layers: malformed rules are dropped whole, the project layer may only tighten
+ * or deny, only the user layer grants, and a grant applies only inside its repository.
+ */
+
+import { afterAll, describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+	addCapabilityGrant,
+	capabilityRepoRoot,
+	grantForVerdict,
+	loadCapabilityState,
+	mergeCapabilityLayers,
+	readCapabilityLayer,
+	readCapabilityRule,
+	readUserCapabilityLayer,
+	removeCapabilityGrant,
+} from "./config.ts";
+import type { Verdict } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+
+const tempRoot = mkdtempSync(join(tmpdir(), "bytefly-capability-config-"));
+afterAll(() => rmSync(tempRoot, { recursive: true, force: true }));
+
+function freshDirs(name: string): { root: string; agentDir: string } {
+	const base = join(tempRoot, name);
+	const root = join(base, "repo");
+	const agentDir = join(base, "agent");
+	mkdirSync(root, { recursive: true });
+	mkdirSync(agentDir, { recursive: true });
+	return { root, agentDir };
+}
+
+describe("reading one layer", () => {
+	test("drops malformed rules whole and keeps valid selectors", () => {
+		expect(readCapabilityRule({ effect: "fs.write", tier: "ask", scope: "outside" })).toEqual({
+			effect: "fs.write",
+			tier: "ask",
+			scope: "outside",
+		});
+		expect(readCapabilityRule({ effect: "fs.write", tier: "nope" })).toBeUndefined();
+		expect(readCapabilityRule({ effect: "fs.write", tier: "allow", scope: "moon" })).toBeUndefined();
+		expect(readCapabilityRule({ effect: "process.exec", tier: "ask", program: 42 })).toBeUndefined();
+		const layer = readCapabilityLayer({
+			profile: "strict",
+			rules: [{ effect: "package.run", tier: "deny", pinned: false, ruleId: "no-unpinned" }, { bad: true }],
+			grants: [{ effect: "fs.delete", tier: "allow", scope: "outside", repo: "/repo" }],
+		});
+		expect(layer.profile).toBe("strict");
+		expect(layer.rules).toEqual([
+			{ effect: "package.run", tier: "deny", pinned: false, ruleId: "no-unpinned" },
+		]);
+		expect(layer.grants).toHaveLength(1);
+	});
+});
+
+describe("merging user and project layers", () => {
+	const userRule = { effect: "fs.delete", tier: "allow", scope: "outside", ruleId: "user-allow" } as const;
+	const projectAllow = { effect: "process.exec", tier: "allow", origin: "remote-content" } as const;
+	const projectDeny = { effect: "package.run", tier: "deny", pinned: false, ruleId: "no-unpinned" } as const;
+
+	test("lets the project tighten the profile but never loosen it", () => {
+		expect(
+			mergeCapabilityLayers(
+				{ profile: "workspace", rules: [], grants: [] },
+				{ profile: "strict", rules: [], grants: [] },
+				"/repo",
+			).profile,
+		).toBe("strict");
+		expect(
+			mergeCapabilityLayers(
+				{ profile: "strict", rules: [], grants: [] },
+				{ profile: "workspace", rules: [], grants: [] },
+				"/repo",
+			).profile,
+		).toBe("strict");
+	});
+
+	test("ignores project allows and project grants, and keeps user allows", () => {
+		const merged = mergeCapabilityLayers(
+			{ profile: "workspace", rules: [userRule], grants: [] },
+			{ rules: [projectAllow, projectDeny], grants: [{ effect: "fs.write", tier: "allow" }] },
+			"/repo",
+		);
+		expect(merged.rules).toContain(userRule);
+		expect(merged.rules).toContain(projectDeny);
+		expect(merged.rules).not.toContain(projectAllow);
+		expect(merged.rules.filter((rule) => rule.effect === "fs.write")).toEqual([]);
+	});
+
+	test("applies a user grant only inside its repository", () => {
+		const grant = { effect: "process.exec", tier: "allow", origin: "remote-content", repo: "/repo-a" } as const;
+		const user = { rules: [], grants: [grant] };
+		expect(mergeCapabilityLayers(user, { rules: [], grants: [] }, "/repo-a").rules).toContain(grant);
+		expect(mergeCapabilityLayers(user, { rules: [], grants: [] }, "/repo-b").rules).not.toContain(grant);
+	});
+});
+
+describe("loading and writing the user document", () => {
+	test("loads project rules tighten-only and ignores project grants", () => {
+		const { root, agentDir } = freshDirs("load");
+		writeFileSync(
+			join(agentDir, "bytefly.json"),
+			JSON.stringify({
+				capability: {
+					profile: "workspace",
+					rules: [{ effect: "fs.delete", tier: "ask", scope: "outside" }],
+				},
+			}),
+		);
+		mkdirSync(join(root, ".pi"), { recursive: true });
+		writeFileSync(
+			join(root, ".pi", "bytefly.json"),
+			JSON.stringify({
+				capability: {
+					profile: "strict",
+					rules: [{ effect: "package.run", tier: "deny", pinned: false, ruleId: "project-deny" }],
+					grants: [{ effect: "fs.write", tier: "allow" }],
+				},
+			}),
+		);
+		const loaded = loadCapabilityState(root, { agentDir });
+		expect(loaded.profile).toBe("strict");
+		expect(loaded.rules.map((rule) => rule.effect)).toEqual(["fs.delete", "package.run"]);
+		expect(loaded.grants).toEqual([]);
+	});
+
+	test("adds, loads and removes a repository grant in the user document", () => {
+		const { root, agentDir } = freshDirs("grant");
+		writeFileSync(
+			join(agentDir, "bytefly.json"),
+			JSON.stringify({ price: { currency: "USD" }, capability: { profile: "workspace" } }),
+		);
+		const repo = capabilityRepoRoot(root);
+		const verdict: Verdict = {
+			tier: "ask",
+			why: "The command runs content from the network.",
+			key: "capability:process.exec:remote-content:sh",
+			selector: { effect: "process.exec", origin: "remote-content", program: "sh" },
+		};
+		const grant = grantForVerdict(verdict, repo);
+		expect(grant).toEqual({
+			effect: "process.exec",
+			tier: "allow",
+			origin: "remote-content",
+			program: "sh",
+			ruleId: "capability:process.exec:remote-content:sh",
+			repo,
+		});
+		expect(grantForVerdict({ tier: "ask", why: "no selector" }, repo)).toBeUndefined();
+		if (grant === undefined) return;
+		addCapabilityGrant(grant, { agentDir });
+		expect(readUserCapabilityLayer({ agentDir }).grants).toEqual([grant]);
+		expect(loadCapabilityState(root, { agentDir }).rules).toContainEqual(grant);
+		// Another repository does not see the grant.
+		const other = freshDirs("other");
+		expect(loadCapabilityState(other.root, { agentDir }).rules).toEqual([]);
+		expect(removeCapabilityGrant(grant.ruleId as string, { agentDir })).toBe(true);
+		expect(removeCapabilityGrant(grant.ruleId as string, { agentDir })).toBe(false);
+		expect(readUserCapabilityLayer({ agentDir }).grants).toEqual([]);
+	});
+});

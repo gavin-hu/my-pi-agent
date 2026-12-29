@@ -36,12 +36,15 @@ export interface CapabilityRule {
 	/** A stable identifier for `explain` and audit; optional. */
 	ruleId?: string;
 	scope?: PathScope;
+	path?: string;
 	origin?: ProcessOrigin;
 	program?: string;
 	pinned?: boolean;
 	host?: string;
 	forced?: boolean;
 	privileged?: boolean;
+	/** The repository root a stored grant applies to; ignored on ordinary rules. */
+	repo?: string;
 }
 
 /** What one profile mode needs from its session and its injected filesystem facts. */
@@ -65,7 +68,8 @@ export function ruleMatches(rule: CapabilityRule, atom: EffectAtom): boolean {
 		case "fs.read":
 		case "fs.write":
 		case "fs.delete":
-			return rule.scope === undefined || rule.scope === atom.scope;
+			if (rule.scope !== undefined && rule.scope !== atom.scope) return false;
+			return rule.path === undefined || rule.path === atom.path;
 		case "process.exec":
 			if (rule.origin !== undefined && rule.origin !== atom.origin) return false;
 			if (rule.program !== undefined && rule.program !== atom.program) return false;
@@ -169,6 +173,34 @@ function defaultClause(atom: EffectAtom): string {
 	}
 }
 
+/** The selector a rule or a repository grant would need to allow one atom. */
+export function selectorOf(atom: EffectAtom): Readonly<Record<string, unknown>> {
+	switch (atom.kind) {
+		case "fs.read":
+		case "fs.write":
+		case "fs.delete":
+			return { effect: atom.kind, scope: atom.scope, path: atom.path };
+		case "process.exec":
+			return {
+				effect: "process.exec",
+				origin: atom.origin,
+				program: atom.program,
+				...(atom.privileged === true ? { privileged: true } : {}),
+			};
+		case "package.run":
+			return { effect: "package.run", program: atom.program, pinned: atom.pinned };
+		case "net.read":
+		case "net.write":
+			return { effect: atom.kind, ...(atom.host === undefined ? {} : { host: atom.host }) };
+		case "git.remote":
+			return { effect: "git.remote", ...(atom.forced === true ? { forced: true } : {}) };
+		case "resource.walk":
+			return { effect: "resource.walk" };
+		case "unknown":
+			return { effect: "unknown" };
+	}
+}
+
 /** The session-grant key for the atom that decided a verdict. */
 function atomKey(atom: EffectAtom): string {
 	switch (atom.kind) {
@@ -228,12 +260,19 @@ export function verdictForAtoms(
 	}
 	const effects = atoms.map(atomLabel);
 	if (worst === "allow") return { tier: "allow", why: `The command's effects fit the ${profile} profile.`, effects };
+	const selector = deciding === undefined ? undefined : selectorOf(deciding);
+	const hint =
+		worst === "ask" && selector !== undefined
+			? `To allow it in bytefly.json: ${JSON.stringify({ capability: { rules: [{ ...selector, tier: "allow" }] } })}`
+			: undefined;
 	return {
 		tier: worst,
 		why: decidingClause,
 		...(deciding === undefined ? {} : { key: atomKey(deciding) }),
 		effects,
 		...(decidingRule === undefined ? {} : { ruleId: decidingRule }),
+		...(selector === undefined ? {} : { selector }),
+		...(hint === undefined ? {} : { hint }),
 	};
 }
 

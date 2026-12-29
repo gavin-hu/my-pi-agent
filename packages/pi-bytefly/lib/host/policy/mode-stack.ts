@@ -35,6 +35,10 @@ export interface Verdict {
 	effects?: readonly string[];
 	/** The policy rule that decided the call, when one matched. */
 	ruleId?: string;
+	/** The selector that would allow the deciding atom, for a pasted rule or repository grant. */
+	selector?: Readonly<Record<string, unknown>>;
+	/** How a headless caller can pre-authorize the decision, when the gate has a suggestion. */
+	hint?: string;
 }
 
 /** The registration a mode's door reads: the hint a tool declares and the schema it publishes. */
@@ -222,6 +226,8 @@ export function stack(modes: readonly Mode[], options: { tools?: ToolLookup; tab
 			...(prefix === undefined ? {} : { prefix }),
 			...(best.verdict.effects === undefined ? {} : { effects: best.verdict.effects }),
 			...(best.verdict.ruleId === undefined ? {} : { ruleId: best.verdict.ruleId }),
+			...(best.verdict.selector === undefined ? {} : { selector: best.verdict.selector }),
+			...(best.verdict.hint === undefined ? {} : { hint: best.verdict.hint }),
 		};
 	};
 

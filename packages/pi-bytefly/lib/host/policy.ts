@@ -77,6 +77,7 @@ export {
 	ASK_CHOICES,
 	ASK_ENTRY,
 	ASK_ONCE_CHOICES,
+	ASK_REPO_CHOICE,
 	allowedKeys,
 	createAskGate,
 	declinedReason,

@@ -29,9 +29,16 @@ import {
 import { type RouteMatch, routeNudge, routeOf, routeRules } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { BASH_TOOL, JOB_TOOL, POWERSHELL_TOOL, TOOL_SEARCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
+import {
+	addCapabilityGrant,
+	capabilityRepoRoot,
+	grantForVerdict,
+	loadCapabilityState,
+	removeCapabilityGrant,
+} from "./config.ts";
 import { explainCommand, formatExplanation } from "./explain.ts";
 import { type Failure, repair } from "./missing.ts";
-import { capabilityMode, type CapabilityProfile } from "./profile.ts";
+import { capabilityMode, type CapabilityProfile, type CapabilityRule } from "./profile.ts";
 import { contractText, environmentLine } from "./register.ts";
 import { bare, segmentsOf, stripHeredocs, wordsOf } from "@gavin-hu/pi-bytefly/lib/host/shell.ts";
 
@@ -44,7 +51,7 @@ export const CAPABILITY_CONTEXT_TYPE = "capability-context";
 export const CAPABILITY_ASK_ENTRY = "capability-ask";
 
 /** The command's words, besides asking for the state. */
-const VERBS = ["on", "off", "snippets", "status", "profile", "explain"] as const;
+const VERBS = ["on", "off", "snippets", "status", "profile", "explain", "grants", "revoke"] as const;
 
 /** What the gate remembers for one session: the profile and the legacy snippets toggle. */
 interface State {
@@ -67,9 +74,35 @@ export default function capability(pi: ExtensionAPI): void {
 	const nudged = new Set<string>();
 	/** The policy table facets contribute at session start; base rows answer until then. */
 	let policyTable: PolicyTable = buildPolicyTable();
+	/** Effective rules loaded from bytefly.json: user rules, tightened project rules and repo grants. */
+	let rules: CapabilityRule[] = [];
+	/** User grants scoped to this repository, for listing and revoking. */
+	let grants: CapabilityRule[] = [];
 	let askGate: AskGate | undefined;
 	let stopGate: (() => void) | undefined;
-	const ask = (): AskGate => (askGate ??= createAskGate(pi, { entry: CAPABILITY_ASK_ENTRY, title: askTitle }));
+	const refreshConfig = (root: string) => {
+		const loaded = loadCapabilityState(root);
+		rules = loaded.rules;
+		grants = loaded.grants;
+		return loaded;
+	};
+	const ask = (): AskGate =>
+		(askGate ??= createAskGate(pi, {
+			entry: CAPABILITY_ASK_ENTRY,
+			title: askTitle,
+			repository: {
+				label: "Allow for this repository",
+				allow: (verdict, ctx) => {
+					const root = effectiveCwdOf(ctx);
+					const grant = grantForVerdict(verdict, capabilityRepoRoot(root));
+					if (grant === undefined) return false;
+					addCapabilityGrant(grant);
+					refreshConfig(root);
+					ctx.ui.notify(`capability: allowed for this repository (${grant.ruleId ?? "grant"})`, "info");
+					return true;
+				},
+			},
+		}));
 	const claimGate = (): void => {
 		stopGate?.();
 		stopGate = registerPolicyGate(pi, () => state.profile !== "off");
@@ -90,13 +123,15 @@ export default function capability(pi: ExtensionAPI): void {
 		}
 	};
 
-	pi.on("session_start", () => {
-		state = { profile: "workspace", snippets: false };
-		savedProfile = "workspace";
+	pi.on("session_start", (_event, ctx) => {
+		const cwd = (ctx as { cwd?: string } | undefined)?.cwd;
+		const loaded = refreshConfig(cwd === undefined ? process.cwd() : effectiveCwdOf({ cwd }));
+		state = { profile: loaded.profile, snippets: false };
+		savedProfile = loaded.profile === "off" ? "workspace" : loaded.profile;
 		envCache = undefined;
 		nudged.clear();
 		policyTable = buildPolicyTable(collectPolicyContributions(pi));
-		askGate?.clear();
+		askGate = undefined;
 		claimGate();
 	});
 
@@ -113,6 +148,7 @@ export default function capability(pi: ExtensionAPI): void {
 			profile: state.profile,
 			root: effectiveCwdOf(ctx),
 			platform: process.platform,
+			rules,
 		});
 		const policy = stack([...collectPolicyModes(pi), profileMode], {
 			tools: (name) => pi.getAllTools().find((tool) => tool.name === name),
@@ -123,7 +159,8 @@ export default function capability(pi: ExtensionAPI): void {
 		if (verdict.tier === "deny") return { block: true, reason: `${verdict.prefix ?? ""}${verdict.why}` };
 		const declined = await ask().allow(ctx, subjectOf(event.toolName, event.input), verdict);
 		if (declined === undefined) return undefined;
-		return { block: true, reason: `${verdict.prefix ?? ""}${declined}` };
+		const hint = !ctx.hasUI && verdict.hint !== undefined ? `\n${verdict.hint}` : "";
+		return { block: true, reason: `${verdict.prefix ?? ""}${declined}${hint}` };
 	});
 
 	pi.on("tool_result", (event) => {
@@ -195,7 +232,7 @@ export default function capability(pi: ExtensionAPI): void {
 
 	pi.registerCommand("capability", {
 		description:
-			"What this session can do: `/capability` prints the profile and index, `profile [workspace|strict|off]` changes it, `explain <command>` reads a command's effects, and `on`/`off`/`snippets` stay as compatibility verbs.",
+			"What this session can do: `/capability` prints the profile and index, `profile [workspace|strict|off]` changes it, `explain <command>` reads a command's effects, `grants` lists repository grants, `revoke <id>` removes one, and `on`/`off`/`snippets` stay as compatibility verbs.",
 		getArgumentCompletions: (prefix) => {
 			const text = prefix.trim().toLowerCase();
 			if (text.includes(" ")) return null;
@@ -239,11 +276,41 @@ export default function capability(pi: ExtensionAPI): void {
 					profile,
 					root: effectiveCwdOf(ctx),
 					shell: process.platform === "win32" ? "powershell" : "posix",
+					rules,
 				});
 				ctx.ui.notify(`${rest}\n${formatExplanation(explanation)}`, "info");
 				return;
+			} else if (verb === "grants") {
+				const loaded = refreshConfig(effectiveCwdOf(ctx));
+				if (loaded.grants.length === 0) {
+					ctx.ui.notify("capability: no repository grants.", "info");
+				} else {
+					const lines = loaded.grants.map((grant) => `grant    ${grant.ruleId ?? "(no id)"}: ${JSON.stringify(grant)}`);
+					ctx.ui.notify(lines.join("\n"), "info");
+				}
+				return;
+			} else if (verb === "revoke") {
+				if (rest === "") {
+					ctx.ui.notify("`/capability revoke` needs a grant id.", "warning");
+					return;
+				}
+				try {
+					if (!removeCapabilityGrant(rest)) {
+						ctx.ui.notify(`capability: no grant named "${rest}".`, "warning");
+						return;
+					}
+					refreshConfig(effectiveCwdOf(ctx));
+					ctx.ui.notify(`capability: revoked ${rest}.`, "info");
+				} catch (error) {
+					const message = error instanceof Error ? error.message : String(error);
+					ctx.ui.notify(`capability: could not revoke ${rest}: ${message}`, "warning");
+				}
+				return;
 			} else if (verb !== "" && verb !== "status") {
-				ctx.ui.notify(`\`/capability\` takes on, off, snippets, status, profile or explain — not "${verb}".`, "warning");
+				ctx.ui.notify(
+					`\`/capability\` takes on, off, snippets, status, profile, explain, grants or revoke — not "${verb}".`,
+					"warning",
+				);
 				return;
 			}
 			const how = `profile ${state.profile}, snippets ${state.snippets ? "allowed" : "refused"}`;

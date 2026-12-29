@@ -25,6 +25,9 @@ export const ASK_CHOICES = ["Allow once", "Allow for this session", "No"] as con
 /** The answers a call nobody has classified can have: a session-wide yes needs a name to file. */
 export const ASK_ONCE_CHOICES = [ASK_CHOICES[0], ASK_CHOICES[2]] as const;
 
+/** The answer that remembers a yes for the whole repository, when the caller offers it. */
+export const ASK_REPO_CHOICE = "Allow for this repository";
+
 /** What a declined call and an unanswerable one say, so a model does not retry either. */
 export function declinedReason(why: string): string {
 	return `${why} The human declined. Do not retry: ask them with \`question\` if you need it.`;
@@ -65,6 +68,11 @@ export interface AskGateOptions {
 	entry?: string;
 	/** The dialog title; defaults to naming the call. */
 	title?: (call: string, verdict: Verdict) => string;
+	/** Offer a repository-wide yes for a call whose verdict names a selector; false declines without allowing. */
+	repository?: {
+		label?: string;
+		allow: (verdict: Verdict, ctx: ExtensionContext) => Promise<boolean | void> | boolean | void;
+	};
 }
 
 export function createAskGate(pi: ExtensionAPI, options: AskGateOptions = {}): AskGate {
@@ -75,10 +83,18 @@ export function createAskGate(pi: ExtensionAPI, options: AskGateOptions = {}): A
 	const inflight = new Map<string, Promise<string | undefined>>();
 	const title = options.title ?? ((call: string): string => `Allow ${call}?`);
 
-	/** One dialog, and the three answers it can become. */
+	/** One dialog, and the answers it can become. */
 	const dialog = async (ctx: ExtensionContext, call: string, verdict: Verdict, key: string | undefined) => {
 		if (!ctx.hasUI) return unanswerableReason(verdict.why);
-		const choices = key === undefined ? [...ASK_ONCE_CHOICES] : [...ASK_CHOICES];
+		const repo = options.repository;
+		const repoLabel = repo?.label ?? ASK_REPO_CHOICE;
+		const offersRepo = key !== undefined && repo !== undefined && verdict.selector !== undefined;
+		const choices = [
+			ASK_CHOICES[0],
+			...(key === undefined ? [] : [ASK_CHOICES[1]]),
+			...(offersRepo ? [repoLabel] : []),
+			ASK_CHOICES[2],
+		];
 		const answer = await ctx.ui.select(title(call, verdict), choices);
 		if (answer === ASK_CHOICES[0]) {
 			if (key !== undefined) turn.set(key, true);
@@ -88,6 +104,17 @@ export function createAskGate(pi: ExtensionAPI, options: AskGateOptions = {}): A
 			// The one answer that outlives the turn, recorded where a `/resume` will find it again.
 			turn.set(key, true);
 			pi.appendEntry(entryType, { key });
+			return undefined;
+		}
+		if (answer === repoLabel && offersRepo && repo !== undefined) {
+			let allowed: boolean | void = true;
+			try {
+				allowed = await repo.allow(verdict, ctx);
+			} catch {
+				allowed = false;
+			}
+			if (allowed === false) return declinedReason(verdict.why);
+			turn.set(key, true);
 			return undefined;
 		}
 		if (key !== undefined) turn.set(key, false);
