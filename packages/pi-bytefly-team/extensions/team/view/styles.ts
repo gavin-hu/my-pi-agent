@@ -284,7 +284,7 @@ ${DECISION_WHY_CSS}
    because a tab switch must not move a colour. v4's faintest card ink is --muted. */
 .board-team .bf-section__cap .bf-section__count{color:var(--muted)}
 /* A head's dot: the lane's own glyph, in the lane's role — the one mark on the page. */
-.board-team .bf-section__cap .bf-lane__dot{font-size:9px;line-height:1;color:var(--lane-role,var(--muted))}
+.board-team .bf-section__cap .bf-lane__dot{font-size:var(--fs-xs);line-height:1;color:var(--lane-role,var(--muted))}
 /* A card. Not the board's note — that one is a lane's, below — but the same block: paper,
    corners, padding, and the gap as the only thing between two of them. */
 .board-team .bf-row:not(.board-row):not(.board-agent){display:flex;flex-wrap:wrap;align-content:center;align-items:center;gap:var(--space-1) var(--space-2);min-width:0;padding:var(--team-pad);background:var(--paper);border:0;border-radius:var(--radius-md);cursor:pointer}
@@ -404,7 +404,7 @@ ${DECISION_WHY_CSS}
 .board-queue > .board-fold{margin-top:var(--space-1)}
 /* The disclosure draws its own mark, so the control's text stays its words (and the state the
    tests read). An open list points down; a folded one points right at what it hides. */
-.board-queue > .board-fold::before{content:"▸";font-size:9px}
+.board-queue > .board-fold::before{content:"▸";font-size:var(--fs-xs)}
 .board-queue > .board-fold[aria-expanded="true"]::before{content:"▾"}
 .board-queue .bf-lane__list{gap:var(--space-2)}
 /* A label over the swimlanes: the column's second group — cards rather than asks — so its count is

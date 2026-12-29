@@ -51,7 +51,7 @@ export const DESK_CSS = `${CARDS_CSS}${String.raw`
 .board-desk__read{min-width:0;min-height:0;overflow:auto;padding:var(--space-1) var(--space-2) 0 var(--space-1)}
 /* The pane's head is the caption's box: the same 30px, the same rule, the same stickiness as the list's. */
 .board-desk__head{position:sticky;top:0;z-index:1;display:flex;align-items:baseline;gap:var(--space-2);min-height:calc(var(--space-6) + var(--space-1) + 2px);padding:0 var(--space-3) var(--space-1);border-bottom:2px solid var(--lane-role,var(--border));background:var(--canvas);color:var(--muted);font:var(--fs-xs) var(--font-ui)}
-.board-desk__head > .bf-lane__dot{font-size:9px;line-height:1}
+.board-desk__head > .bf-lane__dot{font-size:var(--fs-xs);line-height:1}
 /* The ref is three characters and ties the pane to the row beside it; the count is the caption's. */
 .board-desk__head-ref{color:var(--text);font-family:var(--font-mono)}
 .board-desk__head > .bf-section__count{margin-left:auto;color:var(--muted)}
