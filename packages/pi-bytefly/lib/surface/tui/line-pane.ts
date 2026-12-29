@@ -114,7 +114,9 @@ export class LinePane {
 		const subtitleChanged = source.subtitle !== undefined && source.subtitle !== this.subtitle;
 
 		if (source.title !== undefined) this.label = source.title;
-		if (source.lines !== undefined) this.buffer = source.lines;
+		// Keep our own copy: a caller that mutates and resends its array must still read as a
+		// change, which comparing an aliased buffer against itself could never report.
+		if (source.lines !== undefined) this.buffer = [...source.lines];
 		if (source.more !== undefined) this.more = source.more;
 		if (source.subtitle !== undefined) this.subtitle = source.subtitle;
 

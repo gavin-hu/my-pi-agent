@@ -135,4 +135,22 @@ describe("setChip", () => {
 			setChip(undefined, key, undefined);
 		}
 	});
+
+	test("drops the claim even when the host refuses the clear", () => {
+		const key = "glyphs-test-refused-clear";
+		const writable = { setStatus: () => {} };
+		const refusing = {
+			setStatus: () => {
+				throw new Error("status line gone");
+			},
+		};
+		try {
+			setChip(writable, key, "x");
+			expect(chipRows()).toBe(1);
+			setChip(refusing, key, undefined);
+			expect(chipRows()).toBe(0);
+		} finally {
+			setChip(undefined, key, undefined);
+		}
+	});
 });

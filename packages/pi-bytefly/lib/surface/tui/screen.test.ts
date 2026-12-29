@@ -134,6 +134,60 @@ describe("placeScreen", () => {
 		expect(tight.lines).toHaveLength(8);
 	});
 
+	test("asks the range callback once on its final window and returns the row when it says nothing", () => {
+		let asked = 0;
+		const rows = ["r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8"];
+		const withRange = placeScreen(
+			screen({
+				body: { rows, line: (row) => row, empty: "No jobs." },
+				range: () => {
+					asked += 1;
+					return "showing 1–5 of 8";
+				},
+			}),
+			{ theme, width: 30, height: 10 },
+		);
+		// Height 10 − frame 4 − one range row leaves 5 body rows, and the callback is asked once.
+		expect(asked).toBe(1);
+		expect(withRange.room).toBe(5);
+		expect(withRange.shown).toBe(5);
+		expect(withRange.lines).toContain("showing 1–5 of 8");
+
+		asked = 0;
+		const noRange = placeScreen(
+			screen({
+				body: { rows, line: (row) => row, empty: "No jobs." },
+				range: () => {
+					asked += 1;
+					return undefined;
+				},
+			}),
+			{ theme, width: 30, height: 10 },
+		);
+		// The reserved range row goes back to the body when the callback has nothing to draw.
+		expect(asked).toBe(1);
+		expect(noRange.room).toBe(6);
+		expect(noRange.shown).toBe(6);
+	});
+
+	test("draws a prebuilt summary line, honours summaryBlank, and can draw nothing for an empty body", () => {
+		const placed = placeScreen(screen({ summary: ["ignored cells"], summaryLine: "  PREBUILT", summaryBlank: false }), {
+			theme,
+			width: 30,
+		});
+		expect(placed.lines[1]).toBe("  PREBUILT");
+		expect(placed.lines[2]).toBe("r1");
+
+		const bare = placeScreen(
+			screen({ body: { rows: [], line: (row: string) => row, empty: false }, hint: "Esc close" }),
+			{ theme, width: 30 },
+		);
+		// Title, the footer's blank, the hint, the rule: no empty-state row was invented.
+		expect(bare.lines).toHaveLength(4);
+		expect(bare.lines[1]).toBe("");
+		expect(bare.lines.join("\n")).not.toContain("No jobs.");
+	});
+
 	test("draws a place strip in place of a summary and drops an over-wide attention whole", () => {
 		const placed = placeScreen(
 			screen({

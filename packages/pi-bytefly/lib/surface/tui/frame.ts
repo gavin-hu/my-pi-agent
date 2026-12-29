@@ -150,7 +150,7 @@ export function headerLine(theme: Theme, width: number, title: string, right: re
 /**
  * The bottom of a screen: a blank row, its key-hint row, and the closing rule.
  *
- * A docked list screen ends with this, through {@link screenFrame}, and a screen that
+ * A docked list screen ends with this, through `placeScreen`, and a screen that
  * lays out its own rows — `/context`, the WeChat login and control screens —
  * closes its block with it too, so no screen spells the three rows out alone. A
  * screen whose row above the hint varies (a scroll gauge or a blank) places its
@@ -190,7 +190,7 @@ export const FRAME_FOOTER_ROWS = 3;
  * Its own export rather than a corner of {@link frameCost}, because a screen with its own frame —
  * bytefly's panel, which sheds rows on a short terminal — counts the block beside its own chrome.
  */
-function detailBlockRows(lines: number, blank = true): number {
+export function detailBlockRows(lines: number, blank = true): number {
 	if (lines <= 0) return 0;
 	return lines + (blank ? 1 : 0);
 }
@@ -212,72 +212,11 @@ export function frameCost(sections: FrameSections = {}): number {
 	return FRAME_TITLE_ROWS + summary + lead + detail + FRAME_FOOTER_ROWS;
 }
 
-/** What {@link screenFrame} draws: the sections a docked screen has, and the height it may fill. */
-export interface ScreenFrame {
-	theme: Theme;
-	width: number;
-	/** The terminal rows the screen may fill; absent means the body is placed as it is given. */
-	height?: number;
-	/** The screen's name, drawn as the opening rule's title. */
-	title: string;
-	/**
-	 * A judgement about the whole store, drawn at the rule's right edge: the run `headerLine` fits and
-	 * drops whole. Absent is a bare title rule.
-	 */
-	attention?: readonly ScreenHint[];
-	summary?: string;
-	/** Draw the blank under the summary. Default true. */
-	summaryBlank?: boolean;
-	/** Rows the screen places itself under the title rule, before the body. */
-	lead?: readonly string[];
-	body: string[];
-	range?: string;
-	detail?: string[];
-	detailBlank?: boolean;
-	hint: string;
-}
-
-/** A placed frame, and the body rows it left for the caller's own cursor. */
-export interface FrameResult {
-	lines: string[];
-	bodyRows: number;
-}
-
-/**
- * One docked screen, drawn in the order every docked screen draws: the title rule, an optional summary
- * and its blank, whatever the screen places itself, the body, an optional range row, an optional
- * detail block after its own blank, and the footer. Spacing has one author, so a screen cannot
- * disagree with the frame about how many rows it has left.
- */
-export function screenFrame(input: ScreenFrame): FrameResult {
-	const cost = frameCost({
-		summary: input.summary !== undefined,
-		lead: input.lead?.length ?? 0,
-		detail: input.detail?.length ?? 0,
-		detailBlank: input.detailBlank,
-	});
-	const bodyRows = input.height === undefined ? input.body.length : Math.max(1, input.height - cost);
-	const body = input.height === undefined ? input.body : input.body.slice(0, bodyRows);
-	const lines = placeSections({
-		theme: input.theme,
-		width: input.width,
-		header: headerLine(input.theme, input.width, input.title, input.attention ?? []),
-		summary: input.summary,
-		lead: input.lead,
-		body,
-		range: input.range,
-		detail: input.detail,
-		detailBlank: input.detailBlank,
-		hint: input.hint,
-	});
-	return { lines, bodyRows };
-}
-
 /** A frame's sections, every line already built, in the order every docked screen draws them. */
 export interface PlacedSections {
 	theme: Theme;
 	width: number;
-	/** The opening line: a title rule from `screenFrame`, or a line the surface built itself. */
+	/** The opening line: a title rule from `placeScreen`, or a line the surface built itself. */
 	header: string;
 	summary?: string;
 	/** Draw the blank under the summary. Default true. */
@@ -296,8 +235,8 @@ export interface PlacedSections {
  *
  * This is the seam for a surface whose opening row is its own rather than a title rule — bytefly's
  * panel composes its header from tabs and a scope — and which therefore counts its own height. A
- * surface that has a title and a terminal height wants {@link screenFrame}, which is this plus the
- * title rule and the body budget; either way the order and the blanks come from here.
+ * surface that has a title and a terminal height wants `placeScreen`, which is this plus the title
+ * rule and the body budget; either way the order and the blanks come from here.
  */
 export function placeSections(input: PlacedSections): string[] {
 	const lines: string[] = [input.header];

@@ -49,8 +49,11 @@ class TestScreen extends DockListScreen<Row> {
 	}
 
 	private readonly verbs: readonly Verb<Row, undefined>[];
+	/** How many times this screen has been asked for its rows, to pin one read per render. */
+	reads = 0;
 
 	protected rows(): readonly Row[] {
+		this.reads += 1;
 		return this.rowsValue;
 	}
 
@@ -121,6 +124,38 @@ describe("DockListScreen footer", () => {
 		f.component.handleInput("j");
 		expect(f.render()).not.toContain("detail notice");
 		expect(f.render()).toContain("Esc back");
+	});
+
+	test("reads rows once per list render and once per detail render", () => {
+		const f = fixture([]);
+		f.component.render(60);
+		expect(f.component.reads).toBe(1);
+
+		f.component.handleInput("\r");
+		f.component.reads = 0;
+		f.component.render(60);
+		expect(f.component.reads).toBe(1);
+	});
+
+	test("backs out of detail mode on Ctrl+C without closing the screen", () => {
+		const f = fixture([]);
+		f.component.handleInput("\r");
+		expect(f.render()).toContain("Esc back");
+		f.component.handleInput("\u0003");
+		const back = f.render();
+		expect(back).toContain("Esc close");
+		expect(back).not.toContain("Esc back");
+	});
+
+	test("preserves an earlier subtitle when a polled update omits it", () => {
+		const f = fixture([]);
+		f.component.handleInput("\r");
+		f.component.setDetail({ title: "alpha", lines: ["fresh"], subtitle: "polled source" });
+		expect(f.render()).toContain("polled source");
+		f.component.setDetail({ title: "alpha", lines: ["newer"] });
+		const rendered = f.render();
+		expect(rendered).toContain("polled source");
+		expect(rendered).toContain("newer");
 	});
 
 	test("paints a failed verb in bad ink and a neutral say in meta", async () => {

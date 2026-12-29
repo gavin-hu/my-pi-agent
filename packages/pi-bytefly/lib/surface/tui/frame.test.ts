@@ -10,11 +10,11 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import {
 	bodyLines,
+	detailBlockRows,
 	frameCost,
 	headerLine,
 	placeSections,
 	screenFooter,
-	screenFrame,
 	screenHint,
 	summaryRow,
 	viewportRows,
@@ -174,6 +174,12 @@ describe("frameCost", () => {
 		expect(frameCost({ detail: 2, detailBlank: false })).toBe(6);
 		expect(frameCost({ detail: 0 })).toBe(4);
 	});
+
+	test("prices a detail block on its own, with or without its separating blank", () => {
+		expect(detailBlockRows(2)).toBe(3);
+		expect(detailBlockRows(2, false)).toBe(2);
+		expect(detailBlockRows(0)).toBe(0);
+	});
 });
 
 describe("placeSections", () => {
@@ -218,38 +224,6 @@ describe("placeSections", () => {
 			hint: "HINT",
 		});
 		expect(lines).toEqual(["TITLE", "SUMMARY", "BODY", "", "HINT", GLYPHS.ruleFill.repeat(20)]);
-	});
-});
-
-describe("screenFrame", () => {
-	test("budgets the body from the height and reports the rows it left", () => {
-		const { theme } = recording();
-		const framed = screenFrame({
-			theme,
-			width: 30,
-			height: 8,
-			title: "Jobs",
-			body: ["r1", "r2", "r3", "r4", "r5", "r6"],
-			hint: "Esc close",
-		});
-		expect(framed.bodyRows).toBe(4);
-		expect(framed.lines).toHaveLength(8);
-		expect(framed.lines).toContain("r4");
-		expect(framed.lines).not.toContain("r5");
-		expect(framed.lines.at(-2)).toContain("Esc close");
-	});
-
-	test("keeps the whole body when no height is given", () => {
-		const { theme } = recording();
-		const framed = screenFrame({
-			theme,
-			width: 30,
-			title: "Jobs",
-			body: ["r1", "r2", "r3"],
-			hint: "Esc close",
-		});
-		expect(framed.bodyRows).toBe(3);
-		expect(framed.lines).toContain("r3");
 	});
 });
 

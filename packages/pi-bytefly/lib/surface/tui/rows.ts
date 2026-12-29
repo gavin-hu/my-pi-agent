@@ -199,9 +199,13 @@ function pricedTrailing(theme: Theme, row: ListRow, parts: RowParts, width: numb
 	if (parts.align === "pair" || cell === undefined || typeof cell === "string") return parts.trailing;
 	const role = row.trailingRole ?? "meta";
 	const gap = 1;
-	const head = visibleWidth(parts.prefix) + visibleWidth(parts.label);
+	const prefixWidth = visibleWidth(parts.prefix);
+	const labelWidth = visibleWidth(parts.label);
+	const head = prefixWidth + labelWidth;
 	if (head + gap + visibleWidth(parts.trailing) <= width) return parts.trailing;
-	const room = Math.max(1, width - gap - Math.min(head, row.hold ?? ROW_HOLD));
+	// The floor belongs to the label alone: the prefix is structural columns the label
+	// can never spend, so counting them here shrank every indented row's floor.
+	const room = Math.max(1, width - gap - prefixWidth - Math.min(labelWidth, row.hold ?? ROW_HOLD));
 	const kept = [...cell];
 	const budget = Math.max(room, visibleWidth(paintCell(theme, kept.slice(0, 1), role)));
 	while (kept.length > 1 && visibleWidth(paintCell(theme, kept, role)) > budget) kept.pop();
@@ -307,7 +311,10 @@ export function keyValueRow(theme: Theme, width: number, row: KeyValueRow): stri
 	const labelWidth = Math.max(1, Math.floor(row.labelWidth ?? 12));
 	const label = paint(theme, row.labelRole ?? "meta", padTo(row.label, labelWidth));
 	const value = paint(theme, row.valueRole ?? "label", row.value);
-	return clip(`${" ".repeat(BODY_INDENT)}${label}${value}`, width);
+	// The value is the trailing cell: `cells` gives it its columns first, so a narrow
+	// terminal loses the label column rather than the fact. The padded label carries its
+	// own gap, so no extra space is spent between the columns.
+	return cells([`${" ".repeat(BODY_INDENT)}${label}`, value], width, { align: "pair", gap: 0 });
 }
 
 /** A screen's empty state: what is missing, and the next action. */

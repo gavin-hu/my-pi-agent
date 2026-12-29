@@ -54,8 +54,8 @@ export interface DrawnBody<Row> extends DrawnRows<Row> {
 	selected?: number;
 	/** The first entry the screen wants shown; the walk clamps it into the window. */
 	from?: number;
-	/** What the body says when it holds nothing: a label, and the door its rows come from. */
-	empty: string | EmptyState;
+	/** What the body says when it holds nothing: a label, the door its rows come from, or `false` for nothing. */
+	empty: string | EmptyState | false;
 	/**
 	 * Rows the body keeps even when it holds fewer, so a place's frame does not resize on `Tab`.
 	 *
@@ -80,6 +80,10 @@ export interface Screen<Row, Lead = Row> {
 	strip?: { places: readonly TabPlace<string>[]; active: string };
 	/** A summary of the screen's own cells, drawn when it offers no strip. */
 	summary?: readonly string[];
+	/** A prebuilt summary line, for a surface whose summary is already a string; replaces `summary`. */
+	summaryLine?: string;
+	/** Draw the blank under the summary. Default true; the ladder sheds it before the summary. */
+	summaryBlank?: boolean;
 	/** Rows the screen places itself under the chrome: a gauge, a budget line, a fact block. */
 	lead?: DrawnRows<Lead>;
 	/** The body. */
@@ -165,7 +169,7 @@ export function placeScreen<Row, Lead = Row>(
 	const w = Math.max(1, at.width);
 	const fallback = screen.fallback ?? DEFAULT_BODY_ROWS;
 	const strip = screen.strip ? tabRow(at.theme, w, screen.strip.places, screen.strip.active) : undefined;
-	const summary = strip ?? (screen.summary ? summaryRow(at.theme, screen.summary, w) : undefined);
+	const summary = strip ?? screen.summaryLine ?? (screen.summary ? summaryRow(at.theme, screen.summary, w) : undefined);
 	const lead = screen.lead ? windowBody(screen.lead, w, 0, Number.POSITIVE_INFINITY).lines : [];
 	const price = (detail: readonly string[], summaryBlank: boolean): number =>
 		frameCost({
@@ -184,32 +188,38 @@ export function placeScreen<Row, Lead = Row>(
 	// the ladder sheds it only when the body would starve without it.
 	const reserve = screen.range === undefined ? 0 : 1;
 	let detail = screen.detail ?? [];
-	let summaryBlank = true;
+	let summaryBlank = screen.summaryBlank ?? true;
 	if (measured - price(detail, summaryBlank) - reserve < MIN_BODY_ROWS) {
 		detail = [];
 		if (measured - price(detail, summaryBlank) - reserve < MIN_BODY_ROWS) summaryBlank = false;
 	}
 	const cost = price(detail, summaryBlank);
 
-	// Two passes: the first asks what the body gets with no range row, and the second pays for one once
-	// the screen says it has something to say about the window it got. A one-pass price would be asked
-	// to count a row it cannot check — the defect this walk replaces.
-	let body = placeBody(screen.body, w, viewportRows(at.height, { chrome: cost, fallback }));
-	let range = typeof screen.range === "function" ? screen.range(body.from, body.shown) : screen.range;
-	// The range row is the ladder's third step: it is honest to drop it and keep the body.
-	if (range !== undefined && measured - cost - 1 < MIN_BODY_ROWS) range = undefined;
-	if (range !== undefined && screen.body.rows.length > 0) {
-		body = placeBody(screen.body, w, viewportRows(at.height, { chrome: cost + 1, fallback }));
-		range = typeof screen.range === "function" ? screen.range(body.from, body.shown) : screen.range;
+	// Reserve the range row once, price the body against that budget, and ask the callback once on
+	// the window it got. Its answer is stable for that window; if it answers nothing, hand the reserved
+	// row back to the body rather than leaving a hole where the range would have been.
+	const rangeWanted = screen.range !== undefined && measured - cost - 1 >= MIN_BODY_ROWS;
+	let rangeCost = rangeWanted ? 1 : 0;
+	let body = placeBody(screen.body, w, viewportRows(at.height, { chrome: cost + rangeCost, fallback }));
+	let range = rangeWanted
+		? typeof screen.range === "function"
+			? screen.range(body.from, body.shown)
+			: screen.range
+		: undefined;
+	if (range === undefined && rangeCost === 1) {
+		rangeCost = 0;
+		body = placeBody(screen.body, w, viewportRows(at.height, { chrome: cost, fallback }));
 	}
 
 	const bodyLines =
 		screen.body.rows.length === 0
-			? emptyState(
-					at.theme,
-					w,
-					typeof screen.body.empty === "string" ? { label: screen.body.empty } : screen.body.empty,
-				)
+			? screen.body.empty === false
+				? []
+				: emptyState(
+						at.theme,
+						w,
+						typeof screen.body.empty === "string" ? { label: screen.body.empty } : screen.body.empty,
+					)
 			: body.lines;
 	// A body that keeps a height of its own is padded, never shrunk: the budget has already won.
 	const floor = Math.min(screen.body.minRows ?? 0, body.room);

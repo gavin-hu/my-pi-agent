@@ -9,8 +9,9 @@
  * of wrapping into the railed body, and the running-call clock stays in
  * `tool-clock.ts`.
  *
- * Value-only: pure functions, constants, and a component class whose mutable
- * state is the string the caller passes in.
+ * Value-only: pure functions and constants, plus per-instance component classes
+ * (`ToolCallText`, `LinesAtWidth`, `TailResult`) whose state is their own
+ * passed-in lines, input and render memo.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
@@ -291,7 +292,7 @@ function firstSentence(text: string): string {
 /**
  * A rejected call: every text block of Pi's `{ details: {}, isError: true }`
  * envelope, sanitized and painted `bad`. Collapsed output keeps the first
- * `maxLines` and points at the expand key; expanded shows all of it.
+ * sentence and points at the expand key; expanded shows all of it.
  */
 export function rejectionLine(theme: Theme, result: ToolMessageResult, expanded = false): string {
 	const lines = messageLines(messageText(result));

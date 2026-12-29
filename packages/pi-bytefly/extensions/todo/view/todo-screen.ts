@@ -2,7 +2,7 @@
  * The `/todos` screen: a scrollable, dismissible list with its own frame.
  *
  * The frame, the hints, the range line and the empty state come from the
- * `lib/surface/tui/` kit (`screenFrame`, `screenHint`, `formatRange`, `emptyState`),
+ * `lib/surface/tui/` kit (`placeScreen`, `screenHint`, `formatRange`, `emptyState`),
  * and the rows from `todoRow` in `format.ts`.
  *
  * Full-screen surfaces live under `view/` and load on first use: the `/todos`

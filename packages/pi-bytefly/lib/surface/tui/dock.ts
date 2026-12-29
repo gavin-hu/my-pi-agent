@@ -14,8 +14,8 @@
  *
  * **The entries live on the process, not in this module.** Pi loads each extension with its own module
  * cache, so a module variable would be one copy per entry: bytefly would register into its own copy
- * and `/jobs`' mount would read an empty one. One keyed slot on `globalThis` is the only place a value
- * shared across those caches can live, and it is why nothing here holds module-level state.
+ * and `/jobs`' mount would read an empty one. The keyed slot lives in `host/process-state.ts`, which is
+ * why nothing here holds module-level state.
  *
  * This module imports one thing — the status keys' table, for the row a chip adds below the footer
  * (`glyphs.ts`) — and that is already in every entry that mounts a screen, so a mount still pays
@@ -28,12 +28,10 @@
  * has not been told about.
  */
 
+import { processSlot } from "../../host/process-state.ts";
 import { chipRows } from "./glyphs.ts";
 
-const REGISTRY = Symbol.for("pi.pack.dock.chromeBelow");
-
-/** A registration's identity: one named slot per surface, so re-registering replaces rather than adds. */
-const chromeKey = (owner: string): symbol => Symbol.for(`pi.pack.dock.chromeBelow:${owner}`);
+const REGISTRY = "pi.pack.dock.chromeBelow";
 
 /** One registration's rows and identity, so an old unregister cannot remove its replacement. */
 interface ChromeEntry {
@@ -43,17 +41,12 @@ interface ChromeEntry {
 
 /** The process's registry: a named height per surface that draws below the editor slot. */
 interface Registry {
-	readonly entries: Map<symbol, ChromeEntry>;
+	readonly entries: Map<string, ChromeEntry>;
 }
 
 /** The registry, created on first use. One per process, whichever module cache asked. */
 function registry(): Registry {
-	const host = globalThis as unknown as Record<symbol, Registry | undefined>;
-	const existing = host[REGISTRY];
-	if (existing !== undefined) return existing;
-	const created: Registry = { entries: new Map() };
-	host[REGISTRY] = created;
-	return created;
+	return processSlot(REGISTRY, () => ({ entries: new Map<string, ChromeEntry>() }));
 }
 
 /**
@@ -63,13 +56,12 @@ function registry(): Registry {
  * of stacking a second one. `rows` is floored at zero: chrome cannot give rows back.
  */
 export function registerChromeBelow(owner: string, rows: number): () => void {
-	const key = chromeKey(owner);
 	const token = {};
-	registry().entries.set(key, { rows: Math.max(0, Math.floor(rows)), token });
+	registry().entries.set(owner, { rows: Math.max(0, Math.floor(rows)), token });
 	return () => {
 		const entries = registry().entries;
-		if (entries.get(key)?.token !== token) return;
-		entries.delete(key);
+		if (entries.get(owner)?.token !== token) return;
+		entries.delete(owner);
 	};
 }
 

@@ -102,6 +102,23 @@ describe("listRow", () => {
 		expect(separatorInk(theme)).toBe(" · ");
 	});
 
+	test("keeps the hold floor for the label alone, not the prefix plus label", () => {
+		const { theme } = recording();
+		const row = listRow(theme, 40, {
+			label: "abcdefghijklmnopqrstuvwxyz",
+			hold: 10,
+			trailing: [
+				{ text: "AAAAAAAAAAAAA", role: "ok" as const },
+				{ text: "BBBBBBBBBBBB", role: "warn" as const },
+			],
+		});
+		// With the label's 10 columns kept after the 2-column prefix, the 28-column
+		// anchor loses its last part so the label still shows its floor.
+		expect(row).toContain("abcdefghij");
+		expect(row).not.toContain("BBBB");
+		expect(visibleWidth(row)).toBeLessThanOrEqual(40);
+	});
+
 	test("fits a one-column frame and a CJK label", () => {
 		const { theme } = recording();
 		for (const width of [1, 10, 40]) {
@@ -186,6 +203,10 @@ describe("keyValueRow", () => {
 		expect(row).toContain("project");
 		const tight = keyValueRow(theme, 10, { label: "scope", value: "a value too long" });
 		expect(visibleWidth(tight)).toBeLessThanOrEqual(10);
+		// The value is the trailing cell, so it survives a narrow row whole.
+		const narrowed = keyValueRow(theme, 14, { label: "scope", value: "project", labelWidth: 10 });
+		expect(narrowed).toContain("project");
+		expect(visibleWidth(narrowed)).toBeLessThanOrEqual(14);
 	});
 });
 
