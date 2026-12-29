@@ -19,7 +19,7 @@ describe("findExecutable", () => {
 	});
 
 	test("returns the first executable file on PATH and skips a non-executable one", () => {
-		const file = join(bin, "tool");
+		const file = join(bin, process.platform === "win32" ? "tool.exe" : "tool");
 		writeFileSync(file, "");
 		if (process.platform !== "win32") chmodSync(file, 0o755);
 		expect(findExecutable("tool", { env: { PATH: bin } })).toBe(file);

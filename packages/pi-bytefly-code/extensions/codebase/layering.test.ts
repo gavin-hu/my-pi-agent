@@ -18,7 +18,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const CODEBASE_ROOT = dirname(fileURLToPath(import.meta.url));
@@ -124,10 +124,7 @@ function directories(root: string): string[] {
 
 /** `full` relative to `root`, posix-slashed. */
 function posixPath(root: string, full: string): string {
-	return full
-		.slice(root.length + 1)
-		.split("\\")
-		.join("/");
+	return relative(root, full).split("\\").join("/");
 }
 
 /** The import specifiers one source names, skipping comment-only lines. */
@@ -155,11 +152,17 @@ function faultsIn(root: string): Fault[] {
 			if (!specifier.startsWith(".")) continue;
 			const target = resolve(dirname(absolute), specifier);
 			if (!existsSync(target)) continue;
-			if (!target.startsWith(`${root}/`) && target !== root) {
-				faults.push({ kind: "outside", from, to: target });
+			const relativeTarget = relative(root, target);
+			if (
+				relativeTarget === "" ||
+				relativeTarget === ".." ||
+				relativeTarget.startsWith(`..${sep}`) ||
+				isAbsolute(relativeTarget)
+			) {
+				faults.push({ kind: "outside", from, to: target.split("\\").join("/") });
 				continue;
 			}
-			const to = posixPath(root, target);
+			const to = relativeTarget.split("\\").join("/");
 			const toRung = rungOf(to);
 			if (toRung === undefined) {
 				faults.push({ kind: "unlayered", from, to });
