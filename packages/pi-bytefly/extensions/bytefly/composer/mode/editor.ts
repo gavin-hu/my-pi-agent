@@ -60,7 +60,7 @@ import {
 	type TUI,
 	visibleWidth,
 } from "@earendil-works/pi-tui";
-import { hostEditorSlot } from "@gavin-hu/pi-bytefly/lib/host/capabilities.ts";
+import { hostEditorSlot } from "../../capabilities.ts";
 import { isPlanExtensionLoaded, requestPlanToggle } from "@gavin-hu/pi-bytefly/lib/host/mode-entry.ts";
 import { isPlanModeEnabled } from "@gavin-hu/pi-bytefly/lib/host/mode-state.ts";
 import { type BorderStatus, onBorderStatus } from "@gavin-hu/pi-bytefly/lib/host/rails.ts";

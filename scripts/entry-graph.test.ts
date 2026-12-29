@@ -170,7 +170,7 @@ function staticClosureOf(entry: string, packs: readonly Pack[]): string[] {
  *
  * Raised by one for every entry reaching the TUI kit when `host/process-state.ts` became the
  * typed home for the chip and dock-chrome slots shared across Pi's module caches. Raised again for
- * `bytefly` when `host/capabilities.ts` became its one host-probe module, and for `goal`, `question`
+ * `bytefly` when its host-probe module moved into the extension, and for `goal`, `question`
  * and `serve` when `host/channel.ts` replaced the narrower `host/event-bus.ts` they reach through
  * rails and the mount contract (the other entries already carried that module).
  */

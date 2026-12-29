@@ -16,7 +16,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import pkg from "../../../package.json";
-import { hostSettings, recordHostPatchSupport } from "@gavin-hu/pi-bytefly/lib/host/capabilities.ts";
+import { hostSettings, recordHostPatchSupport } from "../capabilities.ts";
 import { isOffline } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
 import {
 	isFresh,
