@@ -1,63 +1,63 @@
 /**
- * The capability gate: the one place a program-shaped call is refused, and a missing program is asked
- * about instead of being rewritten.
+ * The capability gate: the session's one policy gate over effects, and the missing-program repair.
  *
- * Two surfaces can run a program — `bash`'s `command` and `job`'s `start` — so the
- * gate reads one field per tool and judges both with one function. That is also why this is a hook
- * rather than a shadowed `bash`: a shadow sees only calls to the tool named `bash`, while `job`
- * spawns through its own seam, `subagent` starts a child `pi`, and codemode and MCP calls
- * arrive nested. Every one of those is a `tool_call`, and only a hook sees all four.
+ * Every tool call is composed through the shared policy stack — the capability profile mode plus any
+ * active mode another extension contributes (plan mode collects through the same bus) — and answers
+ * `allow`, `ask` or `deny`. The ask tier uses the policy kit's gate: one dialog per call, a yes that
+ * lives for the session on the branch, and a fail-closed refusal with no UI.
  *
- * The rule is hard on programs and soft on substitution. Refusing `cat f.ts` to force `read` would put
- * a wall on every read, so what is refused is the *form* — code as an argument, a file written in
- * place, a program piped in from the network, a package run unpinned, or one of those inside a wrapper
- * — and "use the tool instead" is what the contract asks and what a refusal names. In the TUI the
- * first refusal opens one selector so the reader can allow the command once, allow fragments for
- * the session, or turn the gate off without remembering a command; headless runs keep the text
- * refusal.
- *
- * Two promises the hooks keep, both asserted by the suite: every sentence this extension puts in the
- * model's context is code-owned and built from the register, and the shell's own output is never
- * rewritten — the repair is appended after it.
- *
- * Routing rides the same hook set. A deferred or codemode tool's own guideline is invisible until
- * `tool_search` loads it, so `before_agent_start` writes its rule from `lib/host/routing.ts` into the
- * system prompt's rules until the tool is active; the first bash result per route tool whose command
- * a tool owns gets one advisory reminder after the output, never a block.
+ * Routing rides the same hook set as advisory only: a deferred or codemode tool's guideline is
+ * injected while its own rule cannot render, and the first bash result per route tool whose command a
+ * tool owns gets one reminder after the output — never a block. A failed shell result whose program is
+ * missing has the install line appended after the shell's own output, never rewritten.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
 import { retainNewest } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
+import {
+	buildPolicyTable,
+	collectPolicyContributions,
+	collectPolicyModes,
+	createAskGate,
+	registerPolicyGate,
+	stack,
+	type AskGate,
+	type PolicyTable,
+	type Verdict,
+} from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { type RouteMatch, routeNudge, routeOf, routeRules } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { BASH_TOOL, JOB_TOOL, POWERSHELL_TOOL, TOOL_SEARCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import { gateChoice, GATE_CHOICES } from "./dialog.ts";
+import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
+import { explainCommand, formatExplanation } from "./explain.ts";
 import { type Failure, repair } from "./missing.ts";
-import { refusal } from "./packet.ts";
-import { contractText, environmentLine, hintFor } from "./register.ts";
-import { bare, fragmentOf, segmentsOf, stripHeredocs, wordsOf } from "./shape.ts";
-import { existsIn, temporaryIn } from "./shell/scope.ts";
+import { capabilityMode, type CapabilityProfile } from "./profile.ts";
+import { contractText, environmentLine } from "./register.ts";
+import { bare, segmentsOf, stripHeredocs, wordsOf } from "@gavin-hu/pi-bytefly/lib/host/shell.ts";
 
-export { existsIn, temporaryIn };
+export { existsIn, temporaryIn } from "./shell/scope.ts";
 
 /** The custom type the injected index carries, so a stale copy can be pruned and a quotation kept. */
 export const CAPABILITY_CONTEXT_TYPE = "capability-context";
 
-/** The command's two words, besides asking for the state. */
-const VERBS = ["on", "off", "snippets"] as const;
+/** The custom entry a capability session yes is recorded in. */
+export const CAPABILITY_ASK_ENTRY = "capability-ask";
 
-/** What the gate remembers for one session: whether it runs, and whether a fragment is allowed. */
+/** The command's words, besides asking for the state. */
+const VERBS = ["on", "off", "snippets", "status", "profile", "explain"] as const;
+
+/** What the gate remembers for one session: the profile and the legacy snippets toggle. */
 interface State {
-	gate: boolean;
+	profile: CapabilityProfile | "off";
 	snippets: boolean;
-	prompted: boolean;
 }
 
 /** The factory: it only registers. Every hook reads the state the command sets. */
 export default function capability(pi: ExtensionAPI): void {
 	if (!isExtensionEnabled("capability")) return;
-	let state: State = { gate: true, snippets: false, prompted: false };
+	let state: State = { profile: "workspace", snippets: false };
+	/** The profile `/capability off` suspended, restored by `/capability on`. */
+	let savedProfile: CapabilityProfile = "workspace";
 	/**
 	 * The environment line, kept only while the answer is a commit-bearing repository: an unborn or
 	 * non-git directory may become a repository mid-session, so those are asked again next turn.
@@ -65,6 +65,17 @@ export default function capability(pi: ExtensionAPI): void {
 	let envCache: { root: string; line: string } | undefined;
 	/** Route tools already reminded this session, so a habit of bash git is answered once per tool. */
 	const nudged = new Set<string>();
+	/** The policy table facets contribute at session start; base rows answer until then. */
+	let policyTable: PolicyTable = buildPolicyTable();
+	let askGate: AskGate | undefined;
+	let stopGate: (() => void) | undefined;
+	const ask = (): AskGate => (askGate ??= createAskGate(pi, { entry: CAPABILITY_ASK_ENTRY, title: askTitle }));
+	const claimGate = (): void => {
+		stopGate?.();
+		stopGate = registerPolicyGate(pi, () => state.profile !== "off");
+	};
+	claimGate();
+
 	const environmentFor = async (ctx: { cwd: string }): Promise<string> => {
 		const root = effectiveCwdOf(ctx);
 		if (envCache !== undefined && envCache.root === root) return envCache.line;
@@ -80,48 +91,42 @@ export default function capability(pi: ExtensionAPI): void {
 	};
 
 	pi.on("session_start", () => {
-		state = { gate: true, snippets: false, prompted: false };
+		state = { profile: "workspace", snippets: false };
+		savedProfile = "workspace";
 		envCache = undefined;
 		nudged.clear();
+		policyTable = buildPolicyTable(collectPolicyContributions(pi));
+		askGate?.clear();
+		claimGate();
 	});
 
 	pi.on("session_shutdown", () => {
 		nudged.clear();
+		stopGate?.();
+		stopGate = undefined;
+		askGate?.clear();
 	});
 
 	pi.on("tool_call", async (event, ctx) => {
-		if (!state.gate || state.snippets) return undefined;
-		const command = commandOf(event.toolName, event.input);
-		if (command === undefined) return undefined;
-		const workspace = effectiveCwdOf(ctx);
-		const fragment = fragmentOf(command, { exists: existsIn(workspace), temporary: temporaryIn(workspace) });
-		if (fragment === undefined) return undefined;
-		// The tools this call can actually reach, read per call: a refusal names a reader only when the
-		// session offers it, which is what makes the sentence true rather than a promise (`#1611`).
-		const available = pi.getAllTools().map((tool) => tool.name);
-		const reason = refusal(fragment, hintFor(fragment.source ?? fragment.quote), process.platform, available);
-		if (!state.prompted && ctx.mode === "tui" && ctx.hasUI) {
-			state = { ...state, prompted: true };
-			const answer = await ctx.ui
-				.select(`Capability gate — \`${fragment.quote}\``, [...GATE_CHOICES])
-				.catch(() => undefined);
-			const choice = gateChoice(answer);
-			if (choice === "allow-once") return undefined;
-			if (choice === "allow-session") {
-				state = { ...state, snippets: true };
-				return undefined;
-			}
-			if (choice === "gate-off") {
-				state = { ...state, gate: false };
-				return undefined;
-			}
-		}
-		return { block: true, reason };
+		if (state.profile === "off") return undefined;
+		const profileMode = capabilityMode({
+			profile: state.profile,
+			root: effectiveCwdOf(ctx),
+			platform: process.platform,
+		});
+		const policy = stack([...collectPolicyModes(pi), profileMode], {
+			tools: (name) => pi.getAllTools().find((tool) => tool.name === name),
+			table: policyTable,
+		});
+		const verdict = policy.verdict(event.toolName, event.input);
+		if (verdict.tier === "allow") return undefined;
+		if (verdict.tier === "deny") return { block: true, reason: `${verdict.prefix ?? ""}${verdict.why}` };
+		const declined = await ask().allow(ctx, subjectOf(event.toolName, event.input), verdict);
+		if (declined === undefined) return undefined;
+		return { block: true, reason: `${verdict.prefix ?? ""}${declined}` };
 	});
 
 	pi.on("tool_result", (event) => {
-		// PowerShell's commands are not judged — its grammar is a second table, and this pack's is the
-		// POSIX one — but its results are read, so a failure on Windows is answered like one here.
 		const isShell = event.toolName === BASH_TOOL || event.toolName === POWERSHELL_TOOL;
 		const isBackground = event.toolName === JOB_TOOL;
 		if (!isShell && !isBackground) return undefined;
@@ -146,7 +151,7 @@ export default function capability(pi: ExtensionAPI): void {
 		}
 		const failure: Failure = { text, isError, exitCode };
 		const answer = repair(failure, process.platform);
-		const nudge = state.gate ? routedNudgeOf(event.toolName, event.input, nudged) : undefined;
+		const nudge = state.profile !== "off" ? routedNudgeOf(event.toolName, event.input, nudged) : undefined;
 		if (answer === undefined && nudge === undefined) return undefined;
 		const body = answer?.text ?? text;
 		const routed = nudge === undefined || body.includes(nudge) ? body : `${body.trimEnd()}\n\n${nudge}`;
@@ -159,7 +164,7 @@ export default function capability(pi: ExtensionAPI): void {
 
 	// The index is one message per session, so the model has the roster before it reaches for a shell.
 	pi.on("before_agent_start", async (event, ctx) => {
-		if (!state.gate) return undefined;
+		if (state.profile === "off") return undefined;
 		const env = await environmentFor(ctx);
 		const all = pi.getAllTools();
 		const rules = routeRules({
@@ -174,19 +179,23 @@ export default function capability(pi: ExtensionAPI): void {
 			if (additions.length > 0) event.systemPromptOptions.promptGuidelines = [...existing, ...additions];
 		}
 		return {
-			message: { customType: CAPABILITY_CONTEXT_TYPE, content: `${contractText()}\n${env}`, display: false },
+			message: {
+				customType: CAPABILITY_CONTEXT_TYPE,
+				content: `${contractText()}\n${env}\npolicy   ${state.profile}\nsandbox  none`,
+				display: false,
+			},
 		};
 	});
 
 	// `before_agent_start` injects one per session; a `/resume` replays the old ones, so keep the newest.
 	pi.on("context", (event) => {
-		const kept = retainNewest(event.messages, isCapabilityContext, { active: state.gate });
+		const kept = retainNewest(event.messages, isCapabilityContext, { active: state.profile !== "off" });
 		return kept ? { messages: kept } : undefined;
 	});
 
 	pi.registerCommand("capability", {
 		description:
-			"What this session can do, and the gate that keeps the model on it: `/capability` prints the index, `on` and `off` move the gate, `snippets` allows a shell fragment for the rest of the session.",
+			"What this session can do: `/capability` prints the profile and index, `profile [workspace|strict|off]` changes it, `explain <command>` reads a command's effects, and `on`/`off`/`snippets` stay as compatibility verbs.",
 		getArgumentCompletions: (prefix) => {
 			const text = prefix.trim().toLowerCase();
 			if (text.includes(" ")) return null;
@@ -194,20 +203,67 @@ export default function capability(pi: ExtensionAPI): void {
 			return options.length > 0 ? options.map((value) => ({ value, label: value })) : null;
 		},
 		handler: async (args, ctx) => {
-			const verb = args.trim().toLowerCase();
-			if (verb === "off") state = { ...state, gate: false };
-			else if (verb === "on") state = { ...state, gate: true };
-			else if (verb === "snippets") state = { ...state, snippets: !state.snippets };
-			else if (verb !== "") {
-				ctx.ui.notify(`\`/capability\` takes on, off or snippets — not "${verb}".`, "warning");
+			const text = args.trim();
+			const space = text.search(/\s/);
+			const verb = (space < 0 ? text : text.slice(0, space)).toLowerCase();
+			const rest = space < 0 ? "" : text.slice(space + 1).trim();
+			if (verb === "off") {
+				if (state.profile !== "off") {
+					savedProfile = state.profile;
+					state = { ...state, profile: "off" };
+				}
+			} else if (verb === "on") {
+				state = { ...state, profile: savedProfile };
+			} else if (verb === "snippets") {
+				state = { ...state, snippets: !state.snippets };
+				ctx.ui.notify(
+					`capability: \`snippets\` is a legacy no-op — shell forms are no longer blocked; use \`/capability profile\` or an allow answer.`,
+					"warning",
+				);
+			} else if (verb === "profile") {
+				const next = rest.toLowerCase();
+				if (next === "workspace" || next === "strict" || next === "off") {
+					if (next === "off") savedProfile = state.profile === "off" ? savedProfile : state.profile;
+					state = { ...state, profile: next };
+				} else {
+					ctx.ui.notify(`\`/capability profile\` takes workspace, strict or off — not "${rest}".`, "warning");
+					return;
+				}
+			} else if (verb === "explain") {
+				if (rest === "") {
+					ctx.ui.notify("`/capability explain` needs a command.", "warning");
+					return;
+				}
+				const profile = state.profile === "off" ? "workspace" : state.profile;
+				const explanation = explainCommand(rest, {
+					profile,
+					root: effectiveCwdOf(ctx),
+					shell: process.platform === "win32" ? "powershell" : "posix",
+				});
+				ctx.ui.notify(`${rest}\n${formatExplanation(explanation)}`, "info");
+				return;
+			} else if (verb !== "" && verb !== "status") {
+				ctx.ui.notify(`\`/capability\` takes on, off, snippets, status, profile or explain — not "${verb}".`, "warning");
 				return;
 			}
-			const how = `gate ${state.gate ? "on" : "off"}, snippets ${state.snippets ? "allowed" : "refused"}`;
+			const how = `profile ${state.profile}, snippets ${state.snippets ? "allowed" : "refused"}`;
 			const env = await environmentFor(ctx);
-			const text = state.gate ? `${how}\n${env}\n\n${contractText()}` : `${how}\n${env}`;
-			ctx.ui.notify(text, "info");
+			const status = `${how}\n${env}\npolicy   ${state.profile}\nsandbox  none`;
+			const notice = state.profile === "off" ? status : `${status}\n\n${contractText()}`;
+			ctx.ui.notify(notice, "info");
 		},
 	});
+}
+
+/** The dialog title: plan-mode asks keep planning's own wording; every other ask names the call. */
+function askTitle(call: string, verdict: Verdict): string {
+	return verdict.prefix?.includes("Plan mode") === true ? `Planning: ${call}` : `Allow ${call}?`;
+}
+
+/** What a call is called in the ask dialog: the tool, and its verb when it names one. */
+function subjectOf(toolName: string, input: unknown): string {
+	const action = (input as { action?: unknown } | undefined)?.action;
+	return typeof action === "string" ? `${toolName} ${action}` : toolName;
 }
 
 /** The first routed command in the bash call, so the result can carry one reminder. */
@@ -256,5 +312,3 @@ function exitCodeOf(structured: unknown): number | undefined {
 	const code = (structured as { exit_code?: unknown } | undefined)?.exit_code;
 	return typeof code === "number" ? code : undefined;
 }
-
-

@@ -1,32 +1,13 @@
 /**
- * The capability register: what a refused call is told, and the lines the model reads.
- *
- * The gate answers one question, at the one moment it is asked — a call was just refused, so what
- * now? — and the answer is three lines (`packet.ts`): the construct, the better one, and the door
- * out. One lookup feeds the middle line: the program the command was about, when this pack knows one,
- * with the line that installs it (`png` → `magick`, `brew install imagemagick`).
+ * The capability register: the install lines a missing program and the turn contract name.
  *
  * A row's line is one *per package manager*, because the same sentence is read on three platforms and
  * naming Homebrew to a Windows session buys a second failure: `brew` is not installed either. Three
  * columns rather than a guess at the reader, and `installLine` is their only reader.
  *
- * It holds no inventory of the session's tools, and no vocabulary of them either. The harness prints
- * the tool block itself, before every turn, from the tools it actually registered, so a *roster* kept
- * here can only drift — and it did: it named five tools a session did not have. A dictionary of
- * subject words did no better: "use `read_doc` for that" is a promise about a reader the session may
- * not have, and it is wrong in exactly the case it is read in (`#1611`).
- *
- * What the second paragraph does not rule out is a *verb table*: a tool and what it is for, filtered
- * at the call by the names the session actually offers (`readTools`, `READ_TOOLS`). Nothing in the
- * refused command chooses between the rows — the family says a read is owed, and the filter says which
- * reads this session can do — so the sentence a refusal prints is a fact about the call rather than a
- * promise about the pack. A name that is not in the set contributes nothing, which is the property
- * the roster never had.
- *
  * Value-only: a string in, a string out, no Pi and no I/O.
  */
 
-import { CODE_TOOL, FIND_TOOL, GREP_TOOL, LS_TOOL, READ_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import type { RepoState } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 
 /** The install line, one per package manager: Homebrew, Debian's apt, and winget. */
@@ -171,57 +152,6 @@ export const COMMANDS: readonly Command[] = [
 ];
 
 /**
- * One tool a refusal may name, and the phrase that says what it is for.
- *
- * A tool and a verb, never a keyword: nothing in a refused command chooses between these rows, which
- * is the difference from `#1611`'s dictionary. The command's family says that *some* read is owed,
- * and this table says which reads the session can do.
- */
-export interface ReadTool {
-	tool: string;
-	/** What the tool is for, as it reads after the name: "`grep` to search the tree". */
-	phrase: string;
-}
-
-/**
- * The tools a refusal may name for a program, in the order a reader wants them.
- *
- * Ordered rather than sorted: `read` first because it is always offered, then the three pi builtins a
- * search needs, and last the deferred `code` tool for graph-shaped questions. A row is only named
- * when `pi.getAllTools()` lists it, so a session without the code extension never hears about it.
- */
-export const READ_TOOLS: readonly ReadTool[] = [
-	{ tool: READ_TOOL, phrase: "to look at a file" },
-	{ tool: GREP_TOOL, phrase: "to search the tree" },
-	{ tool: FIND_TOOL, phrase: "to find a path" },
-	{ tool: LS_TOOL, phrase: "to list a directory" },
-	{ tool: CODE_TOOL, phrase: "to trace a symbol" },
-];
-
-/** How many tools one refusal names: enough to be useful, short enough to stay one line. */
-export const MAX_TOOL_HINTS = 3;
-
-/**
- * The rows `available` holds, in table order, at most {@link MAX_TOOL_HINTS} of them.
- *
- * The one reader, and the reason a name in a refusal is true: a row the session does not offer
- * contributes nothing, so the sentence degrades to the family's own words instead of promising a
- * tool the model cannot call.
- */
-export function readTools(available: readonly string[]): readonly ReadTool[] {
-	const offered = new Set(available);
-	return READ_TOOLS.filter((row) => offered.has(row.tool)).slice(0, MAX_TOOL_HINTS);
-}
-
-/** The escape the model is told about, and the command that offers it. */
-export const ESCAPE_LINE =
-	"escape   /capability snippets (allow a fragment this session) · /capability off (stop the gate)";
-
-/** The six refused families in their shortest form, in the order `shape.ts` names them. */
-export const REFUSED_LINE =
-	"refused  programs in bash (-c · -e · heredoc · stdin · missing script) · writes (sed -i · tee · redirect) · curl|sh · unpinned npx · wrappers (env · sudo · sh -c · timeout · xargs · ssh) · whole-disk walks (find /)";
-
-/**
  * The line that installs `command` on `platform`.
  *
  * An unlisted platform reads the Linux column rather than an empty string: a session on FreeBSD is
@@ -234,8 +164,7 @@ export function installLine(command: Command, platform: NodeJS.Platform): string
 }
 
 /**
- * The contract a turn starts with: the rule, the forms this gate refuses, the programs worth
- * installing, and the door out.
+ * The contract a turn starts with: the effect rule, the programs worth installing, and the doors.
  *
  * It names no tool. The harness prints its own tool block beside this one, from the tools the session
  * actually has, so the list here would be a second copy of the same fact — and the copy is the one
@@ -246,9 +175,9 @@ export function contractText(): string {
 	return [
 		"Capabilities: use a tool before a shell command.",
 		"",
-		REFUSED_LINE,
+		"policy   risky effects ask first; ordinary workspace commands run plainly.",
 		`missing  ask with \`question\`, naming the install: ${installs.join(" · ")}`,
-		ESCAPE_LINE,
+		"escape   /capability profile [workspace|strict|off] · /capability explain <command>",
 	].join("\n");
 }
 
@@ -271,15 +200,4 @@ export function environmentLine(state: Pick<RepoState, "kind" | "inWorktree">): 
 						? "repository · worktree"
 						: "repository · main checkout";
 	return `env      ${what}`;
-}
-
-/** The program a refused command is *about*, by subject word, and the line that installs it. */
-export function hintFor(command: string): Command | undefined {
-	const text = command.toLowerCase();
-	return COMMANDS.find((entry) => entry.words.some((word) => names(text, word)));
-}
-
-/** Whether a word appears in the text as a word: `pdf` matches `.pdf`, not `pdfium`. */
-function names(text: string, word: string): boolean {
-	return new RegExp(`(^|[^a-z0-9])${word}($|[^a-z0-9])`).test(text);
 }

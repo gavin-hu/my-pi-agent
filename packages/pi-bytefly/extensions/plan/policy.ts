@@ -126,6 +126,7 @@ export function planMode(extraRules: readonly Rule[] = []): Mode {
 			...extraRules,
 		],
 		pin: pinDelegation,
+		prefix: PLAN_REFUSAL_PREFIX,
 		hatch: BLOCKED_GUIDANCE,
 	};
 }
@@ -156,9 +157,13 @@ function pinDelegation(
  * name (`tierOf`). The filter decides whether a tool stays active, and the gate decides whether a call
  * runs, and both read this one body — which is why they cannot disagree about `git`.
  */
+/** The plan mode record a policy or the shared gate collects; used by both so they cannot disagree. */
+export function planPolicyMode(contributions: readonly PolicyContribution[] = []): Mode {
+	return planMode(contributions.flatMap((contribution) => contribution.planRules ?? []));
+}
+
 export function createPlanPolicy(pi: ExtensionAPI, contributions: readonly PolicyContribution[] = []): Policy {
-	const extraRules = contributions.flatMap((contribution) => contribution.planRules ?? []);
-	return stack([planMode(extraRules)], {
+	return stack([planPolicyMode(contributions)], {
 		tools: (name) => pi.getAllTools().find((tool) => tool.name === name),
 		table: buildPolicyTable(contributions),
 	});

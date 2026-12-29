@@ -64,7 +64,7 @@ export interface AskGateOptions {
 	/** The custom entry type a session-wide yes is recorded in; defaults to {@link ASK_ENTRY}. */
 	entry?: string;
 	/** The dialog title; defaults to naming the call. */
-	title?: (call: string) => string;
+	title?: (call: string, verdict: Verdict) => string;
 }
 
 export function createAskGate(pi: ExtensionAPI, options: AskGateOptions = {}): AskGate {
@@ -79,7 +79,7 @@ export function createAskGate(pi: ExtensionAPI, options: AskGateOptions = {}): A
 	const dialog = async (ctx: ExtensionContext, call: string, verdict: Verdict, key: string | undefined) => {
 		if (!ctx.hasUI) return unanswerableReason(verdict.why);
 		const choices = key === undefined ? [...ASK_ONCE_CHOICES] : [...ASK_CHOICES];
-		const answer = await ctx.ui.select(title(call), choices);
+		const answer = await ctx.ui.select(title(call, verdict), choices);
 		if (answer === ASK_CHOICES[0]) {
 			if (key !== undefined) turn.set(key, true);
 			return undefined;

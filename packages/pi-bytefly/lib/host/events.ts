@@ -32,6 +32,9 @@ export const POLICY_CONTRIBUTION_CHANNEL = "my-pi-agent/policy-contribution";
 /** EventBus channel: the session gate asks every loaded extension for its currently active modes. */
 export const POLICY_MODE_CHANNEL = "my-pi-agent/policy-mode";
 
+/** EventBus channel: plan asks whether a policy gate owner is present to collect its mode. */
+export const POLICY_GATE_CHANNEL = "my-pi-agent/policy-gate";
+
 /** EventBus channel: `/bytefly` asks every loaded extension for its settings rows. */
 export const SETTINGS_CONTRIBUTION_CHANNEL = "my-pi-agent/settings-contribution";
 

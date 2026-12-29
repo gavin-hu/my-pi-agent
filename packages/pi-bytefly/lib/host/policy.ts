@@ -83,7 +83,10 @@ export {
 	unanswerableReason,
 } from "./policy/ask.ts";
 export {
+	POLICY_GATE_CHANNEL,
 	POLICY_MODE_CHANNEL,
 	collectPolicyModes,
+	policyGatePresent,
+	registerPolicyGate,
 	registerPolicyMode,
 } from "./policy/mode-provider.ts";
