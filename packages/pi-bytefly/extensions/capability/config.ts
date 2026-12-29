@@ -85,6 +85,10 @@ export function readCapabilityRule(raw: unknown): CapabilityRule | undefined {
 		if (typeof record.ruleId !== "string") return undefined;
 		rule.ruleId = record.ruleId;
 	}
+	if (record.createdAt !== undefined) {
+		if (typeof record.createdAt !== "string") return undefined;
+		rule.createdAt = record.createdAt;
+	}
 	for (const key of ["program", "package", "host", "path", "verb", "repo"] as const) {
 		if (record[key] === undefined) continue;
 		if (typeof record[key] !== "string") return undefined;
@@ -191,7 +195,8 @@ function sameGrant(left: CapabilityRule, right: CapabilityRule): boolean {
 /** Append one grant to the user document, replacing a grant with the same `(repo, ruleId)` identity. */
 export function addCapabilityGrant(rule: CapabilityRule, options: { agentDir?: string } = {}): void {
 	const existing = readUserCapabilityLayer(options).grants.filter((grant) => !sameGrant(grant, rule));
-	writeConfigValueAt(capabilityConfigPath(options), "capability", ["grants"], [...existing, rule]);
+	const stored: CapabilityRule = { ...rule, createdAt: rule.createdAt ?? new Date().toISOString() };
+	writeConfigValueAt(capabilityConfigPath(options), "capability", ["grants"], [...existing, stored]);
 }
 
 /**

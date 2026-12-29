@@ -58,6 +58,23 @@ describe("reading one layer", () => {
 		expect(readCapabilityRule({ effect: "fs.write", tier: "nope" })).toBeUndefined();
 		expect(readCapabilityRule({ effect: "fs.write", tier: "allow", scope: "moon" })).toBeUndefined();
 		expect(readCapabilityRule({ effect: "process.exec", tier: "ask", program: 42 })).toBeUndefined();
+		expect(
+			readCapabilityRule({ effect: "package.run", tier: "ask", package: 42 }),
+		).toBeUndefined();
+		expect(readCapabilityRule({ effect: "package.run", tier: "ask", createdAt: 1 })).toBeUndefined();
+		expect(
+			readCapabilityRule({
+				effect: "package.run",
+				tier: "ask",
+				package: "left-pad",
+				createdAt: "2026-01-01T00:00:00.000Z",
+			}),
+		).toEqual({
+			effect: "package.run",
+			tier: "ask",
+			package: "left-pad",
+			createdAt: "2026-01-01T00:00:00.000Z",
+		});
 		const layer = readCapabilityLayer({
 			profile: "strict",
 			rules: [{ effect: "package.run", tier: "deny", pinned: false, ruleId: "no-unpinned" }, { bad: true }],
@@ -165,8 +182,9 @@ describe("loading and writing the user document", () => {
 		expect(grantForVerdict({ tier: "ask", why: "no selector" }, repo)).toBeUndefined();
 		if (grant === undefined) return;
 		addCapabilityGrant(grant, { agentDir });
-		expect(readUserCapabilityLayer({ agentDir }).grants).toEqual([grant]);
-		expect(loadCapabilityState(root, { agentDir }).rules).toContainEqual(grant);
+		const saved = readUserCapabilityLayer({ agentDir }).grants;
+		expect(saved).toEqual([{ ...grant, createdAt: expect.any(String) }]);
+		expect(loadCapabilityState(root, { agentDir }).rules).toContainEqual(saved[0]);
 		// Another repository does not see the grant.
 		const other = freshDirs("other");
 		expect(loadCapabilityState(other.root, { agentDir }).rules).toEqual([]);
@@ -191,13 +209,15 @@ describe("loading and writing the user document", () => {
 		if (grantA === undefined || grantB === undefined) return;
 		addCapabilityGrant(grantA, { agentDir: first.agentDir });
 		addCapabilityGrant(grantB, { agentDir: first.agentDir });
-		expect(readUserCapabilityLayer({ agentDir: first.agentDir }).grants).toEqual([grantA, grantB]);
-		expect(loadCapabilityState(first.root, { agentDir: first.agentDir }).rules).toContainEqual(grantA);
-		expect(loadCapabilityState(first.root, { agentDir: first.agentDir }).rules).not.toContainEqual(grantB);
-		expect(loadCapabilityState(second.root, { agentDir: first.agentDir }).rules).toContainEqual(grantB);
+		const saved = readUserCapabilityLayer({ agentDir: first.agentDir }).grants;
+		expect(saved.map((entry) => entry.repo)).toEqual([repoA, repoB]);
+		expect(saved.every((entry) => typeof entry.createdAt === "string")).toBe(true);
+		expect(loadCapabilityState(first.root, { agentDir: first.agentDir }).rules).toContainEqual(saved[0]);
+		expect(loadCapabilityState(first.root, { agentDir: first.agentDir }).rules).not.toContainEqual(saved[1]);
+		expect(loadCapabilityState(second.root, { agentDir: first.agentDir }).rules).toContainEqual(saved[1]);
 		const id = grantA.ruleId as string;
 		expect(removeCapabilityGrant(repoA, id, { agentDir: first.agentDir })).toBe(true);
-		expect(readUserCapabilityLayer({ agentDir: first.agentDir }).grants).toEqual([grantB]);
+		expect(readUserCapabilityLayer({ agentDir: first.agentDir }).grants).toEqual([saved[1]]);
 		expect(loadCapabilityState(first.root, { agentDir: first.agentDir }).rules).toEqual([]);
 		expect(removeCapabilityGrant(repoB, id, { agentDir: first.agentDir })).toBe(true);
 		expect(readUserCapabilityLayer({ agentDir: first.agentDir }).grants).toEqual([]);
@@ -236,6 +256,8 @@ describe("loading and writing the user document", () => {
 		expect(grant?.path?.endsWith("note.txt")).toBe(true);
 		if (grant === undefined) return;
 		addCapabilityGrant(grant, { agentDir });
-		expect(loadCapabilityState(root, { agentDir }).rules).toContainEqual(grant);
+		const saved = readUserCapabilityLayer({ agentDir }).grants[0];
+		expect(saved?.createdAt).toEqual(expect.any(String));
+		expect(loadCapabilityState(root, { agentDir }).rules).toContainEqual(saved);
 	});
 });

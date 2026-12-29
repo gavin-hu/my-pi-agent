@@ -68,6 +68,8 @@ export interface CapabilityRule {
 	package?: string;
 	/** The repository root a stored grant applies to; ignored on ordinary rules. */
 	repo?: string;
+	/** When a stored grant was written; metadata only, ignored on ordinary rules. */
+	createdAt?: string;
 }
 
 /** What one profile mode needs from its session and its injected filesystem facts. */

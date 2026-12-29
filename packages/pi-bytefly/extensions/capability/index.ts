@@ -14,6 +14,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { ENV_CAPABILITY_PROFILE, isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
 import { retainNewest } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
 import {
+	allowedKeys,
 	buildPolicyTable,
 	collectPolicyContributions,
 	collectPolicyModes,
@@ -266,8 +267,19 @@ export default function capability(pi: ExtensionAPI): void {
 		description:
 			"What this session can do: `/capability` prints the profile and index, `profile [workspace|strict|off]` changes it, `explain <command>` reads a command's effects, `grants` lists repository grants, `revoke <id>` removes one, and `on`/`off`/`snippets` stay as compatibility verbs.",
 		getArgumentCompletions: (prefix) => {
+			const space = prefix.search(/\s/);
+			if (space >= 0) {
+				const verb = prefix.slice(0, space).toLowerCase();
+				if (verb !== "revoke") return null;
+				const arg = prefix.slice(space + 1).trim().toLowerCase();
+				if (arg.includes(" ")) return null;
+				const root = effectiveCwdOf({ cwd: process.cwd() });
+				const ids = loadCapabilityState(root)
+					.grants.map((grant) => grant.ruleId)
+					.filter((id): id is string => typeof id === "string" && id.toLowerCase().startsWith(arg));
+				return ids.length > 0 ? ids.map((value) => ({ value, label: value })) : null;
+			}
 			const text = prefix.trim().toLowerCase();
-			if (text.includes(" ")) return null;
 			const options = VERBS.filter((verb) => verb.startsWith(text));
 			return options.length > 0 ? options.map((value) => ({ value, label: value })) : null;
 		},
@@ -313,11 +325,20 @@ export default function capability(pi: ExtensionAPI): void {
 				ctx.ui.notify(`${rest}\n${formatExplanation(explanation)}`, "info");
 				return;
 			} else if (verb === "grants") {
-				const loaded = refreshConfig(effectiveCwdOf(ctx));
-				if (loaded.grants.length === 0) {
-					ctx.ui.notify("capability: no repository grants.", "info");
+				const root = effectiveCwdOf(ctx);
+				const loaded = refreshConfig(root);
+				const branch = ctx.sessionManager?.getBranch?.() ?? [];
+				const sessions = [...allowedKeys(branch, CAPABILITY_ASK_ENTRY)];
+				const lines = [
+					...loaded.grants.map(
+						(grant) =>
+							`grant    ${grant.ruleId ?? "(no id)"} · repo ${grant.repo ?? "any repository"} · ${grant.createdAt ?? "legacy"} · ${grant.effect} ${grant.tier}`,
+					),
+					...sessions.map((key) => `session  ${key}`),
+				];
+				if (lines.length === 0) {
+					ctx.ui.notify("capability: no repository grants or session allowances.", "info");
 				} else {
-					const lines = loaded.grants.map((grant) => `grant    ${grant.ruleId ?? "(no id)"}: ${JSON.stringify(grant)}`);
 					ctx.ui.notify(lines.join("\n"), "info");
 				}
 				return;
@@ -327,12 +348,19 @@ export default function capability(pi: ExtensionAPI): void {
 					return;
 				}
 				try {
-					const repo = capabilityRepoRoot(effectiveCwdOf(ctx));
-					if (!removeCapabilityGrant(repo, rest)) {
+					const root = effectiveCwdOf(ctx);
+					const repo = capabilityRepoRoot(root);
+					let revoked = removeCapabilityGrant(repo, rest);
+					if (revoked) refreshConfig(root);
+					const branch = ctx.sessionManager?.getBranch?.() ?? [];
+					if (allowedKeys(branch, CAPABILITY_ASK_ENTRY).has(rest)) {
+						pi.appendEntry(CAPABILITY_ASK_ENTRY, { key: rest, revoked: true });
+						revoked = true;
+					}
+					if (!revoked) {
 						ctx.ui.notify(`capability: no grant named "${rest}".`, "warning");
 						return;
 					}
-					refreshConfig(effectiveCwdOf(ctx));
 					ctx.ui.notify(`capability: revoked ${rest}.`, "info");
 				} catch (error) {
 					const message = error instanceof Error ? error.message : String(error);

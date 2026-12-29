@@ -18,6 +18,7 @@ import capability, {
 	CAPABILITY_PROFILE_ENTRY,
 	isCapabilityContext,
 } from "./index.ts";
+import { capabilityRepoRoot } from "./config.ts";
 
 type RawHandler = (event: unknown, ctx: unknown) => unknown;
 
@@ -277,6 +278,50 @@ describe("the tool_call gate", () => {
 			await third.handler("session_start")(undefined, third.ctx());
 			expect((await third.call(bash("npx pkg")))?.block).toBe(true);
 			third.handler("session_shutdown")(undefined, third.ctx());
+		} finally {
+			if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
+			else process.env.PI_CODING_AGENT_DIR = previous;
+			rmSync(agentDir, { recursive: true, force: true });
+		}
+	});
+
+	test("lists and revokes a session allowance through the branch", async () => {
+		const branch = [
+			{ type: "custom", customType: CAPABILITY_ASK_ENTRY, data: { key: "capability:unknown:abc123" } },
+		];
+		const gate = harness();
+		const ctx = gate.ctx({ sessionManager: { getBranch: () => branch } });
+		await gate.run("grants", ctx);
+		expect(gate.notes.at(-1)?.text).toContain("session  capability:unknown:abc123");
+		await gate.run("revoke capability:unknown:abc123", ctx);
+		expect(gate.entries).toContainEqual({
+			customType: CAPABILITY_ASK_ENTRY,
+			data: { key: "capability:unknown:abc123", revoked: true },
+		});
+		expect(gate.notes.at(-1)?.text).toContain("revoked capability:unknown:abc123");
+	});
+
+	test("completes revoke with the repository's grant ids", () => {
+		const agentDir = mkdtempSync(join(tmpdir(), "bytefly-capability-complete-"));
+		const previous = process.env.PI_CODING_AGENT_DIR;
+		process.env.PI_CODING_AGENT_DIR = agentDir;
+		try {
+			const repo = capabilityRepoRoot(process.cwd());
+			const grant = {
+				effect: "package.run",
+				tier: "allow",
+				program: "npx",
+				package: "pkg",
+				pinned: false,
+				ruleId: "capability:package.run:unpinned:npx:pkg",
+				repo,
+			};
+			writeFileSync(join(agentDir, "bytefly.json"), JSON.stringify({ capability: { grants: [grant] } }));
+			const gate = harness();
+			expect(gate.completions("revoke capability:package")).toEqual([
+				{ value: "capability:package.run:unpinned:npx:pkg", label: "capability:package.run:unpinned:npx:pkg" },
+			]);
+			expect(gate.completions("revoke zzz")).toBeNull();
 		} finally {
 			if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
 			else process.env.PI_CODING_AGENT_DIR = previous;

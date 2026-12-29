@@ -38,14 +38,17 @@ export function unanswerableReason(why: string): string {
 	return `${why} Nobody could be asked: this session has no UI.`;
 }
 
-/** The keys a branch carries: every session-scoped yes on the line this session is on. */
+/** The keys a branch carries: every session-scoped yes on the line this session is on, last entry wins. */
 export function allowedKeys(entries: readonly unknown[], entryType: string = ASK_ENTRY): Set<string> {
 	const keys = new Set<string>();
 	for (const raw of entries) {
 		const entry = raw as { type?: string; customType?: string; data?: unknown };
 		if (entry.type !== "custom" || entry.customType !== entryType) continue;
-		const key = (entry.data as { key?: unknown } | undefined)?.key;
-		if (typeof key === "string" && key !== "") keys.add(key);
+		const data = entry.data as { key?: unknown; revoked?: unknown } | undefined;
+		const key = data?.key;
+		if (typeof key !== "string" || key === "") continue;
+		if (data?.revoked === true) keys.delete(key);
+		else keys.add(key);
 	}
 	return keys;
 }
