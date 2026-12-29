@@ -212,3 +212,9 @@ export interface SendTypingResponse {
 	ret?: number;
 	errcode?: number;
 }
+
+/** The outcome of one owner-bound send; every outbound caller reports the same shape. */
+export interface SendResult {
+	ok: boolean;
+	error?: string;
+}

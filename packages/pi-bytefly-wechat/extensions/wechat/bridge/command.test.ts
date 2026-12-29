@@ -10,6 +10,7 @@ import {
 	inboundImage,
 	makeClient,
 	makeDeps,
+	memoryStateStore,
 	owner,
 	updates,
 } from "../../../fixtures/wechat-bridge.ts";
@@ -184,7 +185,7 @@ describe("bridge command", () => {
 	test("messages the owner using the stored reply token", async () => {
 		const { client, sent } = makeClient([]);
 		const { deps } = makeDeps(client, {
-			loadState: () => ({ cursor: "", owner: { lastContextToken: "ctx", lastSeen: 0 } }),
+			store: memoryStateStore(() => ({ cursor: "", owner: { lastContextToken: "ctx", lastSeen: 0 } })),
 		});
 		const bridge = createBridge(deps);
 		bridge.open();
@@ -200,7 +201,7 @@ describe("bridge command", () => {
 			// The owner id comes from the login response; the token was recorded from
 			// a `from_user_id` that carries the suffix. One conversation, one record.
 			loadAccount: () => ({ ...account, ilinkUserId: "boss" }),
-			loadState: () => ({ cursor: "", owner: { lastContextToken: "ctx", lastSeen: 0 } }),
+			store: memoryStateStore(() => ({ cursor: "", owner: { lastContextToken: "ctx", lastSeen: 0 } })),
 		});
 		const bridge = createBridge(deps);
 		bridge.open();
@@ -218,7 +219,7 @@ describe("bridge command", () => {
 			client,
 			{
 				loadAccount: () => ({ ...account, ilinkUserId: "owner" }),
-				loadState: () => ({ cursor: "", owner: { lastContextToken: "old", lastSeen: 0 } }),
+				store: memoryStateStore(() => ({ cursor: "", owner: { lastContextToken: "old", lastSeen: 0 } })),
 			},
 			{ hold: true },
 		);
@@ -257,7 +258,7 @@ describe("bridge command", () => {
 	test("sends one image to the owner as a picture", async () => {
 		const { client, sentImages } = controllableClient();
 		const { deps } = makeDeps(client, {
-			loadState: () => ({ cursor: "", owner: { lastContextToken: "ctx", lastSeen: 0 } }),
+			store: memoryStateStore(() => ({ cursor: "", owner: { lastContextToken: "ctx", lastSeen: 0 } })),
 		});
 		const bridge = createBridge(deps);
 		bridge.open();
@@ -298,7 +299,7 @@ describe("bridge command", () => {
 		} as unknown as WechatClient;
 		const { deps } = makeDeps(failing, {
 			notify: (message) => notifications.push(message),
-			loadState: () => ({ cursor: "", owner: { lastContextToken: "ctx", lastSeen: 0 } }),
+			store: memoryStateStore(() => ({ cursor: "", owner: { lastContextToken: "ctx", lastSeen: 0 } })),
 		});
 		const bridge = createBridge(deps);
 		bridge.open();
@@ -315,7 +316,7 @@ describe("bridge command", () => {
 		const { client } = makeClient([updates([inbound("hi")])]);
 		const { deps, injected } = makeDeps(
 			client,
-			{ loadState: () => ({ cursor: "", owner: { lastContextToken: "ctx", lastSeen: 0 } }) },
+			{ store: memoryStateStore(() => ({ cursor: "", owner: { lastContextToken: "ctx", lastSeen: 0 } })) },
 			{ hold: true },
 		);
 		const bridge = createBridge(deps);
@@ -337,7 +338,7 @@ describe("bridge command", () => {
 			sendMessage: async () => ({ ret: -2, errmsg: "context token invalid" }),
 		} as unknown as WechatClient;
 		const { deps } = makeDeps(client, {
-			loadState: () => ({ cursor: "", owner: { lastContextToken: "ctx", lastSeen: 0 } }),
+			store: memoryStateStore(() => ({ cursor: "", owner: { lastContextToken: "ctx", lastSeen: 0 } })),
 		});
 		const bridge = createBridge(deps);
 		bridge.open();
@@ -354,7 +355,7 @@ describe("bridge command", () => {
 			sendMessage: async () => ({ ret: 0, errcode: -2, errmsg: "context token invalid" }),
 		} as unknown as WechatClient;
 		const { deps } = makeDeps(client, {
-			loadState: () => ({ cursor: "", owner: { lastContextToken: "ctx", lastSeen: 0 } }),
+			store: memoryStateStore(() => ({ cursor: "", owner: { lastContextToken: "ctx", lastSeen: 0 } })),
 		});
 		const bridge = createBridge(deps);
 		bridge.open();
@@ -370,7 +371,7 @@ describe("bridge command", () => {
 		const { client, sent } = makeClient([]);
 		const { deps } = makeDeps(client, {
 			config: { ...DEFAULT_CONFIG, maxReplyChars: 16 },
-			loadState: () => ({ cursor: "", owner: { lastContextToken: "ctx", lastSeen: 0 } }),
+			store: memoryStateStore(() => ({ cursor: "", owner: { lastContextToken: "ctx", lastSeen: 0 } })),
 		});
 		const bridge = createBridge(deps);
 		bridge.open();
@@ -382,7 +383,7 @@ describe("bridge command", () => {
 	test("reports a message that formats down to nothing", async () => {
 		const { client, sent } = makeClient([]);
 		const { deps } = makeDeps(client, {
-			loadState: () => ({ cursor: "", owner: { lastContextToken: "ctx", lastSeen: 0 } }),
+			store: memoryStateStore(() => ({ cursor: "", owner: { lastContextToken: "ctx", lastSeen: 0 } })),
 		});
 		const bridge = createBridge(deps);
 		bridge.open();

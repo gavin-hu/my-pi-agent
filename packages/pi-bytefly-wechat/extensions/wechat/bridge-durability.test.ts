@@ -11,6 +11,7 @@ import { describe, expect, test } from "bun:test";
 import { encrypt, inbound, inboundImage, makeClient, makeDeps, updates } from "../../fixtures/wechat-bridge.ts";
 import { waitFor } from "../../fixtures/process.ts";
 import { createBridge } from "./bridge.ts";
+import { createStateStore } from "./state/store.ts";
 import type { WechatState } from "./types.ts";
 
 describe("an interrupted inbound batch", () => {
@@ -27,11 +28,13 @@ describe("an interrupted inbound batch", () => {
 		const saved: WechatState[] = [];
 		const { deps, peers } = makeDeps(first.client, {
 			createClient: () => (built++ === 0 ? first.client : second.client),
-			loadState: () => stored,
-			saveState: (state) => {
-				stored = structuredClone(state);
-				saved.push(stored);
-			},
+			store: createStateStore({
+				load: () => stored,
+				save: (state) => {
+					stored = structuredClone(state);
+					saved.push(stored);
+				},
+			}),
 			notify: (notice) => notices.push(notice),
 		});
 		const bridge = createBridge(deps);
@@ -62,9 +65,12 @@ describe("an interrupted inbound batch", () => {
 		const notices: string[] = [];
 		const { client } = makeClient([updates([inbound("ping")], "c2")]);
 		const { deps } = makeDeps(client, {
-			saveState: (state) => {
-				if (state.cursor) throw new Error("disk full");
-			},
+			store: createStateStore({
+				load: () => ({ cursor: "" }),
+				save: (state) => {
+					if (state.cursor) throw new Error("disk full");
+				},
+			}),
 			notify: (notice) => notices.push(notice),
 		});
 		const bridge = createBridge(deps);

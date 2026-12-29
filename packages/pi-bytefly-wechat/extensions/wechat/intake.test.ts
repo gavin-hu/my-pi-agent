@@ -11,6 +11,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { createTurnBudget, type AdmissionQueue } from "./conversation/admission.ts";
+import { createStateStore } from "./state/store.ts";
 import { createPresence } from "./conversation/presence.ts";
 import type { TurnRunner, TurnState } from "./conversation/turn.ts";
 import { DEFAULT_CONFIG } from "./config.ts";
@@ -77,19 +78,26 @@ function fakeWorker(queue: Queue): TurnRunner {
 
 /** Admitting a message reserves its slot; the test decides when the slot is freed. */
 function fakeAdmission(queue: Queue): AdmissionQueue {
+	const reserved = new Set<number>();
 	return {
 		enqueue: () => {
 			queue.pending += 1;
 		},
 		pending: () => queue.pending,
+		reserved: (id) => reserved.has(id),
+		reserve: (id) => {
+			reserved.add(id);
+		},
 		settled: async () => {},
 		drain: () => {
 			const dropped = queue.pending;
 			queue.pending = 0;
+			reserved.clear();
 			return dropped;
 		},
 		reset: () => {
 			queue.pending = 0;
+			reserved.clear();
 		},
 	};
 }
@@ -99,13 +107,18 @@ function harness(options: HarnessOptions = {}) {
 	const sent: string[] = [];
 	const state: WechatState = { cursor: "", ownerId: owner };
 	const saves: WechatState[] = [];
-	const worker = fakeWorker(queue);
-	const workerState = (): TurnState => worker.state();
-	const intake = createIntake({
-		state: () => state,
-		saveState: (snapshot) => {
+	const store = createStateStore({
+		load: () => state,
+		save: (snapshot) => {
 			saves.push(structuredClone(snapshot));
 		},
+	});
+	store.load();
+	const worker = fakeWorker(queue);
+	const workerState = (): TurnState => worker.state();
+	const admission = fakeAdmission(queue);
+	const intake = createIntake({
+		store,
 		account: () => undefined,
 		config: DEFAULT_CONFIG,
 		now: () => 1000,
@@ -128,8 +141,8 @@ function harness(options: HarnessOptions = {}) {
 			promptPending: () => options.channel?.hasPending() ?? false,
 		}),
 		budget: createTurnBudget(0, () => 1000),
-		admission: fakeAdmission(queue),
-		languageOf: createLanguageOf(new Map()),
+		admission,
+		languageOf: createLanguageOf({}),
 		reply: async (_target, text) => {
 			sent.push(text);
 			return true;
@@ -141,7 +154,7 @@ function harness(options: HarnessOptions = {}) {
 		overflow: new Set(),
 		slashCommands: options.slashCommands ?? [],
 	});
-	return { queue, sent, intake, state, saves };
+	return { queue, sent, intake, state, saves, drain: () => admission.drain() };
 }
 
 describe("the flood cap", () => {
@@ -253,7 +266,7 @@ describe("a queued message's durable record", () => {
 	});
 
 	test("refuses a duplicate id while its download is in flight, and accepts it after a drain", async () => {
-		const { intake, queue } = harness();
+		const { intake, queue, drain } = harness();
 		const photo = { ...inboundImage(), message_id: 42 };
 		intake.handleMessage(photo);
 		await settle();
@@ -262,7 +275,7 @@ describe("a queued message's durable record", () => {
 		expect(queue.pending).toBe(1);
 
 		// The stop drained the reservation: the message is nobody's now, so a replay is fresh.
-		queue.pending = 0;
+		drain();
 		intake.handleMessage(photo);
 		await settle();
 		expect(queue.pending).toBe(1);

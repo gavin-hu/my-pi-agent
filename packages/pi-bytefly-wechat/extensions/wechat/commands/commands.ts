@@ -96,6 +96,12 @@ export const WECHAT_COMMANDS: readonly WechatCommand[] = WECHAT_VERBS.map((verb)
 	...WECHAT_SPECS[verb],
 }));
 
+/** The exhaustive lookup behind `dispatch`; a missing verb is a type error, not a silent no-op. */
+const WECHAT_BY_VERB = Object.fromEntries(WECHAT_COMMANDS.map((command) => [command.verb, command])) as Record<
+	WechatVerb,
+	WechatCommand
+>;
+
 /** The one-line pointer to every subcommand, used by `help` and a typo. */
 export const WECHAT_USAGE = `/wechat ${WECHAT_VERBS.join(" | ")}`;
 
@@ -377,7 +383,7 @@ async function runLogout(ctx: ExtensionContext, deps: CommandDeps): Promise<void
 	}
 	if (busyWithPeerTurn(ctx, deps, "logout")) return;
 	if (!(await ctx.ui.confirm("Log out of WeChat?", "Remove the stored credentials and close the bridge."))) return;
-	await deps.getBridge()?.close();
+	// The runtime's logout owns stopping the bridge and clearing the account in one order.
 	await deps.logout();
 	ctx.ui.notify("WeChat logged out.");
 }
@@ -397,7 +403,7 @@ async function dispatch(
 	deps: CommandDeps,
 	peerArg = "",
 ): Promise<void> {
-	await WECHAT_COMMANDS.find((command) => command.verb === verb)?.run(ctx, deps, peerArg);
+	await WECHAT_BY_VERB[verb].run(ctx, deps, peerArg);
 }
 
 export function registerCommands(pi: ExtensionAPI, deps: CommandDeps): void {

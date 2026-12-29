@@ -11,16 +11,12 @@
 import { basename } from "node:path";
 import type { Deliverer } from "./transport/deliver.ts";
 import { sanitizeInbound } from "./text/format.ts";
-import type { MessageTarget } from "./types.ts";
+import type { MessageTarget, SendResult } from "./types.ts";
+
+export type { SendResult } from "./types.ts";
 
 /** One owner-bound send: the field chosen is the shape the owner receives. */
 export type OwnerMessage = { text: string } | { image: string } | { file: string };
-
-/** The owner-send result shape `send_wechat` returns. */
-export interface SendResult {
-	ok: boolean;
-	error?: string;
-}
 
 /** What one send needs from the bridge; the connection is checked before this is called. */
 export interface OwnerSendDeps {

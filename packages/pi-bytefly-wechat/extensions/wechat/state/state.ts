@@ -10,6 +10,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DIR_MODE, writeJsonFile } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import type { BotCredentials, MessageTarget, OwnerRecord, SeenMessage, WechatState } from "../types.ts";
+import { peerKey } from "../text/format.ts";
 import { wechatDir } from "./credentials.ts";
 
 /** How long a handled message id is remembered for a replay. */
@@ -89,6 +90,26 @@ export function ownerRecord(state: WechatState): OwnerRecord | undefined {
 	return state.owner;
 }
 
+/** The owner's wire id and its comparable key, so display and equality cannot drift. */
+export interface OwnerIdentity {
+	/** The id the wire speaks to, as stored or as the login returned it. */
+	id: string;
+	/** The normalized identity used for ownership comparisons. */
+	key: string;
+}
+
+/**
+ * The one account owner: the persisted owner id, else the logged-in account's.
+ *
+ * Either id form may be stored: the owner id comes from the login response and the
+ * token from an inbound `from_user_id`, and they need not agree. Every caller reads
+ * the same resolver, so a target and an ownership check cannot disagree.
+ */
+export function ownerPeer(state: WechatState, account: BotCredentials | undefined): OwnerIdentity | undefined {
+	const id = state.ownerId ?? account?.ilinkUserId;
+	return id === undefined ? undefined : { id, key: peerKey(id) };
+}
+
 /**
  * Who a proactive send goes to, and the token that carries it.
  *
@@ -96,7 +117,7 @@ export function ownerRecord(state: WechatState): OwnerRecord | undefined {
  * token from an inbound `from_user_id`, and they need not agree.
  */
 export function ownerTarget(state: WechatState, account: BotCredentials): MessageTarget {
-	const peer = state.ownerId ?? account.ilinkUserId;
+	const peer = ownerPeer(state, account)?.id ?? account.ilinkUserId;
 	return { peer, contextToken: state.owner?.lastContextToken };
 }
 

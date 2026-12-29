@@ -99,17 +99,13 @@ export interface ChatChannelDeps {
  * lines force their way through.
  */
 export function createChatChannel(deps: ChatChannelDeps): WechatInteractionChannel {
-	let channel: WechatInteractionChannel | undefined;
-	const allowed = (options?: { force?: boolean }): boolean => options?.force === true || channel?.hasPending() === true;
-	channel = createWechatInteractionChannel({
+	return createWechatInteractionChannel({
 		peer: deps.peer,
-		send: async (text, signal, options) => {
-			if (!allowed(options)) return false;
+		send: async (text, signal) => {
 			await deps.flush();
 			return deps.send(text, signal);
 		},
-		sendFile: async (path, name, signal, options) => {
-			if (!allowed(options)) return false;
+		sendFile: async (path, name, signal) => {
 			await deps.flush();
 			return deps.sendFile(path, name, signal);
 		},
@@ -118,7 +114,6 @@ export function createChatChannel(deps: ChatChannelDeps): WechatInteractionChann
 		armTimer: deps.armTimer,
 		now: deps.now,
 	});
-	return channel;
 }
 
 export interface PendingPromptInfo {
@@ -145,16 +140,23 @@ export function createWechatInteractionChannel(deps: WechatInteractionDeps): Wec
 	const now = deps.now ?? Date.now;
 	let pending: Pending | undefined;
 	/**
-	 * The bound for the prompts asked inside the current `setPromptTimeout` scope,
-	 * set by a caller whose dialog needs reading time before it can be answered.
+	 * The bounds for the prompts asked inside `setPromptTimeout` scopes; the last
+	 * one pushed wins, and a scope's dispose removes only its own entry.
 	 */
-	let scopedTimeoutMs: number | undefined;
+	const timeoutScopes: Array<{ ms: number }> = [];
 	/**
 	 * Free text captured from a `select` "Other" reply: the immediately following
 	 * `input` for this peer returns it. One value, because one channel asks one peer
 	 * — another peer's free text cannot reach this channel at all.
 	 */
 	let other: string | undefined;
+
+	/** Dialog text is only sent while its prompt is registered; forced lines bypass. */
+	const allowed = (options?: { force?: boolean }): boolean => options?.force === true || pending !== undefined;
+	const send = async (text: string, signal?: AbortSignal, options?: { force?: boolean }): Promise<boolean> => {
+		if (!allowed(options)) return false;
+		return deps.send(text, signal, options);
+	};
 
 	function settle(answer: InteractionAnswer): void {
 		const current = pending;
@@ -199,14 +201,14 @@ export function createWechatInteractionChannel(deps: WechatInteractionDeps): Wec
 			// silent cleanup path and deliberately does not send this. Settle after the
 			// notice is on the wire, so a caller awaiting the answer knows it was sent.
 			try {
-				await deps.send(notice("withdrawn", deps.language()), undefined, { force: true });
+				await send(notice("withdrawn", deps.language()), undefined, { force: true });
 			} finally {
 				if (pending === current) settle({ kind: "cancelled" });
 			}
 		},
 
 		async post(text: string, signal?: AbortSignal): Promise<void> {
-			await deps.send(text, signal, { force: true });
+			await send(text, signal, { force: true });
 		},
 
 		async postFile(path: string, name: string, signal?: AbortSignal): Promise<boolean> {
@@ -214,10 +216,11 @@ export function createWechatInteractionChannel(deps: WechatInteractionDeps): Wec
 		},
 
 		setPromptTimeout(ms: number): () => void {
-			const previous = scopedTimeoutMs;
-			scopedTimeoutMs = ms;
+			const scope = { ms };
+			timeoutScopes.push(scope);
 			return () => {
-				scopedTimeoutMs = previous;
+				const index = timeoutScopes.indexOf(scope);
+				if (index >= 0) timeoutScopes.splice(index, 1);
 			};
 		},
 
@@ -249,19 +252,19 @@ export function createWechatInteractionChannel(deps: WechatInteractionDeps): Wec
 				signal?.addEventListener("abort", onAbort, { once: true });
 				// An ignored question must not freeze the session: nudge once, then
 				// cancel so the model gets a clean answer instead of a hang.
-				const bound = scopedTimeoutMs ?? PROMPT_TIMEOUT_MS;
+				const bound = timeoutScopes.at(-1)?.ms ?? PROMPT_TIMEOUT_MS;
 				cancelTimers.push(
-					arm(bound / 2, () => void deps.send(notice("promptWaiting", deps.language()), undefined, { force: true })),
+					arm(bound / 2, () => void send(notice("promptWaiting", deps.language()), undefined, { force: true })),
 				);
 				cancelTimers.push(
 					arm(bound, () => {
-						void deps.send(notice("timeout", deps.language()), undefined, { force: true });
+						void send(notice("timeout", deps.language()), undefined, { force: true });
 						settle({ kind: "cancelled" });
 					}),
 				);
 			});
 			try {
-				if (!(await deps.send(formatPrompt(request, { language: deps.language() }), signal))) {
+				if (!(await send(formatPrompt(request, { language: deps.language() }), signal))) {
 					settle({ kind: "cancelled" });
 				}
 			} catch {
@@ -278,7 +281,7 @@ export function createWechatInteractionChannel(deps: WechatInteractionDeps): Wec
 			const parsed = parsePromptAnswer(current.request, text);
 			switch (parsed.kind) {
 				case "retry":
-					void deps.send(formatPrompt(current.request, { retry: true, language: deps.language() }), undefined, {
+					void send(formatPrompt(current.request, { retry: true, language: deps.language() }), undefined, {
 						force: true,
 					});
 					return true;
@@ -300,7 +303,7 @@ export function createWechatInteractionChannel(deps: WechatInteractionDeps): Wec
 
 		reset(): void {
 			other = undefined;
-			scopedTimeoutMs = undefined;
+			timeoutScopes.length = 0;
 			settle({ kind: "cancelled" });
 		},
 	};

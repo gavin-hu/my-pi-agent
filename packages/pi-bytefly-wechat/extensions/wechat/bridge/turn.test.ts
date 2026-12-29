@@ -12,6 +12,7 @@ import {
 	inboundWithId,
 	makeClient,
 	makeDeps,
+	memoryStateStore,
 	owner,
 	updates,
 } from "../../../fixtures/wechat-bridge.ts";
@@ -122,7 +123,7 @@ describe("bridge turn", () => {
 		const saved: WechatState[] = [];
 		const { deps, injected } = makeDeps(
 			first.client,
-			{ saveState: (state) => saved.push(structuredClone(state)) },
+			{ store: memoryStateStore(() => ({ cursor: "" }), saved) },
 			{ hold: true },
 		);
 		const bridge = createBridge(deps);
@@ -133,7 +134,7 @@ describe("bridge turn", () => {
 		const second = makeClient([updates([inboundWithId("hi", 7)])]);
 		const reopened = makeDeps(
 			second.client,
-			{ loadState: () => structuredClone(saved.at(-1) as WechatState) },
+			{ store: memoryStateStore(() => structuredClone(saved.at(-1) as WechatState)) },
 			{ hold: true },
 		);
 		const bridge2 = createBridge(reopened.deps);

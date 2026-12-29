@@ -71,6 +71,10 @@ export interface AdmissionQueue {
 	enqueue(item: InboundItem): void;
 	/** Slots reserved but not yet queued (downloads in flight). */
 	pending(): number;
+	/** Whether this message id still has a reserved admission in flight. */
+	reserved(id: number): boolean;
+	/** Remember a message id alongside its reserved slot. */
+	reserve(id: number): void;
 	/** Resolves once every admission in flight right now has finished. */
 	settled(): Promise<void>;
 	/**
@@ -86,6 +90,8 @@ export interface AdmissionQueue {
 export function createAdmissionQueue(deps: AdmissionQueueDeps): AdmissionQueue {
 	/** Messages being resolved (media download) before they reach the queue. */
 	let admitting = 0;
+	/** Message ids whose admission has not yet become durable; cleared once none is pending. */
+	const reservedIds = new Set<number>();
 	/**
 	 * Bumped by every drain and every reset: an admission holds the generation it was
 	 * reserved under, so one that outlives the burst it belonged to stands down instead
@@ -116,12 +122,21 @@ export function createAdmissionQueue(deps: AdmissionQueueDeps): AdmissionQueue {
 				.finally(() => {
 					// A drained reservation is already accounted for by `drain`.
 					if (live()) admitting = Math.max(0, admitting - 1);
+					if (admitting === 0) reservedIds.clear();
 				});
 			chain = next;
 		},
 
 		pending(): number {
 			return admitting;
+		},
+
+		reserved(id: number): boolean {
+			return reservedIds.has(id);
+		},
+
+		reserve(id: number): void {
+			reservedIds.add(id);
 		},
 
 		/**
@@ -136,6 +151,7 @@ export function createAdmissionQueue(deps: AdmissionQueueDeps): AdmissionQueue {
 		drain(): number {
 			const dropped = admitting;
 			admitting = 0;
+			reservedIds.clear();
 			generation += 1;
 			// The chain is cut here: the admissions it still holds are the ones just dropped, and
 			// the next message must not queue behind a download nothing is going to use. The loop's
@@ -146,6 +162,7 @@ export function createAdmissionQueue(deps: AdmissionQueueDeps): AdmissionQueue {
 
 		reset(): void {
 			admitting = 0;
+			reservedIds.clear();
 			generation += 1;
 			chain = Promise.resolve();
 		},

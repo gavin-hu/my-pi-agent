@@ -14,11 +14,12 @@
 
 import type { AdmissionQueue, TurnBudget } from "./conversation/admission.ts";
 import type { TurnRunner, TurnState } from "./conversation/turn.ts";
+import type { StateStore } from "./state/store.ts";
 import type { Presence } from "./conversation/presence.ts";
 import type { WechatInteractionChannel } from "./dialog/interaction.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { ownerRecord, recordInbound, rememberMessage, seenMessage } from "./state/state.ts";
+import { ownerPeer, ownerRecord, recordInbound, rememberMessage, seenMessage } from "./state/state.ts";
 import { codePointSlice, parseInbound, peerKey, peerLabel, peerLanguage, type PeerLanguage } from "./text/format.ts";
 import { notice } from "./text/notices.ts";
 import {
@@ -28,7 +29,7 @@ import {
 	type SlashContext,
 	type StopOutcome,
 } from "./commands/slash.ts";
-import type { BotCredentials, InboundItem, MessageTarget, WechatState, WeixinMessage } from "./types.ts";
+import type { BotCredentials, InboundItem, MessageTarget, WeixinMessage } from "./types.ts";
 import type { WechatConfig } from "./config.ts";
 
 /**
@@ -51,6 +52,11 @@ export const MAX_QUEUE = 8;
 /** Senders refused since the connection opened, capped so a spam run cannot fill the list. */
 const REFUSED_LABEL_CAP = 5;
 
+/** The one conversation's remembered language; a reconnect starts from English. */
+export interface LanguageMemory {
+	current?: PeerLanguage;
+}
+
 /**
  * The peer's language: from this text, else the last one they wrote.
  *
@@ -58,23 +64,21 @@ const REFUSED_LABEL_CAP = 5;
  * short reply ("ok", "1") would flip an established conversation back; English is the
  * fallback, so it needs no record of its own.
  */
-export function createLanguageOf(languages: Map<string, PeerLanguage>): (peer: string, text?: string) => PeerLanguage {
-	return (peer, text) => {
-		if (text && peerLanguage(text) === "zh") languages.set(peer, "zh");
-		return languages.get(peer) ?? "en";
+export function createLanguageOf(memory: LanguageMemory): (peer: string, text?: string) => PeerLanguage {
+	return (_peer, text) => {
+		if (text && peerLanguage(text) === "zh") memory.current = "zh";
+		return memory.current ?? "en";
 	};
 }
 
 /** Drop the cached reply token, so the next inbound message replaces it. */
-export function createForgetToken(deps: {
-	state: () => WechatState;
-	saveState: (state: WechatState) => void;
-}): () => void {
+export function createForgetToken(store: StateStore): () => void {
 	return () => {
-		const state = deps.state();
-		if (!state.owner?.lastContextToken) return;
-		delete state.owner.lastContextToken;
-		deps.saveState(state);
+		if (!store.current().owner?.lastContextToken) return;
+		store.update((state) => {
+			if (state.owner) delete state.owner.lastContextToken;
+		});
+		store.flush();
 	};
 }
 
@@ -85,9 +89,8 @@ export interface Counter {
 
 /** Everything the inbound path reads, as the bridge hands it in. */
 export interface IntakeDeps {
-	/** The live state: replaced when a re-login changes the owner. */
-	state: () => WechatState;
-	saveState: (state: WechatState) => void;
+	/** The one state store: replaced when a re-login changes the owner. */
+	store: StateStore;
 	/** The live account, for the owner a message is compared against. */
 	account: () => BotCredentials | undefined;
 	config: WechatConfig;
@@ -127,13 +130,6 @@ export interface IntakeDeps {
  */
 export function createIntake(deps: IntakeDeps): { handleMessage: (message: WeixinMessage) => void } {
 	const { config, channel, presence, budget, admission, languageOf, notify } = deps;
-	/**
-	 * Ids queued for a turn but not yet durable: their media may still be downloading,
-	 * and the hand-off that records them is the next writer of state. A duplicate the
-	 * server replays inside that window is refused here; the set is cleared whenever
-	 * no admission is pending, so a drained or dropped batch cannot block a replay.
-	 */
-	const inFlight = new Set<number>();
 
 	/** Run a slash action out-of-band and reply to the sender; never starts a turn. */
 	async function runSlashAction(command: SlashCommand, target: MessageTarget, args: string): Promise<void> {
@@ -173,14 +169,14 @@ export function createIntake(deps: IntakeDeps): { handleMessage: (message: Weixi
 
 	function handleMessage(message: WeixinMessage): void {
 		if (!isInboundMessage(message)) return;
-		const state = deps.state();
+		const state = deps.store.current();
 		const worker = deps.worker();
 		const peer = message.from_user_id;
 		const { text: rawText, media, unsupported } = parseInbound(message.item_list);
-		const owner = state.ownerId ?? deps.account()?.ilinkUserId;
+		const owner = ownerPeer(state, deps.account());
 		// Admission comes first: a refused sender never reaches the state file, a
 		// pending prompt, or the queue.
-		if (!isAccountOwner(peer, owner)) {
+		if (!isAccountOwner(peer, owner?.id)) {
 			deps.refused.value += 1;
 			const label = peerLabel(peer);
 			// Name a new sender once, so the terminal can show who knocked; the cap
@@ -199,8 +195,7 @@ export function createIntake(deps: IntakeDeps): { handleMessage: (message: Weixi
 		// waiting on its download is remembered in memory until the hand-off writes it.
 		const messageId = message.message_id;
 		const id = typeof messageId === "number" && messageId !== 0 ? messageId : undefined;
-		if (admission.pending() === 0) inFlight.clear();
-		if (id !== undefined && (seenMessage(state, id) || inFlight.has(id))) return;
+		if (id !== undefined && (seenMessage(state, id) || admission.reserved(id))) return;
 
 		let text = rawText;
 		const cap = config.maxInboundChars;
@@ -220,9 +215,11 @@ export function createIntake(deps: IntakeDeps): { handleMessage: (message: Weixi
 		// marking it seen before the media download would make a kill unrecoverable: the cursor
 		// would not replay it and the seen id would refuse it.
 		const commit = () => {
-			recordInbound(state, message.context_token, now);
-			if (id !== undefined) rememberMessage(state, id, now);
-			deps.saveState(state);
+			deps.store.update((current) => {
+				recordInbound(current, message.context_token, now);
+				if (id !== undefined) rememberMessage(current, id, now);
+			});
+			deps.store.flush();
 		};
 
 		const target = { peer, contextToken: message.context_token ?? ownerRecord(state)?.lastContextToken };
@@ -284,7 +281,7 @@ export function createIntake(deps: IntakeDeps): { handleMessage: (message: Weixi
 		deps.overflow.delete(peer);
 		presence.keepTyping(item.contextToken);
 		presence.armAck(item.contextToken);
-		if (id !== undefined) inFlight.add(id);
+		if (id !== undefined) admission.reserve(id);
 		admission.enqueue(item);
 	}
 

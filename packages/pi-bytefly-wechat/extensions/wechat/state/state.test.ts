@@ -12,6 +12,7 @@ import { modeOfOwnerOnlyWrite, tempDir } from "../../../fixtures/env.ts";
 import type { WechatState } from "../types.ts";
 import {
 	emptyState,
+	ownerPeer,
 	ownerRecord,
 	readState,
 	recordInbound,
@@ -67,6 +68,22 @@ describe("state", () => {
 		expect(() => writeState(path, unserializable)).toThrow("cannot serialize");
 		expect(readState(path)).toEqual({ cursor: "c1", seen: [{ id: 1, at: 5 }] });
 		expect(readdirSync(dirname(path))).toEqual(["state.json"]);
+	});
+
+	test("resolves the owner id and normalizes its key once", () => {
+		const account = {
+			botToken: "bot",
+			ilinkUserId: "Alice@im.wechat",
+			ilinkBotId: "bot-id",
+			baseUrl: "https://example.test",
+			createdAt: 1,
+		};
+		expect(ownerPeer({ cursor: "" }, account)).toEqual({ id: "Alice@im.wechat", key: "alice" });
+		expect(ownerPeer({ cursor: "", ownerId: "Owner@im.wechat" }, account)).toEqual({
+			id: "Owner@im.wechat",
+			key: "owner",
+		});
+		expect(ownerPeer({ cursor: "" }, undefined)).toBeUndefined();
 	});
 
 	test("recordInbound keeps the previous context token when a new one is absent", () => {

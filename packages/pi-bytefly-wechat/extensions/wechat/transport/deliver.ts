@@ -8,7 +8,7 @@
  * token is forgotten so the next inbound message can replace it.
  */
 
-import type { BotCredentials, MessageTarget } from "../types.ts";
+import type { BotCredentials, MessageTarget, SendResult } from "../types.ts";
 import { isSessionExpired, rejectionOf, WechatError, type WechatClient } from "./client.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
@@ -61,12 +61,6 @@ export interface Delivery {
 	empty?: boolean;
 }
 
-/** The owner-send result shape `send_wechat` returns. */
-export interface DeliveryResult {
-	ok: boolean;
-	error?: string;
-}
-
 /** What the deliverer needs from the bridge; all state is read at call time. */
 export interface DeliveryDeps {
 	client: () => WechatClient | undefined;
@@ -86,16 +80,18 @@ export interface DeliveryDeps {
 
 /** The bridge's outbound surface. */
 export interface Deliverer {
-	/** Send a reply to a peer; false when the transport rejected it. */
-	reply(target: MessageTarget, text: string, signal?: AbortSignal): Promise<boolean>;
-	/** Send a prompt to a peer. */
-	prompt(target: MessageTarget, text: string, signal?: AbortSignal): Promise<boolean>;
+	/** Send one text bubble to a peer; false when the transport rejected it. */
+	send(
+		target: MessageTarget,
+		text: string,
+		options?: { label?: "reply" | "message delivery"; signal?: AbortSignal },
+	): Promise<boolean>;
 	/** Upload and send a local file to a peer. */
 	file(target: MessageTarget, filePath: string, fileName: string, signal?: AbortSignal): Promise<boolean>;
 	/** Upload and send a local image to a peer, as a picture. */
 	image(target: MessageTarget, filePath: string, signal?: AbortSignal): Promise<boolean>;
 	/** Message the owner; returns the tool's result instead of logging. */
-	toOwner(owner: string, contextToken: string | undefined, text: string, signal?: AbortSignal): Promise<DeliveryResult>;
+	toOwner(owner: string, contextToken: string | undefined, text: string, signal?: AbortSignal): Promise<SendResult>;
 	/** Forget the one-notice-per-outage state (a new connection). */
 	reset(): void;
 }
@@ -198,7 +194,6 @@ export function createDeliverer(deps: DeliveryDeps): Deliverer {
 	 * this report the operator would never know the attachment was dropped.
 	 */
 	function media(
-		_target: MessageTarget,
 		label: "file" | "image",
 		name: string,
 		send: (client: WechatClient, account: BotCredentials, signal?: AbortSignal) => Promise<boolean>,
@@ -224,17 +219,12 @@ export function createDeliverer(deps: DeliveryDeps): Deliverer {
 	}
 
 	return {
-		reply(target, text, signal) {
-			return serialize(() => deliverWithNotice(target, text, "reply", signal));
-		},
-
-		prompt(target, text, signal) {
-			return serialize(() => deliverWithNotice(target, text, "message delivery", signal));
+		send(target, text, options) {
+			return serialize(() => deliverWithNotice(target, text, options?.label ?? "reply", options?.signal));
 		},
 
 		file(target, filePath, fileName, signal) {
 			return media(
-				target,
 				"file",
 				fileName,
 				(client, account, abortSignal) =>
@@ -255,7 +245,6 @@ export function createDeliverer(deps: DeliveryDeps): Deliverer {
 
 		image(target, filePath, signal) {
 			return media(
-				target,
 				"image",
 				basename(filePath),
 				(client, account, abortSignal) =>

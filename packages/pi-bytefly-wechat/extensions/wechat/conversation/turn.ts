@@ -115,18 +115,6 @@ const DEFAULT_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
 /** How long a shutdown waits for its abandon notice before giving up. */
 const ABANDON_NOTICE_MS = 5000;
 
-interface PeerEntry {
-	queue: ChatItem[];
-	running?: ChatItem;
-	/** Monotonic start time of the running turn, for `runningMs`. */
-	startedAt?: number;
-	session?: ChatTurn;
-	/** When the current session opened, for the status screen's session age. */
-	sessionSince?: number;
-	opening?: Promise<ChatTurn>;
-	disposeTimer?: () => void;
-}
-
 /**
  * The sender's id as a notice names it. It is wire-authored, so it is sanitized here
  * rather than at each of the four notices that print it.
@@ -139,95 +127,86 @@ export function createTurnRunner(deps: TurnRunnerDeps): TurnRunner {
 	const now = deps.now ?? Date.now;
 	const armTimer = deps.armTimer ?? defaultTimer;
 	const idleTimeoutMs = deps.idleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS;
-	/** The conversation: one queue, one session, one owner. */
-	let conversation: PeerEntry | undefined;
-	/** The id the owner's turn belongs to, for the session and the reply target. */
-	let chatPeer: string | undefined;
+	/** One conversation: one queue, one running turn, one session, one owner. */
+	const queue: ChatItem[] = [];
+	let running: ChatItem | undefined;
+	/** Monotonic start time of the running turn, for `runningMs`. */
+	let startedAt: number | undefined;
+	let session: ChatTurn | undefined;
+	/** When the current session opened, for the status screen's session age. */
+	let sessionSince: number | undefined;
+	let opening: Promise<ChatTurn> | undefined;
+	let disposeTimer: (() => void) | undefined;
 	/** The reply pipeline of the turn in flight, so a dialog can flush its text first. */
 	let activePipeline: ReplyPipeline | undefined;
 	/** Whether the chat asked to stop its running turn, so it reads as stopped. */
 	let aborted = false;
 	let closed = false;
 
-	function entry(peer: string): PeerEntry {
-		chatPeer = peer;
-		conversation ??= { queue: [] };
-		return conversation;
-	}
-
-	function cancelIdleSweep(target: PeerEntry): void {
-		target.disposeTimer?.();
-		target.disposeTimer = undefined;
+	function cancelIdleSweep(): void {
+		disposeTimer?.();
+		disposeTimer = undefined;
 	}
 
 	function stateOf(): TurnState {
-		const target = conversation;
-		if (!target) return { status: "idle", queued: 0 };
-		const sessionAge =
-			target.sessionSince === undefined ? undefined : { sessionAgeMs: Math.max(0, now() - target.sessionSince) };
-		if (target.running) {
+		const sessionAge = sessionSince === undefined ? undefined : { sessionAgeMs: Math.max(0, now() - sessionSince) };
+		if (running) {
 			return {
 				status: "running",
-				queued: target.queue.length,
-				runningMs: target.startedAt === undefined ? 0 : now() - target.startedAt,
+				queued: queue.length,
+				runningMs: startedAt === undefined ? 0 : now() - startedAt,
 				...sessionAge,
 			};
 		}
-		const queued = target.queue.length;
-		return { status: queued > 0 ? "queued" : "idle", queued, ...sessionAge };
+		return { status: queue.length > 0 ? "queued" : "idle", queued: queue.length, ...sessionAge };
 	}
 
 	/**
 	 * Let go of the chat's session adapter: nothing per-session was opened for it, so
-	 * `session_start` are told it is over, then the session itself goes. The entry
+	 * `session_start` are told it is over, then the session itself goes. The runner
 	 * forgets the session at once, so no turn can be handed one that is shutting down.
 	 */
-	function disposeSession(target: PeerEntry): Promise<void> {
-		cancelIdleSweep(target);
-		const opened = target.session;
-		target.session = undefined;
-		target.sessionSince = undefined;
-		target.opening = undefined;
+	function disposeSession(): Promise<void> {
+		cancelIdleSweep();
+		const opened = session;
+		session = undefined;
+		sessionSince = undefined;
+		opening = undefined;
 		return opened ? opened.dispose() : Promise.resolve();
 	}
 
-	/** Drop the conversation's session. */
-	function releaseSession(): Promise<void> {
-		return conversation ? disposeSession(conversation) : Promise.resolve();
-	}
-
 	/** Dispose an idle session so a quiet conversation does not keep a context warm. */
-	function armIdleSweep(target: PeerEntry): void {
-		cancelIdleSweep(target);
+	function armIdleSweep(): void {
+		cancelIdleSweep();
 		if (idleTimeoutMs <= 0) return;
-		target.disposeTimer = armTimer(idleTimeoutMs, () => {
-			target.disposeTimer = undefined;
-			if (target.running || target.queue.length > 0) return;
-			void disposeSession(target);
+		disposeTimer = armTimer(idleTimeoutMs, () => {
+			disposeTimer = undefined;
+			if (running || queue.length > 0) return;
+			void disposeSession();
 		});
 	}
 
-	async function sessionFor(peer: string, target: PeerEntry): Promise<ChatTurn> {
-		if (target.session) return target.session;
-		if (!target.opening) {
-			target.opening = deps
+	async function sessionFor(peer: string): Promise<ChatTurn> {
+		if (session) return session;
+		if (!opening) {
+			opening = deps
 				.openChat(peer)
 				.then(async (opened) => {
-					// The bridge may have closed (or reset this peer) while the session
-					// was being built; dispose it instead of leaking it.
-					if (closed || conversation !== target) {
+					// The bridge may have closed while the session was being built; dispose
+					// it instead of leaking it.
+					if (closed) {
 						await opened.dispose();
 						throw new Error("The WeChat bridge closed while opening the session.");
 					}
-					target.session = opened;
-					target.sessionSince = now();
+					session = opened;
+					sessionSince = now();
 					return opened;
 				})
 				.finally(() => {
-					target.opening = undefined;
+					opening = undefined;
 				});
 		}
-		return target.opening;
+		return opening;
 	}
 
 	/**
@@ -319,16 +298,15 @@ export function createTurnRunner(deps: TurnRunnerDeps): TurnRunner {
 
 	/** Start the queued turn, if the conversation is free. */
 	function wake(): void {
-		for (let target = conversation; !closed && target && !target.running && target.queue.length > 0; ) {
-			const peer = chatPeer ?? "";
-			const item = target.queue.shift() as ChatItem;
-			target.running = item;
-			target.startedAt = now();
-			cancelIdleSweep(target);
+		while (!closed && !running && queue.length > 0) {
+			const item = queue.shift() as ChatItem;
+			running = item;
+			startedAt = now();
+			cancelIdleSweep();
 			deps.onStart?.(item);
 			void (async () => {
 				try {
-					const opened = await sessionFor(peer, target);
+					const opened = await sessionFor(item.peer);
 					await runTurn(item, opened);
 				} catch (error) {
 					deps.notify?.(`WeChat session failed for ${senderOf(item)}: ${messageOf(error)}`, "error");
@@ -336,15 +314,15 @@ export function createTurnRunner(deps: TurnRunnerDeps): TurnRunner {
 					// two reasons, and the second send may well fail on the dying connection.
 					if (!closed) await deps.send(item, deps.fallback(item, "failed"));
 				} finally {
-					target.running = undefined;
-					target.startedAt = undefined;
+					running = undefined;
+					startedAt = undefined;
 					// A stop is only ever meant for the turn that was running, and this is the
 					// last moment `abort` can record one: a mark made during the answer's
 					// delivery, or the line after it, must not turn the peer's next turn into a
 					// "stopped" that never prompted.
 					aborted = false;
 					deps.onSettled?.(item);
-					armIdleSweep(target);
+					armIdleSweep();
 					wake();
 				}
 			})();
@@ -369,54 +347,31 @@ export function createTurnRunner(deps: TurnRunnerDeps): TurnRunner {
 		}
 	}
 
-	/**
-	 * Tell the conversation that still had work that the session ended.
-	 *
-	 * One line, sent after the turns have stopped and before the sessions go. The
-	 * send carries its own deadline, so a connection that never answers cannot hold
-	 * the exit; a deadline is reported here because the deliverer keeps an aborted
-	 * send quiet — an abort is normally the owner's own `/stop`.
-	 */
-	async function announceAbandoned(items: readonly ChatItem[]): Promise<void> {
-		const gaveUp = await Promise.all(items.map((item) => announce(item)));
-		for (const [index, timedOut] of gaveUp.entries()) {
-			if (!timedOut) continue;
-			deps.notify?.(
-				`WeChat could not tell ${senderOf(items[index])} the session ended: no reply in ${ABANDON_NOTICE_MS / 1000} s.`,
-				"warning",
-			);
-		}
-	}
-
 	return {
 		enqueue(item: ChatItem): void {
 			if (closed) return;
-			const target = entry(item.peer);
 			// One message, one turn: a queued item is never folded into another.
-			target.queue.push(item);
+			queue.push(item);
 			wake();
 		},
 
 		abort(): boolean {
-			const target = conversation;
-			if (!target?.running) return false;
+			if (!running) return false;
 			// The intent is recorded even before the session exists: `wake` acts on it as
 			// soon as the open settles, so a stop inside the opening window is not lost.
 			aborted = true;
-			void target.session?.session.abort();
+			void session?.session.abort();
 			return true;
 		},
 
 		drain(): number {
-			const target = conversation;
-			if (!target) return 0;
-			const dropped = target.queue.length;
-			target.queue.length = 0;
+			const dropped = queue.length;
+			queue.length = 0;
 			return dropped;
 		},
 
 		running(): ChatItem | undefined {
-			return conversation?.running;
+			return running;
 		},
 
 		async flush(): Promise<void> {
@@ -431,22 +386,26 @@ export function createTurnRunner(deps: TurnRunnerDeps): TurnRunner {
 			closed = true;
 			// Captured before the teardown forgets it: a running turn and a queue that
 			// never started are both an answer the peer will not get.
-			const abandoned: ChatItem[] = [];
-			const closing = conversation;
-			if (options?.abandon && closing) {
-				const item = closing.running ?? closing.queue[0];
-				if (item) abandoned.push(item);
-			}
+			const abandoned = options?.abandon ? (running ?? queue[0]) : undefined;
 			activePipeline = undefined;
-			await Promise.allSettled(closing?.session ? [closing.session.session.abort()] : []);
+			await Promise.allSettled(session ? [session.session.abort()] : []);
 			// The extensions let go of their per-session resources before a close reports done,
 			// so a `session_shutdown` handler that never returns holds `/wechat stop`.
-			const releasing = releaseSession();
-			conversation = undefined;
-			chatPeer = undefined;
+			const releasing = disposeSession();
+			queue.length = 0;
+			running = undefined;
+			startedAt = undefined;
 			await releasing;
 			aborted = false;
-			await announceAbandoned(abandoned);
+			if (abandoned) {
+				const timedOut = await announce(abandoned);
+				if (timedOut) {
+					deps.notify?.(
+						`WeChat could not tell ${senderOf(abandoned)} the session ended: no reply in ${ABANDON_NOTICE_MS / 1000} s.`,
+						"warning",
+					);
+				}
+			}
 		},
 	};
 }

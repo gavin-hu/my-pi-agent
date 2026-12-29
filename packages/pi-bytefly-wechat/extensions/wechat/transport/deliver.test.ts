@@ -101,7 +101,7 @@ function plot(): string {
 describe("numbered parts", () => {
 	test("every delivered part fits the limit, marker included", async () => {
 		const { deliverer: send, sent } = deliverer(20);
-		expect(await send.reply({ peer: "alice@im.wechat" }, "abcdefghij".repeat(4))).toBe(true);
+		expect(await send.send({ peer: "alice@im.wechat" }, "abcdefghij".repeat(4))).toBe(true);
 
 		expect(sent).toEqual(["[1/3] abcdefghijabcd", "[2/3] efghijabcdefgh", "[3/3] ijabcdefghij"]);
 		for (const body of sent) expect(width(body)).toBeLessThanOrEqual(20);
@@ -109,7 +109,7 @@ describe("numbered parts", () => {
 
 	test("a two-digit part count reserves the wider marker", async () => {
 		const { deliverer: send, sent } = deliverer(12);
-		expect(await send.reply({ peer: "alice@im.wechat" }, "a".repeat(100))).toBe(true);
+		expect(await send.send({ peer: "alice@im.wechat" }, "a".repeat(100))).toBe(true);
 
 		expect(sent.length).toBeGreaterThan(1);
 		// `[10/17] ` is wider than `[1/9] `: the width is reserved before the cut.
@@ -142,8 +142,8 @@ describe("failure reporting", () => {
 	test("a delivered attachment ends the outage a failed reply started", async () => {
 		const h = notifier();
 		h.failText(true);
-		await h.deliverer.reply({ peer: "alice@im.wechat" }, "one");
-		await h.deliverer.reply({ peer: "alice@im.wechat" }, "two");
+		await h.deliverer.send({ peer: "alice@im.wechat" }, "one");
+		await h.deliverer.send({ peer: "alice@im.wechat" }, "two");
 		// One notice per outage: nothing got through to that peer.
 		expect(h.notes).toHaveLength(1);
 
@@ -152,7 +152,7 @@ describe("failure reporting", () => {
 
 		// The peer just received a picture, so the next failure is news again.
 		h.failText(true);
-		await h.deliverer.reply({ peer: "alice@im.wechat" }, "three");
+		await h.deliverer.send({ peer: "alice@im.wechat" }, "three");
 		expect(h.notes).toHaveLength(2);
 		expect(h.notes[1]).toContain("reply failed");
 	});
@@ -187,7 +187,7 @@ describe("failure reporting", () => {
 			forgetToken: () => {},
 			onSendError: (message) => errors.push(message),
 		});
-		expect(await deliverer.reply({ peer: "alice@im.wechat" }, "hi")).toBe(false);
+		expect(await deliverer.send({ peer: "alice@im.wechat" }, "hi")).toBe(false);
 		expect(notes[0]).toContain("bad");
 		expect(notes[0]).not.toContain("\n");
 		expect(notes[0]).not.toContain("\u001b");
@@ -227,8 +227,8 @@ describe("deliverer ordering", () => {
 			onExpired: () => {},
 			forgetToken: () => {},
 		});
-		const first = deliverer.reply({ peer: "alice" }, "one");
-		const second = deliverer.prompt({ peer: "alice" }, "two");
+		const first = deliverer.send({ peer: "alice" }, "one");
+		const second = deliverer.send({ peer: "alice" }, "two", { label: "message delivery" });
 		await settle();
 		expect(order).toEqual([]);
 		release?.();
