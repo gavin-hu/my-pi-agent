@@ -61,8 +61,6 @@ export interface Delivery {
 	empty?: boolean;
 }
 
-
-
 /** What the deliverer needs from the bridge; all state is read at call time. */
 export interface DeliveryDeps {
 	client: () => WechatClient | undefined;
@@ -222,9 +220,7 @@ export function createDeliverer(deps: DeliveryDeps): Deliverer {
 
 	return {
 		send(target, text, options) {
-			return serialize(() =>
-				deliverWithNotice(target, text, options?.label ?? "reply", options?.signal),
-			);
+			return serialize(() => deliverWithNotice(target, text, options?.label ?? "reply", options?.signal));
 		},
 
 		file(target, filePath, fileName, signal) {

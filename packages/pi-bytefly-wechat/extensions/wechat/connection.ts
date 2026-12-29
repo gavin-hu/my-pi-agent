@@ -143,7 +143,11 @@ export function createConnection(deps: ConnectionDeps): Connection {
 	}
 
 	/** Send one bubble to a peer and report whether it was delivered. */
-	async function reply(target: { peer: string; contextToken?: string }, text: string, signal?: AbortSignal): Promise<boolean> {
+	async function reply(
+		target: { peer: string; contextToken?: string },
+		text: string,
+		signal?: AbortSignal,
+	): Promise<boolean> {
 		return deliverer.send(target, text, { label: "reply", signal: signal ?? abort?.signal });
 	}
 
@@ -205,7 +209,8 @@ export function createConnection(deps: ConnectionDeps): Connection {
 		statusOf: () => worker?.state().status ?? "idle",
 		peer: () => ownerPeer(store.current(), deps.account)?.id ?? "",
 		languageOf: () => languageOf(ownerPeer(store.current(), deps.account)?.key ?? ""),
-		send: (contextToken, text) => reply({ peer: ownerPeer(store.current(), deps.account)?.id ?? "", contextToken }, text),
+		send: (contextToken, text) =>
+			reply({ peer: ownerPeer(store.current(), deps.account)?.id ?? "", contextToken }, text),
 		promptPending: () => channel?.hasPending() ?? false,
 	});
 

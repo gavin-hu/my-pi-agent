@@ -380,7 +380,7 @@ describe("wechat lifecycle", () => {
 			const held = new Promise<void>((resolve) => {
 				release = resolve;
 			});
-			const { fake, client, ctx, notices } = open(dir, {
+			const { fake, ctx, notices } = open(dir, {
 				hasUI: true,
 				confirm: true,
 				loadBridge: async () => {

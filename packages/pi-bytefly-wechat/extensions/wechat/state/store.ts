@@ -32,10 +32,8 @@ export interface StateStore {
 
 export function createStateStore(options: StateStoreOptions = {}): StateStore {
 	const loadFrom =
-		options.load ??
-		(() => (options.path === undefined ? readState(statePath()) : readState(options.path)));
-	const saveTo =
-		options.save ?? ((state: WechatState) => writeState(options.path ?? statePath(), state));
+		options.load ?? (() => (options.path === undefined ? readState(statePath()) : readState(options.path)));
+	const saveTo = options.save ?? ((state: WechatState) => writeState(options.path ?? statePath(), state));
 	let state: WechatState = emptyState();
 	return {
 		load() {

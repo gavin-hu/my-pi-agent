@@ -153,11 +153,7 @@ export function createWechatInteractionChannel(deps: WechatInteractionDeps): Wec
 
 	/** Dialog text is only sent while its prompt is registered; forced lines bypass. */
 	const allowed = (options?: { force?: boolean }): boolean => options?.force === true || pending !== undefined;
-	const send = async (
-		text: string,
-		signal?: AbortSignal,
-		options?: { force?: boolean },
-	): Promise<boolean> => {
+	const send = async (text: string, signal?: AbortSignal, options?: { force?: boolean }): Promise<boolean> => {
 		if (!allowed(options)) return false;
 		return deps.send(text, signal, options);
 	};
