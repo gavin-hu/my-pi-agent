@@ -418,7 +418,7 @@ export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 		if (bridge !== undefined) {
 			const running = bridge;
 			forget();
-			await running.shutdown();
+			await running.close();
 		}
 		await open(ctx, key);
 		// A stop that landed while this start was building owns the session now: close
@@ -426,7 +426,7 @@ export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 		if (epoch !== mine) {
 			const overtaken = bridge;
 			forget();
-			await overtaken?.shutdown();
+			await overtaken?.close();
 			return "superseded";
 		}
 		persist({ account: key });
@@ -440,7 +440,7 @@ export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 		epoch += 1;
 		await settle();
 		const wasRunning = bridge !== undefined && bridge.status().state !== "stopped";
-		await bridge?.shutdown();
+		await bridge?.close();
 		forget();
 		// An explicit stop is recorded even on a session that never started one: it is
 		// this session's answer, and a resume must not open what a person closed.

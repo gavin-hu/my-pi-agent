@@ -119,8 +119,8 @@ describe("bridge transport", () => {
 		const { deps } = makeDeps(client);
 		const bridge = createBridge(deps);
 		bridge.open();
-		await bridge.shutdown();
-		await bridge.shutdown();
+		await bridge.close();
+		await bridge.close();
 		expect(bridge.status().state).toBe("stopped");
 		bridge.open();
 		expect(bridge.status().state).toBe("running");
