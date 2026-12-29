@@ -14,7 +14,7 @@
  */
 
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, posix, resolve } from "node:path";
 import { linkedWorktreeCheckout, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 
 /** The default directory CodeGraph keeps inside a project root. */
@@ -51,7 +51,7 @@ function detectWsl(env: NodeJS.ProcessEnv, platform: NodeJS.Platform): boolean {
 }
 
 function isWindowsDriveMount(root: string): boolean {
-	return /^\/mnt\/[a-z](\/|$)/i.test(resolve(root).replace(/\\/g, "/"));
+	return /^\/mnt\/[a-z](\/|$)/i.test(posix.resolve(root));
 }
 
 function probeOf(options: CodegraphLayoutOptions = {}): LayoutProbe {
@@ -68,11 +68,11 @@ function dirNameFor(root: string, probe: LayoutProbe): string {
 	}
 	if (!probe.wsl || !isWindowsDriveMount(root)) return CODEGRAPH_DIR;
 	try {
-		if (statSync(join(root, CODEGRAPH_WSL_DIR)).isDirectory()) return CODEGRAPH_WSL_DIR;
+		if (statSync(posix.join(root, CODEGRAPH_WSL_DIR)).isDirectory()) return CODEGRAPH_WSL_DIR;
 	} catch {
 		// Not present yet; choose by the database below.
 	}
-	if (existsSync(join(root, CODEGRAPH_DIR, CODEGRAPH_DB))) return CODEGRAPH_DIR;
+	if (existsSync(posix.join(root, CODEGRAPH_DIR, CODEGRAPH_DB))) return CODEGRAPH_DIR;
 	return CODEGRAPH_WSL_DIR;
 }
 
@@ -82,7 +82,8 @@ export function codegraphDirNameFor(root: string, options: CodegraphLayoutOption
 }
 
 function indexPathFor(root: string, probe: LayoutProbe): string {
-	return join(root, dirNameFor(root, probe), CODEGRAPH_DB);
+	const dir = dirNameFor(root, probe);
+	return probe.platform === "win32" ? join(root, dir, CODEGRAPH_DB) : posix.join(root, dir, CODEGRAPH_DB);
 }
 
 /** The index path for one root. */
