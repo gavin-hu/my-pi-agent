@@ -67,7 +67,11 @@ describe("findExecutable", () => {
 		writeFileSync(file, "");
 		if (process.platform !== "win32") chmodSync(file, 0o755);
 		expect(
-			findExecutable("tool", { env: { PATH: `${join(dir, "missing")};${bin}` }, platform: "win32", names: ["tool.exe"] }),
+			findExecutable("tool", {
+				env: { PATH: `${join(dir, "missing")};${bin}` },
+				platform: "win32",
+				names: ["tool.exe"],
+			}),
 		).toBe(file);
 	});
 });

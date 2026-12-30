@@ -243,7 +243,10 @@ interface HeredocSpec {
 }
 
 /** The delimiter word after a `<<` / `<<-`, with quotes removed and whether any was quoted. */
-function heredocDelimiterAt(line: string, start: number): { delimiter: string; quoted: boolean; end: number } | undefined {
+function heredocDelimiterAt(
+	line: string,
+	start: number,
+): { delimiter: string; quoted: boolean; end: number } | undefined {
 	let index = start;
 	let delimiter = "";
 	let quoted = false;
@@ -328,7 +331,11 @@ function heredocSpecs(line: string): HeredocSpec[] {
 			continue;
 		}
 		if (ch === "#" && (index === 0 || /[\s;|&(]/.test(line[index - 1] ?? ""))) break;
-		if (ch === "<" && line[index + 1] === "<" && line[index + 2] !== "<") {
+		if (ch === "<" && line[index + 1] === "<") {
+			if (line[index + 2] === "<") {
+				index += 3;
+				continue;
+			}
 			let at = index + 2;
 			let stripTabs = false;
 			if (line[at] === "-") {

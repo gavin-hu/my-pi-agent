@@ -52,9 +52,7 @@ describe("analyzeBashCommand", () => {
 	});
 
 	test("still reads git redirects in unquoted heredoc substitutions and after quoted markers", () => {
-		expect(analyzeBashCommand(`cat <<EOF\n$(git -C ${outside} status)\nEOF`, root, DEFAULT_CONFIG)?.block).toBe(
-			true,
-		);
+		expect(analyzeBashCommand(`cat <<EOF\n$(git -C ${outside} status)\nEOF`, root, DEFAULT_CONFIG)?.block).toBe(true);
 		expect(analyzeBashCommand(`echo "<<EOF"\ngit -C ${outside} status\n`, root, DEFAULT_CONFIG)?.block).toBe(true);
 	});
 });

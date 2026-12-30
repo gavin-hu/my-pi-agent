@@ -84,7 +84,7 @@ describe("segments and heredocs", () => {
 		expect(stripHeredocs("cat <<A <<B\none\nA\ntwo\nB\necho ok")).toBe("cat <<A <<B\necho ok");
 		expect(stripHeredocs("cat <<EOF\n$(rm -rf /)\nEOF")).toBe("cat <<EOF\nrm -rf /");
 		expect(stripHeredocs("cat <<'EOF'\n$(rm -rf /)\nEOF")).toBe("cat <<'EOF'");
-		expect(stripHeredocs("cat <<EOF\n$(rm -rf /")).toBe("cat <<EOF\nrm -rf /");
+		expect(stripHeredocs("cat <<EOF\n$(rm -rf /)")).toBe("cat <<EOF\nrm -rf /");
 	});
 
 	test("finds nested command substitutions", () => {

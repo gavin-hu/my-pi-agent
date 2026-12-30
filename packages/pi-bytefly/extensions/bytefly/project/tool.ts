@@ -12,6 +12,7 @@ import { CONFIG_DIR_NAME, type ExtensionAPI, type ExtensionContext } from "@eare
 import type { JsonValue } from "@earendil-works/pi-ai";
 import { Type, type Static } from "typebox";
 import { MAX_PROJECT_CHECK, PROJECT_CHECK_KEY, PROJECT_SECTION } from "@gavin-hu/pi-bytefly/lib/base/project.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { projectDocumentRoot, writeConfigValueAt } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
 import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { detectCheckCommand, probeRepo } from "@gavin-hu/pi-bytefly/lib/host/project.ts";
@@ -267,7 +268,7 @@ export function registerProjectTool(pi: ExtensionAPI, deps: ProjectToolDeps = {}
 			const outcome = detailsOrLine(theme, result, options.expanded, toolDetails<ProjectDetails>(result.details));
 			if ("line" in outcome) return reuseLines(context.lastComponent, textRows(outcome.line));
 			const details = outcome.details;
-			const line = details.error ?? details.message;
+			const line = sanitizeLine(details.error ?? details.message);
 			return reuseLines(context.lastComponent, [
 				{ text: paint(theme, result.isError ? "bad" : details.ok ? "ok" : "warn", line) },
 			]);

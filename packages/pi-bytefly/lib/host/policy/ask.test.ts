@@ -46,9 +46,13 @@ function fakePi(): {
 			return () => undefined;
 		},
 	} as unknown as ExtensionAPI;
-	return { pi, entries, endTurn: async () => {
-		await turnEnd?.();
-	} };
+	return {
+		pi,
+		entries,
+		endTurn: async () => {
+			await turnEnd?.();
+		},
+	};
 }
 
 /** A context whose dialog answers with what the case says, and whose branch carries what it says. */

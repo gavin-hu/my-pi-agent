@@ -314,7 +314,9 @@ describe("repoStateFor", () => {
 });
 
 describe("tracking", () => {
-	const result = (stdout: string): RunGit => async () => ({ stdout, stderr: "", code: 0 });
+	const result =
+		(stdout: string): RunGit =>
+		async () => ({ stdout, stderr: "", code: 0 });
 
 	test("reads two non-negative counts in behind/ahead order", async () => {
 		expect(await tracking(result("3\t2\n"), ".")).toEqual({ behind: 3, ahead: 2 });
