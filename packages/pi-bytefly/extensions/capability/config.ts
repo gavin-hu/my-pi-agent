@@ -18,21 +18,19 @@ import {
 import {
 	EFFECT_KINDS,
 	PATH_SCOPES,
-	PROCESS_ORIGINS,
 	UNKNOWN_MARKERS,
 	type EffectAtom,
 	type PathScope,
-	type ProcessOrigin,
 	type UnknownMarker,
 } from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
 import { readJson, readJsonResult } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import type { Tier, Verdict } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { linkedWorktreeCheckout } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
-import type { CapabilityProfile, CapabilityRule } from "./profile.ts";
+import type { CapabilityRule } from "./profile.ts";
 import { normalizeEffectPath } from "./shell/scope.ts";
 
-/** The configured profile, including `off` as the loosest setting. */
-export type CapabilitySetting = CapabilityProfile | "off";
+/** The configured setting: the workspace policy or `off`. */
+export type CapabilitySetting = "workspace" | "off";
 
 /** One normalized layer of the `capability` section. */
 export interface CapabilityLayer {
@@ -76,12 +74,28 @@ function asRecord(value: unknown): Record<string, unknown> | undefined {
 		: undefined;
 }
 
-const PROFILES: ReadonlySet<string> = new Set(["workspace", "strict", "off"]);
+const PROFILES: ReadonlySet<string> = new Set(["workspace", "off"]);
 const TIERS: ReadonlySet<string> = new Set(["allow", "ask", "deny"]);
 const EFFECT_KINDS_SET: ReadonlySet<string> = new Set(EFFECT_KINDS);
 const SCOPES: ReadonlySet<string> = new Set(PATH_SCOPES);
-const ORIGINS: ReadonlySet<string> = new Set(PROCESS_ORIGINS);
 const MARKERS: ReadonlySet<string> = new Set(UNKNOWN_MARKERS);
+/** Every key a stored rule may carry; anything else is rejected rather than silently widened. */
+const RULE_KEYS: ReadonlySet<string> = new Set([
+	"effect",
+	"tier",
+	"clause",
+	"ruleId",
+	"createdAt",
+	"scope",
+	"path",
+	"program",
+	"host",
+	"forced",
+	"verb",
+	"marker",
+	"privileged",
+	"repo",
+]);
 
 type RuleParse = { rule: CapabilityRule } | { reason: string };
 
@@ -89,6 +103,9 @@ type RuleParse = { rule: CapabilityRule } | { reason: string };
 function parseCapabilityRule(raw: unknown): RuleParse {
 	const record = asRecord(raw);
 	if (record === undefined) return { reason: "rule is not an object" };
+	for (const key of Object.keys(record)) {
+		if (!RULE_KEYS.has(key)) return { reason: `key ${JSON.stringify(key)} is not a supported rule selector` };
+	}
 	if (typeof record.effect !== "string" || !EFFECT_KINDS_SET.has(record.effect))
 		return { reason: `effect ${JSON.stringify(record.effect)} is not a known effect` };
 	if (typeof record.tier !== "string" || !TIERS.has(record.tier))
@@ -106,7 +123,7 @@ function parseCapabilityRule(raw: unknown): RuleParse {
 		if (typeof record.createdAt !== "string") return { reason: "createdAt must be a string" };
 		rule.createdAt = record.createdAt;
 	}
-	for (const key of ["program", "package", "host", "path", "verb", "repo"] as const) {
+	for (const key of ["program", "host", "path", "verb", "repo"] as const) {
 		if (record[key] === undefined) continue;
 		if (typeof record[key] !== "string") return { reason: `${key} must be a string` };
 		rule[key] = record[key] as string;
@@ -116,17 +133,12 @@ function parseCapabilityRule(raw: unknown): RuleParse {
 			return { reason: `scope ${JSON.stringify(record.scope)} is not a known scope` };
 		rule.scope = record.scope as PathScope;
 	}
-	if (record.origin !== undefined) {
-		if (typeof record.origin !== "string" || !ORIGINS.has(record.origin))
-			return { reason: `origin ${JSON.stringify(record.origin)} is not a known origin` };
-		rule.origin = record.origin as ProcessOrigin;
-	}
 	if (record.marker !== undefined) {
 		if (typeof record.marker !== "string" || !MARKERS.has(record.marker))
 			return { reason: `marker ${JSON.stringify(record.marker)} is not a known uncertainty marker` };
 		rule.marker = record.marker as UnknownMarker;
 	}
-	for (const key of ["pinned", "forced", "privileged"] as const) {
+	for (const key of ["forced", "privileged"] as const) {
 		if (record[key] === undefined) continue;
 		if (typeof record[key] !== "boolean") return { reason: `${key} must be a boolean` };
 		rule[key] = record[key] as boolean;
@@ -163,7 +175,7 @@ export function readCapabilityLayer(raw: unknown): CapabilityLayer {
 		if (typeof section.profile === "string" && PROFILES.has(section.profile)) {
 			profile = section.profile as CapabilitySetting;
 		} else {
-			rejected.push(`profile ${JSON.stringify(section.profile)} is not workspace, strict or off`);
+			rejected.push(`profile ${JSON.stringify(section.profile)} is not workspace or off`);
 		}
 	}
 	const rules = readRules(section.rules, "rules");
@@ -178,7 +190,7 @@ export function readCapabilityLayer(raw: unknown): CapabilityLayer {
 	};
 }
 
-const PROFILE_RANK: Readonly<Record<CapabilitySetting, number>> = { off: 0, workspace: 1, strict: 2 };
+const PROFILE_RANK: Readonly<Record<CapabilitySetting, number>> = { off: 0, workspace: 1 };
 
 function sameRepo(left: string, right: string): boolean {
 	return resolve(left) === resolve(right);
