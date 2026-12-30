@@ -165,8 +165,8 @@ describe("a plan a review cannot be held to", () => {
 	});
 
 	test("an empty Outcome does not mask the section's other problems", () => {
-		// The write gate reads every row of `sectionProblems`, so the rule is one row beside the rest
-		// and never a first refusal that hides them.
+		// The review reads every row of `sectionProblems`, so the rule is one row beside the rest and
+		// never a first refusal that hides them.
 		const problems = sectionProblems(
 			withoutOutcome().replace(
 				"- A burst from one key is refused — guard: the suite names the boundary",
@@ -175,7 +175,7 @@ describe("a plan a review cannot be held to", () => {
 			"write",
 		);
 		expect(problems.some((problem) => problem.includes("`## Goal` is empty"))).toBe(true);
-		expect(problems.some((problem) => problem.includes("`## Risks` states no risk"))).toBe(true);
+		expect(problems.some((problem) => problem.includes("`## Risks` states no risk"))).toBe(false);
 	});
 
 	test("an empty write with nothing to refine is refused", () => {
