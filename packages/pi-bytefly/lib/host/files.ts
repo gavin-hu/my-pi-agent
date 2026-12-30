@@ -18,6 +18,7 @@ import { randomBytes } from "node:crypto";
 import { chmodSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { link, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
+import { fileModesEnforced } from "./platform.ts";
 
 /** The mode a directory a store owns is created with: owner only. */
 export const DIR_MODE = 0o700;
@@ -54,29 +55,64 @@ export interface AtomicWriteOptions {
  * Create a directory a store owns, and narrow one that is already there.
  *
  * `mkdir` applies the mode to what it creates and a umask can only narrow it, so a fresh store is
- * owner-only either way. An install from before this policy has a 0755 directory, and the `chmod`
- * is what makes the mode true of it: the mode is re-stated on every write rather than swept once,
- * because a store nobody writes stays where it is and a store somebody writes is the moment the
- * mode matters.
+ * owner-only either way where the platform enforces modes (POSIX). An install from before this
+ * policy has a 0755 directory, and the `chmod` is what makes the mode true of it: the mode is
+ * re-stated on every write rather than swept once, because a store nobody writes stays where it is
+ * and a store somebody writes is the moment the mode matters. Windows has no mode bits; a store
+ * there inherits the profile directory's ACLs and this call leaves them alone.
  */
-export function ensurePrivateDir(dir: string): void {
+export function ensurePrivateDir(dir: string, platform: NodeJS.Platform = process.platform): void {
 	mkdirSync(dir, { recursive: true, mode: DIR_MODE });
-	tightenMode(dir, DIR_MODE);
+	tightenMode(dir, DIR_MODE, platform);
 }
 
 /**
- * Narrow an existing path to `mode`, when it is not already there.
+ * Narrow an existing path to `mode` where the platform enforces modes, when it is not there yet.
  *
  * The other half of {@link ensurePrivateDir}, and the whole answer for a file: an append keeps the
  * mode the file was created with, so a note store written by hand and a log a child's shell opened
- * are where a wider mode survives a policy that only states itself at creation.
+ * are where a wider mode survives a policy that only states itself at creation. A chmod the
+ * filesystem refuses (a mounted drive without mode support) is best-effort: the write that just
+ * happened stands.
  */
-export function tightenMode(path: string, mode: number = FILE_MODE): void {
+export function tightenMode(path: string, mode: number = FILE_MODE, platform: NodeJS.Platform = process.platform): void {
+	if (!fileModesEnforced(platform)) return;
 	try {
 		if ((statSync(path).mode & 0o777) !== mode) chmodSync(path, mode);
 	} catch {
 		// Missing is the ordinary answer: a caller tightens after a write it just made, and a path
 		// that is not there has no mode to narrow.
+	}
+}
+
+/**
+ * Publish a temp file over its target with one retry.
+ *
+ * On Windows a peer holding the target open turns the first rename into a sharing violation while
+ * the temp is untouched and still ours; the second attempt or the original refusal is the answer.
+ */
+function publishSync(temp: string, path: string): void {
+	try {
+		renameSync(temp, path);
+	} catch (refused) {
+		try {
+			renameSync(temp, path);
+		} catch {
+			throw refused;
+		}
+	}
+}
+
+/** The asynchronous half of {@link publishSync}, the same rule for the writers that await. */
+async function publishAsync(temp: string, path: string): Promise<void> {
+	try {
+		await rename(temp, path);
+	} catch (refused) {
+		try {
+			await rename(temp, path);
+		} catch {
+			throw refused;
+		}
 	}
 }
 
@@ -135,9 +171,9 @@ export function writeTextAtomic(path: string, text: string, options: AtomicWrite
 		if (options.mode === undefined) writeFileSync(temp, text, "utf-8");
 		else {
 			writeFileSync(temp, text, { encoding: "utf-8", mode: options.mode });
-			chmodSync(temp, options.mode);
+			tightenMode(temp, options.mode);
 		}
-		renameSync(temp, path);
+		publishSync(temp, path);
 	} catch (error) {
 		try {
 			rmSync(temp, { force: true });
@@ -369,17 +405,7 @@ async function writeTempJson(path: string, value: unknown): Promise<string> {
 export async function writeJsonAtomic(path: string, value: unknown): Promise<void> {
 	const temp = await writeTempJson(path, value);
 	try {
-		try {
-			await rename(temp, path);
-		} catch (refused) {
-			try {
-				// The holder refusing it is usually a peer between two reads of its own record, and the
-				// temp file is ours and in nobody's way.
-				await rename(temp, path);
-			} catch {
-				throw refused;
-			}
-		}
+		await publishAsync(temp, path);
 	} finally {
 		await rm(temp, { force: true }).catch(() => undefined);
 	}
@@ -415,7 +441,7 @@ export async function publishNew(path: string, value: unknown): Promise<boolean>
 export async function replaceJson(path: string, value: unknown): Promise<void> {
 	const temp = await writeTempJson(path, value);
 	try {
-		await rename(temp, path);
+		await publishAsync(temp, path);
 	} finally {
 		await rm(temp, { force: true }).catch(() => undefined);
 	}
