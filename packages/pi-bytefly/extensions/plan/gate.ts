@@ -3,8 +3,9 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { notReadOnly, type AskGate, type Policy } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import { notReadOnly, type Policy } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { PLAN_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import type { AskGate } from "./ask.ts";
 import { PLAN_REFUSAL_PREFIX, planAskSubject } from "./policy.ts";
 import type { PlanRuntime } from "./runtime.ts";
 
@@ -26,7 +27,7 @@ export function createToolGate(
 	// tier pays nothing for the dialog and the extension's static graph keeps its budget.
 	let askGate: Promise<AskGate> | undefined;
 	const ask = (): Promise<AskGate> =>
-		(askGate ??= import("@gavin-hu/pi-bytefly/lib/host/policy.ts").then((module) =>
+		(askGate ??= import("./ask.ts").then((module) =>
 			module.createAskGate(pi, {
 				entry: PLAN_ASK_ENTRY,
 				title: (call) => `Planning: ${call}`,

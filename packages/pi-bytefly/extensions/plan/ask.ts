@@ -1,22 +1,20 @@
 /**
- * The `ask` tier's gate: one dialog per call, answers that outlive a turn only when a person says so,
+ * The ask tier's gate: one dialog per call, answers that outlive a turn only when a person says so,
  * and a refusal when there is nobody to ask.
  *
- * Four rules, and each is a way this tier could quietly become an `allow` or a silent refusal:
+ * Three rules, and each is a way this tier could quietly become an `allow` or a silent refusal:
  *
  * - **A no is not re-asked in the same turn.** The answer is remembered per key for the turn and dropped
  *   when it ends, so a model that calls the same tool twice in one turn is answered once.
  * - **A session answer lives on the branch**, as a custom entry, allow or deny. Nothing here holds it in a
  *   map that would survive a `/tree` onto a branch nobody answered on — the gate reads the entries of the
  *   line the session is actually on, last entry wins, and a revocation clears either answer.
- * - **A repository answer persists only when the caller says it did.** Its callback answers false when no
- *   rule could be stored, and the call stays declined rather than silently allowed or denied.
  * - **No UI is a no.** An unanswered question fails closed, and says so, because a print-mode run or a
  *   dismissed dialog must not be a silent yes.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { Verdict } from "./mode-stack.ts";
+import type { Verdict } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 
 /** The custom entry a session-scoped yes is recorded in when the caller names none. */
 export const ASK_ENTRY = "policy-ask";
@@ -27,14 +25,8 @@ export const ASK_CHOICES = ["Allow this turn", "Allow for this session", "No"] a
 /** The answers a call nobody has classified can have: a session-wide answer needs a name to file. */
 export const ASK_ONCE_CHOICES = ["Allow once", "No"] as const;
 
-/** The answer that remembers a yes for the whole repository, when the caller offers it. */
-export const ASK_REPO_CHOICE = "Allow for this repository";
-
 /** The answer that refuses a call for the whole session. */
 export const ASK_DENY_SESSION_CHOICE = "Deny for this session";
-
-/** The answer that refuses a call for the whole repository, when the caller offers it. */
-export const ASK_DENY_REPO_CHOICE = "Deny for this repository";
 
 /** What a declined call and an unanswerable one say, so a model does not retry either. */
 export function declinedReason(why: string): string {
@@ -67,24 +59,6 @@ function replayBranchDecisions(entries: readonly unknown[], entryType: string): 
 	return decisions;
 }
 
-/** The keys a branch carries: every session-scoped yes on the line this session is on, last entry wins. */
-export function allowedKeys(entries: readonly unknown[], entryType: string = ASK_ENTRY): Set<string> {
-	const keys = new Set<string>();
-	for (const [key, decision] of replayBranchDecisions(entries, entryType)) {
-		if (decision === "allow") keys.add(key);
-	}
-	return keys;
-}
-
-/** The keys a branch refuses: every session-scoped deny on the line this session is on, last entry wins. */
-export function deniedKeys(entries: readonly unknown[], entryType: string = ASK_ENTRY): Set<string> {
-	const keys = new Set<string>();
-	for (const [key, decision] of replayBranchDecisions(entries, entryType)) {
-		if (decision === "deny") keys.add(key);
-	}
-	return keys;
-}
-
 export interface AskGate {
 	/**
 	 * Ask whether a call may run, and answer `undefined` when it may or the sentence that refuses it.
@@ -103,13 +77,6 @@ export interface AskGateOptions {
 	entry?: string;
 	/** The dialog title; defaults to naming the call. */
 	title?: (call: string, verdict: Verdict) => string;
-	/** Offer repository-wide answers for a call whose verdict names a selector; false declines without persisting. */
-	repository?: {
-		label?: string | ((verdict: Verdict) => string);
-		allow: (verdict: Verdict, ctx: ExtensionContext) => Promise<boolean | void> | boolean | void;
-		/** Offer a repository-wide deny beside the allow, when present. */
-		deny?: (verdict: Verdict, ctx: ExtensionContext) => Promise<boolean | void> | boolean | void;
-	};
 }
 
 export function createAskGate(pi: ExtensionAPI, options: AskGateOptions = {}): AskGate {
@@ -132,21 +99,10 @@ export function createAskGate(pi: ExtensionAPI, options: AskGateOptions = {}): A
 	const dialog = async (ctx: ExtensionContext, call: string, verdict: Verdict, key: string | undefined) => {
 		if (!ctx.hasUI) return unanswerableReason(verdict.why);
 		const mine = epoch;
-		const repo = options.repository;
-		const repoLabel = typeof repo?.label === "function" ? repo.label(verdict) : (repo?.label ?? ASK_REPO_CHOICE);
-		const offersRepo = key !== undefined && repo !== undefined && verdict.selector !== undefined;
-		const offersRepoDeny = offersRepo && repo?.deny !== undefined;
 		const onceChoice = key === undefined ? ASK_ONCE_CHOICES[0] : ASK_CHOICES[0];
 		const choices = [
 			onceChoice,
-			...(key === undefined
-				? []
-				: [
-						ASK_CHOICES[1],
-						...(offersRepo ? [repoLabel] : []),
-						ASK_DENY_SESSION_CHOICE,
-						...(offersRepoDeny ? [ASK_DENY_REPO_CHOICE] : []),
-					]),
+			...(key === undefined ? [] : [ASK_CHOICES[1], ASK_DENY_SESSION_CHOICE]),
 			ASK_CHOICES[2],
 		];
 		const answer = await ctx.ui.select(title(call, verdict), choices);
@@ -163,41 +119,9 @@ export function createAskGate(pi: ExtensionAPI, options: AskGateOptions = {}): A
 			pi.appendEntry(entryType, { key });
 			return undefined;
 		}
-		if (answer === repoLabel && offersRepo && repo !== undefined) {
-			let allowed: boolean | void = true;
-			try {
-				allowed = await repo.allow(verdict, ctx);
-			} catch {
-				allowed = false;
-			}
-			if (mine !== epoch) return declinedReason(verdict.why);
-			if (allowed === false) {
-				if (key !== undefined) turn.set(key, false);
-				return declinedReason(verdict.why);
-			}
-			turn.set(key, true);
-			return undefined;
-		}
 		if (answer === ASK_DENY_SESSION_CHOICE && key !== undefined) {
 			turn.set(key, false);
 			pi.appendEntry(entryType, { key, decision: "deny" });
-			return declinedReason(verdict.why);
-		}
-		if (
-			answer === ASK_DENY_REPO_CHOICE &&
-			offersRepoDeny &&
-			repo !== undefined &&
-			repo.deny !== undefined &&
-			key !== undefined
-		) {
-			let denied: boolean | void = true;
-			try {
-				denied = await repo.deny(verdict, ctx);
-			} catch {
-				denied = false;
-			}
-			if (denied === false) return declinedReason(verdict.why);
-			turn.set(key, false);
 			return declinedReason(verdict.why);
 		}
 		if (key !== undefined) turn.set(key, false);

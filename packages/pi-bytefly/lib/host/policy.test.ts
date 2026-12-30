@@ -12,7 +12,6 @@ import {
 	buildPolicyTable,
 	classOfTool,
 	collectPolicyContributions,
-	collectPolicyModes,
 	effectOf,
 	isClassified,
 	isFileWrite,
@@ -20,7 +19,6 @@ import {
 	pinReadOnlyDelegation,
 	pinReadOnlySubagent,
 	registerPolicyContribution,
-	registerPolicyMode,
 	stack,
 	supportsReadOnlyDelegation,
 	takesPath,
@@ -295,28 +293,5 @@ describe("the mode stack", () => {
 		});
 		expect(policy.verdict(BASH_TOOL, {})).toEqual({ tier: "allow", why: "`bash` starts a command." });
 		expect(policy.verdict("read")).toEqual({ tier: "allow", why: "`read` reads." });
-	});
-
-	test("collects active modes from the mode bus", () => {
-		const listeners = new Map<string, Set<(data: unknown) => void>>();
-		const events = {
-			on: (channel: string, handler: (data: unknown) => void) => {
-				const set = listeners.get(channel) ?? new Set();
-				set.add(handler);
-				listeners.set(channel, set);
-				return () => set.delete(handler);
-			},
-			emit: (channel: string, data: unknown) => {
-				for (const handler of listeners.get(channel) ?? []) handler(data);
-			},
-		};
-		const pi = { events } as unknown as Pick<ExtensionAPI, "events">;
-		expect(collectPolicyModes(pi)).toEqual([]);
-		let active: readonly Mode[] = [];
-		const off = registerPolicyMode(pi, () => active);
-		active = [reader];
-		expect(collectPolicyModes(pi)).toEqual([reader]);
-		off();
-		expect(collectPolicyModes(pi)).toEqual([]);
 	});
 });
