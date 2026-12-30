@@ -11,6 +11,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { sanitizeLine, stripControlChars } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { ENV_CAPABILITY_PROFILE, isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
 import { retainNewest } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
 import { preferredShell } from "@gavin-hu/pi-bytefly/lib/host/platform.ts";
@@ -447,40 +448,47 @@ function trustLabel(verdict: Verdict): string {
 	return ASK_REPO_CHOICE;
 }
 
-/** The dialog title: plan-mode asks keep planning's own wording; every other ask names the call. */
+/** The dialog title: a headline naming the call, then the command or path on its own lines. */
 function askTitle(call: string, verdict: Verdict): string {
-	return verdict.prefix?.includes("Plan mode") === true ? `Planning: ${call}` : `Allow ${call}?`;
+	const [subject = "", ...detail] = call.split("\n");
+	const headline = verdict.prefix?.includes("Plan mode") === true ? `Planning: ${subject}` : `Allow ${subject}?`;
+	return detail.length === 0 ? headline : `${headline}\n${detail.join("\n")}`;
 }
 
-/** What a call is called in the ask dialog: the tool, its verb, and the command or path it names. */
+/** What a call is called in the ask dialog: the tool, its verb, and below it the command or path. */
 function subjectOf(toolName: string, input: unknown): string {
 	const fields = input as { action?: unknown; command?: unknown; path?: unknown; file_path?: unknown } | undefined;
 	const action = typeof fields?.action === "string" ? fields.action : undefined;
 	const base = action === undefined ? toolName : `${toolName} ${action}`;
 	const detail = subjectDetail(toolName, fields);
-	return detail === undefined ? base : `${base}: ${detail}`;
+	return detail === undefined ? base : `${base}\n${detail}`;
 }
 
-/** The command or path a call names, truncated to one line for the dialog title. */
+/** The command or path a call names, complete and safe to render. */
 function subjectDetail(
 	toolName: string,
 	fields: { action?: unknown; command?: unknown; path?: unknown; file_path?: unknown } | undefined,
 ): string | undefined {
 	if (fields === undefined) return undefined;
 	if (toolName === BASH_TOOL || toolName === POWERSHELL_TOOL || (toolName === JOB_TOOL && fields.action === "start")) {
-		return typeof fields.command === "string" ? oneLine(fields.command, 60) : undefined;
+		return typeof fields.command === "string" ? commandDetail(fields.command) : undefined;
 	}
 	if (toolName === WRITE_TOOL || toolName === EDIT_TOOL) {
 		const path = typeof fields.path === "string" ? fields.path : fields.file_path;
-		return typeof path === "string" && path !== "" ? oneLine(path, 60) : undefined;
+		if (typeof path !== "string") return undefined;
+		const safe = sanitizeLine(path);
+		return safe === "" ? undefined : safe;
 	}
 	return undefined;
 }
 
-/** Collapse whitespace and cut to a readable length. */
-function oneLine(text: string, limit: number): string {
-	const flat = text.replace(/\s+/g, " ").trim();
-	return flat.length <= limit ? flat : `${flat.slice(0, limit - 1)}…`;
+/** The command as written: control characters neutralized, line structure kept, trailing space trimmed. */
+function commandDetail(command: string): string | undefined {
+	const lines = stripControlChars(command.replace(/\r\n?/g, "\n"))
+		.split("\n")
+		.map((line) => line.trimEnd());
+	const detail = lines.join("\n").trim();
+	return detail === "" ? undefined : detail;
 }
 
 /** Whether the message is the index this extension injects, by custom type rather than by its text. */
