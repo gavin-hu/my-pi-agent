@@ -381,17 +381,11 @@ describe("loading and writing the user document", () => {
 		const loaded = loadCapabilityState(root, { agentDir });
 		expect(loaded.grants).toHaveLength(1);
 		expect(loaded.denials).toHaveLength(1);
-		expect(removeCapabilityGrant(repo, loaded.grants[0] as (typeof loaded.grants)[number], { agentDir })).toBe(
-			true,
-		);
-		expect(removeCapabilityGrant(repo, loaded.grants[0] as (typeof loaded.grants)[number], { agentDir })).toBe(
-			false,
-		);
+		expect(removeCapabilityGrant(repo, loaded.grants[0] as (typeof loaded.grants)[number], { agentDir })).toBe(true);
+		expect(removeCapabilityGrant(repo, loaded.grants[0] as (typeof loaded.grants)[number], { agentDir })).toBe(false);
 		expect(readUserCapabilityLayer({ agentDir }).grants).toEqual([]);
 		expect(readUserCapabilityLayer({ agentDir }).denials).toHaveLength(1);
-		expect(
-			removeCapabilityDenial(repo, loaded.denials[0] as (typeof loaded.denials)[number], { agentDir }),
-		).toBe(true);
+		expect(removeCapabilityDenial(repo, loaded.denials[0] as (typeof loaded.denials)[number], { agentDir })).toBe(true);
 		expect(readUserCapabilityLayer({ agentDir }).denials).toEqual([]);
 	});
 

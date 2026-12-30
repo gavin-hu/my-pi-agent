@@ -146,9 +146,9 @@ directory are ordinary outside paths; only its credential stores (`auth.json`, `
 WeChat credentials) remain sensitive. `/capability` prints the profile and index,
 `/capability profile workspace|strict|off` changes the session, `/capability explain <command>`
 explains a command without running it and names the deciding atom, session key and selector,
-`/capability grants` lists repository grants and denials (with repository and creation time) plus
-active session allowances and denials, and `/capability revoke <id>` removes any of them with id
-completion; `on` and `off` remain
+`/capability grants` lists repository grants and denials (with a short id, selector summary,
+repository and creation time) plus active session allowances and denials, and
+`/capability revoke <short-id>` removes any of them with short-id completion; `on` and `off` remain
 compatibility verbs, and `snippets` still answers with a legacy no-op warning although it is no
 longer listed. Malformed rules, grants, denials or profile values are dropped and reported by
 `/capability status` instead of disappearing silently. Each session's prompt carries the capability

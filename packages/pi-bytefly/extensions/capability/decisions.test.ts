@@ -62,12 +62,9 @@ describe("decision short ids", () => {
 	});
 
 	test("ignores display metadata but separates kind, section and repository", () => {
-		const base = decisionRecords({ grants: [packageGrant], denials: [] }, { allowed: [], denied: [] })[0]
-			?.shortId;
+		const base = decisionRecords({ grants: [packageGrant], denials: [] }, { allowed: [], denied: [] })[0]?.shortId;
 		const reworded = { ...packageGrant, createdAt: "2027-01-01T00:00:00.000Z", clause: "new clause" };
-		expect(decisionRecords({ grants: [reworded], denials: [] }, { allowed: [], denied: [] })[0]?.shortId).toBe(
-			base,
-		);
+		expect(decisionRecords({ grants: [reworded], denials: [] }, { allowed: [], denied: [] })[0]?.shortId).toBe(base);
 		const otherRepo = decisionRecords(
 			{ grants: [{ ...packageGrant, repo: "/other" }], denials: [] },
 			{ allowed: [], denied: [] },
@@ -112,13 +109,9 @@ describe("readable summaries", () => {
 		).toBe("process.exec(external, privileged) /tmp/run.sh");
 		expect(ruleSummary(packageGrant)).toBe("package.run(unpinned) npx pkg");
 		expect(ruleSummary(unknownDenial)).toBe("unknown(git commit)");
-		expect(ruleSummary({ effect: "net.write", tier: "allow", host: "example.test" })).toBe(
-			"net.write example.test",
-		);
+		expect(ruleSummary({ effect: "net.write", tier: "allow", host: "example.test" })).toBe("net.write example.test");
 		expect(ruleSummary({ effect: "git.remote", tier: "ask", forced: true })).toBe("git.remote(forced)");
-		expect(ruleSummary({ effect: "git.destructive", tier: "deny", verb: "clean" })).toBe(
-			"git.destructive(clean)",
-		);
+		expect(ruleSummary({ effect: "git.destructive", tier: "deny", verb: "clean" })).toBe("git.destructive(clean)");
 		expect(ruleSummary({ effect: "resource.walk", tier: "deny" })).toBe("resource.walk");
 		expect(ruleSummary({ effect: "fs.read", tier: "allow" })).toBe("fs.read(any) *");
 	});

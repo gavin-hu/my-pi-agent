@@ -285,8 +285,12 @@ describe("the tool_call gate", () => {
 			expect(await second.call(bash('git commit -m "$MSG"'), secondCtx)).toBeUndefined();
 			expect(second.titles).toHaveLength(0);
 			await second.run("grants", secondCtx);
-			expect(second.notes.at(-1)?.text).toContain("capability:unknown:git:commit");
-			await second.run("revoke capability:unknown:git:commit", secondCtx);
+			const text = second.notes.at(-1)?.text ?? "";
+			expect(text).toContain("unknown(git commit)");
+			expect(text).not.toContain("capability:unknown:git:commit");
+			const shortId = /grant\s+([0-9a-f]{8})\s+unknown\(git commit\)/.exec(text)?.[1];
+			expect(shortId).toMatch(/^[0-9a-f]{8}$/);
+			await second.run(`revoke ${shortId}`, secondCtx);
 			expect(second.notes.at(-1)?.text).toContain("revoked");
 			second.handler("session_shutdown")(undefined, secondCtx);
 		} finally {
@@ -371,7 +375,9 @@ describe("the tool_call gate", () => {
 			await second.handler("session_start")(undefined, second.ctx());
 			expect(await second.call(bash("npx pkg"))).toBeUndefined();
 			await second.run("grants", second.ctx());
-			expect(second.notes.at(-1)?.text).toContain("capability:package.run:unpinned:npx:pkg");
+			const text = second.notes.at(-1)?.text ?? "";
+			expect(text).toContain("package.run(unpinned) npx pkg");
+			expect(text).not.toContain("capability:package.run:unpinned:npx:pkg");
 			await second.run("revoke capability:package.run:unpinned:npx:pkg", second.ctx());
 			expect(second.notes.at(-1)?.text).toContain("revoked");
 			second.handler("session_shutdown")(undefined, second.ctx());
@@ -424,8 +430,13 @@ describe("the tool_call gate", () => {
 		expect(refused?.reason).toContain("Do not retry");
 		expect(resumed.titles).toHaveLength(0);
 		await resumed.run("grants", resumedCtx);
-		expect(resumed.notes.at(-1)?.text).toContain("denied   capability:package.run:unpinned:npx:pkg");
-		await resumed.run("revoke capability:package.run:unpinned:npx:pkg", resumedCtx);
+		const grantsText = resumed.notes.at(-1)?.text ?? "";
+		expect(grantsText).toContain("package.run(unpinned) npx pkg");
+		expect(grantsText).not.toContain("capability:package.run:unpinned:npx:pkg");
+		const shortId = /denied\s+([0-9a-f]{8})\s+package\.run\(unpinned\) npx pkg/.exec(grantsText)?.[1];
+		expect(shortId).toMatch(/^[0-9a-f]{8}$/);
+		await resumed.run(`revoke ${shortId}`, resumedCtx);
+		expect(resumed.notes.at(-1)?.text).toContain(`revoked ${shortId}`);
 		expect(resumed.entries).toContainEqual({
 			customType: CAPABILITY_ASK_ENTRY,
 			data: { key: "capability:package.run:unpinned:npx:pkg", revoked: true },
@@ -457,9 +468,13 @@ describe("the tool_call gate", () => {
 			expect(refused?.reason).toContain("The human denied it for this repository.");
 			expect(second.titles).toHaveLength(0);
 			await second.run("grants", secondCtx);
-			expect(second.notes.at(-1)?.text).toContain("deny     capability:package.run:unpinned:npx:pkg");
-			await second.run("revoke capability:package.run:unpinned:npx:pkg", secondCtx);
-			expect(second.notes.at(-1)?.text).toContain("revoked");
+			const grantsText = second.notes.at(-1)?.text ?? "";
+			expect(grantsText).toContain("package.run(unpinned) npx pkg");
+			expect(grantsText).not.toContain("capability:package.run:unpinned:npx:pkg");
+			const shortId = /deny\s+([0-9a-f]{8})\s+package\.run\(unpinned\) npx pkg/.exec(grantsText)?.[1];
+			expect(shortId).toMatch(/^[0-9a-f]{8}$/);
+			await second.run(`revoke ${shortId}`, secondCtx);
+			expect(second.notes.at(-1)?.text).toContain(`revoked ${shortId}`);
 			second.handler("session_shutdown")(undefined, secondCtx);
 
 			const third = harness(async () => ASK_CHOICES[2]);
@@ -480,13 +495,51 @@ describe("the tool_call gate", () => {
 		const gate = harness();
 		const ctx = gate.ctx({ sessionManager: { getBranch: () => branch } });
 		await gate.run("grants", ctx);
-		expect(gate.notes.at(-1)?.text).toContain("session  capability:unknown:abc123");
-		await gate.run("revoke capability:unknown:abc123", ctx);
+		const text = gate.notes.at(-1)?.text ?? "";
+		expect(text).toContain("unknown abc123");
+		expect(text).not.toContain("capability:unknown:abc123");
+		const shortId = /session\s+([0-9a-f]{8})\s+unknown abc123/.exec(text)?.[1];
+		expect(shortId).toMatch(/^[0-9a-f]{8}$/);
+		await gate.run(`revoke ${shortId}`, ctx);
 		expect(gate.entries).toContainEqual({
 			customType: CAPABILITY_ASK_ENTRY,
 			data: { key: "capability:unknown:abc123", revoked: true },
 		});
-		expect(gate.notes.at(-1)?.text).toContain("revoked capability:unknown:abc123");
+		expect(gate.notes.at(-1)?.text).toContain(`revoked ${shortId}`);
+	});
+
+	test("lists and revokes a legacy rule without a ruleId by its short id", async () => {
+		const workspace = mkdtempSync(join(tmpdir(), "bytefly-capability-legacy-rule-"));
+		const agentDir = mkdtempSync(join(tmpdir(), "bytefly-capability-legacy-agent-"));
+		const previous = process.env.PI_CODING_AGENT_DIR;
+		process.env.PI_CODING_AGENT_DIR = agentDir;
+		try {
+			const repo = capabilityRepoRoot(workspace);
+			writeFileSync(
+				join(agentDir, "bytefly.json"),
+				JSON.stringify({
+					capability: {
+						grants: [{ effect: "fs.write", tier: "allow", scope: "outside", path: "/etc/hosts", repo }],
+					},
+				}),
+			);
+			const gate = harness();
+			const ctx = gate.ctx({ cwd: workspace });
+			await gate.run("grants", ctx);
+			const text = gate.notes.at(-1)?.text ?? "";
+			expect(text).toContain("fs.write(outside) /etc/hosts");
+			const shortId = /grant\s+([0-9a-f]{8})\s+fs\.write\(outside\) \/etc\/hosts/.exec(text)?.[1];
+			expect(shortId).toMatch(/^[0-9a-f]{8}$/);
+			await gate.run(`revoke ${shortId}`, ctx);
+			expect(gate.notes.at(-1)?.text).toContain(`revoked ${shortId}`);
+			await gate.run("grants", ctx);
+			expect(gate.notes.at(-1)?.text).toContain("no repository grants, denials or session decisions");
+		} finally {
+			if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
+			else process.env.PI_CODING_AGENT_DIR = previous;
+			rmSync(workspace, { recursive: true, force: true });
+			rmSync(agentDir, { recursive: true, force: true });
+		}
 	});
 
 	test("completes revoke with the repository's grant ids", () => {
@@ -518,12 +571,15 @@ describe("the tool_call gate", () => {
 				JSON.stringify({ capability: { grants: [grant], denials: [denial] } }),
 			);
 			const gate = harness();
-			expect(gate.completions("revoke capability:package")).toEqual([
-				{ value: "capability:package.run:unpinned:npx:pkg", label: "capability:package.run:unpinned:npx:pkg" },
-				{
-					value: "capability:package.run:unpinned:npx:other",
-					label: "capability:package.run:unpinned:npx:other",
-				},
+			const completed = gate.completions("revoke capability:package") as Array<{ value: string; label: string }>;
+			expect(completed).toHaveLength(2);
+			for (const item of completed) {
+				expect(item.value).toMatch(/^[0-9a-f]{8}$/);
+				expect(item.label.startsWith(`${item.value}  `)).toBe(true);
+			}
+			expect(completed.map((item) => item.label)).toEqual([
+				expect.stringContaining("package.run(unpinned) npx pkg"),
+				expect.stringContaining("package.run(unpinned) npx other"),
 			]);
 			expect(gate.completions("revoke zzz")).toBeNull();
 		} finally {
