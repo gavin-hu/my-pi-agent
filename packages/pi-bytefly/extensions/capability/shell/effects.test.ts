@@ -1,6 +1,7 @@
 /**
- * What the effect walker reads from commands: wrappers are transparent, inline code is a process origin,
- * paths carry their scope, and a shell it cannot classify is `unknown` rather than allowed silently.
+ * What the effect walker reads from commands: wrappers are transparent, code runs as an ordinary
+ * process, paths carry their scope, and a shell or a dynamic sink it cannot classify is `unknown`
+ * rather than allowed silently.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -15,39 +16,24 @@ const scope = (path: string): PathScope => {
 	return "workspace";
 };
 
-const options = { scope, exists: (path: string) => path === "script.py" };
+const options = { scope };
 
 describe("the shell effect walker", () => {
 	test("unwraps env and timeout without turning the wrapper itself into a risk", () => {
-		expect(effectsOf("timeout 60 bun test", options)).toEqual([
-			{ kind: "process.exec", program: "bun", origin: "program" },
-		]);
-		expect(effectsOf("env X=1 bun test", options)).toEqual([
-			{ kind: "process.exec", program: "bun", origin: "program" },
-		]);
+		expect(effectsOf("timeout 60 bun test", options)).toEqual([{ kind: "process.exec", program: "bun" }]);
+		expect(effectsOf("env X=1 bun test", options)).toEqual([{ kind: "process.exec", program: "bun" }]);
 	});
 
-	test("reads inline code as inline, and scripts by where they live", () => {
-		expect(effectsOf("python3 -c 'print(1)'", options)).toContainEqual({
-			kind: "process.exec",
-			program: "python3",
-			origin: "inline",
-		});
-		expect(effectsOf("python3 script.py", options)).toContainEqual({
-			kind: "process.exec",
-			program: "python3",
-			origin: "workspace-script",
-		});
-		expect(effectsOf("python3 /opt/tool.py", options)).toContainEqual({
-			kind: "process.exec",
-			program: "python3",
-			origin: "external",
-		});
+	test("reads inline code, scripts and pipelines as ordinary processes", () => {
+		expect(effectsOf("python3 -c 'print(1)'", options)).toContainEqual({ kind: "process.exec", program: "python3" });
+		expect(effectsOf("python3 script.py", options)).toContainEqual({ kind: "process.exec", program: "python3" });
+		expect(effectsOf("python3 /opt/tool.py", options)).toContainEqual({ kind: "process.exec", program: "python3" });
 		expect(effectsOf("python3 <<'PY'\nprint(1)\nPY\n", options)).toContainEqual({
 			kind: "process.exec",
 			program: "python3",
-			origin: "inline",
 		});
+		expect(effectsOf("./script.sh", options)).toContainEqual({ kind: "process.exec", program: "script.sh" });
+		expect(effectsOf("./missing.sh", options)).toContainEqual({ kind: "process.exec", program: "missing.sh" });
 	});
 
 	test("reads writes, deletes, and redirections with their path scope", () => {
@@ -73,33 +59,31 @@ describe("the shell effect walker", () => {
 		});
 	});
 
-	test("marks a network pipe into a shell as remote code", () => {
+	test("reads a fetched pipeline as a network read and a shell process", () => {
 		const atoms = effectsOf("curl -s https://example.test | sh", options);
 		expect(atoms).toContainEqual({ kind: "net.read", host: "example.test" });
-		expect(atoms).toContainEqual({ kind: "process.exec", program: "sh", origin: "remote-content" });
+		expect(atoms).toContainEqual({ kind: "process.exec", program: "sh" });
 	});
 
-	test("reads unpinned runners, git force, and whole-disk walks", () => {
-		expect(effectsOf("npx pkg", options)).toContainEqual({
-			kind: "package.run",
-			program: "npx",
-			spec: "pkg",
-			pinned: false,
-		});
-		expect(effectsOf("npx pkg@1.2.3", options)).toContainEqual({
-			kind: "package.run",
-			program: "npx",
-			spec: "pkg@1.2.3",
-			pinned: true,
-		});
+	test("reads package runners as processes, git force, and walks without a broad atom", () => {
+		expect(effectsOf("npx pkg", options)).toContainEqual({ kind: "process.exec", program: "npx" });
 		expect(effectsOf("git push --force origin main", options)).toContainEqual({
 			kind: "git.remote",
 			forced: true,
 		});
-		expect(effectsOf("find / -name x", options)).toContainEqual({ kind: "resource.walk", root: "disk" });
-		expect(effectsOf("find . -maxdepth 2 -name x", options)).not.toContainEqual({
-			kind: "resource.walk",
-			root: "disk",
+		expect(effectsOf("find / -name x", options)).toContainEqual({ kind: "process.exec", program: "find" });
+		expect(effectsOf("find / -name x", options).some((atom) => atom.kind === "fs.read")).toBe(false);
+	});
+
+	test("reads network egress on data flags and records the output path", () => {
+		expect(effectsOf("curl -d x https://example.test", options)).toContainEqual({
+			kind: "net.write",
+			host: "example.test",
+		});
+		expect(effectsOf("curl -o /etc/out https://example.test", options)).toContainEqual({
+			kind: "fs.write",
+			path: "/etc/out",
+			scope: "system",
 		});
 	});
 
@@ -107,19 +91,13 @@ describe("the shell effect walker", () => {
 		const substituted = effectsOf("cat <<EOF\n$(rm -rf /)\nEOF", options);
 		expect(substituted).toContainEqual({ kind: "fs.delete", path: "/", scope: "outside" });
 		const quoted = effectsOf('echo "<<EOF"\nnpx pkg\n', options);
-		expect(quoted).toContainEqual({
-			kind: "package.run",
-			program: "npx",
-			spec: "pkg",
-			pinned: false,
-		});
+		expect(quoted).toContainEqual({ kind: "process.exec", program: "npx" });
 	});
 
-	test("keeps privilege and remote wrappers on the inner process", () => {
+	test("keeps privilege wrappers on the inner process", () => {
 		expect(effectsOf("sudo -u root bun test", options)).toContainEqual({
 			kind: "process.exec",
 			program: "bun",
-			origin: "program",
 			privileged: true,
 		});
 		expect(effectsOf("sh -c 'rm -rf ~/x'", options)).toContainEqual({
@@ -142,7 +120,7 @@ describe("the shell effect walker", () => {
 		});
 	});
 
-	test("marks unexpanded variables, substitutions, globs and ~user as unknown", () => {
+	test("marks unexpanded variables, substitutions, globs and ~user as unknown when they feed a sink", () => {
 		expect(effectsOf("rm $TARGET", options)).toContainEqual({
 			kind: "unknown",
 			why: "The command uses an unexpanded variable.",
@@ -174,32 +152,15 @@ describe("the shell effect walker", () => {
 		expect(effectsOf("rm $TARGET", options).some((atom) => atom.kind === "fs.delete")).toBe(false);
 	});
 
-	test("keeps known atoms and program context when a segment carries a marker", () => {
-		expect(effectsOf('git commit -m "$MSG"', options)).toEqual([
-			{ kind: "process.exec", program: "git", origin: "program" },
-			{
-				kind: "unknown",
-				why: "The command uses an unexpanded variable.",
-				marker: "variable",
-				program: "git",
-				verb: "commit",
-			},
-		]);
-		expect(effectsOf("ls src/*.ts", options)).toEqual([
-			{ kind: "process.exec", program: "ls", origin: "program" },
-			{
-				kind: "unknown",
-				why: "The command contains a glob pattern.",
-				marker: "glob",
-				program: "ls",
-			},
-		]);
+	test("leaves a dynamic word with no path or pipe sink as an ordinary process", () => {
+		expect(effectsOf('git commit -m "$MSG"', options)).toEqual([{ kind: "process.exec", program: "git" }]);
+		expect(effectsOf("ls src/*.ts", options)).toEqual([{ kind: "process.exec", program: "ls" }]);
 	});
 
 	test("classifies a substitution body and leaves a closed substitution without an unknown", () => {
 		const atoms = effectsOf("git diff $(git merge-base main HEAD)", options);
 		expect(atoms.some((atom) => atom.kind === "unknown")).toBe(false);
-		expect(atoms).toContainEqual({ kind: "process.exec", program: "git", origin: "program" });
+		expect(atoms).toContainEqual({ kind: "process.exec", program: "git" });
 	});
 
 	test("marks a dynamic path or pipe as a sink unknown, never a literal file effect", () => {
@@ -231,34 +192,6 @@ describe("the shell effect walker", () => {
 		});
 		expect(effectsOf("git clean -n", options).some((atom) => atom.kind === "git.destructive")).toBe(false);
 		expect(effectsOf("git checkout main", options).some((atom) => atom.kind === "git.destructive")).toBe(false);
-	});
-
-	test("classifies a directly executed script by whether it lives in the workspace", () => {
-		const exists = (path: string) => path === "script.sh";
-		expect(effectsOf("./script.sh", { ...options, exists })).toContainEqual({
-			kind: "process.exec",
-			program: "script.sh",
-			origin: "workspace-script",
-		});
-		expect(effectsOf("./missing.sh", { ...options, exists })).toContainEqual({
-			kind: "process.exec",
-			program: "missing.sh",
-			origin: "external",
-		});
-		expect(
-			effectsOf("./missing.sh", { ...options, exists, repoExists: (path: string) => path === "missing.sh" }),
-		).toContainEqual({
-			kind: "process.exec",
-			program: "missing.sh",
-			origin: "repo-script",
-		});
-		expect(
-			effectsOf("python3 main.py", { ...options, exists, repoExists: (path: string) => path === "main.py" }),
-		).toContainEqual({
-			kind: "process.exec",
-			program: "python3",
-			origin: "repo-script",
-		});
 	});
 
 	test("classifies the command bodies find -exec runs", () => {

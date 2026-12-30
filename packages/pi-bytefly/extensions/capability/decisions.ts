@@ -49,11 +49,8 @@ function selectorSeed(rule: CapabilityRule): string {
 		tier: rule.tier,
 		scope: rule.scope,
 		path: rule.path,
-		origin: rule.origin,
 		program: rule.program,
 		privileged: rule.privileged,
-		package: rule.package,
-		pinned: rule.pinned,
 		host: rule.host,
 		forced: rule.forced,
 		verb: rule.verb,
@@ -68,14 +65,8 @@ export function ruleSummary(rule: CapabilityRule): string {
 		case "fs.write":
 		case "fs.delete":
 			return `${rule.effect}(${rule.scope ?? "any"}) ${rule.path ?? "*"}`;
-		case "process.exec": {
-			const privileged = rule.privileged === true ? ", privileged" : "";
-			return `${rule.effect}(${rule.origin ?? "any"}${privileged}) ${rule.program ?? "*"}`;
-		}
-		case "package.run": {
-			const pin = rule.pinned === undefined ? "any" : rule.pinned ? "pinned" : "unpinned";
-			return `${rule.effect}(${pin}) ${rule.program ?? "*"} ${rule.package ?? "*"}`;
-		}
+		case "process.exec":
+			return `${rule.effect}(${rule.privileged === true ? "privileged" : "any"}) ${rule.program ?? "*"}`;
 		case "net.read":
 		case "net.write":
 			return rule.host === undefined ? rule.effect : `${rule.effect} ${rule.host}`;
@@ -85,8 +76,6 @@ export function ruleSummary(rule: CapabilityRule): string {
 			return rule.effect;
 		case "git.destructive":
 			return `${rule.effect}(${rule.verb ?? "any"})`;
-		case "resource.walk":
-			return rule.effect;
 		case "unknown": {
 			const parts = [rule.program ?? "any"];
 			if (rule.verb !== undefined) parts.push(rule.verb);
@@ -112,18 +101,9 @@ export function sessionKeySummary(key: string): string {
 			if (split < 0) return `${effect}(${rest})`;
 			return `${effect}(${rest.slice(0, split)}) ${rest.slice(split + 1)}`;
 		}
-		case "package.run": {
-			const parts = rest.split(":");
-			const pin = parts[0] ?? "";
-			const program = parts[1] ?? "";
-			const spec = parts.slice(2).join(":");
-			return `${effect}(${pin}) ${[program, spec].filter((part) => part !== "").join(" ")}`.trimEnd();
-		}
 		case "process.exec": {
-			const split = rest.indexOf(":");
-			const origin = split < 0 ? rest : rest.slice(0, split);
-			const tail = split < 0 ? "" : rest.slice(split + 1);
-			return `${effect}(${origin})${tail === "" ? "" : ` ${tail.replaceAll(":", " ")}`}`;
+			if (rest.endsWith(":privileged")) return `${effect}(privileged) ${rest.slice(0, -":privileged".length)}`;
+			return `${effect} ${rest.replaceAll(":", " ")}`;
 		}
 		case "mcp":
 			return `mcp ${rest.replaceAll(":", " ")}`;

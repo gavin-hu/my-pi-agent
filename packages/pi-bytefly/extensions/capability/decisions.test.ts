@@ -14,13 +14,12 @@ import {
 	type DecisionRecord,
 } from "./decisions.ts";
 
-const packageGrant: CapabilityRule = {
-	effect: "package.run",
+const execGrant: CapabilityRule = {
+	effect: "process.exec",
 	tier: "allow",
-	program: "npx",
-	package: "pkg",
-	pinned: false,
-	ruleId: "capability:package.run:unpinned:npx:pkg",
+	program: "sudo",
+	privileged: true,
+	ruleId: "capability:process.exec:sudo:privileged",
 	repo: "/repo",
 	createdAt: "2026-12-30T12:34:00.000Z",
 };
@@ -37,21 +36,21 @@ const unknownDenial: CapabilityRule = {
 
 const sessions = {
 	allowed: ["capability:unknown:abc123"],
-	denied: ["capability:package.run:unpinned:npx:pkg"],
+	denied: ["capability:process.exec:sudo:privileged"],
 };
 
 function record(shortId: string, id?: string): DecisionRecord {
 	return {
 		kind: "grant",
 		shortId,
-		summary: "package.run(unpinned) npx pkg",
+		summary: "process.exec(privileged) sudo",
 		...(id === undefined ? {} : { id }),
 	};
 }
 
 describe("decision short ids", () => {
 	test("gives every decision kind a stable 8-hex id in display order", () => {
-		const state = { grants: [packageGrant], denials: [unknownDenial] };
+		const state = { grants: [execGrant], denials: [unknownDenial] };
 		const records = decisionRecords(state, sessions);
 		expect(records.map((entry) => entry.kind)).toEqual(["grant", "deny", "session", "denied"]);
 		for (const entry of records) expect(entry.shortId).toMatch(/^[0-9a-f]{8}$/);
@@ -62,16 +61,16 @@ describe("decision short ids", () => {
 	});
 
 	test("ignores display metadata but separates kind, section and repository", () => {
-		const base = decisionRecords({ grants: [packageGrant], denials: [] }, { allowed: [], denied: [] })[0]?.shortId;
-		const reworded = { ...packageGrant, createdAt: "2027-01-01T00:00:00.000Z", clause: "new clause" };
+		const base = decisionRecords({ grants: [execGrant], denials: [] }, { allowed: [], denied: [] })[0]?.shortId;
+		const reworded = { ...execGrant, createdAt: "2027-01-01T00:00:00.000Z", clause: "new clause" };
 		expect(decisionRecords({ grants: [reworded], denials: [] }, { allowed: [], denied: [] })[0]?.shortId).toBe(base);
 		const otherRepo = decisionRecords(
-			{ grants: [{ ...packageGrant, repo: "/other" }], denials: [] },
+			{ grants: [{ ...execGrant, repo: "/other" }], denials: [] },
 			{ allowed: [], denied: [] },
 		)[0]?.shortId;
 		expect(otherRepo).not.toBe(base);
 		const sameSelectorDenial = decisionRecords(
-			{ grants: [], denials: [{ ...packageGrant, tier: "deny" }] },
+			{ grants: [], denials: [{ ...execGrant, tier: "deny" }] },
 			{ allowed: [], denied: [] },
 		)[0]?.shortId;
 		expect(sameSelectorDenial).not.toBe(base);
@@ -79,11 +78,10 @@ describe("decision short ids", () => {
 
 	test("keeps a legacy rule without a ruleId listable and removable by its parsed rule", () => {
 		const legacy: CapabilityRule = {
-			effect: "package.run",
+			effect: "process.exec",
 			tier: "allow",
-			program: "npx",
-			package: "pkg",
-			pinned: false,
+			program: "sudo",
+			privileged: true,
 			repo: "/repo",
 		};
 		const [entry] = decisionRecords({ grants: [legacy], denials: [] }, { allowed: [], denied: [] });
@@ -102,27 +100,24 @@ describe("readable summaries", () => {
 			ruleSummary({
 				effect: "process.exec",
 				tier: "allow",
-				origin: "external",
 				program: "/tmp/run.sh",
 				privileged: true,
 			}),
-		).toBe("process.exec(external, privileged) /tmp/run.sh");
-		expect(ruleSummary(packageGrant)).toBe("package.run(unpinned) npx pkg");
+		).toBe("process.exec(privileged) /tmp/run.sh");
+		expect(ruleSummary({ effect: "process.exec", tier: "allow", program: "bun" })).toBe("process.exec(any) bun");
+		expect(ruleSummary(execGrant)).toBe("process.exec(privileged) sudo");
 		expect(ruleSummary(unknownDenial)).toBe("unknown(git commit)");
 		expect(ruleSummary({ effect: "net.write", tier: "allow", host: "example.test" })).toBe("net.write example.test");
 		expect(ruleSummary({ effect: "git.remote", tier: "ask", forced: true })).toBe("git.remote(forced)");
 		expect(ruleSummary({ effect: "git.destructive", tier: "deny", verb: "clean" })).toBe("git.destructive(clean)");
-		expect(ruleSummary({ effect: "resource.walk", tier: "deny" })).toBe("resource.walk");
 		expect(ruleSummary({ effect: "fs.read", tier: "allow" })).toBe("fs.read(any) *");
 	});
 
 	test("prints session keys without exposing the internal prefix or mangling a drive path", () => {
 		expect(sessionKeySummary("capability:fs.write:outside:C:\\temp\\x")).toBe("fs.write(outside) C:\\temp\\x");
-		expect(sessionKeySummary("capability:package.run:unpinned:npx:pkg")).toBe("package.run(unpinned) npx pkg");
+		expect(sessionKeySummary("capability:process.exec:sudo:privileged")).toBe("process.exec(privileged) sudo");
+		expect(sessionKeySummary("capability:process.exec:bun")).toBe("process.exec bun");
 		expect(sessionKeySummary("capability:unknown:git:commit")).toBe("unknown git commit");
-		expect(sessionKeySummary("capability:process.exec:external:/tmp/run.sh:abcd")).toBe(
-			"process.exec(external) /tmp/run.sh abcd",
-		);
 		expect(sessionKeySummary("capability:mcp:search:destructive")).toBe("mcp search destructive");
 		expect(sessionKeySummary("capability:git.remote")).toBe("git.remote");
 		expect(sessionKeySummary("custom-key")).toBe("custom-key");
@@ -131,16 +126,16 @@ describe("readable summaries", () => {
 
 describe("decision lines and resolution", () => {
 	test("prints short id, summary and repository metadata without the internal key", () => {
-		const records = decisionRecords({ grants: [packageGrant], denials: [unknownDenial] }, sessions);
+		const records = decisionRecords({ grants: [execGrant], denials: [unknownDenial] }, sessions);
 		const lines = records.map(decisionLine);
 		expect(lines[0]).toBe(
-			`grant    ${records[0]?.shortId}  package.run(unpinned) npx pkg · repo /repo · 2026-12-30T12:34:00.000Z`,
+			`grant    ${records[0]?.shortId}  process.exec(privileged) sudo · repo /repo · 2026-12-30T12:34:00.000Z`,
 		);
 		expect(lines[1]).toBe(
 			`deny     ${records[1]?.shortId}  unknown(git commit) · repo /repo · 2026-12-30T12:35:00.000Z`,
 		);
 		expect(lines[2]).toBe(`session  ${records[2]?.shortId}  unknown abc123`);
-		expect(lines[3]).toBe(`denied   ${records[3]?.shortId}  package.run(unpinned) npx pkg`);
+		expect(lines[3]).toBe(`denied   ${records[3]?.shortId}  process.exec(privileged) sudo`);
 		for (const line of lines) expect(line).not.toContain("capability:");
 	});
 

@@ -13,7 +13,7 @@
  */
 
 /**
- * The six surfaces a call can land on.
+ * The seven surfaces a call can land on.
  *
  * `none` is the model's own context and nothing else; `session` is this session's state outside that
  * context — a plan file, a memory store, the user's editor; `record` is the shared records in the
@@ -32,12 +32,10 @@ export const EFFECT_KINDS = [
 	"fs.write",
 	"fs.delete",
 	"process.exec",
-	"package.run",
 	"net.read",
 	"net.write",
 	"git.remote",
 	"git.destructive",
-	"resource.walk",
 	"unknown",
 ] as const;
 
@@ -55,19 +53,6 @@ export const PATH_SCOPES = ["workspace", "checkout", "temp", "system", "outside"
 
 export type PathScope = (typeof PATH_SCOPES)[number];
 
-/** Where the code a process runs came from. */
-export const PROCESS_ORIGINS = [
-	"program",
-	"workspace-script",
-	"repo-script",
-	"inline",
-	"external",
-	"remote-content",
-	"unknown",
-] as const;
-
-export type ProcessOrigin = (typeof PROCESS_ORIGINS)[number];
-
 /** The consequence facts a policy derives from an atom rather than from its kind alone. */
 export interface ConsequenceFacts {
 	/** Not undoable by a local recoverable action (a delete without recovery evidence, destructive git). */
@@ -78,8 +63,6 @@ export interface ConsequenceFacts {
 	opaque: boolean;
 	/** Runs with elevated privilege. */
 	escalated: boolean;
-	/** Reach is not bounded by the task (whole-disk walk, home walk). */
-	broad: boolean;
 }
 
 /**
@@ -92,7 +75,6 @@ export function effectConsequences(atom: EffectAtom): ConsequenceFacts {
 		egress: false,
 		opaque: false,
 		escalated: false,
-		broad: false,
 	};
 	switch (atom.kind) {
 		case "fs.read":
@@ -104,24 +86,11 @@ export function effectConsequences(atom: EffectAtom): ConsequenceFacts {
 		case "git.destructive":
 			return { ...none, irreversible: true };
 		case "process.exec":
-			return {
-				...none,
-				escalated: atom.privileged === true,
-				opaque:
-					atom.origin === "inline" ||
-					atom.origin === "external" ||
-					atom.origin === "remote-content" ||
-					atom.origin === "unknown",
-				egress: atom.origin === "remote-content",
-			};
-		case "package.run":
-			return { ...none, opaque: !atom.pinned };
+			return { ...none, escalated: atom.privileged === true };
 		case "net.write":
 			return { ...none, egress: true };
 		case "git.remote":
 			return { ...none, egress: atom.forced === true };
-		case "resource.walk":
-			return { ...none, broad: true };
 		case "unknown":
 			return { ...none, opaque: true };
 	}
@@ -134,7 +103,6 @@ export function factNames(facts: ConsequenceFacts): string[] {
 	if (facts.egress) names.push("egress");
 	if (facts.opaque) names.push("opaque");
 	if (facts.escalated) names.push("escalated");
-	if (facts.broad) names.push("broad");
 	return names;
 }
 
@@ -151,12 +119,10 @@ export type UnknownSink = (typeof UNKNOWN_SINKS)[number];
 /** One effect a call has, named by what it touches and where. */
 export type EffectAtom =
 	| { kind: "fs.read" | "fs.write" | "fs.delete"; path: string; scope: PathScope }
-	| { kind: "process.exec"; program: string; origin: ProcessOrigin; privileged?: boolean }
-	| { kind: "package.run"; program: string; spec: string; pinned: boolean }
+	| { kind: "process.exec"; program: string; privileged?: boolean }
 	| { kind: "net.read" | "net.write"; host?: string }
 	| { kind: "git.remote"; forced?: boolean }
 	| { kind: "git.destructive"; verb: string }
-	| { kind: "resource.walk"; root: "disk" }
 	| {
 			kind: "unknown";
 			why: string;
@@ -174,9 +140,7 @@ export function atomLabel(atom: EffectAtom): string {
 		case "fs.delete":
 			return `${atom.kind}(${atom.scope}) ${atom.path}`;
 		case "process.exec":
-			return `process.exec(${atom.origin}${atom.privileged === true ? ", privileged" : ""}) ${atom.program}`;
-		case "package.run":
-			return `package.run(${atom.pinned ? "pinned" : "unpinned"}) ${atom.program} ${atom.spec}`;
+			return `process.exec${atom.privileged === true ? "(privileged)" : ""} ${atom.program}`;
 		case "net.read":
 		case "net.write":
 			return atom.host === undefined ? atom.kind : `${atom.kind} ${atom.host}`;
@@ -184,8 +148,6 @@ export function atomLabel(atom: EffectAtom): string {
 			return atom.forced === true ? "git.remote(forced)" : "git.remote";
 		case "git.destructive":
 			return `git.destructive(${atom.verb})`;
-		case "resource.walk":
-			return `resource.walk(${atom.root})`;
 		case "unknown":
 			return `unknown(${atom.why})`;
 	}

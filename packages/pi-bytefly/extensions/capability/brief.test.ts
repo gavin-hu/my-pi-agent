@@ -66,7 +66,7 @@ describe("the contract", () => {
 
 describe("the assembled brief", () => {
 	const facts = {
-		profile: "strict" as const,
+		profile: "workspace" as const,
 		environment: "env      repository · main checkout",
 		sandbox: "seccomp",
 	};
@@ -75,13 +75,13 @@ describe("the assembled brief", () => {
 		const text = modelBrief(facts);
 		expect(text).toContain(contractText());
 		expect(text).toContain("env      repository · main checkout");
-		expect(text).toContain("policy   strict");
+		expect(text).toContain("policy   workspace");
 		expect(text).toContain("sandbox  seccomp");
 		expect(text).not.toContain("snippets");
 	});
 
-	test("status brief names the profile and hides the contract when off", () => {
-		const open = statusBrief({ ...facts, profile: "workspace" });
+	test("status brief names the workspace policy and hides the contract when off", () => {
+		const open = statusBrief(facts);
 		expect(open).toContain("profile workspace");
 		expect(open).toContain("policy   workspace");
 		expect(open).toContain(contractText());

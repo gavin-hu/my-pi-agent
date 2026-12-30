@@ -60,7 +60,7 @@ The eighteen extensions:
 - `memory` — durable notes for later sessions (`/memory`), as markdown you can edit.
 - `context` — where the context window goes (`/context [compact [instructions]]`), and a
   compaction from the report.
-- `capability` — the effect policy gate (workspace/strict/off profiles) and prompt contract
+- `capability` — the effect policy gate (workspace/off) and prompt contract
   (`/capability [profile | explain | grants | revoke | status | on | off | snippets]`).
 - `tool-guide` — advisory tool guidance: deferred-tool routing rules, route nudges and missing-program
   repair, independent of the policy gate.
@@ -123,47 +123,49 @@ The footer prices a session in USD from Pi's recorded cost by default, so every 
 is priced; switch **Currency** to CNY in `/bytefly` to use DeepSeek's published yuan rates and
 add `price.rates` entries for another `provider/model` key.
 
-The capability gate is on by default and is a policy over effects: an effect-based guardrail, not a
-complete permission system and not a sandbox. A shell command is
-read into its effects — paths written or deleted with their scope (`workspace`, `checkout` for the
-rest of the repository outside this worktree, `temp`, `system`, `outside`, `secret`), processes and
-where their code came from (`program`, `workspace-script`, `repo-script`, `inline`, `external`,
-`remote-content`, `unknown`), unpinned packages (including the package spec), network egress, remote
-force pushes, destructive git verbs, whole-disk walks and the command bodies `find -exec` runs — and
-derives consequence facts (irreversible, egress, opaque, escalated, broad) beside the scope. The
-`workspace` profile runs reversible work in the workspace and temp plainly (`sed -i`, workspace
-redirection, `timeout`/`env` wrappers, reviewed programs and scripts) and asks for anything
-irreversible (a delete without git recoverability evidence, destructive git), off-machine
-(`net.write`, forced pushes, remote content), opaque (`python -c`, external scripts, unpinned
-packages, unknown commands), privileged, whole-disk, off-workspace, or on a protected surface.
-Secret paths and protected surfaces (agent configuration, shell startup files, project `.pi`
+The capability gate is on by default and is a policy over visible effects: an effect-based guardrail,
+not a complete permission system and not a sandbox. Code that runs with its working directory in the
+workspace — inline code, repository or external scripts, unpinned packages, fetched pipelines — runs
+plainly; the walker does not judge code provenance. A shell command is read into the effects it can
+see — paths read, written or deleted with their scope (`workspace`, `checkout` for the rest of the
+repository outside this worktree, `temp`, `system`, `outside`, `secret`), network reads and writes
+(egress on data-sending flags), remote pushes and destructive git verbs, elevated privilege through
+`sudo`/`doas`, redirections, in-place edits and the command bodies `find -exec` runs — and derives
+consequence facts (irreversible, egress, opaque, escalated) beside the scope. The `workspace` policy
+runs ordinary work in the workspace and temp plainly (`sed -i`, workspace redirection,
+`timeout`/`env` wrappers, programs, scripts, inline code) and asks for what it can see as risky: a
+delete without git recoverability evidence, a write or delete outside the workspace and temp,
+destructive git, a forced push, network egress, elevated privilege, a path on a protected surface
+and a command it cannot classify (PowerShell/cmd, an unresolvable path or interpreter pipe, nested
+depth). Secret paths and protected surfaces (agent configuration, shell startup files, project `.pi`
 documents, git hooks and config) stay at ask even under an allow rule; other rules and repository
-grants may loosen a fact and carry the selector's scope. `strict` asks before any write, process or
-network call; `off` stops the gate. Project trust controls only whether `.pi/bytefly.json` loads, and the project layer
-may only tighten a profile or add ask/deny rules: a trusted project does not disable the gate, and no
-auto mode bypasses it. Write and edit calls are judged by their path's scope, MCP tools by their own
-annotations and schema, and a child session inherits the active profile through its environment
-(session answers stay with the parent). In the TUI an ask names the command or path in its title and
-offers allow this turn (allow once for an unclassified call), allow for this session, allow for this
-repository when a rule can name the target, deny for this session, deny for this repository when a
-rule can name the target, or no; a session answer is keyed to the concrete target, or to a command
-digest when the target is unknown, dynamic, hostless or inline code, so one answer does not authorize
-or deny a whole class, and old coarse keys simply ask again. A session answer lives on the branch, a
-repository allow or denial lives in the user document, and both are revocable. Headless runs fail
-closed, name the rule to add, and record the ask under `/capability pending`, where
-`/capability approve <id> [repo]` answers it with a session or repository grant. Pi's own record
-files under the agent directory stay ordinary outside paths; only its credential stores
+grants may loosen a fact and carry the selector's scope. Outside reads are allowed except secret
+paths; `off` stops the gate. Project trust controls only whether `.pi/bytefly.json` loads, and the
+project layer may only tighten the setting or add ask/deny rules: a trusted project does not disable
+the gate, and no auto mode bypasses it. Write and edit calls are judged by their path's scope, MCP
+tools by their own annotations and schema, and a child session inherits the active setting through
+its environment (session answers stay with the parent). In the TUI an ask names the command or path
+in its title and offers allow this turn (allow once for an unclassified call), allow for this
+session, allow for this repository when a rule can name the target, deny for this session, deny for
+this repository when a rule can name the target, or no; a session answer is keyed to the concrete
+target, or to a command digest when the target is unknown, dynamic or hostless, so one answer does
+not authorize or deny a whole class, and old coarse keys simply ask again. A session answer lives on
+the branch, a repository allow or denial lives in the user document, and both are revocable.
+Headless runs fail closed, name the rule to add, and record the ask under `/capability pending`,
+where `/capability approve <id> [repo]` answers it with a session or repository grant. Pi's own
+record files under the agent directory stay ordinary outside paths; only its credential stores
 (`auth.json`, `mcp-auth.json` and WeChat credentials) are sensitive, and writes to agent
-configuration are protected. `/capability` prints the profile and index,
-`/capability profile workspace|strict|off` changes the session, `/capability explain <command>`
-explains a command without running it and names the deciding atom, session key and selector,
+configuration are protected. `/capability` prints the setting and index,
+`/capability profile workspace|off` changes the session, `/capability explain <command>` explains a
+command without running it and names the deciding atom, session key and selector,
 `/capability grants` lists repository grants and denials (with a short id, selector summary,
 repository and creation time) plus active session allowances and denials, and
 `/capability revoke <short-id>` removes any of them with short-id completion, `/capability pending`
 lists headless asks and `/capability approve <id> [repo]` answers one; `on` and `off` remain
 compatibility verbs, and `snippets` still answers with a legacy no-op warning although it is no
-longer listed. Malformed rules, grants, denials or profile values are dropped and reported by
-`/capability status` instead of disappearing silently. Each session's prompt carries the capability
+longer listed. Malformed rules, grants, denials, removed selectors or profile values are dropped and
+reported by `/capability status` instead of disappearing silently. Each session's prompt carries the
+capability
 contract, env, active policy and sandbox status. The `tool-guide` extension is advisory and
 independent of the gate: deferred-tool routing rules are injected while their host guideline cannot
 render, a bash result whose command a tool owns gets one advisory reminder per route tool per session
@@ -174,11 +176,12 @@ unknown rather than skipped. Pi has no built-in OS sandbox, so the env line repo
 unless a provider extension answers the sandbox channel; run Pi in a container, VM or Gondolin when
 isolation is needed.
 
-The `capability` section of `bytefly.json` accepts `profile` (`workspace`, `strict` or `off`), `rules`
+The `capability` section of `bytefly.json` accepts `profile` (`workspace` or `off`), `rules`
 (selectors with `effect`, optional
-`scope`/`origin`/`program`/`package`/`pinned`/`host`/`forced`/`verb`/`privileged`/`path` and `tier`)
-and `grants` / `denials` (written only to the user document, scoped to a repository, with `ruleId`
-and `createdAt`); the project layer may only tighten a profile or add ask/deny rules. Every other key is a `bytefly.json` section:
+`scope`/`path`/`program`/`privileged`/`host`/`forced`/`verb`/`marker` and `tier`) and `grants` /
+`denials` (written only to the user document, scoped to a repository, with `ruleId` and `createdAt`);
+a key or effect the policy no longer reads is rejected and reported, and the project layer may only
+tighten the setting or add ask/deny rules. Every other key is a `bytefly.json` section:
 `project`, `serve`, `chrome`, `price`, `notify`, `plan`, `todo`, `subagent`, `job`, `file-read`, `code`,
 `memory`, `web-access`, `worktree`, `rewind` and `capability`;
 `/bytefly` opens the settings center, `pi config` lists extensions and skills and switches one,

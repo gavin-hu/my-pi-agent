@@ -7,7 +7,7 @@
  * root, home and sensitive roots once, so every path in a session reuses those answers.
  */
 
-import { realpathSync, statSync } from "node:fs";
+import { realpathSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import type { PathScope } from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
@@ -241,45 +241,6 @@ export function protectedIn(options: ProtectedOptions): (path: string) => boolea
 	return (path) => {
 		const target = canonical(path, rootRaw, context);
 		return protectedRoots.some((root) => within(target, root, fold));
-	};
-}
-
-/**
- * Whether a script an interpreter names is a runnable file inside the checkout.
- *
- * A script in the tree is a program someone can review, and it is allowed. Anything outside the
- * resolved checkout, a symlink escaping it, or any path under a temporary root answers "no": the
- * temp script is the fragment with a detour, and a script outside the checkout is not the reviewed
- * file.
- *
- * The comparison is case-folded on Windows, whose paths are: `C:\USERS\…\Temp\x.py` is the same
- * directory as `%TEMP%`, and a byte comparison would let its spelling walk out of the rule.
- */
-export function existsIn(
-	cwd: string,
-	platform: NodeJS.Platform = process.platform,
-	boundary?: string,
-): (path: string) => boolean {
-	const fold = pathFold(platform);
-	const root = resolve(cwd);
-	const base = resolve(boundary ?? cwd);
-	const realBase = realOr(base, machineIO);
-	const temps = tempRoots(platform);
-	return (path) => {
-		if (path.startsWith("-") || path.trim() === "") return false;
-		const full = resolve(root, path);
-		if (!within(full, base, fold)) return false;
-		if (temps.some((temp) => within(full, temp, fold))) return false;
-		let real: string;
-		try {
-			if (!statSync(full).isFile()) return false;
-			real = realpathSync(full);
-		} catch {
-			return false;
-		}
-		if (!within(real, realBase, fold)) return false;
-		if (temps.some((temp) => within(real, temp, fold))) return false;
-		return true;
 	};
 }
 

@@ -7,7 +7,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { existsIn, protectedIn, scopeOf, scopeResolver, temporaryIn } from "./scope.ts";
+import { protectedIn, scopeOf, scopeResolver, temporaryIn } from "./scope.ts";
 
 const workspace = mkdtempSync(join(tmpdir(), "bytefly-scope-workspace-"));
 afterAll(() => rmSync(workspace, { recursive: true, force: true }));
@@ -107,20 +107,8 @@ describe("path scope", () => {
 		}
 	});
 
-	test("accepts a repo-boundary script lookup against a wider boundary", () => {
-		const repo = process.cwd();
-		const root = join(repo, "packages");
-		expect(existsIn(root, process.platform, repo)("../package.json")).toBe(true);
-		expect(existsIn(root)("../package.json")).toBe(false);
-	});
-
-	test("accepts a script in the workspace and temp but rejects a path outside it", () => {
+	test("rejects a temp path from the workspace boundary check", () => {
 		const cwd = process.cwd();
-		expect(existsIn(cwd)("package.json")).toBe(true);
-		expect(existsIn(cwd)("missing.py")).toBe(false);
-		const outside = process.platform === "win32" ? "C:\\Windows\\win.ini" : "/etc/hosts";
-		expect(existsIn(cwd)(outside)).toBe(false);
-		expect(existsIn(workspace)("package.json")).toBe(false);
 		expect(temporaryIn(cwd)(join(tmpdir(), "out.log"))).toBe(true);
 		expect(temporaryIn(cwd)("out.log")).toBe(false);
 	});
