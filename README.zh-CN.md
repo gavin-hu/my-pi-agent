@@ -93,7 +93,9 @@ Windows 上的真实进程检查。Windows 上文件权限沿用用户目录的 
 设置放在 Pi 的 `settings.json` 以及 agent 目录或项目 `.pi/` 目录下的 `bytefly.json` 中，
 项目文件盖过全局文件。`/bytefly` 打开设置中心，同时显示 Global 与 Project
 两层，按 `s` 选择改动写入哪一层；`pi config` 开关扩展与技能，`PI_DISABLED_EXTENSIONS` 让某个扩展在
-本次运行里跳过。上表链接的每个包 README 说明它读取的键。发布历史见 [`CHANGELOG.md`](./CHANGELOG.md)，
+本次运行里跳过。capability 在 `.pi/bytefly.json` 中的项目策略只在项目被信任（`/trust` 或
+`--approve`）后加载；它的命令信任授权保存在用户 `bytefly.json` 的 `capability.grants` 下，
+并且只对所属仓库生效。上表链接的每个包 README 说明它读取的键。发布历史见 [`CHANGELOG.md`](./CHANGELOG.md)，
 公共契约与 1.x 兼容政策见 [`CONTRIBUTING.md`](./CONTRIBUTING.md#compatibility-and-stability)。
 
 ## 参与贡献

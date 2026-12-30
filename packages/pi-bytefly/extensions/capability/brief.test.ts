@@ -97,4 +97,9 @@ describe("the assembled brief", () => {
 		expect(statusBrief({ ...facts, rejected })).toContain('ignored  user rules[0]: tier "nope"');
 		expect(modelBrief({ ...facts, rejected })).not.toContain("ignored");
 	});
+
+	test("status brief names an ignored untrusted project config and the model brief stays quiet", () => {
+		expect(statusBrief({ ...facts, projectIgnored: true })).toContain("project  untrusted — .pi/bytefly.json ignored");
+		expect(modelBrief({ ...facts, projectIgnored: true })).not.toContain(".pi/bytefly.json");
+	});
 });

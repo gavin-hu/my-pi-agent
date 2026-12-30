@@ -55,6 +55,10 @@ describe("reading one layer", () => {
 			tier: "ask",
 			scope: "outside",
 		});
+		expect(
+			readCapabilityRule({ effect: "unknown", tier: "allow", program: "git", verb: "commit", marker: "glob" }),
+		).toEqual({ effect: "unknown", tier: "allow", program: "git", verb: "commit", marker: "glob" });
+		expect(readCapabilityRule({ effect: "unknown", tier: "allow", marker: "moon" })).toBeUndefined();
 		expect(readCapabilityRule({ effect: "fs.write", tier: "nope" })).toBeUndefined();
 		expect(readCapabilityRule({ effect: "fs.write", tier: "allow", scope: "moon" })).toBeUndefined();
 		expect(readCapabilityRule({ effect: "process.exec", tier: "ask", program: 42 })).toBeUndefined();
@@ -172,6 +176,57 @@ describe("loading and writing the user document", () => {
 		expect(loaded.profile).toBe("strict");
 		expect(loaded.rules.map((rule) => rule.effect)).toEqual(["fs.delete", "package.run"]);
 		expect(loaded.grants).toEqual([]);
+	});
+
+	test("ignores project capability policy when the project is untrusted", () => {
+		const { root, agentDir } = freshDirs("untrusted");
+		writeFileSync(join(agentDir, "bytefly.json"), JSON.stringify({ capability: { profile: "workspace" } }));
+		mkdirSync(join(root, ".pi"), { recursive: true });
+		writeFileSync(
+			join(root, ".pi", "bytefly.json"),
+			JSON.stringify({
+				capability: {
+					profile: "strict",
+					rules: [{ effect: "package.run", tier: "deny", pinned: false, ruleId: "project-deny" }],
+				},
+			}),
+		);
+		const untrusted = loadCapabilityState(root, { agentDir, projectTrusted: false });
+		expect(untrusted.profile).toBe("workspace");
+		expect(untrusted.rules).toEqual([]);
+		expect(untrusted.rejected).toEqual([]);
+		expect(untrusted.projectIgnored).toBe(true);
+		const trusted = loadCapabilityState(root, { agentDir, projectTrusted: true });
+		expect(trusted.profile).toBe("strict");
+		expect(trusted.rules.map((rule) => rule.ruleId)).toEqual(["project-deny"]);
+		expect(trusted.projectIgnored).toBeUndefined();
+	});
+
+	test("stores, loads and revokes a program/verb trust grant for an unknown command", () => {
+		const { root, agentDir } = freshDirs("trust-unknown");
+		const repo = capabilityRepoRoot(root);
+		const verdict: Verdict = {
+			tier: "ask",
+			why: "The command could not be classified.",
+			key: "capability:unknown:git:commit",
+			selector: { effect: "unknown", program: "git", verb: "commit" },
+		};
+		const grant = grantForVerdict(verdict, repo);
+		expect(grant).toEqual({
+			effect: "unknown",
+			tier: "allow",
+			program: "git",
+			verb: "commit",
+			ruleId: "capability:unknown:git:commit",
+			repo,
+		});
+		if (grant === undefined) return;
+		addCapabilityGrant(grant, { agentDir });
+		const saved = readUserCapabilityLayer({ agentDir }).grants;
+		expect(saved).toEqual([{ ...grant, createdAt: expect.any(String) }]);
+		expect(loadCapabilityState(root, { agentDir }).rules).toContainEqual(saved[0]);
+		expect(removeCapabilityGrant(repo, "capability:unknown:git:commit", { agentDir })).toBe(true);
+		expect(readUserCapabilityLayer({ agentDir }).grants).toEqual([]);
 	});
 
 	test("reports dropped user and project entries from the loaded state", () => {

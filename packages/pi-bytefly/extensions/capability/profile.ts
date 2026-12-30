@@ -11,6 +11,7 @@ import {
 	type EffectAtom,
 	type PathScope,
 	type ProcessOrigin,
+	type UnknownMarker,
 } from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
 import {
 	type Mode,
@@ -64,6 +65,8 @@ export interface CapabilityRule {
 	host?: string;
 	forced?: boolean;
 	verb?: string;
+	/** The dynamic marker an `unknown` rule narrows to, when one is named. */
+	marker?: UnknownMarker;
 	privileged?: boolean;
 	/** The package spec for a `package.run` rule, when a runner name alone is too broad. */
 	package?: string;
@@ -117,8 +120,14 @@ export function ruleMatches(rule: CapabilityRule, atom: EffectAtom, options: Pat
 		case "git.destructive":
 			return rule.verb === undefined || rule.verb === atom.verb;
 		case "resource.walk":
-		case "unknown":
 			return true;
+		case "unknown": {
+			if (atom.sink !== undefined) return false;
+			if (rule.program !== undefined && rule.program !== atom.program) return false;
+			if (rule.verb !== undefined && rule.verb !== atom.verb) return false;
+			if (rule.marker !== undefined && rule.marker !== atom.marker) return false;
+			return true;
+		}
 	}
 }
 
@@ -257,8 +266,14 @@ export function selectorOf(
 		case "git.destructive":
 			return { effect: "git.destructive", verb: atom.verb };
 		case "resource.walk":
-		case "unknown":
 			return undefined;
+		case "unknown":
+			if (atom.sink !== undefined || atom.program === undefined) return undefined;
+			return {
+				effect: "unknown",
+				program: atom.program,
+				...(atom.verb === undefined ? {} : { verb: atom.verb }),
+			};
 	}
 }
 
@@ -299,8 +314,11 @@ function atomKey(atom: EffectAtom, command: string | undefined): string {
 			return `capability:git.destructive:${atom.verb}`;
 		case "resource.walk":
 			return `capability:resource.walk${scoped}`;
-		case "unknown":
-			return `capability:unknown${scoped}`;
+		case "unknown": {
+			if (atom.sink !== undefined || atom.program === undefined) return `capability:unknown${scoped}`;
+			const verb = atom.verb === undefined ? "" : `:${atom.verb}`;
+			return `capability:unknown:${atom.program}${verb}`;
+		}
 	}
 }
 

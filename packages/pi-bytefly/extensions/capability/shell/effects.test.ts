@@ -134,20 +134,74 @@ describe("the shell effect walker", () => {
 		expect(effectsOf("rm $TARGET", options)).toContainEqual({
 			kind: "unknown",
 			why: "The command uses an unexpanded variable.",
+			marker: "variable",
+			program: "rm",
+			sink: "fs.delete",
 		});
 		expect(effectsOf("rm $(cat list)", options)).toContainEqual({
 			kind: "unknown",
 			why: "The command contains command substitution.",
+			marker: "substitution",
+			program: "rm",
+			sink: "fs.delete",
 		});
 		expect(effectsOf("rm *.tmp", options)).toContainEqual({
 			kind: "unknown",
 			why: "The command contains a glob pattern.",
+			marker: "glob",
+			program: "rm",
+			sink: "fs.delete",
 		});
 		expect(effectsOf("cat ~root/file", options)).toContainEqual({
 			kind: "unknown",
 			why: "The command uses a ~user path.",
+			marker: "tilde-user",
+			program: "cat",
+			sink: "fs.read",
 		});
 		expect(effectsOf("rm $TARGET", options).some((atom) => atom.kind === "fs.delete")).toBe(false);
+	});
+
+	test("keeps known atoms and program context when a segment carries a marker", () => {
+		expect(effectsOf('git commit -m "$MSG"', options)).toEqual([
+			{ kind: "process.exec", program: "git", origin: "program" },
+			{
+				kind: "unknown",
+				why: "The command uses an unexpanded variable.",
+				marker: "variable",
+				program: "git",
+				verb: "commit",
+			},
+		]);
+		expect(effectsOf("ls src/*.ts", options)).toEqual([
+			{ kind: "process.exec", program: "ls", origin: "program" },
+			{
+				kind: "unknown",
+				why: "The command contains a glob pattern.",
+				marker: "glob",
+				program: "ls",
+			},
+		]);
+	});
+
+	test("classifies a substitution body and leaves a closed substitution without an unknown", () => {
+		const atoms = effectsOf("git diff $(git merge-base main HEAD)", options);
+		expect(atoms.some((atom) => atom.kind === "unknown")).toBe(false);
+		expect(atoms).toContainEqual({ kind: "process.exec", program: "git", origin: "program" });
+	});
+
+	test("marks a dynamic path or pipe as a sink unknown, never a literal file effect", () => {
+		const deleteTarget = effectsOf("rm $TARGET", options);
+		expect(deleteTarget.some((atom) => atom.kind === "fs.delete")).toBe(false);
+		expect(deleteTarget.some((atom) => atom.kind === "unknown" && atom.sink === "fs.delete")).toBe(true);
+		const redirect = effectsOf("echo hi > $FILE", options);
+		expect(redirect.some((atom) => atom.kind === "fs.write")).toBe(false);
+		expect(redirect.some((atom) => atom.kind === "unknown" && atom.sink === "fs.write")).toBe(true);
+		const read = effectsOf("cat $FILE", options);
+		expect(read.some((atom) => atom.kind === "fs.read")).toBe(false);
+		expect(read.some((atom) => atom.kind === "unknown" && atom.sink === "fs.read")).toBe(true);
+		const piped = effectsOf("echo $FOO | sh", options);
+		expect(piped.some((atom) => atom.kind === "unknown" && atom.sink === "pipe")).toBe(true);
 	});
 
 	test("gives destructive git verbs explicit atoms", () => {

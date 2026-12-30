@@ -18,11 +18,13 @@ import {
 	EFFECT_KINDS,
 	PATH_SCOPES,
 	PROCESS_ORIGINS,
+	UNKNOWN_MARKERS,
 	type EffectAtom,
 	type PathScope,
 	type ProcessOrigin,
+	type UnknownMarker,
 } from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
-import { readJson } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { readJson, readJsonResult } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import type { Tier, Verdict } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { linkedWorktreeCheckout } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import type { CapabilityProfile, CapabilityRule } from "./profile.ts";
@@ -50,6 +52,8 @@ export interface CapabilityState {
 	repo: string;
 	/** Malformed user or project entries dropped while reading, with their reasons. */
 	rejected: string[];
+	/** Whether an untrusted project's `.pi/bytefly.json` existed and was not read. */
+	projectIgnored?: boolean;
 }
 
 /** The user document path the capability section is written to. */
@@ -73,6 +77,7 @@ const TIERS: ReadonlySet<string> = new Set(["allow", "ask", "deny"]);
 const EFFECT_KINDS_SET: ReadonlySet<string> = new Set(EFFECT_KINDS);
 const SCOPES: ReadonlySet<string> = new Set(PATH_SCOPES);
 const ORIGINS: ReadonlySet<string> = new Set(PROCESS_ORIGINS);
+const MARKERS: ReadonlySet<string> = new Set(UNKNOWN_MARKERS);
 
 type RuleParse = { rule: CapabilityRule } | { reason: string };
 
@@ -111,6 +116,11 @@ function parseCapabilityRule(raw: unknown): RuleParse {
 		if (typeof record.origin !== "string" || !ORIGINS.has(record.origin))
 			return { reason: `origin ${JSON.stringify(record.origin)} is not a known origin` };
 		rule.origin = record.origin as ProcessOrigin;
+	}
+	if (record.marker !== undefined) {
+		if (typeof record.marker !== "string" || !MARKERS.has(record.marker))
+			return { reason: `marker ${JSON.stringify(record.marker)} is not a known uncertainty marker` };
+		rule.marker = record.marker as UnknownMarker;
 	}
 	for (const key of ["pinned", "forced", "privileged"] as const) {
 		if (record[key] === undefined) continue;
@@ -193,14 +203,21 @@ export function readUserCapabilityLayer(options: { agentDir?: string } = {}): Ca
 	return readCapabilityLayer(configSection(document, "capability"));
 }
 
-/** Load the effective capability state for one workspace root. */
-export function loadCapabilityState(cwd: string, options: { agentDir?: string } = {}): CapabilityState {
+/** Load the effective capability state for one workspace root; an untrusted project contributes nothing. */
+export function loadCapabilityState(
+	cwd: string,
+	options: { agentDir?: string; projectTrusted?: boolean } = {},
+): CapabilityState {
 	const agentDir = options.agentDir ?? getAgentDir();
+	const projectTrusted = options.projectTrusted ?? true;
 	const userDocument = readJson(capabilityConfigPath({ agentDir }));
-	const projectDocument = readJson(join(projectDocumentRoot(cwd), CONFIG_DIR_NAME, SHARED_CONFIG_FILE));
+	const projectPath = join(projectDocumentRoot(cwd), CONFIG_DIR_NAME, SHARED_CONFIG_FILE);
+	const projectDocument = projectTrusted ? readJson(projectPath) : undefined;
+	const projectIgnored = !projectTrusted && readJsonResult(projectPath).state !== "absent";
 	const user = readCapabilityLayer(configSection(userDocument, "capability"));
 	const project = readCapabilityLayer(configSection(projectDocument, "capability"));
-	return mergeCapabilityLayers(user, project, capabilityRepoRoot(cwd));
+	const merged = mergeCapabilityLayers(user, project, capabilityRepoRoot(cwd));
+	return projectIgnored ? { ...merged, projectIgnored: true } : merged;
 }
 
 /** Turn the deciding atom's selector into a stored allow rule for one repository. */

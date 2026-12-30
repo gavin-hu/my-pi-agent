@@ -58,6 +58,8 @@ export interface CapabilityBrief {
 	sandbox?: string;
 	/** Malformed config entries dropped while reading, with their reasons. */
 	rejected?: readonly string[];
+	/** Whether an untrusted project's `.pi/bytefly.json` existed and was ignored. */
+	projectIgnored?: boolean;
 }
 
 /** The environment, policy and sandbox rows shared by both brief faces. */
@@ -75,6 +77,7 @@ export function statusBrief(brief: CapabilityBrief): string {
 	const lines = [
 		`profile ${brief.profile}`,
 		...factLines(brief),
+		...(brief.projectIgnored === true ? ["project  untrusted — .pi/bytefly.json ignored"] : []),
 		...(brief.rejected ?? []).map((entry) => `ignored  ${entry}`),
 	];
 	return brief.profile === "off" ? lines.join("\n") : `${lines.join("\n")}\n\n${contractText()}`;

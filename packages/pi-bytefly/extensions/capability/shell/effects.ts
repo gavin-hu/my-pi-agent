@@ -18,6 +18,8 @@ import {
 	type EffectAtom,
 	type PathScope,
 	type ProcessOrigin,
+	type UnknownMarker,
+	type UnknownSink,
 } from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
 import {
 	bare,
@@ -86,6 +88,29 @@ const WRITE_COMMANDS = new Set(["mkdir", "touch", "chmod", "chown"]);
 
 /** Fetchers whose output is code rather than data when a shell is on the other end of the pipe. */
 const FETCHERS = new Set(["curl", "wget", "http", "aria2c", "fetch"]);
+
+/** Programs whose first non-flag word names a subcommand, so a trust grant can name it. */
+const SUBCOMMAND_PROGRAMS = new Set(["bun", "cargo", "deno", "git", "go", "npm", "pnpm", "poetry", "uv", "yarn"]);
+
+/** Shell grammar words that are not programs, so their uncertainty is not grantable. */
+const RESERVED_WORDS = new Set([
+	"for",
+	"while",
+	"until",
+	"if",
+	"then",
+	"else",
+	"elif",
+	"fi",
+	"do",
+	"done",
+	"case",
+	"esac",
+	"in",
+	"{",
+	"}",
+	"!",
+]);
 
 /** Runners that fetch a package and run it, which is only safe once the package is pinned. */
 const RUNNERS = new Set(["npx", "bunx", "uvx", "pipx"]);
@@ -260,18 +285,39 @@ function resolvePath(path: string, cwd: string | undefined): string | undefined 
 	return posix.normalize(posix.join(cwd, path));
 }
 
-/** Add one file-effect atom for a non-device path. */
+/** Add one file-effect atom for a non-device path, or a sink unknown when the path is dynamic. */
 function addPath(
 	atoms: EffectAtom[],
 	kind: "fs.read" | "fs.write" | "fs.delete",
 	path: string,
 	options: EffectOptions,
 	cwd: string | undefined,
+	program?: string,
+	verb?: string,
 ): void {
 	if (!looksLikePath(path) || isDevice(path)) return;
+	const markers = dynamicMarkers(path);
+	if (markers.size > 0) {
+		const marker = [...markers][0] as UnknownMarker;
+		atoms.push({
+			kind: "unknown",
+			why: DYNAMIC_WHY[marker],
+			marker,
+			...(program === undefined ? {} : { program }),
+			...(verb === undefined ? {} : { verb }),
+			sink: kind,
+		});
+		return;
+	}
 	const resolved = resolvePath(path, cwd);
 	if (resolved === undefined) {
-		atoms.push({ kind: "unknown", why: "The command's working directory could not be determined." });
+		atoms.push({
+			kind: "unknown",
+			why: "The command's working directory could not be determined.",
+			...(program === undefined ? {} : { program }),
+			...(verb === undefined ? {} : { verb }),
+			sink: kind,
+		});
 		return;
 	}
 	atoms.push({ kind, path: resolved, scope: scopeFor(options, resolved) });
@@ -366,7 +412,7 @@ interface SegmentContext extends Context {
 	depth: number;
 }
 
-type DynamicMarker = "variable" | "substitution" | "glob" | "tilde-user";
+type DynamicMarker = UnknownMarker;
 
 const DYNAMIC_WHY: Readonly<Record<DynamicMarker, string>> = {
 	variable: "The command uses an unexpanded variable.",
@@ -493,6 +539,26 @@ function nextCwd(cwd: string | undefined, args: readonly string[], dynamic: bool
 	return posix.normalize(posix.join(cwd, target));
 }
 
+/** The first sink an unresolved atom in one segment feeds, when there is one. */
+function sinkOf(atoms: readonly EffectAtom[]): UnknownSink | undefined {
+	for (const atom of atoms) if (atom.kind === "unknown" && atom.sink !== undefined) return atom.sink;
+	return undefined;
+}
+
+/** The subcommand a trust grant can name, when the program has a known subcommand spelling. */
+function verbOf(program: string, args: readonly string[]): string | undefined {
+	if (program === "git") return gitInvocation(args).subcommand;
+	if (!SUBCOMMAND_PROGRAMS.has(program)) return undefined;
+	for (const arg of args) {
+		if (arg === "--") return undefined;
+		if (arg.startsWith("-")) continue;
+		if (dynamicMarkers(arg).size > 0) return undefined;
+		if (isAnchoredPath(arg) || arg.includes("/") || arg.includes("\\")) return undefined;
+		return arg;
+	}
+	return undefined;
+}
+
 /** Walk one command, recursing through substitutions and wrappers. */
 function collect(command: string, options: EffectOptions, depth: number, context: Context): EffectAtom[] {
 	if (depth > 4) return [{ kind: "unknown", why: "nested command depth exceeded." }];
@@ -501,44 +567,70 @@ function collect(command: string, options: EffectOptions, depth: number, context
 	let cwd = context.cwd;
 	for (const [index, segment] of segments.entries()) {
 		const current: Context = { ...context, cwd };
-		for (const body of nestedShellBodies(segment.text)) atoms.push(...collect(body, options, depth + 1, current));
+		const bodies = nestedShellBodies(segment.text);
+		for (const body of bodies) atoms.push(...collect(body, options, depth + 1, current));
 		const markers = dynamicMarkers(segment.text);
+		const dynamic = markers.size > 0;
 		const cleaned = normalizeShellSegment(segment.text);
 		const words = wordsOf(cleaned);
 		const head = bare(words[0] ?? "");
-		if (markers.size > 0) {
-			if (head === "cd") cwd = nextCwd(cwd, words.slice(1), true);
-			for (const marker of markers) atoms.push({ kind: "unknown", why: DYNAMIC_WHY[marker] });
-			continue;
-		}
+		const name = RESERVED_WORDS.has(head) ? "" : head;
+		const verb = name === "" ? undefined : verbOf(name, words.slice(1));
+		const segmentStart = atoms.length;
 		for (const redirect of redirectionTargets(segment.text)) {
-			addPath(atoms, redirect.write ? "fs.write" : "fs.read", redirect.target, options, cwd);
+			addPath(
+				atoms,
+				redirect.write ? "fs.write" : "fs.read",
+				redirect.target,
+				options,
+				cwd,
+				name === "" ? undefined : name,
+				verb,
+			);
 		}
-		if (cleaned === "") continue;
-		const pipedFromFetch =
-			index > 0 && segments[index - 1]?.after === "|" && isFetchSegment(segments[index - 1] as ShellSegment);
-		const pipedIn = index > 0 && segments[index - 1]?.after === "|";
-		const wrapper = leadingWrappers(cleaned);
-		const inherited: Context = {
-			privileged: context.privileged || wrapper.privileged,
-			remote: context.remote || wrapper.remote,
-			remoteContent: context.remoteContent || pipedFromFetch,
-			cwd,
-		};
-		const opened = unwrapShellCommand(cleaned);
-		if (opened !== undefined) {
-			atoms.push(...decorate(collect(opened, options, depth + 1, inherited), inherited));
-			continue;
+		if (cleaned !== "") {
+			const pipedFromFetch =
+				index > 0 && segments[index - 1]?.after === "|" && isFetchSegment(segments[index - 1] as ShellSegment);
+			const pipedIn = index > 0 && segments[index - 1]?.after === "|";
+			const wrapper = leadingWrappers(cleaned);
+			const inherited: Context = {
+				privileged: context.privileged || wrapper.privileged,
+				remote: context.remote || wrapper.remote,
+				remoteContent: context.remoteContent || pipedFromFetch,
+				cwd,
+			};
+			const opened = unwrapShellCommand(cleaned);
+			if (opened !== undefined) {
+				atoms.push(...decorate(collect(opened, options, depth + 1, inherited), inherited));
+			} else {
+				atoms.push(
+					...classify(cleaned, options, {
+						...inherited,
+						segmentText: segment.text,
+						pipedIn,
+						depth,
+					}),
+				);
+			}
+			if (head === "cd") cwd = nextCwd(cwd, words.slice(1), dynamic);
 		}
-		atoms.push(
-			...classify(cleaned, options, {
-				...inherited,
-				segmentText: segment.text,
-				pipedIn,
-				depth,
-			}),
-		);
-		if (head === "cd") cwd = nextCwd(cwd, words.slice(1), false);
+		if (dynamic) {
+			const next = segments[index + 1];
+			const nextHead = next === undefined ? undefined : bare(wordsOf(normalizeShellSegment(next.text))[0] ?? "");
+			const pipesToInterpreter = segment.after === "|" && nextHead !== undefined && SHELL_INTERPRETERS.has(nextHead);
+			const sink = pipesToInterpreter ? "pipe" : sinkOf(atoms.slice(segmentStart));
+			for (const marker of markers) {
+				if (marker === "substitution" && bodies.length > 0) continue;
+				atoms.push({
+					kind: "unknown",
+					why: DYNAMIC_WHY[marker],
+					marker,
+					...(name === "" ? {} : { program: name }),
+					...(verb === undefined ? {} : { verb }),
+					...(sink === undefined ? {} : { sink }),
+				});
+			}
+		}
 	}
 	return atoms;
 }
@@ -558,6 +650,7 @@ function classify(text: string, options: EffectOptions, context: SegmentContext)
 	const name = bare(head);
 	if (name === "") return [{ kind: "unknown", why: "The command's program could not be determined." }];
 	const args = words.slice(1);
+	const verb = verbOf(name, args);
 	const atoms: EffectAtom[] = [];
 	const exec = (origin: ProcessOrigin = "program"): void => {
 		atoms.push({
@@ -575,7 +668,7 @@ function classify(text: string, options: EffectOptions, context: SegmentContext)
 			...(host === undefined ? {} : { host }),
 		});
 		const output = flagValue(args, ["-o", "--output"]);
-		if (output !== undefined) addPath(atoms, "fs.write", output, options, context.cwd);
+		if (output !== undefined) addPath(atoms, "fs.write", output, options, context.cwd, name, verb);
 		exec();
 		return atoms;
 	}
@@ -603,36 +696,36 @@ function classify(text: string, options: EffectOptions, context: SegmentContext)
 	}
 
 	if (isInPlace(name, args)) {
-		for (const file of inPlaceFiles(name, args)) addPath(atoms, "fs.write", file, options, context.cwd);
+		for (const file of inPlaceFiles(name, args)) addPath(atoms, "fs.write", file, options, context.cwd, name, verb);
 		exec();
 		return atoms;
 	}
 
 	if (WRITERS.has(name)) {
 		const values = name === "truncate" ? TRUNCATE_VALUE_FLAGS : undefined;
-		for (const operand of operands(args, values)) addPath(atoms, "fs.write", operand, options, context.cwd);
+		for (const operand of operands(args, values)) addPath(atoms, "fs.write", operand, options, context.cwd, name, verb);
 		exec();
 		return atoms;
 	}
 
 	if (name === "dd") {
 		for (const arg of args) {
-			if (arg.startsWith("if=")) addPath(atoms, "fs.read", arg.slice(3), options, context.cwd);
-			if (arg.startsWith("of=")) addPath(atoms, "fs.write", arg.slice(3), options, context.cwd);
+			if (arg.startsWith("if=")) addPath(atoms, "fs.read", arg.slice(3), options, context.cwd, name, verb);
+			if (arg.startsWith("of=")) addPath(atoms, "fs.write", arg.slice(3), options, context.cwd, name, verb);
 		}
 		exec();
 		return atoms;
 	}
 
 	if (DELETE_COMMANDS.has(name)) {
-		for (const operand of operands(args)) addPath(atoms, "fs.delete", operand, options, context.cwd);
+		for (const operand of operands(args)) addPath(atoms, "fs.delete", operand, options, context.cwd, name, verb);
 		exec();
 		return atoms;
 	}
 
 	if (name === "find") {
 		if (args.includes("-delete")) {
-			for (const root of findRoots(args)) addPath(atoms, "fs.delete", root, options, context.cwd);
+			for (const root of findRoots(args)) addPath(atoms, "fs.delete", root, options, context.cwd, name, verb);
 		}
 		for (const body of findExecBodies(args)) {
 			atoms.push(
@@ -652,11 +745,11 @@ function classify(text: string, options: EffectOptions, context: SegmentContext)
 			const destination = paths[paths.length - 1] as string;
 			const sources = paths.slice(0, -1);
 			if (name === "mv") {
-				for (const source of sources) addPath(atoms, "fs.delete", source, options, context.cwd);
+				for (const source of sources) addPath(atoms, "fs.delete", source, options, context.cwd, name, verb);
 			} else if (name === "cp") {
-				for (const source of sources) addPath(atoms, "fs.read", source, options, context.cwd);
+				for (const source of sources) addPath(atoms, "fs.read", source, options, context.cwd, name, verb);
 			}
-			addPath(atoms, "fs.write", destination, options, context.cwd);
+			addPath(atoms, "fs.write", destination, options, context.cwd, name, verb);
 		}
 		exec();
 		return atoms;
@@ -667,7 +760,7 @@ function classify(text: string, options: EffectOptions, context: SegmentContext)
 			name === "mkdir" ? MKDIR_VALUE_FLAGS : name === "chmod" || name === "chown" ? CHMOD_VALUE_FLAGS : undefined;
 		const paths = operands(args, values);
 		const files = name === "chmod" || name === "chown" ? paths.slice(1) : paths;
-		for (const file of files) addPath(atoms, "fs.write", file, options, context.cwd);
+		for (const file of files) addPath(atoms, "fs.write", file, options, context.cwd, name, verb);
 		exec();
 		return atoms;
 	}
@@ -675,7 +768,7 @@ function classify(text: string, options: EffectOptions, context: SegmentContext)
 	if (isWalk(name, args)) atoms.push({ kind: "resource.walk", root: "disk" });
 
 	if (READERS.has(name)) {
-		for (const path of readPaths(name, args)) addPath(atoms, "fs.read", path, options, context.cwd);
+		for (const path of readPaths(name, args)) addPath(atoms, "fs.read", path, options, context.cwd, name, verb);
 		exec();
 		return atoms;
 	}
