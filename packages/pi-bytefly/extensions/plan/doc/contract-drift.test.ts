@@ -138,11 +138,9 @@ describe("the validator and the table", () => {
 		expect(oldRead.document.promise.alternatives).toEqual([{ chose: "One", over: "two", because: "three" }]);
 	});
 
-	test("refuses a bare — none: on write, and accepts an empty guard and a loose Alternatives line", () => {
-		const bare = composePlan({ content: BODY.replace("— none: no boundary moves", "— none:") });
-		expect(bare.ok).toBe(false);
-		if (!bare.ok) expect(bare.message).toContain("settles nothing");
+	test("accepts a bare — none:, an empty guard, and a loose Alternatives line on write", () => {
 		const cases: readonly string[] = [
+			BODY.replace("— none: no boundary moves", "— none:"),
 			BODY.replace("- A risk — guard: the suite shows it", "- A risk — guard:"),
 			BODY.replace("- One over two — because three", "- One"),
 		];

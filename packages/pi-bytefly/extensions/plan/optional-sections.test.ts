@@ -110,17 +110,13 @@ describe("the optional sections", () => {
 		}
 	});
 
-	test("a present optional section is shape-checked by write and review", () => {
+	test("a present optional section is still shape-checked by the review", () => {
 		const proseRisks = FULL.replace("— none: docs only.", "Nothing much.");
-		const risks = composePlan({ content: proseRisks });
-		expect(risks.ok).toBe(false);
-		if (!risks.ok) expect(risks.message).toContain("states no risk");
+		expect(composePlan({ content: proseRisks }).ok).toBe(true);
 		expect(sectionProblems(proseRisks, "review").join("\n")).toContain("states no risk");
 
 		const proseContracts = FULL.replace("— none: no interface moves.", "Nothing at the boundary.");
-		const contracts = composePlan({ content: proseContracts });
-		expect(contracts.ok).toBe(false);
-		if (!contracts.ok) expect(contracts.message).toContain("settles nothing");
+		expect(composePlan({ content: proseContracts }).ok).toBe(true);
 		expect(sectionProblems(proseContracts, "review").join("\n")).toContain("settles nothing");
 	});
 
