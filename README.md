@@ -109,7 +109,10 @@ Settings live in Pi's `settings.json` and in `bytefly.json` under the agent dire
 project's `.pi/` directory, the project's file over the global one. `/bytefly` opens the
 settings center, which shows the Global and Project layers side by side and takes `s` to
 choose the layer a change writes to; `pi config` switches extensions and
-skills, and `PI_DISABLED_EXTENSIONS` names an extension to skip for a run. The table above links
+skills, and `PI_DISABLED_EXTENSIONS` names an extension to skip for a run. Capability's project policy
+in `.pi/bytefly.json` loads only when the project is trusted (`/trust` or `--approve`); its command
+trust grants live in the user `bytefly.json` under `capability.grants` and apply only to their
+repository. The table above links
 each pack's README, which owns the keys it reads. See [`CHANGELOG.md`](./CHANGELOG.md) for
 release history, and [CONTRIBUTING.md](./CONTRIBUTING.md#compatibility-and-stability) for the
 public contract and the 1.x compatibility policy.
