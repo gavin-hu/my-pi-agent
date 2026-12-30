@@ -193,8 +193,9 @@ const BASELINE: Readonly<Record<string, number>> = {
 	"packages/pi-bytefly/extensions/bytefly/index.ts": 111,
 	// capability: +2 for lib/base/text.ts and its page-source.ts leaf, the shared terminal-text boundary
 	// the ask dialog now uses instead of a local truncating oneLine; +1 for decisions.ts, the readable
-	// short-id/summary helper shared by grants listing, revoke and completion.
-	"packages/pi-bytefly/extensions/capability/index.ts": 33,
+	// short-id/summary helper shared by grants listing, revoke and completion; +1 for shell/restorable.ts,
+	// the delete recoverability evidence provider.
+	"packages/pi-bytefly/extensions/capability/index.ts": 34,
 	"packages/pi-bytefly/extensions/code/index.ts": 42,
 	"packages/pi-bytefly/extensions/context/index.ts": 9,
 	"packages/pi-bytefly/extensions/file-open/index.ts": 18,

@@ -5,12 +5,18 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { EFFECT_KINDS, PATH_SCOPES, type EffectAtom, type PathScope } from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
+import {
+	effectConsequences,
+	EFFECT_KINDS,
+	PATH_SCOPES,
+	type EffectAtom,
+	type PathScope,
+} from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
 import { stack } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { splitShellSegments, stripHeredocs } from "@gavin-hu/pi-bytefly/lib/host/shell.ts";
 import { BASH_TOOL, POWERSHELL_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { explainCommand } from "../explain.ts";
-import { capabilityMode } from "../profile.ts";
+import { capabilityMode, defaultTier } from "../profile.ts";
 import { effectsOf, effectsOfPowerShell } from "./effects.ts";
 
 const scope = (path: string): PathScope => {
@@ -206,6 +212,44 @@ describe("deterministic shell effect properties", () => {
 			).toBe(true);
 			expect(verdict.key, command).toBeTruthy();
 		}
+	});
+
+	test("scope never lowers a consequence fact below ask", () => {
+		const scopes: PathScope[] = ["workspace", "checkout", "temp", "system", "outside", "secret"];
+		const consequential: EffectAtom[] = [
+			{ kind: "fs.delete", path: "/repo/a.ts", scope: "workspace" },
+			{ kind: "git.destructive", verb: "reset --hard" },
+			{ kind: "net.write", host: "example.test" },
+			{ kind: "git.remote", forced: true },
+			{ kind: "process.exec", program: "python3", origin: "inline" },
+			{ kind: "process.exec", program: "bun", origin: "program", privileged: true },
+			{ kind: "process.exec", program: "python3", origin: "repo-script" },
+			{ kind: "resource.walk", root: "disk" },
+			{ kind: "unknown", why: "x" },
+		];
+		for (const atom of consequential) {
+			const facts = effectConsequences(atom);
+			const flagged = facts.irreversible || facts.egress || facts.opaque || facts.escalated || facts.broad;
+			if (atom.kind === "process.exec" && atom.origin === "repo-script") {
+				expect(flagged).toBe(false);
+				continue;
+			}
+			expect(flagged, atom.kind).toBe(true);
+			expect(defaultTier("workspace", atom), atom.kind).toBe("ask");
+		}
+		for (const scope of scopes) {
+			expect(defaultTier("workspace", { kind: "fs.read", path: "/repo/a.ts", scope })).toBe(
+				scope === "secret" ? "ask" : "allow",
+			);
+			expect(defaultTier("workspace", { kind: "fs.write", path: "/repo/a.ts", scope })).toBe(
+				scope === "workspace" || scope === "temp" ? "allow" : "ask",
+			);
+		}
+		const context = { root: "/repo", platform: process.platform, restorable: () => true };
+		expect(defaultTier("workspace", { kind: "fs.delete", path: "/repo/a.ts", scope: "workspace" }, context)).toBe(
+			"allow",
+		);
+		expect(defaultTier("workspace", { kind: "fs.delete", path: "/repo/a.ts", scope: "checkout" }, context)).toBe("ask");
 	});
 
 	test("session keys stay stable for a trusted program and distinct for sinks and packages", () => {

@@ -4,10 +4,10 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { existsIn, scopeOf, scopeResolver, temporaryIn } from "./scope.ts";
+import { existsIn, protectedIn, scopeOf, scopeResolver, temporaryIn } from "./scope.ts";
 
 const workspace = mkdtempSync(join(tmpdir(), "bytefly-scope-workspace-"));
 afterAll(() => rmSync(workspace, { recursive: true, force: true }));
@@ -57,6 +57,61 @@ describe("path scope", () => {
 		expect(calls.get(workspace)).toBe(1);
 		expect(calls.get(home)).toBe(1);
 		expect(calls.get(secret)).toBe(1);
+	});
+
+	test("classifies the repository outside the session root as checkout", () => {
+		const base = mkdtempSync(join(tmpdir(), "bytefly-scope-repo-"));
+		try {
+			const root = join(base, "worktree");
+			mkdirSync(root, { recursive: true });
+			writeFileSync(join(base, "main.ts"), "export {};\n");
+			const tempRoot = mkdtempSync(join(tmpdir(), "bytefly-scope-temp-"));
+			try {
+				const io = { tmpdir: () => tempRoot };
+				const options = { root, repoRoot: base, io };
+				expect(scopeOf(join(root, "a.ts"), options)).toBe("workspace");
+				expect(scopeOf(join(base, "main.ts"), options)).toBe("checkout");
+				expect(scopeOf(join(base, "other-worktree", "b.ts"), options)).toBe("checkout");
+				expect(scopeOf("/etc/hosts", options)).toBe("system");
+				expect(scopeOf(join(tempRoot, "x.tmp"), options)).toBe("temp");
+				expect(scopeOf(join(base, "main.ts"), { root, io })).toBe("outside");
+				symlinkSync(join(base, "main.ts"), join(root, "link.ts"));
+				expect(scopeOf("link.ts", options)).toBe("checkout");
+				expect(scopeOf("link.ts", { root, io })).toBe("outside");
+			} finally {
+				rmSync(tempRoot, { recursive: true, force: true });
+			}
+		} finally {
+			rmSync(base, { recursive: true, force: true });
+		}
+	});
+
+	test("marks protected surfaces and leaves ordinary files alone", () => {
+		const base = mkdtempSync(join(tmpdir(), "bytefly-scope-protected-"));
+		const agentDir = mkdtempSync(join(tmpdir(), "bytefly-scope-agent-"));
+		try {
+			const root = join(base, "worktree");
+			mkdirSync(root, { recursive: true });
+			const isProtected = protectedIn({ root, repoRoot: base, agentDir });
+			expect(isProtected(join(root, ".pi", "bytefly.json"))).toBe(true);
+			expect(isProtected(join(root, ".git", "hooks", "pre-commit"))).toBe(true);
+			expect(isProtected(join(root, ".git", "config"))).toBe(true);
+			expect(isProtected(join(base, ".pi", "bytefly.json"))).toBe(true);
+			expect(isProtected(join(agentDir, "settings.json"))).toBe(true);
+			expect(isProtected(join(homedir(), ".zshrc"))).toBe(true);
+			expect(isProtected(join(root, "src", "a.ts"))).toBe(false);
+			expect(isProtected(join(homedir(), ".ssh", "id_rsa"))).toBe(false);
+		} finally {
+			rmSync(base, { recursive: true, force: true });
+			rmSync(agentDir, { recursive: true, force: true });
+		}
+	});
+
+	test("accepts a repo-boundary script lookup against a wider boundary", () => {
+		const repo = process.cwd();
+		const root = join(repo, "packages");
+		expect(existsIn(root, process.platform, repo)("../package.json")).toBe(true);
+		expect(existsIn(root)("../package.json")).toBe(false);
 	});
 
 	test("accepts a script in the workspace and temp but rejects a path outside it", () => {

@@ -121,6 +121,8 @@ const SECRET_HOME_PATHS = [
 export interface ScopeOptions {
 	/** The session's active workspace root. */
 	root: string;
+	/** The repository family root (main checkout or worktree root); enables the `checkout` rung. */
+	repoRoot?: string;
 	/** Platform whose paths and separators are read; defaults to the running one. */
 	platform?: NodeJS.Platform;
 	/** Filesystem seams for fixtures; omitted uses the running machine. */
@@ -148,6 +150,9 @@ export function scopeResolver(options: ScopeOptions): (path: string) => PathScop
 	const rootRaw = resolve(options.root);
 	const root = canonical(rootRaw, rootRaw, { home: homeRaw, io, known });
 	known.set(rootRaw, root);
+	const repoRaw = options.repoRoot === undefined ? undefined : resolve(options.repoRoot);
+	const repo = repoRaw === undefined ? undefined : canonical(repoRaw, repoRaw, { home: homeRaw, io, known });
+	if (repoRaw !== undefined && repo !== undefined) known.set(repoRaw, repo);
 	const secrets = SECRET_HOME_PATHS.map((entry) => {
 		const raw = resolve(homeRaw, entry);
 		const canon = canonical(raw, homeRaw, { home: homeRaw, io, known });
@@ -174,9 +179,68 @@ export function scopeResolver(options: ScopeOptions): (path: string) => PathScop
 		const target = canonical(path, rootRaw, context);
 		if (secrets.some((secret) => within(target, secret, fold))) return "secret";
 		if (within(target, root, fold)) return "workspace";
+		if (repo !== undefined && within(target, repo, fold)) return "checkout";
 		if (tempList.some((temp) => within(target, temp, fold))) return "temp";
 		if (systems.some((system) => within(target, system, fold))) return "system";
 		return "outside";
+	};
+}
+
+/** Home-relative startup and configuration files that change later execution when written. */
+const PROTECTED_HOME_FILES = [
+	".bashrc",
+	".bash_profile",
+	".profile",
+	".zshrc",
+	".zprofile",
+	".zshenv",
+	".config/fish/config.fish",
+];
+
+/** Repo-relative paths whose write changes policy or runs code on later git activity. */
+const PROTECTED_REPO_PATHS = [".pi", ".git/hooks", ".git/config"];
+
+/** Options a protected-surface predicate reads. */
+export interface ProtectedOptions extends ScopeOptions {
+	/** Pi's agent directory; defaults to `<home>/.pi/agent`. */
+	agentDir?: string;
+}
+
+/**
+ * Whether a path lands on a surface whose write changes later decisions or startups: Pi's agent
+ * configuration, shell startup files, the project `.pi` documents and git hooks/config.
+ */
+export function protectedIn(options: ProtectedOptions): (path: string) => boolean {
+	const platform = options.platform ?? process.platform;
+	const io: ScopeIO = {
+		realpath: options.io?.realpath ?? machineIO.realpath,
+		homedir: options.io?.homedir ?? machineIO.homedir,
+		tmpdir: options.io?.tmpdir ?? machineIO.tmpdir,
+	};
+	const fold = pathFold(platform);
+	const homeRaw = io.homedir();
+	const home = canonical(homeRaw, homeRaw, { home: homeRaw, io, known: new Map() });
+	const known = new Map<string, string>();
+	known.set(resolve(homeRaw), home);
+	const rootRaw = resolve(options.root);
+	const root = canonical(rootRaw, rootRaw, { home: homeRaw, io, known });
+	known.set(rootRaw, root);
+	const repoRaw = resolve(options.repoRoot ?? options.root);
+	const repo = repoRaw === rootRaw ? root : canonical(repoRaw, repoRaw, { home: homeRaw, io, known });
+	known.set(repoRaw, repo);
+	const context: CanonicalContext = { home: homeRaw, io, known };
+	const protectedRoots: string[] = [];
+	const addRoot = (raw: string, base: string): void => {
+		protectedRoots.push(canonical(raw, base, context));
+	};
+	addRoot(resolve(options.agentDir ?? join(homeRaw, ".pi", "agent")), homeRaw);
+	for (const file of PROTECTED_HOME_FILES) addRoot(resolve(homeRaw, file), homeRaw);
+	for (const base of new Set([rootRaw, repoRaw])) {
+		for (const entry of PROTECTED_REPO_PATHS) addRoot(resolve(base, entry), base);
+	}
+	return (path) => {
+		const target = canonical(path, rootRaw, context);
+		return protectedRoots.some((root) => within(target, root, fold));
 	};
 }
 
@@ -191,15 +255,20 @@ export function scopeResolver(options: ScopeOptions): (path: string) => PathScop
  * The comparison is case-folded on Windows, whose paths are: `C:\USERS\…\Temp\x.py` is the same
  * directory as `%TEMP%`, and a byte comparison would let its spelling walk out of the rule.
  */
-export function existsIn(cwd: string, platform: NodeJS.Platform = process.platform): (path: string) => boolean {
+export function existsIn(
+	cwd: string,
+	platform: NodeJS.Platform = process.platform,
+	boundary?: string,
+): (path: string) => boolean {
 	const fold = pathFold(platform);
 	const root = resolve(cwd);
-	const realRoot = realOr(root, machineIO);
+	const base = resolve(boundary ?? cwd);
+	const realBase = realOr(base, machineIO);
 	const temps = tempRoots(platform);
 	return (path) => {
 		if (path.startsWith("-") || path.trim() === "") return false;
 		const full = resolve(root, path);
-		if (!within(full, root, fold)) return false;
+		if (!within(full, base, fold)) return false;
 		if (temps.some((temp) => within(full, temp, fold))) return false;
 		let real: string;
 		try {
@@ -208,7 +277,7 @@ export function existsIn(cwd: string, platform: NodeJS.Platform = process.platfo
 		} catch {
 			return false;
 		}
-		if (!within(real, realRoot, fold)) return false;
+		if (!within(real, realBase, fold)) return false;
 		if (temps.some((temp) => within(real, temp, fold))) return false;
 		return true;
 	};

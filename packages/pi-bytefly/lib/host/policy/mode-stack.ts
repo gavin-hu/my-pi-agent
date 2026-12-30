@@ -37,6 +37,8 @@ export interface Verdict {
 	deciding?: string;
 	/** The policy rule that decided the call, when one matched. */
 	ruleId?: string;
+	/** The consequence facts of the deciding effect, when the judge named them. */
+	facts?: readonly string[];
 	/** The selector that would allow the deciding atom, for a pasted rule or repository grant. */
 	selector?: Readonly<Record<string, unknown>>;
 	/** How a headless caller can pre-authorize the decision, when the gate has a suggestion. */
@@ -238,6 +240,7 @@ export function stack(modes: readonly Mode[], options: { tools?: ToolLookup; tab
 			...(best.verdict.effects === undefined ? {} : { effects: best.verdict.effects }),
 			...(best.verdict.deciding === undefined ? {} : { deciding: best.verdict.deciding }),
 			...(best.verdict.ruleId === undefined ? {} : { ruleId: best.verdict.ruleId }),
+			...(best.verdict.facts === undefined ? {} : { facts: best.verdict.facts }),
 			...(best.verdict.selector === undefined ? {} : { selector: best.verdict.selector }),
 			...(best.verdict.hint === undefined ? {} : { hint: best.verdict.hint }),
 		};

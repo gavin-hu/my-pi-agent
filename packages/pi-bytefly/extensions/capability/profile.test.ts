@@ -22,26 +22,28 @@ const exists = (path: string) => path === "script.py" || path === "script.sh";
 const options = (
 	profile: CapabilityProfileOptions["profile"],
 	rules?: CapabilityProfileOptions["rules"],
+	overrides: Partial<CapabilityProfileOptions> = {},
 ): CapabilityProfileOptions => ({
 	profile,
 	root: "/repo",
 	scope,
 	exists,
 	...(rules === undefined ? {} : { rules }),
+	...overrides,
 });
 
 const verdict = (
 	profile: CapabilityProfileOptions["profile"],
 	command: string,
 	rules?: CapabilityProfileOptions["rules"],
-) => stack([capabilityMode(options(profile, rules))]).verdict(BASH_TOOL, { command });
+	overrides: Partial<CapabilityProfileOptions> = {},
+) => stack([capabilityMode(options(profile, rules, overrides))]).verdict(BASH_TOOL, { command });
 
 describe("the workspace profile", () => {
 	test("allows ordinary development commands and their workspace effects", () => {
 		for (const command of [
 			"timeout 60 bun test",
 			"env X=1 bun test",
-			"python3 -c 'print(1)'",
 			"sed -i 's/a/b/' file.ts",
 			"echo x > file.ts",
 			"cat file.ts",
@@ -55,6 +57,8 @@ describe("the workspace profile", () => {
 
 	test("asks on effects a profile cannot vouch for", () => {
 		const cases: Array<[string, string]> = [
+			["python3 -c 'print(1)'", "The command runs inline code."],
+			["rm file.ts", "The command deletes a path that cannot be restored."],
 			["rm -rf ~/x", "The command deletes outside the workspace."],
 			["echo x > /etc/hosts", "The command writes a system path."],
 			["cat ~/.ssh/id_rsa", "The command reads a sensitive path."],
@@ -166,6 +170,57 @@ describe("the strict profile", () => {
 		const script = stack([capabilityMode(options("strict"))]).verdict(CODEMODE_TOOL, { code: "return 1" });
 		expect(script.tier).toBe("ask");
 		expect(script.key).toBe(CODEMODE_TOOL);
+	});
+});
+
+describe("scope and consequence facts", () => {
+	test("classifies checkout writes apart from workspace and reads them freely", () => {
+		const checkoutScope = (path: string): PathScope => (path.startsWith("checkout/") ? "checkout" : scope(path));
+		const read = verdict("workspace", "cat checkout/main.ts", undefined, { scope: checkoutScope });
+		expect(read.tier).toBe("allow");
+		const write = verdict("workspace", "echo x > checkout/main.ts", undefined, { scope: checkoutScope });
+		expect(write.tier).toBe("ask");
+		expect(write.why).toContain("outside this worktree");
+		const del = verdict("workspace", "rm checkout/main.ts", undefined, {
+			scope: checkoutScope,
+			restorable: () => true,
+		});
+		expect(del.tier).toBe("ask");
+	});
+
+	test("allows a delete only with recoverability evidence", () => {
+		const plain = verdict("workspace", "rm file.ts");
+		expect(plain.tier).toBe("ask");
+		expect(plain.facts).toContain("irreversible");
+		const restorable = verdict("workspace", "rm file.ts", undefined, {
+			restorable: (path) => path === "file.ts",
+		});
+		expect(restorable.tier).toBe("allow");
+	});
+
+	test("names a script in the repository boundary as repo-script", () => {
+		const repo = verdict("workspace", "bash main.sh", undefined, { repoExists: (path) => path === "main.sh" });
+		expect(repo.tier).toBe("allow");
+		const external = verdict("workspace", "bash main.sh");
+		expect(external.tier).toBe("ask");
+	});
+
+	test("keeps protected surfaces and secret paths at ask under an allow rule", () => {
+		const isProtected = (path: string): boolean => path.endsWith("pre-commit");
+		const rule = {
+			effect: "fs.write" as const,
+			tier: "allow" as const,
+			scope: "workspace" as const,
+			ruleId: "allow-write",
+		};
+		const protectedWrite = verdict("workspace", "echo x > .git/hooks/pre-commit", [rule], { isProtected });
+		expect(protectedWrite.tier).toBe("ask");
+		expect(protectedWrite.why).toContain("protected");
+		const secretRead = verdict("workspace", "cat ~/.ssh/id_rsa", [
+			{ effect: "fs.read", scope: "secret", tier: "allow", ruleId: "allow-secret" },
+		]);
+		expect(secretRead.tier).toBe("ask");
+		expect(secretRead.facts).toContain("secret");
 	});
 });
 

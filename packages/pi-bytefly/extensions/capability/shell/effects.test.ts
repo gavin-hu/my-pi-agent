@@ -245,6 +245,20 @@ describe("the shell effect walker", () => {
 			program: "missing.sh",
 			origin: "external",
 		});
+		expect(
+			effectsOf("./missing.sh", { ...options, exists, repoExists: (path: string) => path === "missing.sh" }),
+		).toContainEqual({
+			kind: "process.exec",
+			program: "missing.sh",
+			origin: "repo-script",
+		});
+		expect(
+			effectsOf("python3 main.py", { ...options, exists, repoExists: (path: string) => path === "main.py" }),
+		).toContainEqual({
+			kind: "process.exec",
+			program: "python3",
+			origin: "repo-script",
+		});
 	});
 
 	test("classifies the command bodies find -exec runs", () => {
