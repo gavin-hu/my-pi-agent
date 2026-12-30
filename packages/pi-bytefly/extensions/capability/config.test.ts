@@ -65,31 +65,49 @@ describe("reading one layer", () => {
 		expect(readCapabilityRule({ effect: "fs.write", tier: "nope" })).toBeUndefined();
 		expect(readCapabilityRule({ effect: "fs.write", tier: "allow", scope: "moon" })).toBeUndefined();
 		expect(readCapabilityRule({ effect: "process.exec", tier: "ask", program: 42 })).toBeUndefined();
-		expect(readCapabilityRule({ effect: "package.run", tier: "ask", package: 42 })).toBeUndefined();
-		expect(readCapabilityRule({ effect: "package.run", tier: "ask", createdAt: 1 })).toBeUndefined();
 		expect(
 			readCapabilityRule({
-				effect: "package.run",
+				effect: "process.exec",
 				tier: "ask",
-				package: "left-pad",
+				program: "bun",
+				privileged: true,
 				createdAt: "2026-01-01T00:00:00.000Z",
 			}),
 		).toEqual({
-			effect: "package.run",
+			effect: "process.exec",
 			tier: "ask",
-			package: "left-pad",
+			program: "bun",
+			privileged: true,
 			createdAt: "2026-01-01T00:00:00.000Z",
 		});
 		const layer = readCapabilityLayer({
-			profile: "strict",
-			rules: [{ effect: "package.run", tier: "deny", pinned: false, ruleId: "no-unpinned" }, { bad: true }],
+			profile: "workspace",
+			rules: [{ effect: "fs.delete", tier: "deny", scope: "outside", ruleId: "no-outside" }, { bad: true }],
 			grants: [{ effect: "fs.delete", tier: "allow", scope: "outside", repo: "/repo" }],
 			denials: [{ effect: "fs.write", tier: "deny", scope: "outside", repo: "/repo" }],
 		});
-		expect(layer.profile).toBe("strict");
-		expect(layer.rules).toEqual([{ effect: "package.run", tier: "deny", pinned: false, ruleId: "no-unpinned" }]);
+		expect(layer.profile).toBe("workspace");
+		expect(layer.rules).toEqual([{ effect: "fs.delete", tier: "deny", scope: "outside", ruleId: "no-outside" }]);
 		expect(layer.grants).toHaveLength(1);
 		expect(layer.denials).toHaveLength(1);
+	});
+
+	test("rejects removed selectors and effects instead of broadening them", () => {
+		const layer = readCapabilityLayer({
+			rules: [
+				{ effect: "process.exec", tier: "deny", origin: "remote-content", program: "sh", ruleId: "legacy" },
+				{ effect: "package.run", tier: "deny" },
+				{ effect: "resource.walk", tier: "deny" },
+				{ effect: "process.exec", tier: "deny", package: "left-pad" },
+			],
+		});
+		expect(layer.rules).toEqual([]);
+		expect(layer.rejected).toEqual([
+			'rules[0]: key "origin" is not a supported rule selector',
+			'rules[1]: effect "package.run" is not a known effect',
+			'rules[2]: effect "resource.walk" is not a known effect',
+			'rules[3]: key "package" is not a supported rule selector',
+		]);
 	});
 
 	test("names every malformed entry it drops, including a bad profile", () => {
@@ -106,7 +124,7 @@ describe("reading one layer", () => {
 		expect(layer.grants).toEqual([]);
 		expect(layer.denials).toEqual([]);
 		expect(layer.rejected).toEqual([
-			'profile "loose" is not workspace, strict or off',
+			'profile "loose" is not workspace or off',
 			'rules[0]: tier "nope" is not allow, ask or deny',
 			'rules[1]: scope "moon" is not a known scope',
 			"grants must be an array",
@@ -117,25 +135,25 @@ describe("reading one layer", () => {
 
 describe("merging user and project layers", () => {
 	const userRule = { effect: "fs.delete", tier: "allow", scope: "outside", ruleId: "user-allow" } as const;
-	const projectAllow = { effect: "process.exec", tier: "allow", origin: "remote-content" } as const;
-	const projectDeny = { effect: "package.run", tier: "deny", pinned: false, ruleId: "no-unpinned" } as const;
+	const projectAllow = { effect: "process.exec", tier: "allow", program: "sh" } as const;
+	const projectDeny = { effect: "fs.delete", tier: "deny", scope: "outside", ruleId: "no-outside" } as const;
 	const projectStoredDeny = { effect: "fs.write", tier: "deny", repo: "/repo" } as const;
 
-	test("lets the project tighten the profile but never loosen it", () => {
+	test("lets the project tighten the setting but never loosen it", () => {
 		expect(
 			mergeCapabilityLayers(
-				{ profile: "workspace", rules: [], grants: [], denials: [] },
-				{ profile: "strict", rules: [], grants: [], denials: [] },
-				"/repo",
-			).profile,
-		).toBe("strict");
-		expect(
-			mergeCapabilityLayers(
-				{ profile: "strict", rules: [], grants: [], denials: [] },
+				{ profile: "off", rules: [], grants: [], denials: [] },
 				{ profile: "workspace", rules: [], grants: [], denials: [] },
 				"/repo",
 			).profile,
-		).toBe("strict");
+		).toBe("workspace");
+		expect(
+			mergeCapabilityLayers(
+				{ profile: "workspace", rules: [], grants: [], denials: [] },
+				{ profile: "off", rules: [], grants: [], denials: [] },
+				"/repo",
+			).profile,
+		).toBe("workspace");
 	});
 
 	test("ignores project allows, grants and stored denials, and keeps user allows", () => {
@@ -156,7 +174,7 @@ describe("merging user and project layers", () => {
 	});
 
 	test("applies a user grant only inside its repository", () => {
-		const grant = { effect: "process.exec", tier: "allow", origin: "remote-content", repo: "/repo-a" } as const;
+		const grant = { effect: "process.exec", tier: "allow", program: "sh", repo: "/repo-a" } as const;
 		const user = { rules: [], grants: [grant], denials: [] };
 		expect(mergeCapabilityLayers(user, { rules: [], grants: [], denials: [] }, "/repo-a").rules).toContain(grant);
 		expect(mergeCapabilityLayers(user, { rules: [], grants: [], denials: [] }, "/repo-b").rules).not.toContain(grant);
@@ -180,15 +198,15 @@ describe("loading and writing the user document", () => {
 			join(root, ".pi", "bytefly.json"),
 			JSON.stringify({
 				capability: {
-					profile: "strict",
-					rules: [{ effect: "package.run", tier: "deny", pinned: false, ruleId: "project-deny" }],
+					profile: "workspace",
+					rules: [{ effect: "fs.delete", tier: "deny", scope: "outside", ruleId: "project-deny" }],
 					grants: [{ effect: "fs.write", tier: "allow" }],
 				},
 			}),
 		);
 		const loaded = loadCapabilityState(root, { agentDir });
-		expect(loaded.profile).toBe("strict");
-		expect(loaded.rules.map((rule) => rule.effect)).toEqual(["fs.delete", "package.run"]);
+		expect(loaded.profile).toBe("workspace");
+		expect(loaded.rules.map((rule) => rule.effect)).toEqual(["fs.delete", "fs.delete"]);
 		expect(loaded.grants).toEqual([]);
 	});
 
@@ -200,8 +218,8 @@ describe("loading and writing the user document", () => {
 			join(root, ".pi", "bytefly.json"),
 			JSON.stringify({
 				capability: {
-					profile: "strict",
-					rules: [{ effect: "package.run", tier: "deny", pinned: false, ruleId: "project-deny" }],
+					profile: "workspace",
+					rules: [{ effect: "fs.delete", tier: "deny", scope: "outside", ruleId: "project-deny" }],
 				},
 			}),
 		);
@@ -211,7 +229,7 @@ describe("loading and writing the user document", () => {
 		expect(untrusted.rejected).toEqual([]);
 		expect(untrusted.projectIgnored).toBe(true);
 		const trusted = loadCapabilityState(root, { agentDir, projectTrusted: true });
-		expect(trusted.profile).toBe("strict");
+		expect(trusted.profile).toBe("workspace");
 		expect(trusted.rules.map((rule) => rule.ruleId)).toEqual(["project-deny"]);
 		expect(trusted.projectIgnored).toBeUndefined();
 	});
@@ -254,7 +272,7 @@ describe("loading and writing the user document", () => {
 		const loaded = loadCapabilityState(root, { agentDir });
 		expect(loaded.rejected).toEqual([
 			'user rules[0]: tier "nope" is not allow, ask or deny',
-			'project profile "loose" is not workspace, strict or off',
+			'project profile "loose" is not workspace or off',
 		]);
 	});
 
@@ -267,17 +285,17 @@ describe("loading and writing the user document", () => {
 		const repo = capabilityRepoRoot(root);
 		const verdict: Verdict = {
 			tier: "ask",
-			why: "The command runs content from the network.",
-			key: "capability:process.exec:remote-content:sh",
-			selector: { effect: "process.exec", origin: "remote-content", program: "sh" },
+			why: "The command runs a privileged process.",
+			key: "capability:process.exec:sh:privileged",
+			selector: { effect: "process.exec", program: "sh", privileged: true },
 		};
 		const grant = grantForVerdict(verdict, repo);
 		expect(grant).toEqual({
 			effect: "process.exec",
 			tier: "allow",
-			origin: "remote-content",
 			program: "sh",
-			ruleId: "capability:process.exec:remote-content:sh",
+			privileged: true,
+			ruleId: "capability:process.exec:sh:privileged",
 			repo,
 		});
 		expect(grantForVerdict({ tier: "ask", why: "no selector" }, repo)).toBeUndefined();
@@ -301,9 +319,9 @@ describe("loading and writing the user document", () => {
 		const repoB = capabilityRepoRoot(second.root);
 		const verdict: Verdict = {
 			tier: "ask",
-			why: "The command runs content from the network.",
-			key: "capability:process.exec:remote-content:sh",
-			selector: { effect: "process.exec", origin: "remote-content", program: "sh" },
+			why: "The command runs a privileged process.",
+			key: "capability:process.exec:sh:privileged",
+			selector: { effect: "process.exec", program: "sh", privileged: true },
 		};
 		const grantA = grantForVerdict(verdict, repoA);
 		const grantB = grantForVerdict(verdict, repoB);
@@ -329,7 +347,6 @@ describe("loading and writing the user document", () => {
 		const legacy = {
 			effect: "process.exec",
 			tier: "allow",
-			origin: "remote-content",
 			program: "sh",
 			ruleId: "legacy",
 		} as const;
@@ -377,11 +394,9 @@ describe("loading and writing the user document", () => {
 		const { root, agentDir } = freshDirs("legacy-no-id");
 		const repo = capabilityRepoRoot(root);
 		const grant = {
-			effect: "package.run",
+			effect: "process.exec",
 			tier: "allow",
 			program: "npx",
-			package: "pkg",
-			pinned: false,
 			repo,
 		} as const;
 		const denial = { ...grant, tier: "deny" } as const;
@@ -405,20 +420,19 @@ describe("loading and writing the user document", () => {
 		const repo = capabilityRepoRoot(root);
 		const verdict: Verdict = {
 			tier: "ask",
-			why: "The command runs an unpinned package `pkg`.",
-			key: "capability:package.run:unpinned:npx:pkg",
-			selector: { effect: "package.run", program: "npx", package: "pkg", pinned: false },
+			why: "The command deletes outside the workspace.",
+			key: "capability:fs.delete:outside:./out/a.txt",
+			selector: { effect: "fs.delete", scope: "outside", path: "./out/a.txt" },
 		};
 		const denial = denialForVerdict(verdict, repo);
 		expect(denial).toEqual({
-			effect: "package.run",
+			effect: "fs.delete",
 			tier: "deny",
-			program: "npx",
-			package: "pkg",
-			pinned: false,
-			ruleId: "capability:package.run:unpinned:npx:pkg",
+			scope: "outside",
+			path: normalizeEffectPath("./out/a.txt", repo),
+			ruleId: "capability:fs.delete:outside:./out/a.txt",
 			repo,
-			clause: "The command runs an unpinned package `pkg`. The human denied it for this repository.",
+			clause: "The command deletes outside the workspace. The human denied it for this repository.",
 		});
 		expect(denialForVerdict({ tier: "ask", why: "no selector" }, repo)).toBeUndefined();
 		if (denial === undefined) return;

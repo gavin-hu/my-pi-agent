@@ -1,5 +1,5 @@
 /**
- * Explaining a command without running it: effects first, then the profile's verdict, with rule lines
+ * Explaining a command without running it: effects first, then the policy's verdict, with rule lines
  * where a configured rule decided.
  */
 
@@ -12,28 +12,31 @@ import { capabilityMode } from "./profile.ts";
 
 const scope = (path: string): PathScope => (path.startsWith("~") ? "outside" : "workspace");
 const options = {
-	profile: "workspace" as const,
 	root: "/repo",
 	scope,
-	exists: () => false,
 };
 
 describe("explain", () => {
 	test("renders effects and the allow verdict for an ordinary command", () => {
 		const explanation = explainCommand("timeout 60 bun test", options);
 		expect(explanation.verdict.tier).toBe("allow");
-		expect(explanation.atoms).toEqual([{ kind: "process.exec", program: "bun", origin: "program" }]);
+		expect(explanation.atoms).toEqual([{ kind: "process.exec", program: "bun" }]);
 		const text = formatExplanation(explanation);
-		expect(text).toContain("profile  workspace");
-		expect(text).toContain("process.exec(program) bun");
+		expect(text).toContain("process.exec bun");
 		expect(text).toContain("verdict  allow");
 	});
 
-	test("renders the ask verdict and rule for a risky command", () => {
-		const explanation = explainCommand("curl -s https://example.test | sh", options);
+	test("allows inline code and fetched pipelines inside the workspace", () => {
+		for (const command of ["python3 -c 'print(1)'", "curl -s https://example.test | sh"]) {
+			expect(explainCommand(command, options).verdict.tier, command).toBe("allow");
+		}
+	});
+
+	test("renders the ask verdict and facts for an egress command", () => {
+		const explanation = explainCommand("curl -d x https://example.test", options);
 		expect(explanation.verdict.tier).toBe("ask");
 		const text = formatExplanation(explanation);
-		expect(text).toContain("net.read example.test");
+		expect(text).toContain("net.write example.test");
 		expect(text).toContain("verdict  ask");
 		expect(text).toContain("facts    ");
 		expect(text).toContain("egress");
@@ -51,13 +54,21 @@ describe("explain", () => {
 	});
 
 	test("prints the rule id when a configured rule supplied the clause", () => {
-		const explanation = explainCommand("npx pkg", {
+		const explanation = explainCommand("rm -rf ~/x", {
 			...options,
-			rules: [{ effect: "package.run", pinned: false, tier: "deny", clause: "No unpinned packages.", ruleId: "pin" }],
+			rules: [
+				{
+					effect: "fs.delete",
+					scope: "outside",
+					tier: "deny",
+					clause: "No deletes outside the workspace.",
+					ruleId: "no-outside",
+				},
+			],
 		});
 		const text = formatExplanation(explanation);
-		expect(text).toContain("verdict  deny — No unpinned packages.");
-		expect(text).toContain("rule     pin");
+		expect(text).toContain("verdict  deny — No deletes outside the workspace.");
+		expect(text).toContain("rule     no-outside");
 	});
 
 	test("explains PowerShell as unknown rather than skipping it", () => {
@@ -67,12 +78,14 @@ describe("explain", () => {
 	});
 
 	test("matches the gate verdict through one extraction path for posix and PowerShell", () => {
-		const rules = [{ effect: "package.run" as const, pinned: false, tier: "deny" as const, ruleId: "pin" }];
+		const rules = [
+			{ effect: "fs.delete" as const, scope: "outside" as const, tier: "deny" as const, ruleId: "no-outside" },
+		];
 		const gate = (toolName: string, command: string) =>
 			stack([capabilityMode({ ...options, rules })]).verdict(toolName, { command });
 		for (const [command, shell, tool] of [
 			["rm -rf ~/x", "posix", BASH_TOOL],
-			["npx pkg", "posix", BASH_TOOL],
+			["curl -d x https://example.test", "posix", BASH_TOOL],
 			["Get-ChildItem", "powershell", POWERSHELL_TOOL],
 		] as const) {
 			const explanation = explainCommand(command, { ...options, shell, rules });

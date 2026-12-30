@@ -61,7 +61,7 @@ const DELETE_COMMANDS = new Set(["rm", "rmdir", "unlink", "shred"]);
 /** Commands whose operands are created or rewritten. */
 const WRITE_COMMANDS = new Set(["mkdir", "touch", "chmod", "chown"]);
 
-/** Fetchers whose output is code rather than data when a shell is on the other end of the pipe. */
+/** Fetchers whose network exchange and output path are read as atoms. */
 const FETCHERS = new Set(["curl", "wget", "http", "aria2c", "fetch"]);
 
 /** Programs whose first non-flag word names a subcommand, so a trust grant can name it. */
@@ -275,7 +275,7 @@ export function effectsOf(command: string, options: EffectOptions = {}): readonl
 	const flavor = options.shell ?? "posix";
 	if (command.trim() === "") return [];
 	if (flavor !== "posix") return [{ kind: "unknown", why: `${flavor} commands are not classified yet.` }];
-	const atoms = dedupe(collect(command, options, 0, { privileged: false, cwd: "." }));
+	const atoms = dedupe(collect(command, options, 0, { privileged: false, cwd: ".", depth: 0 }));
 	return atoms.length === 0 ? [] : atoms;
 }
 
