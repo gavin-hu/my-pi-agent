@@ -26,6 +26,42 @@ export interface Reminder {
 	text: string;
 }
 
+/** One tool-result content part; only a text part carries the reminder. */
+type ResultPart = { type: string };
+
+/** Appends `nudge` after the text without trimming what the tool printed. */
+function appendedNudge(text: string, nudge: string): string {
+	if (text === "") return nudge;
+	if (text.endsWith("\n\n")) return `${text}${nudge}`;
+	if (text.endsWith("\n")) return `${text}\n${nudge}`;
+	return `${text}\n\n${nudge}`;
+}
+
+/**
+ * The content with one reminder appended to its last text part, every other part and the original
+ * array left untouched; `undefined` when a text part already carries the reminder. A result with no
+ * text part gains one, so an image-only result keeps its image.
+ */
+export function contentWithReminder<Part extends ResultPart>(
+	content: readonly Part[],
+	nudge: string,
+): (Part | { type: "text"; text: string })[] | undefined {
+	let lastText = -1;
+	for (let index = content.length - 1; index >= 0; index -= 1) {
+		const part = content[index];
+		if (part === undefined || part.type !== "text") continue;
+		if ("text" in part && typeof part.text === "string") {
+			if (part.text.includes(nudge)) return undefined;
+			if (lastText === -1) lastText = index;
+		}
+	}
+	if (lastText === -1) return [...content, { type: "text", text: nudge }];
+	const parts = [...content];
+	const existing = parts[lastText] as Part & { text: string };
+	parts[lastText] = { ...existing, text: appendedNudge(existing.text, nudge) };
+	return parts;
+}
+
 /** Whether `codemode` is offered, active and not hidden in the session. */
 function codemodeActiveIn(info: RouteToolsInfo): boolean {
 	const offered = info.all.find((tool) => tool.name === CODEMODE_TOOL);

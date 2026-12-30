@@ -12,7 +12,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
 import type { RouteToolsInfo } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { BASH_TOOL, TOOL_SEARCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import { remindersOf, sessionGuidelines } from "./advisory.ts";
+import { contentWithReminder, remindersOf, sessionGuidelines } from "./advisory.ts";
 
 /** The factory: it only registers. Advisory state is the per-session nudged set and hidden snapshot. */
 export default function toolGuide(pi: ExtensionAPI): void {
@@ -58,11 +58,11 @@ export default function toolGuide(pi: ExtensionAPI): void {
 		for (const reminder of reminders) nudged.add(reminder.key);
 		if (reminders.length === 0) return undefined;
 		const nudge = reminders.map((reminder) => reminder.text).join("\n\n");
-		const text = event.content.map((part) => (part.type === "text" ? part.text : "")).join("\n");
-		const routed = text.includes(nudge) ? text : `${text.trimEnd()}\n\n${nudge}`;
+		const content = contentWithReminder(event.content, nudge);
+		if (content === undefined) return undefined;
 		// `structuredContent` is returned unchanged: replaced `content` alone would drop it.
 		return {
-			content: [{ type: "text" as const, text: routed }],
+			content,
 			...(event.structuredContent === undefined ? {} : { structuredContent: event.structuredContent }),
 		};
 	});
