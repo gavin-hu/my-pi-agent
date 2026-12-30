@@ -24,12 +24,7 @@ describe("routedCommandOf", () => {
 	});
 
 	test("leaves unowned commands, quoted text and heredoc bodies alone", () => {
-		for (const command of [
-			"git branch",
-			'echo "git status"',
-			"cat <<EOF\ngit status\nEOF",
-			"codegraph init",
-		]) {
+		for (const command of ["git branch", 'echo "git status"', "cat <<EOF\ngit status\nEOF", "codegraph init"]) {
 			expect(routedCommandOf(command), command).toBeUndefined();
 		}
 	});

@@ -179,7 +179,8 @@ function staticClosureOf(entry: string, packs: readonly Pack[]): string[] {
  * empty-dir helper moved into the extension. Raised by three for `bytefly` when the transcript
  * block split its per-tool policy, typed row state and ANSI call rewriting into `policy.ts`,
  * `row-state.ts` and `ansi.ts`, replacing its tool-name sets and escaped-string surgery. Added
- * `tool-guide` when the advisory hooks split into their own extension. Raised by one for the entries reaching
+ * `tool-guide` when the advisory hooks split into their own extension, and raised by two for its
+ * `command.ts` and `advisory.ts` pure modules. Raised by one for the entries reaching
  * `host/platform.ts`, the one host-platform descriptor that
  * replaced the per-extension OS branches and is reached through `host/files.ts`.
  */
@@ -204,7 +205,7 @@ const BASELINE: Readonly<Record<string, number>> = {
 	"packages/pi-bytefly/extensions/serve/index.ts": 26,
 	"packages/pi-bytefly/extensions/subagent/index.ts": 46,
 	"packages/pi-bytefly/extensions/todo/index.ts": 43,
-	"packages/pi-bytefly/extensions/tool-guide/index.ts": 9,
+	"packages/pi-bytefly/extensions/tool-guide/index.ts": 11,
 	"packages/pi-bytefly/extensions/web-access/index.ts": 47,
 };
 

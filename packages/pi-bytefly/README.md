@@ -127,8 +127,9 @@ guideline cannot render, the session prompt carries one rule against running inl
 or other interpreter code in `bash` (use `codemode` for scripts while it is active, otherwise the
 declared tools), a bash result that ran an interpreter inline reminds once per session to use
 `codemode` when it is active, a bash result whose command a tool owns gets one advisory reminder
-per route tool per session, and a failed bash, PowerShell or job-log result missing a program gets
-its install line appended. No tool call is blocked.
+per offered route tool per session — carrying the same `tool_search` load hint as the prompt rule —
+and a failed bash, PowerShell or job-log result missing a program gets its install line appended
+when the missing binary is in the register by exact program name. No tool call is blocked.
 
 The `bytefly.json` sections are `project`, `serve`, `chrome`, `price`, `notify`, `plan`, `todo`,
 `subagent`, `job`, `file-read`, `code`, `memory`, `web-access`, `worktree` and `rewind`;

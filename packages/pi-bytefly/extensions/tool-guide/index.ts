@@ -14,12 +14,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
 import { retainNewest } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
 import type { RouteToolsInfo } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
-import {
-	BASH_TOOL,
-	JOB_TOOL,
-	POWERSHELL_TOOL,
-	TOOL_SEARCH_TOOL,
-} from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { BASH_TOOL, JOB_TOOL, POWERSHELL_TOOL, TOOL_SEARCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { remindersOf, sessionGuidelines } from "./advisory.ts";
 import { repair } from "./missing.ts";
 import { missingLine } from "./register.ts";

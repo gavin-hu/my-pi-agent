@@ -47,11 +47,7 @@ function inlineInterpreterOf(words: readonly string[]): string | undefined {
 }
 
 /** Run `find` over a segment, then unwrap its wrappers or shell body until one answers. */
-function inSegment<T>(
-	text: string,
-	depth: number,
-	find: (words: readonly string[]) => T | undefined,
-): T | undefined {
+function inSegment<T>(text: string, depth: number, find: (words: readonly string[]) => T | undefined): T | undefined {
 	if (depth > 4) return undefined;
 	const found = find(commandWords(text));
 	if (found !== undefined) return found;

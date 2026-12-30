@@ -86,9 +86,9 @@ describe("remindersOf", () => {
 	test("skips route tools the session does not offer or cannot reach", () => {
 		expect(remindersOf("codegraph query auth", new Set(), info({ toolSearch: false }))).toEqual([]);
 		expect(remindersOf("git status", new Set(), info({ active: [TOOL_SEARCH_TOOL] }))).toEqual([]);
-		expect(
-			remindersOf("git status", new Set(), info({ all: ALL.filter((tool) => tool.name !== GIT_TOOL) })),
-		).toEqual([]);
+		expect(remindersOf("git status", new Set(), info({ all: ALL.filter((tool) => tool.name !== GIT_TOOL) }))).toEqual(
+			[],
+		);
 	});
 
 	test("returns both reminders in order for a command that does both", () => {

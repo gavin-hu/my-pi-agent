@@ -23,11 +23,7 @@ import {
 	WEB_SEARCH_TOOL,
 	WORKTREE_TOOL,
 } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import {
-	CODEMODE_INLINE_CODE_GUIDELINE,
-	INLINE_CODE_GUIDELINE,
-	INLINE_CODE_NUDGE,
-} from "./advisory.ts";
+import { CODEMODE_INLINE_CODE_GUIDELINE, INLINE_CODE_GUIDELINE, INLINE_CODE_NUDGE } from "./advisory.ts";
 import toolGuide, { TOOL_GUIDE_CONTEXT_TYPE, isToolGuideContext } from "./index.ts";
 import { missingLine } from "./register.ts";
 
