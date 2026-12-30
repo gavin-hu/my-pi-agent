@@ -3,55 +3,59 @@
  * that is not installed.
  *
  * Advisory only: it registers no `tool_call` hook, never blocks a call, and reads no policy
- * config. Deferred and codemode route rules are injected while their own guideline cannot render,
- * beside the session rule against running inline interpreter code in `bash`; the session carries
- * one retained `tool-guide-context` brief naming the install register; a failed shell result whose
- * program is missing gets the install paragraph appended after the shell's own output, never
- * rewritten; and a bash result whose command a tool owns carries one reminder per route tool per
- * session.
+ * config. The pure modules own the guideline/reminder policy (`advisory.ts`) and the shell command
+ * walk (`command.ts`); this entry only wires them into Pi's hooks. The session carries one retained
+ * `tool-guide-context` brief naming the install register; a failed shell result whose program is
+ * missing gets the install paragraph appended after the shell's own output, never rewritten; and a
+ * bash result whose command a tool owns carries one reminder per route tool per session.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
 import { retainNewest } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
-import { type RouteMatch, routeNudge, routeOf, routeRules } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
-import { bare, splitShellSegments, stripHeredocs, wordsOf } from "@gavin-hu/pi-bytefly/lib/host/shell.ts";
+import type { RouteToolsInfo } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import { BASH_TOOL, JOB_TOOL, POWERSHELL_TOOL, TOOL_SEARCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import { type Failure, repair } from "./missing.ts";
+import { remindersOf, sessionGuidelines } from "./advisory.ts";
+import { repair } from "./missing.ts";
 import { missingLine } from "./register.ts";
 
 /** The custom type the tool-guide brief carries, so a stale copy can be pruned and a quotation kept. */
 export const TOOL_GUIDE_CONTEXT_TYPE = "tool-guide-context";
 
-/** The session-level advisory rule against inline interpreter code in the shell. */
-export const INLINE_CODE_GUIDELINE =
-	"Do not run inline code with `python`, `node` or another interpreter in `bash`; use the session's declared tools instead.";
-
-/** The factory: it only registers. Advisory state is the per-session nudged set. */
+/** The factory: it only registers. Advisory state is the per-session nudged set and hidden snapshot. */
 export default function toolGuide(pi: ExtensionAPI): void {
 	if (!isExtensionEnabled("tool-guide")) return;
 	/** Route tools already reminded this session, so a habit of bash git is answered once per tool. */
 	const nudged = new Set<string>();
+	/** The session's last hidden tools, so result-time reminders use the same visibility as the prompt. */
+	let hiddenTools: readonly string[] = [];
+
+	const toolInfo = (): RouteToolsInfo => {
+		const all = pi.getAllTools();
+		return {
+			all,
+			active: pi.getActiveTools(),
+			hidden: hiddenTools,
+			toolSearch: all.some((tool) => tool.name === TOOL_SEARCH_TOOL),
+		};
+	};
 
 	pi.on("session_start", () => {
 		nudged.clear();
+		hiddenTools = [];
 	});
 
 	pi.on("session_shutdown", () => {
 		nudged.clear();
+		hiddenTools = [];
 	});
 
 	// The brief is one message per session, so the model has the install list before it reaches for a shell.
 	pi.on("before_agent_start", (event) => {
-		const all = pi.getAllTools();
-		const rules = routeRules({
-			all,
-			active: pi.getActiveTools(),
-			hidden: event.systemPromptOptions.hiddenTools,
-			toolSearch: all.some((tool) => tool.name === TOOL_SEARCH_TOOL),
-		});
+		hiddenTools = event.systemPromptOptions.hiddenTools ?? [];
+		const guidelines = sessionGuidelines(toolInfo());
 		const existing = event.systemPromptOptions.promptGuidelines;
-		const additions = [...rules, INLINE_CODE_GUIDELINE].filter((rule) => !existing.includes(rule));
+		const additions = guidelines.filter((rule) => !existing.includes(rule));
 		if (additions.length > 0) event.systemPromptOptions.promptGuidelines = [...existing, ...additions];
 		return {
 			message: {
@@ -91,9 +95,11 @@ export default function toolGuide(pi: ExtensionAPI): void {
 			exitCode = record.exitCode;
 			isError = event.isError || record.exitCode !== 0;
 		}
-		const failure: Failure = { text, isError, exitCode };
-		const answer = repair(failure, process.platform);
-		const nudge = routedNudgeOf(event.toolName, event.input, nudged);
+		const answer = repair({ text, isError, exitCode }, process.platform);
+		const command = event.toolName === BASH_TOOL ? commandOf(event.input) : undefined;
+		const reminders = command === undefined ? [] : remindersOf(command, nudged, toolInfo());
+		for (const reminder of reminders) nudged.add(reminder.key);
+		const nudge = reminders.length === 0 ? undefined : reminders.map((reminder) => reminder.text).join("\n\n");
 		if (answer === undefined && nudge === undefined) return undefined;
 		const body = answer?.text ?? text;
 		const routed = nudge === undefined || body.includes(nudge) ? body : `${body.trimEnd()}\n\n${nudge}`;
@@ -105,36 +111,10 @@ export default function toolGuide(pi: ExtensionAPI): void {
 	});
 }
 
-/** The first routed command in the bash call, so the result can carry one reminder. */
-function routeOfCommand(command: string): RouteMatch | undefined {
-	for (const segment of splitShellSegments(stripHeredocs(command))) {
-		const words = wordsOf(segment.text);
-		const head = words[0];
-		if (head === undefined) continue;
-		const match = routeOf(bare(head), words.slice(1));
-		if (match !== undefined) return match;
-	}
-	return undefined;
-}
-
-/** The reminder for one finished bash result, once per route tool per session. */
-function routedNudgeOf(toolName: string, input: unknown, seen: Set<string>): string | undefined {
-	if (toolName !== BASH_TOOL) return undefined;
-	const command = commandOf(toolName, input);
-	if (command === undefined) return undefined;
-	const match = routeOfCommand(command);
-	if (match === undefined || seen.has(match.route.tool)) return undefined;
-	seen.add(match.route.tool);
-	return routeNudge(match);
-}
-
-/** The command a call would run, per tool: `bash`'s command and `job start`'s. */
-function commandOf(toolName: string, input: unknown): string | undefined {
-	const fields = input as { command?: unknown; action?: unknown } | undefined;
-	if (toolName !== BASH_TOOL && toolName !== JOB_TOOL) return undefined;
-	if (toolName === BASH_TOOL) return typeof fields?.command === "string" ? fields.command : undefined;
-	if (fields?.action !== "start") return undefined;
-	return typeof fields.command === "string" ? fields.command : undefined;
+/** The bash command a call would run. */
+function commandOf(input: unknown): string | undefined {
+	const command = (input as { command?: unknown } | undefined)?.command;
+	return typeof command === "string" ? command : undefined;
 }
 
 /** Whether the message is the brief this extension injects, by custom type rather than by its text. */

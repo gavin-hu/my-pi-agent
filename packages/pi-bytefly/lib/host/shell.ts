@@ -536,3 +536,99 @@ export const SHELL_WRAPPERS = new Set([
 	"stdbuf",
 	"caffeinate",
 ]);
+
+/** Words a shell uses to introduce a command inside a segment, not the command itself. */
+const CONTROL_KEYWORDS: ReadonlySet<string> = new Set(["if", "then", "else", "elif", "while", "until", "do", "for"]);
+
+/** Wrapper flags that take the next word with them: `sudo -u root node -e …`. */
+const WRAPPER_VALUE_FLAGS: ReadonlySet<string> = new Set([
+	"-u",
+	"--user",
+	"-g",
+	"--group",
+	"-C",
+	"--chdir",
+	"-n",
+	"--adjustment",
+	"-p",
+	"--prompt",
+]);
+
+/** Shell interpreters that execute a `-c` body. */
+export const SHELL_INTERPRETERS: ReadonlySet<string> = new Set(["sh", "bash", "zsh", "dash", "ksh", "fish"]);
+
+/**
+ * The words of one shell segment after syntax is stripped: leading assignments, control keywords and
+ * grouping are syntax rather than the command.
+ */
+export function commandWords(segment: string): string[] {
+	const words = wordsOf(segment);
+	let index = 0;
+	while (index < words.length) {
+		let word = words[index] ?? "";
+		while (word.startsWith("(")) word = word.slice(1);
+		if (
+			word === "" ||
+			isAssignment(word) ||
+			CONTROL_KEYWORDS.has(word) ||
+			word === "{" ||
+			word === "}" ||
+			word === "!"
+		) {
+			index += 1;
+			continue;
+		}
+		words[index] = word;
+		break;
+	}
+	let kept = words.slice(index);
+	if (kept.length === 0) return kept;
+	let last = kept[kept.length - 1] ?? "";
+	while (last.endsWith(")") || last.endsWith("}")) last = last.slice(0, -1);
+	if (last === "") kept = kept.slice(0, -1);
+	else kept[kept.length - 1] = last;
+	return kept;
+}
+
+/** The body after a shell interpreter's `-c` or bundled `-lc` flag. */
+function shellBody(words: readonly string[]): string {
+	const at = words.findIndex((word) => word === "-c" || /^-[A-Za-z]*c[A-Za-z]*$/.test(word));
+	return at < 0 ? "" : words.slice(at + 1).join(" ");
+}
+
+/**
+ * The command a wrapper or shell body hides, when one is: `env A=1 python -c …`, `sudo -u x node -e …`,
+ * `sh -c '…'`, `eval "…"`. A segment that starts with a plain command returns undefined.
+ */
+export function unwrapShellCommand(segment: string): string | undefined {
+	const words = commandWords(segment);
+	const head = words[0];
+	if (head === undefined) return undefined;
+	const program = bare(head);
+	const body =
+		program === "eval"
+			? words.slice(1).join(" ")
+			: SHELL_INTERPRETERS.has(program)
+				? shellBody(words.slice(1))
+				: undefined;
+	if (body !== undefined) return body.trim() === "" ? undefined : body;
+	let index = 0;
+	while (index < words.length && SHELL_WRAPPERS.has(bare(words[index] ?? ""))) {
+		index += 1;
+		while (index < words.length) {
+			const word = words[index] ?? "";
+			if (word.startsWith("-")) {
+				index += WRAPPER_VALUE_FLAGS.has(word) ? 2 : 1;
+				continue;
+			}
+			if (isAssignment(word)) {
+				index += 1;
+				continue;
+			}
+			break;
+		}
+	}
+	if (index === 0) return undefined;
+	const inner = words.slice(index).join(" ");
+	return inner.trim() === "" ? undefined : inner;
+}

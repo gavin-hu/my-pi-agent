@@ -18,17 +18,18 @@ export interface InstallLines {
 	win32: string;
 }
 
-/** One verb that needs a program, and the lines that bring it. */
+/** One program that needs an install, and the lines that bring it. */
 export interface Command {
+	/** The binary matched exactly against a missing-program word. */
 	name: string;
-	verb: string;
-	/** Subject words that hint this command inside a refused command: "png", "mp4", "yaml". */
-	words: readonly string[];
 	install: InstallLines;
 }
 
 /**
- * The verbs no tool owns, and the install line that answers each.
+ * The programs no tool owns, and the install line that answers each.
+ *
+ * A row is matched by its exact binary name; a subject word is never a program name, so `zip`,
+ * `tar` and `unzip` do not inherit `p7zip`'s line and `yq` does not inherit jq's.
  *
  * Six were considered for this list and left out on purpose, because a wrong line is worse than the
  * general answer: `fd` (Debian's `fd-find` installs `fdfind`, so the Linux line would name a binary
@@ -41,8 +42,6 @@ export interface Command {
 export const COMMANDS: readonly Command[] = [
 	{
 		name: "magick",
-		verb: "an image",
-		words: ["png", "jpeg", "jpg", "heic", "webp"],
 		install: {
 			darwin: "brew install imagemagick",
 			linux: "apt install imagemagick",
@@ -51,8 +50,6 @@ export const COMMANDS: readonly Command[] = [
 	},
 	{
 		name: "ffmpeg",
-		verb: "video or audio",
-		words: ["mp4", "mov", "mkv", "mp3", "wav"],
 		install: {
 			darwin: "brew install ffmpeg",
 			linux: "apt install ffmpeg",
@@ -61,14 +58,10 @@ export const COMMANDS: readonly Command[] = [
 	},
 	{
 		name: "jq",
-		verb: "json or yaml",
-		words: ["jq", "yq", "yaml", "json"],
 		install: { darwin: "brew install jq", linux: "apt install jq", win32: "winget install jqlang.jq" },
 	},
 	{
 		name: "pandoc",
-		verb: "a format conversion",
-		words: ["pandoc"],
 		install: {
 			darwin: "brew install pandoc",
 			linux: "apt install pandoc",
@@ -77,14 +70,10 @@ export const COMMANDS: readonly Command[] = [
 	},
 	{
 		name: "7z",
-		verb: "an archive",
-		words: ["zip", "tar", "7z", "rar", "unzip"],
 		install: { darwin: "brew install p7zip", linux: "apt install p7zip-full", win32: "winget install 7zip.7zip" },
 	},
 	{
 		name: "tesseract",
-		verb: "text out of an image",
-		words: ["ocr", "tesseract"],
 		install: {
 			darwin: "brew install tesseract",
 			linux: "apt install tesseract-ocr",
@@ -93,8 +82,6 @@ export const COMMANDS: readonly Command[] = [
 	},
 	{
 		name: "rg",
-		verb: "a search",
-		words: ["rg", "ripgrep"],
 		install: {
 			darwin: "brew install ripgrep",
 			linux: "apt install ripgrep",
@@ -103,14 +90,10 @@ export const COMMANDS: readonly Command[] = [
 	},
 	{
 		name: "gh",
-		verb: "github: a pull request, a run, an issue",
-		words: ["gh", "github", "pull request"],
 		install: { darwin: "brew install gh", linux: "apt install gh", win32: "winget install GitHub.cli" },
 	},
 	{
 		name: "sqlite3",
-		verb: "a sqlite database",
-		words: ["sqlite", "sqlite3"],
 		install: {
 			darwin: "brew install sqlite",
 			linux: "apt install sqlite3",
@@ -119,8 +102,6 @@ export const COMMANDS: readonly Command[] = [
 	},
 	{
 		name: "gs",
-		verb: "a postscript conversion",
-		words: ["ghostscript", "postscript", "eps"],
 		install: {
 			darwin: "brew install ghostscript",
 			linux: "apt install ghostscript",
@@ -129,8 +110,6 @@ export const COMMANDS: readonly Command[] = [
 	},
 	{
 		name: "shellcheck",
-		verb: "a shell script checked",
-		words: ["shellcheck"],
 		install: {
 			darwin: "brew install shellcheck",
 			linux: "apt install shellcheck",
@@ -139,8 +118,6 @@ export const COMMANDS: readonly Command[] = [
 	},
 	{
 		name: "dot",
-		verb: "a graph",
-		words: ["graphviz"],
 		install: {
 			darwin: "brew install graphviz",
 			linux: "apt install graphviz",

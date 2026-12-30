@@ -14,9 +14,10 @@
  *   deletes, and `stash` and the rest have no action — has no route and is left to bash. Only rows
  *   with a `program` resolve here (`git` and `codegraph`); the other rows carry a prompt rule only.
  * - **The reminder** appended once per session to a bash result whose command took a route
- *   (`routeNudge`). It is advisory and never blocks: the tool lacks verbs a real workflow needs, so a
- *   wall would be the thing people turn off. `routeOf` reads every routed program, so a `git`,
- *   `git worktree` or `codegraph` call can be reminded this way; the rule-only rows never nudge.
+ *   (`routeNudge`, `routeReminder`). It is advisory and never blocks: the tool lacks verbs a real
+ *   workflow needs, so a wall would be the thing people turn off. `routeOf` reads every routed
+ *   program, so a `git`, `git worktree` or `codegraph` call can be reminded this way; the rule-only
+ *   rows never nudge, and a tool the session cannot reach gets no reminder.
  *
  * The table names tools, and the session filters them (`pi.getAllTools()`): a rule for a tool this
  * session does not offer contributes nothing, which is the property the hand-kept roster never had
@@ -256,7 +257,7 @@ export function routeRule(tool: string): string {
 }
 
 /** What the route composer reads from the session: every offered tool, the active set, and the loader. */
-interface RouteToolsInfo {
+export interface RouteToolsInfo {
 	all: readonly { name: string; exposure?: string }[];
 	active: readonly string[];
 	hidden?: readonly string[];
@@ -286,13 +287,39 @@ export function routeRules(info: RouteToolsInfo): string[] {
 		if (active.has(route.tool) && !hidden.has(route.tool)) continue;
 		if (rendered.has(route.tool)) continue;
 		rendered.add(route.tool);
-		const load = !active.has(route.tool) && info.toolSearch ? ` Load it with \`${TOOL_SEARCH_TOOL}\` first.` : "";
+		const load = !active.has(route.tool) && info.toolSearch ? toolSearchHint() : "";
 		rules.push(`${route.rule}${load}`);
 	}
 	return rules;
 }
 
-/** The reminder appended to a bash result whose command a tool owns. */
+/** The sentence an inactive tool's rule and reminder carry when `tool_search` can load it. */
+function toolSearchHint(): string {
+	return ` Load it with \`${TOOL_SEARCH_TOOL}\` first.`;
+}
+
+/** How the session reaches one route tool: active, loadable through `tool_search`, or absent. */
+function routeReachOf(info: RouteToolsInfo, toolName: string): "active" | "loadable" | "absent" {
+	const tool = info.all.find((entry) => entry.name === toolName);
+	if (tool === undefined || tool.exposure === "hidden") return "absent";
+	if (info.active.includes(toolName)) return "active";
+	if ((tool.exposure === "deferred" || tool.exposure === "codemode") && info.toolSearch) return "loadable";
+	return "absent";
+}
+
+/**
+ * The reminder appended to a bash result whose command a tool owns, when this session can reach the
+ * tool: an absent or deactivated direct tool gets nothing, and a loadable deferred tool carries the
+ * same `tool_search` hint as its prompt rule.
+ */
+export function routeReminder(match: RouteMatch, info: RouteToolsInfo): string | undefined {
+	const reach = routeReachOf(info, match.route.tool);
+	if (reach === "absent") return undefined;
+	const nudge = routeNudge(match);
+	return reach === "loadable" ? `${nudge}${toolSearchHint()}` : nudge;
+}
+
+/** The reminder sentence for a bash result whose command a tool owns. */
 export function routeNudge(match: RouteMatch): string {
 	const tool = match.route.tool;
 	if (match.action !== undefined) {

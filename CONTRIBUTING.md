@@ -197,8 +197,11 @@ channel one job, and never put the same instruction in two of them.
   loads it, so the `tool-guide` extension injects the same sentence into
   `systemPromptOptions.promptGuidelines` while the tool is inactive, and every such tool is in
   `ROUTES` or in `ROUTE_EXEMPT` with the reason stated. A bash result whose command a route owns
-  gets one advisory reminder per route tool per session — never a block — and only the tools the
-  session actually offers are named.
+  gets one advisory reminder per offered route tool per session — never a block — using the same
+  offered/active/`tool_search` context as the rule. While `codemode` is active, the `tool-guide`
+  extension also names it in the session's inline-code rule and reminds a bash result that ran an
+  interpreter inline once per session; its pure policy and command walks live in `advisory.ts` and
+  `command.ts`, with the entry only wiring hooks.
 - Parameter descriptions: meaning, default, and bounds only.
 - Injected context: the current facts and the single next action, short, and matched by
   `customType` rather than by marker text.

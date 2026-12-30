@@ -14,8 +14,10 @@ import {
 	ROUTES,
 	routeNudge,
 	routeOf,
+	routeReminder,
 	routeRule,
 	routeRules,
+	type RouteToolsInfo,
 } from "./routing.ts";
 import {
 	CODE_ACTIONS,
@@ -238,5 +240,52 @@ describe("routeNudge", () => {
 		const match = routeOf("git", ["worktree", "list"]);
 		if (match === undefined) throw new Error("git worktree did not route");
 		expect(routeNudge(match)).toBe("Use the `worktree` tool instead of `git worktree` in `bash`.");
+	});
+});
+
+describe("routeReminder", () => {
+	const all = [
+		{ name: GIT_TOOL, exposure: "direct" },
+		{ name: WORKTREE_TOOL, exposure: "direct" },
+		{ name: CODE_TOOL, exposure: "deferred" },
+		{ name: TOOL_SEARCH_TOOL, exposure: "model-only" },
+	];
+	const active = [GIT_TOOL, WORKTREE_TOOL, TOOL_SEARCH_TOOL];
+	const info = (overrides: Partial<RouteToolsInfo> = {}): RouteToolsInfo => ({
+		all,
+		active,
+		hidden: [],
+		toolSearch: true,
+		...overrides,
+	});
+	const git = () => {
+		const match = routeOf("git", ["status"]);
+		if (match === undefined) throw new Error("git status did not route");
+		return match;
+	};
+	const code = () => {
+		const match = routeOf("codegraph", ["query", "auth"]);
+		if (match === undefined) throw new Error("codegraph query did not route");
+		return match;
+	};
+
+	test("reminds an active direct route tool with the nudge sentence", () => {
+		expect(routeReminder(git(), info())).toBe(routeNudge(git()));
+	});
+
+	test("reminds an inactive deferred tool with the loader hint", () => {
+		expect(routeReminder(code(), info())).toBe(`${routeNudge(code())} Load it with \`tool_search\` first.`);
+	});
+
+	test("skips absent, deactivated, hidden and un-loadable tools", () => {
+		expect(routeReminder(git(), info({ all: all.filter((tool) => tool.name !== GIT_TOOL) }))).toBeUndefined();
+		expect(routeReminder(git(), info({ active: [TOOL_SEARCH_TOOL] }))).toBeUndefined();
+		expect(routeReminder(code(), info({ toolSearch: false }))).toBeUndefined();
+		expect(
+			routeReminder(
+				git(),
+				info({ all: all.map((tool) => (tool.name === GIT_TOOL ? { ...tool, exposure: "hidden" } : tool)) }),
+			),
+		).toBeUndefined();
 	});
 });

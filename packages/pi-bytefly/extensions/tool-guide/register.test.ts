@@ -85,7 +85,10 @@ describe("the install lines", () => {
 		expect(new Set(names).size).toBe(names.length);
 	});
 
-	test("every verb is one line, because it is read in a repair", () => {
-		expect(COMMANDS.filter((row) => row.verb.includes("\n"))).toEqual([]);
+	test("every row is named by its binary and carries only install lines", () => {
+		for (const command of COMMANDS) {
+			expect(command.name.trim()).toBe(command.name);
+			expect(Object.keys(command).sort()).toEqual(["install", "name"]);
+		}
 	});
 });
