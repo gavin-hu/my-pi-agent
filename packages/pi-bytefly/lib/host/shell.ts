@@ -536,4 +536,3 @@ export const SHELL_WRAPPERS = new Set([
 	"stdbuf",
 	"caffeinate",
 ]);
-

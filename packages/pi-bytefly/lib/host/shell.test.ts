@@ -90,7 +90,19 @@ describe("redirections", () => {
 
 describe("wrapper vocabulary", () => {
 	test("recognizes the wrappers the worktree guard reads", () => {
-		for (const name of ["sudo", "doas", "env", "builtin", "stdbuf", "caffeinate", "timeout", "xargs", "ssh"]) {
+		for (const name of [
+			"sudo",
+			"doas",
+			"env",
+			"builtin",
+			"stdbuf",
+			"caffeinate",
+			"time",
+			"nice",
+			"nohup",
+			"command",
+			"exec",
+		]) {
 			expect(SHELL_WRAPPERS.has(name)).toBe(true);
 		}
 		expect(SHELL_WRAPPERS.has("python3")).toBe(false);
