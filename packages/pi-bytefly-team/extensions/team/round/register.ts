@@ -14,8 +14,8 @@
  * `/board` asks for it, and `session_shutdown` closes it — so a session that never touches the
  * board writes nothing and binds nothing. The round's collaborators live under `round/`: the seat
  * wiring in `lead.ts`, the lane gate in `gate.ts`, and the session and turn handlers in `events.ts`.
- * The tools live in every git repository (#1869): `member/register.ts` reconciles the model's list
- * from the live active set at every run boundary, while this half gates the turn line and the calls.
+ * Both tools belong to team mode: `member/register.ts` reconciles the model's list from the live
+ * active set at every run boundary, while this half gates the turn line, the commands and the calls.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -34,9 +34,11 @@ import { registerPlanArtifactProviders } from "../artifact/providers.ts";
 import type { BoardDeferred } from "../deferred.ts";
 export type { BoardDeferred } from "../deferred.ts";
 import { registerLanded } from "../tui/landed.ts";
+import { busLoaded } from "../session/client.ts";
 import { registerRoundEvents } from "./events.ts";
 import { createRoundGate } from "./gate.ts";
 import { createRoundLead, outsideGit } from "./lead.ts";
+import type { TeamGate } from "../session/membership.ts";
 
 export { MOVING_TOOLS } from "./gate.ts";
 
@@ -97,13 +99,17 @@ export function createDeferred(): BoardDeferred {
 
 /**
  * What this half hands the entry's wiring: the reads only the cards can answer, passed to the mail half
- * rather than either area reaching the other; the door is always returned.
+ * rather than either area reaching the other; the door and the page-close seam are always returned.
  */
-export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: TeamDoors } {
+export function registerRound(
+	pi: ExtensionAPI,
+	deps: BoardDeps = {},
+): { doors: TeamDoors; closePage: () => Promise<void> } {
 	/** The entry's one deferred record: closures per factory, never module scope, no catches. */
 	const deferred = createDeferred();
+	const closeNone = async (): Promise<void> => {};
 	// The cards are closed in this build and the round's tool is not: `state` still names its reason.
-	if (!isExtensionEnabled("board")) return { doors: closedDoors() };
+	if (!isExtensionEnabled("board")) return { doors: closedDoors(), closePage: closeNone };
 	// Register the landed transcript renderer at load so a resumed transcript draws its record before any
 	// landing is typed; it reads no store and binds no session.
 	registerLanded(pi);
@@ -137,9 +143,19 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		outsideGit: outside,
 		...(deps.activate === undefined ? {} : { activate: deps.activate }),
 	});
+	const teamGate: TeamGate = async (ctx) => {
+		if (!busLoaded(pi)) return "Not on the team: the session bus is not loaded. Join with `/team join <label>`.";
+		const join = await deferred.join.get().catch(() => undefined);
+		if (join === undefined) {
+			return "Not on the team: the team membership could not be read. Join with `/team join <label>`.";
+		}
+		return await join
+			.teamGateRefusal(session, ctx)
+			.catch(() => "Not on the team: the team membership could not be read. Join with `/team join <label>`.");
+	};
 	const gate = createRoundGate({ pi, session, deferred, outsideGit: outside });
-	registerTools(pi, session, { defer: deferred });
-	registerCommands(pi, session, page, { defer: deferred });
+	registerTools(pi, session, { defer: deferred, teamGate });
+	registerCommands(pi, session, page, { defer: deferred, teamGate });
 	// `/lead` is the mode's one door, registered here because this is where the seat's door lives.
 	lead.registerCommand();
 	registerRoundEvents({
@@ -161,5 +177,10 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 	 * Built in `round/doors.ts` from the session and the record that are already here, and handed to the mail
 	 * half by the entry's wiring — so `team state` and the turn line it is owed by read one `leadFacts`.
 	 */
-	return { doors: roundDoors({ session, defer: deferred, pi }) };
+	return {
+		doors: roundDoors({ session, defer: deferred, pi }),
+		closePage: async () => {
+			await page.closeAll().catch(() => undefined);
+		},
+	};
 }

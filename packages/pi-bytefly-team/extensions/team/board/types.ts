@@ -41,7 +41,7 @@ export interface Actor {
 	seat?: SeatStanding;
 	/**
 	 * Whether this session is on the round's bus record: the membership whose absence makes a plain
-	 * review unavailable to an independent reviewer. Absent for a solo board and for a non-member.
+	 * review unavailable to an independent reviewer. Absent for an unjoined session and a non-member.
 	 */
 	member?: true;
 }

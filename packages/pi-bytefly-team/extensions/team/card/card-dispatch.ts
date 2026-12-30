@@ -115,8 +115,8 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 				);
 			}
 			case "take": {
-				// A solo board takes as it always has: the actor names the holder, and joining is only
-				// what reaches peers and mail.
+				// A team member takes a card: the actor names the holder, and membership is what lets
+				// the card reach peers and mail.
 				const state = await repoStateFor(call.pi, effectiveCwdOf(call.ctx));
 				const required = call.store.config().worktreeRequired;
 				if (required) {

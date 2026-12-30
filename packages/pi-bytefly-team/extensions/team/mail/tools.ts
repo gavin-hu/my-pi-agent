@@ -30,6 +30,7 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import type { SessionBus, TeamDoors } from "./bus-types.ts";
+import type { TeamGate } from "../session/membership.ts";
 import { formatAsk, formatRead, formatSend, formatStatus, keptMailText } from "./format.ts";
 import {
 	NOT_ON_BUS,
@@ -130,12 +131,17 @@ function discardLine(result: DiscardResult): string {
 	return `Discarded ${result.discarded.length}${SEPARATORS.item}kept ${result.kept.length}: ${kept.join(", ")}`;
 }
 
-export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoors): void {
+export function registerTools(
+	pi: ExtensionAPI,
+	bus: SessionBus,
+	doors: TeamDoors | undefined,
+	teamGate: TeamGate,
+): void {
 	pi.registerTool({
 		name: TOOL_NAME,
 		label: "Team",
-		// Registered inactive: the member tools reconcile `team` into the active list in every git
-		// repository (#1869); mail and seat verbs still require membership.
+		// Registered inactive: the member tools reconcile `team` into the active list only in team mode,
+		// and the execute gate refuses a stale solo call before any bus or action work.
 		defaultActive: false,
 		description: TEAM_DESCRIPTION,
 		promptSnippet: TEAM_SNIPPET,
@@ -146,12 +152,17 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 		executionMode: "sequential",
 
 		async execute(_toolCallId, params, _signal, onUpdate, ctx) {
-			startToolProgress(onUpdate);
 			const { errorResult, textResult, mirrorResult } = await import("@gavin-hu/pi-bytefly/lib/host/tool-result.ts");
 			const refuse = (action: string, message: string, code = "refused") => {
 				const failed = errorResult(action, message);
 				return { ...failed, details: { ...failed.details, code } };
 			};
+			const gate = await teamGate(ctx);
+			if (gate !== undefined) {
+				const action = normalizeAction((params as SessionArgs).action) ?? "unknown";
+				return mirrorResult(refuse(action, gate, "not-in-team"));
+			}
+			startToolProgress(onUpdate);
 			const result = await (async () => {
 				const args = params as SessionArgs;
 				const action = normalizeAction(args.action);

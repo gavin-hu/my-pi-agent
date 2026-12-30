@@ -28,6 +28,7 @@ import { createSessionBus, type SessionBus } from "./runtime.ts";
 import { registerRequests } from "./requests.ts";
 import { registerTools } from "./tools.ts";
 import type { TeamDoors } from "./bus-types.ts";
+import type { TeamGate } from "../session/membership.ts";
 import { MAIL_EXPAND, mailBurst } from "./notice.ts";
 
 export interface SessionBusDeps {
@@ -43,12 +44,16 @@ export interface SessionBusDeps {
 	doors?: TeamDoors;
 	/** Activate the member's tools immediately after a join request lands (#1869). */
 	activate?: (ctx: ExtensionContext) => Promise<void>;
+	/** The live team-mode gate shared with the member and board halves. */
+	teamGate?: TeamGate;
 }
 
 export function registerMail(pi: ExtensionAPI, deps: SessionBusDeps = {}): void {
 	if (!isExtensionEnabled("session-bus")) return;
 	markBusLoaded(pi);
 	const bus = deps.bus ?? createSessionBus(pi);
+	const teamGate: TeamGate =
+		deps.teamGate ?? (async () => "Not on the team: the team gate is not wired. Join with `/team join <label>`.");
 
 	// The turn, as the bus records it: a peer's Team tab reads "working" from this field rather
 	// than guessing it from a heartbeat, and both edges write at once so the row cannot lag the
@@ -61,8 +66,8 @@ export function registerMail(pi: ExtensionAPI, deps: SessionBusDeps = {}): void 
 		void bus.turnSettled().catch(() => {});
 	});
 
-	registerTools(pi, bus, deps.doors);
-	registerCommands(pi, bus, deps.doors?.afterSend);
+	registerTools(pi, bus, deps.doors, teamGate);
+	registerCommands(pi, bus, deps.doors?.afterSend, { teamGate });
 	// the round reaches the bus only through these channels: its commands cannot call a tool, and
 	// the user's surface for the team is theirs, not this extension's. Joining, leaving,
 	// sending, the roster, and the claim/release pair are the six doors of it.

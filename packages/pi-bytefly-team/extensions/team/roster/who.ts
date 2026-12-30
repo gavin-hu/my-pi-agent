@@ -90,7 +90,7 @@ export interface SessionName {
 	name?: string;
 	/** Which seat this session holds, the one fact a card gate reads: absent for a peer. */
 	seat?: SeatStanding;
-	/** Whether this session is a member of the round on the bus, not a solo board or an unjoined pane. */
+	/** Whether this session is a member of the round on the bus, not an unjoined pane. */
 	member?: true;
 }
 

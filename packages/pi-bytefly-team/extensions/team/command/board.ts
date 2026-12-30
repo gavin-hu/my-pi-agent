@@ -33,6 +33,7 @@ export { HOLD_FLAG, WHY_FLAG } from "./types.ts";
 import type { VerifyRun } from "../card/answer.ts";
 import { boardTeamClause } from "./join.ts";
 import type { BoardPage, BoardPageStatus, StaleDrop } from "../page/lifecycle.ts";
+import type { TeamGate } from "../session/membership.ts";
 
 /** The command's name, which is also the word a user types. */
 export const BOARD_COMMAND = "board";
@@ -421,9 +422,10 @@ export function registerCommands(
 	pi: ExtensionAPI,
 	session: BoardSession,
 	page: BoardPage,
-	deps: { notify?: Deliver; verify?: VerifyRun; defer: BoardDeferred },
+	deps: { notify?: Deliver; verify?: VerifyRun; defer: BoardDeferred; teamGate: TeamGate },
 ): void {
 	const door: Door = { pi, session, page, notify: deps.notify, verify: deps.verify, defer: deps.defer };
+	const teamRefusal = (ctx: ExtensionCommandContext): Promise<string | undefined> => deps.teamGate(ctx);
 	/** The round is a git repository's: one sentence at every command, before any store opens. */
 	const outsideGit = async (ctx: ExtensionCommandContext): Promise<string | undefined> => {
 		const { teamGitRefusal } = await import("../board/open.ts");
@@ -442,6 +444,8 @@ export function registerCommands(
 		handler: async (args: string, ctx: ExtensionCommandContext) => {
 			const refused = await outsideGit(ctx);
 			if (refused !== undefined) return say(ctx, { text: refused, tone: "warning" });
+			const gate = await teamRefusal(ctx);
+			if (gate !== undefined) return say(ctx, { text: gate, tone: "warning" });
 			// The word is folded so `/board SIGN 4` signs; everything after it is kept as typed, because the
 			// one reason a sign can carry is the person's own sentence and not a lowercased one.
 			const [first = "", ...rest] = args.trim().split(/\s+/);
@@ -476,6 +480,8 @@ export function registerCommands(
 		handler: async (args: string, ctx: ExtensionCommandContext) => {
 			const refused = await outsideGit(ctx);
 			if (refused !== undefined) return say(ctx, { text: refused, tone: "warning" });
+			const gate = await teamRefusal(ctx);
+			if (gate !== undefined) return say(ctx, { text: gate, tone: "warning" });
 			if (args.trim() !== "") return say(ctx, { text: NEXT_TAKES_NO_CARD, tone: "warning" });
 			return runNext(door, ctx);
 		},

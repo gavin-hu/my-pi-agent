@@ -10,9 +10,8 @@
  *
  * The acts are the board's and not this file's: `x` removes what is under the cursor (a claim this
  * session holds, a message this inbox or no record holds), which destroys evidence, so it belongs
- * to the screen's y/N line and to no session's tool call. Reading is not joining, so the board is
- * empty until this session joins — and a command context cannot name a session, so the join is
- * `session({action:"join"})`, `/team join [<label>]`, or the board's `w`.
+ * to the screen's y/N line and to no session's tool call. `/mails` is a team-mode surface: a solo
+ * session is sent to `/team join [<label>]` before the bus starts or the board opens.
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
@@ -20,6 +19,7 @@ import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import type { RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { sanitizeLine, plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { notDeliveredLine } from "../session/client.ts";
+import type { TeamGate } from "../session/membership.ts";
 import type { SessionChannel } from "./bus-types.ts";
 import { formatSend, formatStatus, formatWatch } from "./format.ts";
 import { COMMAND_NAME } from "./protocol.ts";
@@ -190,13 +190,15 @@ async function open(
 export interface MailCommandOptions {
 	/** The board's poll ticker; defaults to the unref'd interval. */
 	timer?: RepeatTimer;
+	/** The live team-mode gate: `/mails` is a team-mode surface. */
+	teamGate: TeamGate;
 }
 
 export function registerCommands(
 	pi: ExtensionAPI,
 	bus: SessionChannel,
-	afterSend?: (ctx: ExtensionCommandContext) => Promise<void>,
-	options: MailCommandOptions = {},
+	afterSend: ((ctx: ExtensionCommandContext) => Promise<void>) | undefined,
+	options: MailCommandOptions,
 ): void {
 	pi.registerCommand(COMMAND_NAME, {
 		description: "Open the bus board: sessions, unread mail, mail no record holds, and path claims",
@@ -204,6 +206,8 @@ export function registerCommands(
 			const { teamGitRefusal } = await import("../board/open.ts");
 			const refused = await teamGitRefusal(pi, ctx.cwd);
 			if (refused !== undefined) return ctx.ui.notify(plainDoor(refused), "warning");
+			const gate = await options.teamGate(ctx);
+			if (gate !== undefined) return ctx.ui.notify(plainDoor(gate), "warning");
 			// One door and no words: an argument is answered with the keys and the board still opens,
 			// because a person who typed the old verb wanted this screen.
 			const typed = args.trim().split(/\s+/).filter(Boolean)[0];

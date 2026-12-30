@@ -3,9 +3,9 @@
  *
  * Three surfaces that were three extensions, because they are one subject: a session works a
  * card (`card`, `/board`), joins the round (`/team`) and hears its peers (`team send`, `/mails`).
- * The `card` tool is active in every git repository for solo work; `team`, the mail, the seat and
- * peer handoff follow a join. It is one entry's switch, and the three halves are registered from
- * here rather than from three `index.ts` files.
+ * Both `card` and `team`, the board commands and mail belong to team mode: `/team join` is the only
+ * entry, `/team leave` the only exit. It is one entry's switch, and the three halves are registered
+ * from here rather than from three `index.ts` files.
  *
  * This file only registers, and it is the one place that wires the halves: the parts that reach
  * across — the site, the page, the seat and the lane gate — are `round/register.ts`'s, beside this file. The
@@ -69,7 +69,18 @@ export default function team(pi: ExtensionAPI, deps: TeamEntryDeps = {}): void {
 	// half still reads its own old name inside its own gate, so switching one off closes exactly what
 	// it closed before.
 	const repo = deps.repo === undefined ? {} : { repo: deps.repo };
-	const member = registerMember(pi, { ...(deps.member ?? {}), ...repo });
+	let closeBoardPage = async (): Promise<void> => {};
+	const member = registerMember(pi, {
+		...(deps.member ?? {}),
+		...repo,
+		onWithdraw: () => closeBoardPage(),
+	});
 	const round = registerRound(pi, { ...(deps.board ?? {}), ...repo, activate: member.activate });
-	registerMail(pi, { ...(deps.mail ?? {}), doors: round.doors, activate: member.activate });
+	closeBoardPage = round.closePage;
+	registerMail(pi, {
+		...(deps.mail ?? {}),
+		doors: round.doors,
+		activate: member.activate,
+		teamGate: member.teamGate,
+	});
 }

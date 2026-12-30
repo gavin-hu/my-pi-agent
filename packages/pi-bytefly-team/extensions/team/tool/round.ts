@@ -15,14 +15,14 @@
 /** The door a session types: a label of its own. */
 export const JOIN_LABEL = "`/team join <label>`";
 
-/** The two doors that put a session on the round: a label of its own, or the seat. */
-export const JOIN_DOORS = `${JOIN_LABEL}, or \`/lead take\` to hold the seat`;
+/** The one door that enters team mode: solo mode is the default until this command lands. */
+export const JOIN_DOORS = JOIN_LABEL;
 
 /**
- * What both round tools say about their visibility and the doors beyond solo work.
+ * What both round tools say about their visibility and the door into team mode.
  *
- * `card` is active in every git repository, solo or joined, and `team` is offered once the session
- * joins; this names the solo board and the membership doors for mail, the seat and peer handoff.
- * One text for both tools, so a reader that met two wordings would not have to work out why.
+ * Both `card` and `team` belong to the team mode: neither is offered in solo, and both become active
+ * after `/team join`; mail, the seat and peer handoff share the same boundary. One text for both
+ * tools, so a reader that met two wordings would not have to work out why.
  */
-export const ROUND_SCOPE = `\`card\` works in every git repository: a solo board needs no join, and \`team\` is offered once joined; mail, the seat and peer handoff need ${JOIN_LABEL}.`;
+export const ROUND_SCOPE = `\`card\` and \`team\` are team-mode tools: join with ${JOIN_LABEL} first, and \`/team leave\` returns this session to solo; mail, the seat and peer handoff share that boundary.`;

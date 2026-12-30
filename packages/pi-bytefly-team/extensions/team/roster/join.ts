@@ -3,18 +3,15 @@
  *
  * Three questions, one fact. `onTeam` reads the bus's own record for this session and answers yes or
  * no — the row its transcript id names, else the row this process serves, because a `/new` replaces
- * the transcript and keeps the record (#915); `joinTeam` puts a session on the team, and the doors
- * that mean to are the ones that ask it — `/team join` (the one door that renames, because a typed
- * label is a rename) and `/lead`, whose seat joins as the name it writes. `/board` joins nobody: it
- * reads this team and names the door (#1053). Mail, the seat and peer handoff ask `onTeam`
- * first; a solo card board does not require a team.
+ * the transcript and keeps the record (#915); `/team join` is the only door that creates a
+ * membership, and `/team leave` the only one that ends it. `/lead` is a role over a member and
+ * refuses an unjoined session; `/board`, `/mails` and the round commands share the same boundary.
  *
- * The tool list follows the repository and membership: `card` is active in every git repository for
- * a solo board or a joined session, `team` joins it once the session is on the team, and neither is
- * offered outside a git repository. What is offered is derived from the live active set on every
- * boundary — never cached — so plan mode, `/tools`, a resume and a crash cannot leave a stale list
- * behind. The call gates stay: a stale in-flight call is refused by the same sentence the
- * description carries.
+ * The tool list follows the repository and team mode: both `card` and `team` are active in every
+ * git repository only while the session is on the team, and neither is offered outside a git
+ * repository or in solo. What is offered is derived from the live active set on every boundary —
+ * never cached — so plan mode, `/tools`, a resume and a crash cannot leave a stale list behind. The
+ * call gates stay: a stale in-flight call is refused by the same sentence the description carries.
  *
  * Being on the team is read from the bus's record, never from the standing alone: a standing
  * says a join once answered `ok`, and stays true after the bus stops, after the TTL prunes the
@@ -275,6 +272,27 @@ async function ask(team: Register, ctx: ExtensionContext, input: RegisterInput):
  */
 export async function onTeam(session: JoinSession, ctx: ExtensionContext): Promise<boolean> {
 	return (await membershipAt(session, ctx)).kind === "member";
+}
+
+/**
+ * The live membership gate for a team-only surface, failing closed on a read that throws.
+ *
+ * One body so the tool list, the board commands and the mail commands cannot disagree about whether
+ * this session is in team mode, and so a roster read failure is always `unknown` rather than a
+ * silent member.
+ */
+export async function gateMembership(session: JoinSession, ctx: ExtensionContext): Promise<Membership> {
+	try {
+		return await membershipAt(session, ctx);
+	} catch {
+		return { kind: "unknown", why: "unreadable" };
+	}
+}
+
+/** The refusal a team-only surface prints, or `undefined` when this session is on the team. */
+export async function teamGateRefusal(session: JoinSession, ctx: ExtensionContext): Promise<string | undefined> {
+	const answer = await gateMembership(session, ctx);
+	return answer.kind === "member" ? undefined : notOnTeam(answer);
 }
 
 /**

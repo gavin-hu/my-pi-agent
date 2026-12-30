@@ -36,7 +36,7 @@ function setup(): RegisteredTool {
 		},
 		on: () => () => {},
 	} as unknown as ExtensionAPI;
-	registerMailTools(pi, {} as Parameters<typeof registerMailTools>[1]);
+	registerMailTools(pi, {} as Parameters<typeof registerMailTools>[1], undefined, async () => undefined);
 	const tool = tools[0];
 	if (tool === undefined) throw new Error("team tool was not registered");
 	return tool;

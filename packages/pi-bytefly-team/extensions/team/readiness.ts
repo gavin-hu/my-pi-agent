@@ -15,7 +15,8 @@ export function teamReadinessRow(facts: ReadinessCollectFacts): ReadinessItem | 
 	const registered = new Set(facts.registeredTools ?? []);
 	if (!ROUND_TOOLS.some((tool) => registered.has(tool))) return undefined;
 	const active = new Set(facts.activeTools ?? []);
-	if (ROUND_TOOLS.some((tool) => active.has(tool))) {
+	const activeRound = ROUND_TOOLS.filter((tool) => active.has(tool));
+	if (activeRound.length === ROUND_TOOLS.length) {
 		return { id: "team", state: "ok", detail: "card & team active" };
 	}
 	if (facts.repo.kind === "no-git") {
@@ -27,5 +28,8 @@ export function teamReadinessRow(facts: ReadinessCollectFacts): ReadinessItem | 
 	if (facts.repo.kind === "unborn") {
 		return { id: "team", state: "unknown", detail: "needs a first commit", action: "git-commit" };
 	}
-	return { id: "team", state: "missing", detail: "team tools are inactive (enable in /bytefly)" };
+	if (activeRound.length > 0) {
+		return { id: "team", state: "missing", detail: "team tools are partially active (enable in /bytefly)" };
+	}
+	return { id: "team", state: "ok", detail: "solo — `/team join` enables card & team" };
 }

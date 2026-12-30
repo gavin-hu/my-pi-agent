@@ -36,8 +36,12 @@
  * panes and states is a suite without a bus.
  */
 
+import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { LivenessFn, StartTokenFn } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import { type RosterSession, type RosterState, rosterStateOf, SESSION_TTL_MS } from "./roster.ts";
+
+/** The refusal a team-only surface reads: `undefined` in team mode, otherwise its sentence. */
+export type TeamGate = (ctx: ExtensionContext) => Promise<string | undefined>;
 
 /** The asking session: the transcript the host filed it under, and the process that serves it. */
 export interface Me {

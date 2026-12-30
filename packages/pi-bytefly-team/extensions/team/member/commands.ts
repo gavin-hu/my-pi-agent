@@ -1,10 +1,11 @@
 /**
  * `/team` — the command: the round's words, and the two doors onto the team.
  *
- * Two jobs, and each is a word a person types. `join` and `exit` are the membership doors, which
- * write — a bus request, the project's `team.names`, and the bar's announcement, which the entry
- * hands in because a command starts no turn — and the bare command and `who` print the round
- * `round.ts` renders, reading the cards and the bus's records and writing nothing.
+ * Two jobs, and each is a word a person types. `join` and `leave` are membership doors, which write —
+ * a bus request, the project's `team.names`, and the bar's announcement, which the entry hands in
+ * because a command starts no turn. In team mode the bare command and `<name>` print the round
+ * `round.ts` renders, reading the cards and the bus's records and writing nothing; solo is sent to
+ * `/team join`.
  *
  * The doors stay in this module because the entry's registration budget counts the modules it
  * loads, and a door of its own would cost a start for one command's words. The round left it
@@ -29,6 +30,7 @@ import {
 import { LEAD_ROUND } from "../roster/round-text.ts";
 import { stateOfRecord, wordOf } from "../roster/who.ts";
 import type { TeamWindow } from "./window.ts";
+import type { TeamGate } from "../session/membership.ts";
 import { formatJoined, formatLeft, formatNotJoined, formatNotLeft, joinNote, unnamedNote } from "./format.ts";
 
 /** The command's name, which is also the word a user types. */
@@ -77,6 +79,10 @@ export function registerCommands(
 		announce?: Announce;
 		/** Activate the member's tools immediately after `/team join` lands its record (#1869). */
 		activate?: (ctx: ExtensionContext) => Promise<void>;
+		/** Reconcile the member's tools immediately after `/team leave` lands. */
+		sync?: (ctx: ExtensionContext) => Promise<void>;
+		/** The one team-mode gate every non-membership `/team` word asks. */
+		teamGate: TeamGate;
 		/** The entry's record, so this half's modules load through one memo apiece (#1208). */
 		defer: TeamDeferred;
 	},
@@ -236,6 +242,11 @@ export function registerCommands(
 					ctx.ui.notify("team: rename needs a label — /team rename <label>", "info");
 					return;
 				}
+				const gate = await deps.teamGate(ctx);
+				if (gate !== undefined) {
+					ctx.ui.notify(plainDoor(gate), "warning");
+					return;
+				}
 				const me = await session.who(ctx, ctx.cwd);
 				const { namePool } = await defer.join.get();
 				const { takeName, teamPatch, teammateOf } = await defer.teammate.get();
@@ -262,10 +273,18 @@ export function registerCommands(
 			}
 			if (word === "leave") {
 				const { text, level, left } = await leaveWord(session, ctx, leaving);
-				// Only a leave that landed tells the bar: a refusal leaves the team and the standing as they
-				// were, so a chip cleared here would be a word this session still holds.
-				if (left) await announce(ctx);
+				// Only a leave that landed reconciles and tells the bar: a refusal leaves the team and the
+				// standing as they were, so a chip cleared or a tool withdrawn here would be a half-state.
+				if (left) {
+					await deps.sync?.(ctx).catch(() => undefined);
+					await announce(ctx);
+				}
 				ctx.ui.notify(plainDoor(text), level);
+				return;
+			}
+			const gate = await deps.teamGate(ctx);
+			if (gate !== undefined) {
+				ctx.ui.notify(plainDoor(gate), "warning");
 				return;
 			}
 			// One read serves both readings: the round needs the cards and the roster, and so does a

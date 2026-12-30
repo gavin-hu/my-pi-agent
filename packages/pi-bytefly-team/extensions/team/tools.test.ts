@@ -54,8 +54,9 @@ function captureTools(): CapturedTool[] {
 		on: () => () => {},
 	} as unknown as ExtensionAPI;
 	const defer = { dispatch: { get: () => async () => ({}) } } as unknown as BoardDeferred;
-	registerCardTools(pi, {} as BoardSession, { defer });
-	registerMailTools(pi, {} as Parameters<typeof registerMailTools>[1]);
+	const memberGate = async () => undefined;
+	registerCardTools(pi, {} as BoardSession, { defer, teamGate: memberGate });
+	registerMailTools(pi, {} as Parameters<typeof registerMailTools>[1], undefined, memberGate);
 	return tools;
 }
 
@@ -104,7 +105,8 @@ describe("the round's tool surface", () => {
 				expect(typeof tool.label === "string" && tool.label.trim() !== "").toBe(true);
 				expect(tool.description).toBe(toolCase.description);
 				expect(String(tool.description)).toContain(verbHelp(toolCase.verbs));
-				expect(String(tool.description)).toContain("solo board needs no join");
+				expect(String(tool.description)).toContain("/team join <label>");
+				expect(String(tool.description)).not.toContain("solo board needs no join");
 				expect(String(tool.description)).not.toContain("stay hidden");
 				expect(tool.promptSnippet).toBe(toolCase.snippet);
 				expect(tool.promptGuidelines).toEqual([...toolCase.guidelines]);
@@ -171,6 +173,45 @@ describe("the round's tool surface", () => {
 		expect(teamRefusal.structuredContent).toMatchObject({ error: expect.stringContaining("unknown action") });
 	});
 
+	test("solo mode refuses both tools in mirrored structuredContent, before any bus or store work", async () => {
+		const ctx = {} as ExtensionContext;
+		const gate = async () =>
+			"Not on the team: the session bus has no record of this session. Join with `/team join <label>`.";
+		const soloTools: CapturedTool[] = [];
+		const pi = {
+			registerTool: (tool: CapturedTool) => {
+				soloTools.push(tool);
+			},
+			on: () => () => {},
+		} as unknown as ExtensionAPI;
+		registerCardTools(pi, {} as BoardSession, {
+			defer: { dispatch: { get: () => async () => ({}) } } as unknown as BoardDeferred,
+			teamGate: gate,
+		});
+		registerMailTools(pi, {} as Parameters<typeof registerMailTools>[1], undefined, gate);
+		const soloCard = soloTools.find((tool) => tool.name === CARD_TOOL);
+		const soloTeam = soloTools.find((tool) => tool.name === TEAM_TOOL);
+		if (soloCard === undefined || soloTeam === undefined) throw new Error("round tools were not registered");
+
+		const cardRefused = await soloCard.execute("call-1", { action: "list" }, undefined, undefined, ctx);
+		expect(cardRefused.isError).toBe(true);
+		expect(Check(CardOutput, cardRefused.structuredContent)).toBe(true);
+		expect(cardRefused.structuredContent).toMatchObject({
+			action: "list",
+			code: "not-in-team",
+			error: expect.stringContaining("/team join"),
+		});
+
+		const teamRefused = await soloTeam.execute("call-2", { action: "standing" }, undefined, undefined, ctx);
+		expect(teamRefused.isError).toBe(true);
+		expect(Check(TeamOutput, teamRefused.structuredContent)).toBe(true);
+		expect(teamRefused.structuredContent).toMatchObject({
+			action: "standing",
+			code: "not-in-team",
+			error: expect.stringContaining("/team join"),
+		});
+	});
+
 	test("card draws a working row while its call is partial", () => {
 		const theme = {
 			fg: (_token: string, text: string) => text,
@@ -222,7 +263,7 @@ describe("the round's tool surface", () => {
 			who: async () => ({ id: "s-1", name: "tester" }),
 			now: () => 1_700_000_000_000,
 		} as unknown as BoardSession;
-		registerCardTools(cardPi, session, { defer });
+		registerCardTools(cardPi, session, { defer, teamGate: async () => undefined });
 		const card = cardTools[0];
 		if (card === undefined) throw new Error("card was not registered");
 		const cardSuccess = await card.execute("call-1", { action: "sweep", id: "4" }, undefined, undefined, ctx);
@@ -251,7 +292,7 @@ describe("the round's tool surface", () => {
 			start: async () => {},
 			status: async () => status,
 		} as unknown as Parameters<typeof registerMailTools>[1];
-		registerMailTools(teamPi, bus);
+		registerMailTools(teamPi, bus, undefined, async () => undefined);
 		const team = teamTools[0];
 		if (team === undefined) throw new Error("team was not registered");
 		const teamSuccess = await team.execute("call-2", { action: "standing" }, undefined, undefined, ctx);

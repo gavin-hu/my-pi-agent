@@ -111,7 +111,7 @@ export interface TeamWorktreeConfig {
 	required: boolean;
 }
 
-/** Off when nobody said: a solo board in the main checkout is the ordinary flow. */
+/** Off when nobody said: a team board in the main checkout is the ordinary flow. */
 export const DEFAULT_WORKTREE_REQUIRED = false;
 
 /** The worktree rule a file asks for: only literal `true` turns it on, a missing key keeps the base. */

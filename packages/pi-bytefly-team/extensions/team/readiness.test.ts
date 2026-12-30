@@ -43,7 +43,7 @@ describe("teamReadinessRow", () => {
 		expect(teamReadinessRow(facts({ registeredTools: ["read"], activeTools: ["read"] }))).toBeUndefined();
 	});
 
-	test("reports active tools as ok and inactive tools with the repository door", () => {
+	test("reports active tools as ok, solo as the normal inactive mode, and the repository door outside git", () => {
 		expect(teamReadinessRow(facts({}))).toEqual({ id: "team", state: "ok", detail: "card & team active" });
 		expect(teamReadinessRow(facts({ activeTools: ["read"], repo: { kind: "none" } }))).toEqual({
 			id: "team",
@@ -65,8 +65,13 @@ describe("teamReadinessRow", () => {
 		});
 		expect(teamReadinessRow(facts({ activeTools: ["read"] }))).toEqual({
 			id: "team",
+			state: "ok",
+			detail: "solo — `/team join` enables card & team",
+		});
+		expect(teamReadinessRow(facts({ activeTools: ["read", "card"] }))).toEqual({
+			id: "team",
 			state: "missing",
-			detail: "team tools are inactive (enable in /bytefly)",
+			detail: "team tools are partially active (enable in /bytefly)",
 		});
 	});
 });

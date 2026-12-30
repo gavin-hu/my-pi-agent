@@ -20,6 +20,7 @@ import { registerCommands } from "./commands.ts";
 import { createMemberTools } from "../roster/member-tools.ts";
 import { type TeamDeferred, type TeamWindow, teamWindowFor } from "./window.ts";
 import { createPeerOffer } from "./offer.ts";
+import type { TeamGate } from "../session/membership.ts";
 
 /**
  * Every module this entry defers, behind one `lazy` each: one place, one idiom, and the record is
@@ -44,34 +45,51 @@ export interface TeamDeps {
 	repo?: StoreRepo;
 	/** Test seam: whether this directory is a git repository, instead of asking git. */
 	hasGit?: (ctx: ExtensionContext) => Promise<boolean>;
+	/** Called when a round tool is withdrawn from the active list, so the entry can close the page. */
+	onWithdraw?: () => Promise<void>;
 }
 
-/** What the entry wires into the other halves: immediate activation after a join or a take lands. */
+/** What the entry wires into the other halves: activation and the one team-mode gate. */
 export interface MemberRegistration {
 	activate(ctx: ExtensionContext): Promise<void>;
+	teamGate: TeamGate;
 }
 
 export function registerMember(pi: ExtensionAPI, deps: TeamDeps = {}): MemberRegistration {
 	// Its own enable name, and the only gate this entry has: with `team` off, a session still holds and
 	// lands cards, and with `board` off, this still answers who is here (#1182).
-	if (!isExtensionEnabled("team")) return { activate: async () => {} };
+	if (!isExtensionEnabled("team")) {
+		return {
+			activate: async () => {},
+			teamGate: async () => "Not on the team: the team extension is off.",
+		};
+	}
 	const deferred = createDeferred();
 	const session =
 		deps.window ?? teamWindowFor(pi, { defer: deferred, ...(deps.repo === undefined ? {} : { repo: deps.repo }) });
-	// The model's tool list follows the repository and membership (#1869): reconcile it at every run
-	// boundary from the live set, never from a cached flag. A join or take activates immediately
-	// through `activate`; leaving waits for the next boundary so an in-flight response cannot name a
-	// tool just removed. `card` is the git repository's; `team` joins it once the session is on the
-	// round, so a solo board does not pay its schema.
+	// The model's tool list follows the repository and team mode: reconcile it at every run boundary
+	// from the live set, never from a cached flag. A join activates immediately through `activate`;
+	// a successful leave reconciles immediately through `sync`, so no round tool outlives the join.
 	const hasGit =
 		deps.hasGit ??
 		(async (ctx: ExtensionContext): Promise<boolean> => {
 			const { teamGitRefusal } = await import("../board/open.ts");
 			return (await teamGitRefusal(pi, ctx.cwd)) === undefined;
 		});
+	const teamGate: TeamGate = async (ctx) => {
+		if (!busLoaded(pi)) return "Not on the team: the session bus is not loaded. Join with `/team join <label>`.";
+		const join = await deferred.join.get().catch(() => undefined);
+		if (join === undefined) {
+			return "Not on the team: the team membership could not be read. Join with `/team join <label>`.";
+		}
+		return await join
+			.teamGateRefusal(session, ctx)
+			.catch(() => "Not on the team: the team membership could not be read. Join with `/team join <label>`.");
+	};
 	const tools = createMemberTools(pi, {
 		hasGit,
-		joined: async (ctx) => (busLoaded(pi) ? await (await deferred.join.get()).onTeam(session, ctx) : false),
+		joined: async (ctx) => (await teamGate(ctx)) === undefined,
+		...(deps.onWithdraw === undefined ? {} : { onWithdraw: deps.onWithdraw }),
 	});
 	// One register for the tool and the command: a round's claim and `/team join` are two doors to the
 	// same team, and the command is a request over `pi.events` because it cannot call a tool.
@@ -85,9 +103,6 @@ export function registerMember(pi: ExtensionAPI, deps: TeamDeps = {}): MemberReg
 	};
 	const peerOffer = createPeerOffer({
 		session,
-		team: register,
-		activate: tools.activate,
-		announce,
 		busLoaded: () => busLoaded(pi),
 	});
 	pi.on("session_start", async (_event, ctx) => {
@@ -106,7 +121,9 @@ export function registerMember(pi: ExtensionAPI, deps: TeamDeps = {}): MemberReg
 		leave,
 		announce,
 		activate: tools.activate,
+		sync: tools.sync,
+		teamGate,
 		defer: deferred,
 	});
-	return { activate: tools.activate };
+	return { activate: tools.activate, teamGate };
 }

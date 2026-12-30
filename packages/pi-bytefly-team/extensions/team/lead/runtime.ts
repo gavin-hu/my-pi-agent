@@ -13,12 +13,13 @@
  *   renews once two thirds of the term are spent — the heartbeat that keeps a busy lead seated and
  *   lets a dead one's seat fall free — and stands down for a lease somebody else holds, a record it
  *   cannot read, or a session the bus no longer holds.
- * - The tool set follows the repository, not the seat: `card`, `team` and `git` are offered in every
- *   git repository (`roster/join.ts`'s `createMemberTools`), and nothing but plan mode ever moves the set.
- *   A card's lane is admission, not availability — the gate says why, in words (`card/write-gate.ts`).
+ * - The tool set follows team mode and the repository, not the seat: `card` and `team` are offered
+ *   only after `/team join` inside a git repository (`roster/join.ts`'s `createMemberTools`), and
+ *   plan mode still gates additions. A card's lane is admission, not availability — the gate says
+ *   why, in words (`card/write-gate.ts`).
  *
  * The seat is a licence and nothing more (#1173): it removes no tool and refuses no call. A lead is
- * not narrowed — the set is the session's, and only the repository and plan mode move it — so a
+ * not narrowed — the set is the session's, and only team mode, the repository and plan mode move it — so a
  * coordinator can run the build it lands. What the seat still buys is `penRefusal`'s pen on a
  * `pen.who: lead` board (sign, stop, decide, and a close by declaration), the lease that says who
  * leads, and the chip.

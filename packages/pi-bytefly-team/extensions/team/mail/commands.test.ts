@@ -241,7 +241,7 @@ describe("registerCommands", () => {
 	test("registers /mails and prints the screenless listing with an args warning", async () => {
 		const host = fakeHost(gitRoot);
 		const { bus, state } = fakeBus(board());
-		registerCommands(host.pi, bus);
+		registerCommands(host.pi, bus, undefined, { teamGate: async () => undefined });
 		expect(host.commands.map((entry) => entry.name)).toEqual([COMMAND_NAME]);
 		expect(host.command().description).toContain("Open the bus board");
 
@@ -262,7 +262,7 @@ describe("registerCommands", () => {
 	test("a screenless run with no words notifies once, and is refused outside git", async () => {
 		const host = fakeHost(gitRoot);
 		const { bus, state } = fakeBus(board());
-		registerCommands(host.pi, bus);
+		registerCommands(host.pi, bus, undefined, { teamGate: async () => undefined });
 		const silent = plainUi("print", gitRoot);
 		await host.command().handler("  ", silent.ctx);
 		expect(silent.notifications).toHaveLength(1);
@@ -278,11 +278,30 @@ describe("registerCommands", () => {
 		expect(state.statusCalls).toBe(1);
 	});
 
+	test("a solo session is refused before the bus starts or the board opens", async () => {
+		const host = fakeHost(gitRoot);
+		const { bus, state } = fakeBus(board());
+		registerCommands(host.pi, bus, undefined, {
+			teamGate: async () =>
+				"Not on the team: the session bus has no record of this session. Join with `/team join <label>`.",
+		});
+		const { ctx, notifications } = plainUi("print", gitRoot);
+		await host.command().handler("", ctx);
+		expect(state.starts).toBe(0);
+		expect(state.statusCalls).toBe(0);
+		expect(notifications).toEqual([
+			{
+				kind: "warning",
+				message: expect.stringContaining("/team join"),
+			},
+		]);
+	});
+
 	test("a start failure is reported as the warning sentence", async () => {
 		const host = fakeHost(gitRoot);
 		const { bus, state } = fakeBus(board());
 		state.startError = new Error("bus offline");
-		registerCommands(host.pi, bus);
+		registerCommands(host.pi, bus, undefined, { teamGate: async () => undefined });
 		const { ctx, notifications } = plainUi("print", gitRoot);
 		await host.command().handler("", ctx);
 		expect(notifications).toEqual([{ message: "bus offline", kind: "warning" }]);
@@ -313,7 +332,7 @@ describe("registerCommands", () => {
 			async () => {
 				afterSendCalls += 1;
 			},
-			{ timer },
+			{ timer, teamGate: async () => undefined },
 		);
 
 		let screen: SessionListComponent | undefined;

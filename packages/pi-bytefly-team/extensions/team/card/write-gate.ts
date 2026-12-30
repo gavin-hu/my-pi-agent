@@ -16,7 +16,7 @@
  * That last sentence was written when a card-less member's tools were *removed* instead; they are
  * not any more (#1173). The table answers the no-card state too, because it is the one state only
  * a hide ever spoke for: a team member holding nothing is owed the two verbs that give it a card,
- * and a seat or a solo board — `leashed` — is owed nothing. Nothing is hidden now, so nothing can
+ * and a seat is owed nothing; a member without a card is leashed. Nothing is hidden now, so nothing can
  * go missing; the sentence is the whole of the narrow.
  *
  * What this deliberately is not: a sandbox. Its subject is the checkout — a card's `paths` and the
