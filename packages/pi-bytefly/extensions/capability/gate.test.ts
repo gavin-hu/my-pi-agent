@@ -853,13 +853,23 @@ describe("the /capability command and injected context", () => {
 			mkdirSync(join(workspace, ".pi"), { recursive: true });
 			writeFileSync(
 				join(workspace, ".pi", "bytefly.json"),
-				JSON.stringify({ capability: { rules: [{ effect: "fs.write", tier: "nope" }] } }),
+				JSON.stringify({
+					capability: {
+						rules: [
+							{ effect: "fs.write", tier: "nope" },
+							{ effect: "process.exec", tier: "deny", origin: "remote-content", ruleId: "legacy" },
+						],
+					},
+				}),
 			);
 			const gate = harness();
 			const ctx = gate.ctx({ cwd: workspace });
 			await gate.handler("session_start")(undefined, ctx);
 			await gate.run("", ctx);
 			expect(gate.notes.at(-1)?.text).toContain('ignored  project rules[0]: tier "nope"');
+			expect(gate.notes.at(-1)?.text).toContain(
+				'ignored  project rules[1]: key "origin" is not a supported rule selector',
+			);
 			gate.handler("session_shutdown")(undefined, ctx);
 		} finally {
 			if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
