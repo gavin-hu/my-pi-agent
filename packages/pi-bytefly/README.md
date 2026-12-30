@@ -37,7 +37,7 @@ gets one offer to join the round.
 
 ## What it ships
 
-The eighteen extensions:
+The seventeen extensions:
 
 - `serve` — the session's one loopback server, shared by every browser surface.
 - `question` — a question with labelled options, answered before the turn continues.
@@ -60,10 +60,8 @@ The eighteen extensions:
 - `memory` — durable notes for later sessions (`/memory`), as markdown you can edit.
 - `context` — where the context window goes (`/context [compact [instructions]]`), and a
   compaction from the report.
-- `capability` — the effect policy gate (workspace/off) and prompt contract
-  (`/capability [on | off | explain]`).
-- `tool-guide` — advisory tool guidance: deferred-tool routing rules, route nudges and missing-program
-  repair, independent of the policy gate.
+- `tool-guide` — advisory tool guidance: deferred-tool routing rules, the session rule against inline
+  interpreter code in `bash`, route nudges and missing-program repair.
 - `bytefly` — the header, the footer, the transcript blocks, notifications, the project
   readiness notice/context and activation tool, and the settings center (`/bytefly`).
 
@@ -123,63 +121,14 @@ The footer prices a session in USD from Pi's recorded cost by default, so every 
 is priced; switch **Currency** to CNY in `/bytefly` to use DeepSeek's published yuan rates and
 add `price.rates` entries for another `provider/model` key.
 
-The capability gate is on by default and is a policy over visible effects: an effect-based guardrail,
-not a complete permission system and not a sandbox. Code that runs with its working directory in the
-workspace — inline code, repository or external scripts, unpinned packages, fetched pipelines — runs
-plainly; the walker does not judge code provenance. A shell command is read into the effects it can
-see — paths read, written or deleted with their scope (`workspace`, `checkout` for the rest of the
-repository outside this worktree, `temp`, `system`, `outside`, `secret`), network reads and writes
-(egress on data-sending flags), remote pushes and destructive git verbs, elevated privilege through
-`sudo`/`doas`, redirections, in-place edits and the command bodies `find -exec` runs — and derives
-consequence facts (irreversible, egress, opaque, escalated) beside the scope. The `workspace` policy
-runs ordinary work in the workspace and temp plainly (`sed -i`, workspace redirection,
-`timeout`/`env` wrappers, programs, scripts, inline code) and asks for what it can see as risky: a
-delete without git recoverability evidence, a write or delete outside the workspace and temp,
-destructive git, a forced push, network egress, elevated privilege, a path on a protected surface
-and a command it cannot classify (PowerShell/cmd, an unresolvable path or interpreter pipe, nested
-depth). Secret paths and protected surfaces (agent configuration, shell startup files, project `.pi`
-documents, git hooks and config) stay at ask even under an allow rule; other rules and repository
-grants may loosen a fact and carry the selector's scope. Outside reads are allowed except secret
-paths; `off` stops the gate. Project trust controls only whether `.pi/bytefly.json` loads, and the
-project layer may only tighten the setting or add ask/deny rules: a trusted project does not disable
-the gate, and no auto mode bypasses it. Write and edit calls are judged by their path's scope, MCP
-tools by their own annotations and schema, and a child session inherits the active setting through
-its environment (session answers stay with the parent). In the TUI an ask names the command or path
-in its title and offers allow this turn (allow once for an unclassified call), allow for this
-session, allow for this repository when a rule can name the target, deny for this session, deny for
-this repository when a rule can name the target, or no; a session answer is keyed to the concrete
-target, or to a command digest when the target is unknown, dynamic or hostless, so one answer does
-not authorize or deny a whole class, and old coarse keys simply ask again. A session answer lives on
-the branch; a repository allow or denial lives in the user document and is changed there by hand.
-Headless runs fail closed and name the rule to add; there is no pending-approval command, so allow
-the effect in `bytefly.json` or re-run with a UI. Pi's own
-record files under the agent directory stay ordinary outside paths; only its credential stores
-(`auth.json`, `mcp-auth.json` and WeChat credentials) are sensitive, and writes to agent
-configuration are protected. `/capability` prints the setting and index, `/capability on` and
-`/capability off` toggle the gate, and `/capability explain <command>` explains a command without
-running it and names the deciding atom, session key and selector. Malformed rules, grants, denials,
-removed selectors or profile values are dropped and reported by `/capability` instead of
-disappearing silently. Each session's prompt carries the
-capability
-contract, env, active policy and sandbox status. The `tool-guide` extension is advisory and
-independent of the gate: deferred-tool routing rules are injected while their host guideline cannot
-render, a bash result whose command a tool owns gets one advisory reminder per route tool per session
-— the other routing rows are prompt rules only — and a failed bash, PowerShell or job-log result
-missing a program gets its install line appended. Its session brief carries the install register's
-missing-program line whether capability is on, off or disabled. PowerShell commands are asked as
-unknown rather than skipped. Pi has no built-in OS sandbox, so the env line reports `sandbox: none`
-unless a provider extension answers the sandbox channel; run Pi in a container, VM or Gondolin when
-isolation is needed.
+The `tool-guide` extension is advisory: deferred-tool routing rules are injected while their host
+guideline cannot render, the session prompt carries one rule against running inline `python`/`node`
+or other interpreter code in `bash` (use the declared tools instead), a bash result whose command a
+tool owns gets one advisory reminder per route tool per session, and a failed bash, PowerShell or
+job-log result missing a program gets its install line appended. No tool call is blocked.
 
-The `capability` section of `bytefly.json` accepts `profile` (`workspace` or `off`), `rules`
-(selectors with `effect`, optional
-`scope`/`path`/`program`/`privileged`/`host`/`forced`/`verb`/`marker` and `tier`) and `grants` /
-`denials` (written only to the user document by an allow/deny answer, scoped to a repository, with
-`ruleId` and `createdAt`; edit the document to remove one);
-a key or effect the policy no longer reads is rejected and reported, and the project layer may only
-tighten the setting or add ask/deny rules. Every other key is a `bytefly.json` section:
-`project`, `serve`, `chrome`, `price`, `notify`, `plan`, `todo`, `subagent`, `job`, `file-read`, `code`,
-`memory`, `web-access`, `worktree`, `rewind` and `capability`;
+The `bytefly.json` sections are `project`, `serve`, `chrome`, `price`, `notify`, `plan`, `todo`,
+`subagent`, `job`, `file-read`, `code`, `memory`, `web-access`, `worktree` and `rewind`;
 `/bytefly` opens the settings center, `pi config` lists extensions and skills and switches one,
 and `PI_DISABLED_EXTENSIONS` names an extension to skip for a run
 (`PI_DISABLED_EXTENSIONS=web-access`). The `code` section's `autoIndex` (`"ask"` by default, `"on"`,
@@ -228,9 +177,9 @@ the rewind marker and refs from a newer rewind are kept.
   running entry script cannot be reused.
 - **macOS, Linux, or Windows**; CI runs the check suite on each, including Windows-gated real
   process checks (spawn/kill, start token, named pipe). On Windows, owner-only file modes become
-  the profile directory's inherited ACLs, and non-empty PowerShell/cmd commands are not classified
-  by the capability gate yet (they ask first; `job` spawns them through `cmd.exe`). Every other
-  part degrades or disables cleanly, and a surface with a missing dependency says which one it lost.
+  the profile directory's inherited ACLs, and `job` spawns non-empty commands through `cmd.exe`.
+  Every other part degrades or disables cleanly, and a surface with a missing dependency says which
+  one it lost.
 
 ## Learn more
 

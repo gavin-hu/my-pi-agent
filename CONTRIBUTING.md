@@ -194,7 +194,7 @@ channel one job, and never put the same instruction in two of them.
 - Routing: a tool that owns a job `bash` or a built-in can also do takes its rule from
   `lib/host/routing.ts`. The owning tool's `promptGuidelines` carries `routeRule(tool)` while the
   tool is active; a `deferred` or `codemode` tool's guideline cannot render before `tool_search`
-  loads it, so the capability extension injects the same sentence into
+  loads it, so the `tool-guide` extension injects the same sentence into
   `systemPromptOptions.promptGuidelines` while the tool is inactive, and every such tool is in
   `ROUTES` or in `ROUTE_EXEMPT` with the reason stated. A bash result whose command a route owns
   gets one advisory reminder per route tool per session — never a block — and only the tools the

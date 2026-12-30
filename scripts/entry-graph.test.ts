@@ -178,9 +178,9 @@ function staticClosureOf(entry: string, packs: readonly Pack[]): string[] {
  * `surface/web/breakpoints.ts` became pure leaves off the look modules, and when the team store's
  * empty-dir helper moved into the extension. Raised by three for `bytefly` when the transcript
  * block split its per-tool policy, typed row state and ANSI call rewriting into `policy.ts`,
- * `row-state.ts` and `ansi.ts`, replacing its tool-name sets and escaped-string surgery. Lowered
- * `capability` by one and added `tool-guide` when the advisory hooks split into their own extension.
- * Raised by one for the entries reaching `host/platform.ts`, the one host-platform descriptor that
+ * `row-state.ts` and `ansi.ts`, replacing its tool-name sets and escaped-string surgery. Added
+ * `tool-guide` when the advisory hooks split into their own extension. Raised by one for the entries reaching
+ * `host/platform.ts`, the one host-platform descriptor that
  * replaced the per-extension OS branches and is reached through `host/files.ts`.
  */
 const BASELINE: Readonly<Record<string, number>> = {

@@ -43,7 +43,7 @@ Requires a working [Pi](https://pi.dev) installation. Install one of these five 
 all of them:
 
 ```bash
-pi install npm:@gavin-hu/my-pi-agent         # all four packs in one install — twenty extensions, seven skills and six themes.
+pi install npm:@gavin-hu/my-pi-agent         # all four packs in one install — nineteen extensions, seven skills and six themes.
 pi install npm:@gavin-hu/pi-bytefly          # the alternative itself: the core loop, the shared library and the chrome.
 pi install npm:@gavin-hu/pi-bytefly-code     # browse and review the repository as a page.
 pi install npm:@gavin-hu/pi-bytefly-team     # the board, the cards and the mail between sessions, with the board-triage skill.
@@ -57,8 +57,7 @@ All five carry one version and publish from the same tag. `git` on `PATH` is nee
 `worktree` and `rewind`; `codegraph` on `PATH` is needed by the `code` tool; the round
 (`team`/`card`), the `git` tool and `codebase` reviews need a git repository. Windows, macOS,
 and Linux all work, and CI runs the check suite on each — including Windows-gated real-process
-checks. On Windows, file modes are inherited profile ACLs and PowerShell/cmd commands are asked
-by the capability gate until their grammar exists.
+checks. On Windows, file modes are inherited profile ACLs.
 On a fresh install the bytefly palette and header are the package default, without writing
 your settings; `/bytefly` changes the look, the currency and the other preferences. A new
 project needs no setup command: the session starts with the derived project readiness, and
@@ -73,7 +72,7 @@ prints the full read-only checklist. `pi config` manages extensions and skills.
 
 ## What you get
 
-Twenty extensions, seven packaged skills, and six themes, grouped by the package that ships
+Nineteen extensions, seven packaged skills, and six themes, grouped by the package that ships
 them:
 
 | Package | Its job |
@@ -86,7 +85,7 @@ them:
 
 `@gavin-hu/pi-bytefly` extensions: `serve`, `question`, `todo`, `goal`, `plan`, `subagent`,
 `job`, `pending`, `web-access`, `file-read` (PDF, DOCX, XLSX), `code` (CodeGraph queries), `git`,
-`file-open`, `memory`, `context`, `capability`, `tool-guide`, `bytefly`. Its packaged skills are
+`file-open`, `memory`, `context`, `tool-guide`, `bytefly`. Its packaged skills are
 `init`, `preview`, `delegate`, `next`, and `doctor`; themes are the four seasons — `bytefly-spring`,
 `bytefly-summer`, `bytefly-autumn`, `bytefly-winter` — and the pair `bytefly-cool` and `bytefly-warm`.
 
@@ -110,12 +109,7 @@ Settings live in Pi's `settings.json` and in `bytefly.json` under the agent dire
 project's `.pi/` directory, the project's file over the global one. `/bytefly` opens the
 settings center, which shows the Global and Project layers side by side and takes `s` to
 choose the layer a change writes to; `pi config` switches extensions and
-skills, and `PI_DISABLED_EXTENSIONS` names an extension to skip for a run. Capability's project policy
-in `.pi/bytefly.json` loads only when the project is trusted (`/trust` or `--approve`); its command
-trust grants and denials live in the user `bytefly.json` under `capability.grants` and
-`capability.denials` and apply only to their repository. Trust controls only that policy load: the capability gate is an effect guardrail, not a
-complete permission system or a sandbox, and it still runs in a trusted project; an auto mode does
-not bypass it. The table above links
+skills, and `PI_DISABLED_EXTENSIONS` names an extension to skip for a run. The table above links
 each pack's README, which owns the keys it reads. See [`CHANGELOG.md`](./CHANGELOG.md) for
 release history, and [CONTRIBUTING.md](./CONTRIBUTING.md#compatibility-and-stability) for the
 public contract and the 1.x compatibility policy.
