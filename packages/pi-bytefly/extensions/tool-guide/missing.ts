@@ -128,7 +128,7 @@ export function repair(failure: Failure, platform: NodeJS.Platform): Repair | un
 	if (missing === undefined) return undefined;
 	// 127 is a POSIX shell's answer; Windows' own report a code of their own, so they stand on `isError`.
 	if (missing.shell === "posix" && failure.exitCode !== undefined && failure.exitCode !== 127) return undefined;
-	const command = COMMANDS.find((entry) => entry.name === missing.word || entry.words.includes(missing.word));
+	const command = COMMANDS.find((entry) => entry.name === missing.word);
 	const word = missing.word.replace(/`/g, "'");
 	const sentence =
 		command === undefined

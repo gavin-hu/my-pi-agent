@@ -63,8 +63,16 @@ describe("a program that was never installed", () => {
 		expect(repaired?.install).toBe("brew install jq");
 	});
 
-	test("names a command the register knows by a word rather than by its name", () => {
+	test("matches the exact program name, not a subject word from the register", () => {
 		expect(repair(failed("bash: 7z: command not found"), "darwin")?.install).toBe("brew install p7zip");
+	});
+
+	test("asks the person for a subject word that is not a registered program", () => {
+		for (const word of ["yq", "zip", "unzip", "tar", "rar", "png", "json"]) {
+			const result = repair(failed(`bash: ${word}: command not found`), "darwin");
+			expect(result?.install, word).toBeUndefined();
+			expect(result?.text, word).toContain("Ask the person for the install line");
+		}
 	});
 });
 
