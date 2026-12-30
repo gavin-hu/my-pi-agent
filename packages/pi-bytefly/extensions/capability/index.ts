@@ -10,7 +10,8 @@
  * brief, retained to its newest copy; advisory tool guidance lives in `tool-guide`.
  */
 
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { createHash } from "node:crypto";
+import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine, stripControlChars } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { ENV_CAPABILITY_PROFILE, isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
 import { retainNewest } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
@@ -54,7 +55,8 @@ import {
 import { decisionLine, decisionRecords, resolveDecision } from "./decisions.ts";
 import { explainCommand, formatExplanation } from "./explain.ts";
 import { capabilityMode, type CapabilityProfile, type CapabilityRule } from "./profile.ts";
-import { existsIn, scopeResolver, temporaryIn } from "./shell/scope.ts";
+import { restorableIn } from "./shell/restorable.ts";
+import { existsIn, protectedIn, scopeResolver, temporaryIn } from "./shell/scope.ts";
 
 export { existsIn, temporaryIn };
 
@@ -68,7 +70,17 @@ export const CAPABILITY_ASK_ENTRY = "capability-ask";
 export const CAPABILITY_PROFILE_ENTRY = "capability-profile";
 
 /** The command's words, besides asking for the state. */
-const VERBS = ["on", "off", "status", "profile", "explain", "grants", "revoke"] as const;
+const VERBS = ["on", "off", "status", "profile", "explain", "grants", "revoke", "pending", "approve"] as const;
+
+/** One headless ask recorded so a later `/capability approve` can answer it. */
+interface PendingAsk {
+	id: string;
+	subject: string;
+	why: string;
+	key?: string;
+	selector?: Readonly<Record<string, unknown>>;
+	prefix?: string;
+}
 
 const PROFILE_SETTINGS: ReadonlySet<string> = new Set(["workspace", "strict", "off"]);
 
@@ -118,11 +130,21 @@ export default function capability(pi: ExtensionAPI): void {
 	let profileEnvSaved = false;
 	let previousProfileEnv: string | undefined;
 	let sessionActive = false;
-	const sessionPaths = (root: string) => ({
-		root,
-		scope: scopeResolver({ root, platform: process.platform }),
-		exists: existsIn(root, process.platform),
-	});
+	/** Headless asks waiting for `/capability approve`, cleared on session start and shutdown. */
+	let pending: PendingAsk[] = [];
+	const sessionPaths = (root: string) => {
+		const repoRoot = capabilityRepoRoot(root);
+		const platform = process.platform;
+		return {
+			root,
+			repoRoot,
+			scope: scopeResolver({ root, repoRoot, platform }),
+			exists: existsIn(root, platform),
+			repoExists: existsIn(repoRoot, platform, repoRoot),
+			isProtected: protectedIn({ root, repoRoot, platform, agentDir: getAgentDir() }),
+			restorable: restorableIn({ root, platform }),
+		};
+	};
 	/** The session's scope resolver and script check, cached until its root changes. */
 	let cachedPaths: ReturnType<typeof sessionPaths> | undefined;
 	const pathsFor = (root: string) => {
@@ -152,10 +174,14 @@ export default function capability(pi: ExtensionAPI): void {
 		const mode = capabilityMode({
 			profile: active,
 			root,
+			repoRoot: paths.repoRoot,
 			platform: process.platform,
 			rules,
 			scope: paths.scope,
 			exists: paths.exists,
+			repoExists: paths.repoExists,
+			restorable: paths.restorable,
+			isProtected: paths.isProtected,
 		});
 		cachedMode = { profile: active, root, rules, paths, mode };
 		return mode;
@@ -267,6 +293,7 @@ export default function capability(pi: ExtensionAPI): void {
 		cachedMode = undefined;
 		policyTable = buildPolicyTable(collectPolicyContributions(pi));
 		askGate = undefined;
+		pending = [];
 		claimGate();
 		restoreBranchProfile(ctx);
 	});
@@ -281,6 +308,7 @@ export default function capability(pi: ExtensionAPI): void {
 		stopGate?.();
 		stopGate = undefined;
 		askGate?.clear();
+		pending = [];
 		restoreProfileEnv();
 		environment.reset();
 		cachedPaths = undefined;
@@ -302,10 +330,18 @@ export default function capability(pi: ExtensionAPI): void {
 		const verdict = policy.verdict(event.toolName, event.input);
 		if (verdict.tier === "allow") return undefined;
 		if (verdict.tier === "deny") return { block: true, reason: `${verdict.prefix ?? ""}${verdict.why}` };
-		const declined = await ask().allow(ctx, subjectOf(event.toolName, event.input), verdict);
+		const subject = subjectOf(event.toolName, event.input);
+		const declined = await ask().allow(ctx, subject, verdict);
 		if (declined === undefined) return undefined;
-		const hint = !ctx.hasUI && verdict.hint !== undefined ? `\n${verdict.hint}` : "";
-		return { block: true, reason: `${verdict.prefix ?? ""}${declined}${hint}` };
+		if (!ctx.hasUI) {
+			const recorded = recordPending(pending, subject, verdict);
+			const hint = verdict.hint !== undefined ? `\n${verdict.hint}` : "";
+			return {
+				block: true,
+				reason: `${verdict.prefix ?? ""}${declined}${hint}\nPending approval ${recorded.id}: the human can run \`/capability pending\` then \`/capability approve ${recorded.id}\`.`,
+			};
+		}
+		return { block: true, reason: `${verdict.prefix ?? ""}${declined}` };
 	});
 
 	// The index is one message per session, so the model has the policy and environment before it
@@ -330,16 +366,26 @@ export default function capability(pi: ExtensionAPI): void {
 
 	pi.registerCommand("capability", {
 		description:
-			"What this session can do: `/capability` prints the profile and index, `profile [workspace|strict|off]` changes it, `explain <command>` reads a command's effects, `grants` lists repository grants and denials plus session decisions with short ids, `revoke <short-id>` removes one, and `on`/`off` stay as compatibility verbs.",
+			"What this session can do: `/capability` prints the profile and index, `profile [workspace|strict|off]` changes it, `explain <command>` reads a command's effects, `grants` lists repository grants and denials plus session decisions with short ids, `revoke <short-id>` removes one, `pending` lists headless asks waiting for approval, `approve <id> [repo]` answers one, and `on`/`off` stay as compatibility verbs.",
 		getArgumentCompletions: (prefix) => {
 			const space = prefix.search(/\s/);
 			if (space >= 0) {
 				const verb = prefix.slice(0, space).toLowerCase();
-				if (verb !== "revoke") return null;
 				const arg = prefix
 					.slice(space + 1)
 					.trim()
 					.toLowerCase();
+				if (verb === "approve") {
+					if (arg.includes(" ")) return null;
+					const matches = pending.filter((entry) => entry.id.startsWith(arg));
+					return matches.length > 0
+						? matches.map((entry) => ({
+								value: entry.id,
+								label: `${entry.id}  ${entry.subject.replace(/\n/g, " ")}`,
+							}))
+						: null;
+				}
+				if (verb !== "revoke") return null;
 				if (arg.includes(" ")) return null;
 				const root = effectiveCwdOf({ cwd: process.cwd() });
 				const state = loadCapabilityState(root);
@@ -391,11 +437,15 @@ export default function capability(pi: ExtensionAPI): void {
 				const explanation = explainCommand(rest, {
 					profile: active,
 					root,
+					repoRoot: paths.repoRoot,
 					platform: process.platform,
 					shell: preferredShell(process.platform),
 					rules,
 					scope: paths.scope,
 					exists: paths.exists,
+					repoExists: paths.repoExists,
+					restorable: paths.restorable,
+					isProtected: paths.isProtected,
 				});
 				ctx.ui.notify(`${rest}\n${formatExplanation(explanation)}`, "info");
 				return;
@@ -467,9 +517,75 @@ export default function capability(pi: ExtensionAPI): void {
 					ctx.ui.notify(`capability: could not revoke ${rest}: ${message}`, "warning");
 				}
 				return;
+			} else if (verb === "pending") {
+				if (pending.length === 0) {
+					ctx.ui.notify("capability: no pending approvals.", "info");
+				} else {
+					const lines = pending.map(
+						(entry) => `pending   ${entry.id}  ${entry.subject.replace(/\n/g, " ")} — ${entry.why}`,
+					);
+					ctx.ui.notify(lines.join("\n"), "info");
+				}
+				return;
+			} else if (verb === "approve") {
+				const [query = "", ...flags] = rest.split(/\s+/).filter((part) => part !== "");
+				if (query === "") {
+					ctx.ui.notify("`/capability approve` needs a pending id.", "warning");
+					return;
+				}
+				const lower = query.toLowerCase();
+				const exact = pending.filter((entry) => entry.id.toLowerCase() === lower);
+				const matches = exact.length > 0 ? exact : pending.filter((entry) => entry.id.startsWith(lower));
+				if (matches.length !== 1) {
+					ctx.ui.notify(
+						matches.length === 0
+							? `capability: no pending approval named "${query}".`
+							: `capability: "${query}" matches more than one pending approval — use a longer id.`,
+						"warning",
+					);
+					return;
+				}
+				const entry = matches[0] as PendingAsk;
+				const wantRepo = flags.includes("repo");
+				try {
+					if (!wantRepo && entry.key !== undefined) {
+						pi.appendEntry(CAPABILITY_ASK_ENTRY, { key: entry.key });
+					} else {
+						if (entry.selector === undefined) {
+							ctx.ui.notify(
+								`capability: pending ${entry.id} has no selector to store as a repository grant — approve it interactively instead.`,
+								"warning",
+							);
+							return;
+						}
+						const root = effectiveCwdOf(ctx);
+						const grant = grantForVerdict(
+							{
+								tier: "ask",
+								why: entry.why,
+								selector: entry.selector,
+								...(entry.key === undefined ? {} : { key: entry.key }),
+								...(entry.prefix === undefined ? {} : { prefix: entry.prefix }),
+							},
+							capabilityRepoRoot(root),
+						);
+						if (grant === undefined) {
+							ctx.ui.notify(`capability: pending ${entry.id} cannot be stored as a repository grant.`, "warning");
+							return;
+						}
+						addCapabilityGrant(grant);
+						refreshConfig(root, projectTrustedOf(ctx));
+					}
+					pending = pending.filter((candidate) => candidate.id !== entry.id);
+					ctx.ui.notify(`capability: approved ${entry.id} (${entry.subject.replace(/\n/g, " ")}).`, "info");
+				} catch (error) {
+					const message = error instanceof Error ? error.message : String(error);
+					ctx.ui.notify(`capability: could not approve ${entry.id}: ${message}`, "warning");
+				}
+				return;
 			} else if (verb !== "" && verb !== "status") {
 				ctx.ui.notify(
-					`\`/capability\` takes on, off, status, profile, explain, grants or revoke — not "${verb}".`,
+					`\`/capability\` takes on, off, status, profile, explain, grants, revoke, pending or approve — not "${verb}".`,
 					"warning",
 				);
 				return;
@@ -477,6 +593,26 @@ export default function capability(pi: ExtensionAPI): void {
 			ctx.ui.notify(statusBrief(await briefFor(ctx)), "info");
 		},
 	});
+}
+
+/** Record one headless ask so `/capability approve` can answer it; repeated calls share one entry. */
+function recordPending(pending: PendingAsk[], subject: string, verdict: Verdict): PendingAsk {
+	const id = createHash("sha256")
+		.update(`${subject}|${verdict.key ?? ""}|${verdict.why}|${JSON.stringify(verdict.selector ?? null)}`)
+		.digest("hex")
+		.slice(0, 8);
+	const existing = pending.find((entry) => entry.id === id);
+	if (existing !== undefined) return existing;
+	const entry: PendingAsk = {
+		id,
+		subject,
+		why: verdict.why,
+		...(verdict.key === undefined ? {} : { key: verdict.key }),
+		...(verdict.selector === undefined ? {} : { selector: verdict.selector }),
+		...(verdict.prefix === undefined ? {} : { prefix: verdict.prefix }),
+	};
+	pending.push(entry);
+	return entry;
 }
 
 /** Whether project-local capability policy may load; an older host without the probe stays trusted. */

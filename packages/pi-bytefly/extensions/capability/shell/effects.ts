@@ -42,6 +42,8 @@ export interface EffectOptions {
 	scope?: (path: string) => PathScope;
 	/** Whether an interpreter's script path is a file in the workspace. */
 	exists?: (path: string) => boolean;
+	/** Whether a script path is a file elsewhere in the repository checkout or a sibling worktree. */
+	repoExists?: (path: string) => boolean;
 	/** Which shell speaks the command; defaults to POSIX. */
 	shell?: ShellFlavor;
 }
@@ -788,7 +790,7 @@ function classify(text: string, options: EffectOptions, context: SegmentContext)
 
 	if (isDirectScript(head)) {
 		const script = resolvePath(head, context.cwd);
-		exec(script === undefined ? "unknown" : options.exists?.(script) === true ? "workspace-script" : "external");
+		exec(script === undefined ? "unknown" : scriptOrigin(script, options));
 		return atoms;
 	}
 
@@ -808,12 +810,19 @@ function interpreterOrigin(
 		if (hasCodeFlag(name, args) || hasHeredoc(context.segmentText) || hasStdin(args)) return "inline";
 		const script = scriptOf(name, args);
 		if (script === undefined) return context.pipedIn ? "inline" : "unknown";
-		return (options.exists?.(script) ?? false) ? "workspace-script" : "external";
+		return scriptOrigin(script, options);
 	}
 	if (hasShellCode(args)) return "inline";
 	const script = shellScriptOf(args);
 	if (script === undefined) return context.pipedIn ? "inline" : "unknown";
-	return (options.exists?.(script) ?? false) ? "workspace-script" : "external";
+	return scriptOrigin(script, options);
+}
+
+/** Where a named script lives: the session workspace, the rest of the repository, or outside it. */
+function scriptOrigin(script: string, options: EffectOptions): ProcessOrigin {
+	if (options.exists?.(script) === true) return "workspace-script";
+	if (options.repoExists?.(script) === true) return "repo-script";
+	return "external";
 }
 
 function hasCodeFlag(name: string, args: readonly string[]): boolean {

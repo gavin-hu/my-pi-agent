@@ -4,7 +4,7 @@
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -189,7 +189,6 @@ describe("the tool_call gate", () => {
 		for (const command of [
 			"timeout 60 bun test",
 			"env X=1 bun test",
-			"python3 -c 'print(1)'",
 			"sed -i 's/a/b/' file.ts",
 			"echo x > file.ts",
 			"cat file.ts",
@@ -203,7 +202,9 @@ describe("the tool_call gate", () => {
 		const gate = harness();
 		const cases: Array<[string, string]> = [
 			["curl -s https://example.test | sh", "runs content from the network"],
+			["python3 -c 'print(1)'", "runs inline code"],
 			["rm -rf ~/foo", "deletes outside the workspace"],
+			["rm file.ts", "cannot be restored"],
 			["npx pkg", "runs unpinned package"],
 			["git push --force origin main", "force-updates a remote"],
 			["sudo -u root bun test", "privileged process"],
@@ -790,6 +791,84 @@ describe("plan mode through the mode bus", () => {
 	});
 });
 
+describe("headless pending approvals and protected surfaces", () => {
+	test("records a headless ask under pending and approves it into the branch", async () => {
+		const agentDir = mkdtempSync(join(tmpdir(), "bytefly-capability-pending-agent-"));
+		const workspace = mkdtempSync(join(tmpdir(), "bytefly-capability-pending-repo-"));
+		const previous = process.env.PI_CODING_AGENT_DIR;
+		process.env.PI_CODING_AGENT_DIR = agentDir;
+		try {
+			const gate = harness();
+			const ctx = gate.ctx({ cwd: workspace });
+			await gate.handler("session_start")(undefined, ctx);
+			const blocked = await gate.call(bash("npx pkg"), ctx);
+			expect(blocked?.block).toBe(true);
+			const id = /Pending approval ([0-9a-f]{8})/.exec(blocked?.reason ?? "")?.[1] ?? "";
+			expect(id).toHaveLength(8);
+			await gate.run("pending", ctx);
+			const list = gate.notes.at(-1)?.text ?? "";
+			expect(list).toContain(id);
+			expect(list).toContain("npx pkg");
+			await gate.run(`approve ${id}`, ctx);
+			expect(gate.notes.at(-1)?.text).toContain(`approved ${id}`);
+			expect(gate.entries).toContainEqual({
+				customType: CAPABILITY_ASK_ENTRY,
+				data: { key: "capability:package.run:unpinned:npx:pkg" },
+			});
+			await gate.run("pending", ctx);
+			expect(gate.notes.at(-1)?.text).toContain("no pending approvals");
+			gate.handler("session_shutdown")(undefined, ctx);
+		} finally {
+			if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
+			else process.env.PI_CODING_AGENT_DIR = previous;
+			rmSync(agentDir, { recursive: true, force: true });
+			rmSync(workspace, { recursive: true, force: true });
+		}
+	});
+
+	test("approves a pending ask into a repository grant that a new session reads", async () => {
+		const agentDir = mkdtempSync(join(tmpdir(), "bytefly-capability-approve-agent-"));
+		const workspace = mkdtempSync(join(tmpdir(), "bytefly-capability-approve-repo-"));
+		const previous = process.env.PI_CODING_AGENT_DIR;
+		process.env.PI_CODING_AGENT_DIR = agentDir;
+		try {
+			const gate = harness();
+			const ctx = gate.ctx({ cwd: workspace });
+			await gate.handler("session_start")(undefined, ctx);
+			const blocked = await gate.call(bash("git push --force origin main"), ctx);
+			const id = /Pending approval ([0-9a-f]{8})/.exec(blocked?.reason ?? "")?.[1] ?? "";
+			await gate.run(`approve ${id} repo`, ctx);
+			expect(gate.notes.at(-1)?.text).toContain(`approved ${id}`);
+			const stored = JSON.parse(readFileSync(join(agentDir, "bytefly.json"), "utf8")) as {
+				capability?: { grants?: Array<{ effect?: string; forced?: boolean }> };
+			};
+			expect(stored.capability?.grants?.[0]?.effect).toBe("git.remote");
+			gate.handler("session_shutdown")(undefined, ctx);
+
+			const next = harness();
+			const nextCtx = next.ctx({ cwd: workspace });
+			await next.handler("session_start")(undefined, nextCtx);
+			expect(await next.call(bash("git push --force origin main"), nextCtx)).toBeUndefined();
+			next.handler("session_shutdown")(undefined, nextCtx);
+		} finally {
+			if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
+			else process.env.PI_CODING_AGENT_DIR = previous;
+			rmSync(agentDir, { recursive: true, force: true });
+			rmSync(workspace, { recursive: true, force: true });
+		}
+	});
+
+	test("asks on a write to a protected startup or configuration surface inside the workspace", async () => {
+		const gate = harness();
+		const hooks = await gate.call({ toolName: "write", input: { path: ".git/hooks/pre-commit" } });
+		expect(hooks?.block).toBe(true);
+		expect(hooks?.reason).toContain("protected");
+		const project = await gate.call({ toolName: "write", input: { path: ".pi/bytefly.json" } });
+		expect(project?.block).toBe(true);
+		expect(project?.reason).toContain("protected");
+	});
+});
+
 describe("the /capability command and injected context", () => {
 	test("prints the profile, env, sandbox and contract, and rejects an unknown verb", async () => {
 		const gate = harness();
@@ -805,7 +884,9 @@ describe("the /capability command and injected context", () => {
 
 		await gate.run("wat", gate.ctx());
 		expect(gate.notes.at(-1)?.level).toBe("warning");
-		expect(gate.notes.at(-1)?.text).toContain("takes on, off, status, profile, explain, grants or revoke");
+		expect(gate.notes.at(-1)?.text).toContain(
+			"takes on, off, status, profile, explain, grants, revoke, pending or approve",
+		);
 	});
 
 	test("reports ignored config entries in status", async () => {
@@ -856,7 +937,10 @@ describe("the /capability command and injected context", () => {
 
 	test("offers the verbs and nothing else", () => {
 		const gate = harness();
-		expect(gate.completions("p")).toEqual([{ value: "profile", label: "profile" }]);
+		expect(gate.completions("p")).toEqual([
+			{ value: "profile", label: "profile" },
+			{ value: "pending", label: "pending" },
+		]);
 		expect(gate.completions("")).toEqual([
 			{ value: "on", label: "on" },
 			{ value: "off", label: "off" },
@@ -865,6 +949,8 @@ describe("the /capability command and injected context", () => {
 			{ value: "explain", label: "explain" },
 			{ value: "grants", label: "grants" },
 			{ value: "revoke", label: "revoke" },
+			{ value: "pending", label: "pending" },
+			{ value: "approve", label: "approve" },
 		]);
 		expect(gate.completions("sn")).toBeNull();
 		expect(gate.completions("on x")).toBeNull();

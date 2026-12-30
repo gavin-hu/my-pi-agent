@@ -237,7 +237,7 @@ export const BASE_SETTING_ROWS: readonly SettingDescriptor[] = [
 		group: "Session",
 		label: "Capability profile",
 		description:
-			"How risky shell effects are handled: workspace allows ordinary development commands and asks about outside writes, unpinned packages and network code; strict asks before any write, process or network call; off stops the gate. An effect guardrail, not a permission system or sandbox: project trust and auto mode do not bypass it, and a project value can only tighten.",
+			"How effects are handled: workspace runs reversible edits in the workspace and asks about deletes without recoverability evidence, unreviewed code, off-machine effects, protected surfaces and writes outside the workspace; strict asks before any write, process or network call; off stops the gate. An effect guardrail, not a permission system or sandbox: project trust and auto mode do not bypass it, and a project value can only tighten.",
 		source: "bytefly",
 		kind: "enum",
 		fallback: "workspace",

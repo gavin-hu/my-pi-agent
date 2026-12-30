@@ -125,12 +125,21 @@ add `price.rates` entries for another `provider/model` key.
 
 The capability gate is on by default and is a policy over effects: an effect-based guardrail, not a
 complete permission system and not a sandbox. A shell command is
-read into its effects — paths written or deleted, processes and where their code came from, unpinned
-packages (including the package spec), network egress, remote force pushes, destructive git verbs,
-whole-disk walks and the command bodies `find -exec` runs — and the `workspace` profile allows
-ordinary development commands (`python -c`, `sed -i`, workspace redirection, `timeout`/`env` wrappers)
-while asking about the risky effects. `strict` asks before any write, process or network call; `off`
-stops the gate. Project trust controls only whether `.pi/bytefly.json` loads, and the project layer
+read into its effects — paths written or deleted with their scope (`workspace`, `checkout` for the
+rest of the repository outside this worktree, `temp`, `system`, `outside`, `secret`), processes and
+where their code came from (`program`, `workspace-script`, `repo-script`, `inline`, `external`,
+`remote-content`, `unknown`), unpinned packages (including the package spec), network egress, remote
+force pushes, destructive git verbs, whole-disk walks and the command bodies `find -exec` runs — and
+derives consequence facts (irreversible, egress, opaque, escalated, broad) beside the scope. The
+`workspace` profile runs reversible work in the workspace and temp plainly (`sed -i`, workspace
+redirection, `timeout`/`env` wrappers, reviewed programs and scripts) and asks for anything
+irreversible (a delete without git recoverability evidence, destructive git), off-machine
+(`net.write`, forced pushes, remote content), opaque (`python -c`, external scripts, unpinned
+packages, unknown commands), privileged, whole-disk, off-workspace, or on a protected surface.
+Secret paths and protected surfaces (agent configuration, shell startup files, project `.pi`
+documents, git hooks and config) stay at ask even under an allow rule; other rules and repository
+grants may loosen a fact and carry the selector's scope. `strict` asks before any write, process or
+network call; `off` stops the gate. Project trust controls only whether `.pi/bytefly.json` loads, and the project layer
 may only tighten a profile or add ask/deny rules: a trusted project does not disable the gate, and no
 auto mode bypasses it. Write and edit calls are judged by their path's scope, MCP tools by their own
 annotations and schema, and a child session inherits the active profile through its environment
@@ -141,14 +150,17 @@ rule can name the target, or no; a session answer is keyed to the concrete targe
 digest when the target is unknown, dynamic, hostless or inline code, so one answer does not authorize
 or deny a whole class, and old coarse keys simply ask again. A session answer lives on the branch, a
 repository allow or denial lives in the user document, and both are revocable. Headless runs fail
-closed and name the rule to add. Pi's own configuration and record files under the agent
-directory are ordinary outside paths; only its credential stores (`auth.json`, `mcp-auth.json` and
-WeChat credentials) remain sensitive. `/capability` prints the profile and index,
+closed, name the rule to add, and record the ask under `/capability pending`, where
+`/capability approve <id> [repo]` answers it with a session or repository grant. Pi's own record
+files under the agent directory stay ordinary outside paths; only its credential stores
+(`auth.json`, `mcp-auth.json` and WeChat credentials) are sensitive, and writes to agent
+configuration are protected. `/capability` prints the profile and index,
 `/capability profile workspace|strict|off` changes the session, `/capability explain <command>`
 explains a command without running it and names the deciding atom, session key and selector,
 `/capability grants` lists repository grants and denials (with a short id, selector summary,
 repository and creation time) plus active session allowances and denials, and
-`/capability revoke <short-id>` removes any of them with short-id completion; `on` and `off` remain
+`/capability revoke <short-id>` removes any of them with short-id completion, `/capability pending`
+lists headless asks and `/capability approve <id> [repo]` answers one; `on` and `off` remain
 compatibility verbs, and `snippets` still answers with a legacy no-op warning although it is no
 longer listed. Malformed rules, grants, denials or profile values are dropped and reported by
 `/capability status` instead of disappearing silently. Each session's prompt carries the capability

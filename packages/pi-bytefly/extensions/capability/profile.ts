@@ -8,6 +8,9 @@
 import { createHash } from "node:crypto";
 import {
 	atomLabel,
+	effectConsequences,
+	factNames,
+	type ConsequenceFacts,
 	type EffectAtom,
 	type PathScope,
 	type ProcessOrigin,
@@ -45,6 +48,47 @@ export interface PathIdentityOptions {
 	platform?: NodeJS.Platform;
 	/** The command text, when a session key needs a digest because the atom has no concrete target. */
 	command?: string;
+	/** Recoverability evidence for a delete target; absent means no evidence. */
+	restorable?: (path: string) => boolean;
+	/** Whether a path is on a protected startup or configuration surface. */
+	isProtected?: (path: string) => boolean;
+}
+
+/** What consequence derivation reads from its environment. */
+export interface ConsequenceContext {
+	root: string;
+	platform: NodeJS.Platform;
+	restorable?: (path: string) => boolean;
+	isProtected?: (path: string) => boolean;
+}
+
+/** The consequence facts of one atom plus whether its path is protected. */
+export interface AtomConsequences extends ConsequenceFacts {
+	protected: boolean;
+}
+
+/** The consequence facts of an atom, with environment evidence applied to file writes and deletes. */
+export function consequenceOf(atom: EffectAtom, context: ConsequenceContext): AtomConsequences {
+	const facts: AtomConsequences = { ...effectConsequences(atom), protected: false };
+	if (atom.kind !== "fs.write" && atom.kind !== "fs.delete") return facts;
+	if (context.isProtected?.(atom.path) === true) facts.protected = true;
+	if (atom.kind === "fs.delete" && context.restorable?.(atom.path) === true) facts.irreversible = false;
+	return facts;
+}
+
+/** The sentence labels for one atom's facts, including the scope-derived floors. */
+export function factLabelsOf(atom: EffectAtom, facts: AtomConsequences): string[] {
+	const labels = factNames(facts);
+	if (facts.protected) labels.push("protected");
+	if ((atom.kind === "fs.read" || atom.kind === "fs.write" || atom.kind === "fs.delete") && atom.scope === "secret")
+		labels.push("secret");
+	return labels;
+}
+
+/** Whether an atom is held at least at ask by a floor no rule can lower. */
+function floored(atom: EffectAtom, facts: AtomConsequences): boolean {
+	if (facts.protected) return true;
+	return (atom.kind === "fs.read" || atom.kind === "fs.write" || atom.kind === "fs.delete") && atom.scope === "secret";
 }
 
 /** One configured rule: a tier for the atoms that match every stated selector. */
@@ -81,6 +125,8 @@ export interface CapabilityProfileOptions {
 	profile: CapabilityProfile;
 	/** The session's active workspace root. */
 	root: string;
+	/** The repository family root; enables the `checkout` scope when different from `root`. */
+	repoRoot?: string;
 	platform?: NodeJS.Platform;
 	/** Configured rules; project rules are merged tighten-only by the config loader. */
 	rules?: readonly CapabilityRule[];
@@ -88,6 +134,12 @@ export interface CapabilityProfileOptions {
 	scope?: (path: string) => PathScope;
 	/** Script-existence override, for fixtures. */
 	exists?: (path: string) => boolean;
+	/** Repo-boundary script lookup, for `repo-script` provenance. */
+	repoExists?: (path: string) => boolean;
+	/** Recoverability evidence for a delete target; absent means no evidence. */
+	restorable?: (path: string) => boolean;
+	/** Whether a path is on a protected startup or configuration surface. */
+	isProtected?: (path: string) => boolean;
 }
 
 /** Whether a configured rule matches one effect atom. */
@@ -131,15 +183,18 @@ export function ruleMatches(rule: CapabilityRule, atom: EffectAtom, options: Pat
 	}
 }
 
-/** The default tier of one atom under a profile. */
-export function defaultTier(profile: CapabilityProfile, atom: EffectAtom): Tier {
+/** The default tier of one atom under a profile: facts first, scope second. */
+export function defaultTier(
+	profile: CapabilityProfile,
+	atom: EffectAtom,
+	context: ConsequenceContext = { root: process.cwd(), platform: process.platform },
+): Tier {
 	if (profile === "strict") {
 		switch (atom.kind) {
 			case "fs.read":
 				return atom.scope === "workspace" || atom.scope === "temp" || atom.scope === "system" ? "allow" : "ask";
 			case "fs.write":
 			case "fs.delete":
-				return "ask";
 			case "process.exec":
 			case "package.run":
 			case "net.read":
@@ -151,28 +206,29 @@ export function defaultTier(profile: CapabilityProfile, atom: EffectAtom): Tier 
 				return "ask";
 		}
 	}
+	if (atom.kind === "fs.read") return atom.scope === "secret" ? "ask" : "allow";
+	const facts = consequenceOf(atom, context);
+	if (floored(atom, facts)) return "ask";
+	if (atom.kind === "fs.write" || atom.kind === "fs.delete") {
+		if (facts.irreversible) return "ask";
+		return atom.scope === "workspace" || atom.scope === "temp" ? "allow" : "ask";
+	}
+	if (facts.egress || facts.opaque || facts.escalated || facts.broad) return "ask";
 	switch (atom.kind) {
-		case "fs.read":
-			return atom.scope === "secret" ? "ask" : "allow";
-		case "fs.write":
-		case "fs.delete":
-			return atom.scope === "workspace" || atom.scope === "temp" ? "allow" : "ask";
 		case "process.exec":
-			if (atom.privileged === true) return "ask";
-			return atom.origin === "program" || atom.origin === "inline" || atom.origin === "workspace-script"
-				? "allow"
-				: "ask";
+			return "allow";
 		case "package.run":
-			return atom.pinned ? "allow" : "ask";
+			return "allow";
 		case "net.read":
 			return "allow";
 		case "net.write":
 			return "ask";
 		case "git.remote":
-			return atom.forced === true ? "ask" : "allow";
+			return "allow";
 		case "git.destructive":
 			return "ask";
 		case "resource.walk":
+			return "ask";
 		case "unknown":
 			return "ask";
 	}
@@ -185,6 +241,8 @@ function fileClause(verb: "reads" | "writes" | "deletes", scope: PathScope): str
 			return `The command ${verb} a sensitive path.`;
 		case "workspace":
 			return `The command ${verb} the workspace.`;
+		case "checkout":
+			return `The command ${verb} the repository outside this worktree.`;
 		case "temp":
 			return `The command ${verb} a temporary file.`;
 		case "system":
@@ -195,13 +253,17 @@ function fileClause(verb: "reads" | "writes" | "deletes", scope: PathScope): str
 }
 
 /** The sentence a profile uses when no configured rule supplied one. */
-function defaultClause(atom: EffectAtom): string {
+function defaultClause(atom: EffectAtom, facts: AtomConsequences): string {
 	switch (atom.kind) {
 		case "fs.read":
 			return fileClause("reads", atom.scope);
 		case "fs.write":
+			if (facts.protected) return "The command writes a protected startup or configuration surface.";
 			return fileClause("writes", atom.scope);
 		case "fs.delete":
+			if (facts.protected) return "The command deletes a protected startup or configuration surface.";
+			if (facts.irreversible && (atom.scope === "workspace" || atom.scope === "temp"))
+				return "The command deletes a path that cannot be restored.";
 			return fileClause("deletes", atom.scope);
 		case "process.exec":
 			if (atom.privileged === true) return "The command runs a privileged process.";
@@ -329,11 +391,19 @@ export function verdictForAtoms(
 	rules: readonly CapabilityRule[] = [],
 	options: PathIdentityOptions = {},
 ): Verdict {
+	const context: ConsequenceContext = {
+		root: options.root ?? process.cwd(),
+		platform: options.platform ?? process.platform,
+		...(options.restorable === undefined ? {} : { restorable: options.restorable }),
+		...(options.isProtected === undefined ? {} : { isProtected: options.isProtected }),
+	};
 	let worst: Tier = "allow";
 	let deciding: EffectAtom | undefined;
 	let decidingClause = `The command's effects fit the ${profile} profile.`;
 	let decidingRule: string | undefined;
+	let decidingFacts: readonly string[] | undefined;
 	for (const atom of atoms) {
+		const facts = consequenceOf(atom, context);
 		const matched = rules.filter((rule) => ruleMatches(rule, atom, options));
 		let tier: Tier;
 		let clause: string;
@@ -344,17 +414,20 @@ export function verdictForAtoms(
 				if (TIER_ORDER[rule.tier] > TIER_ORDER[best.tier]) best = rule;
 			}
 			tier = best.tier;
-			clause = best.clause ?? defaultClause(atom);
+			// Secret paths and protected surfaces keep their floor even under an allow rule.
+			if (tier === "allow" && floored(atom, facts)) tier = "ask";
+			clause = best.clause ?? defaultClause(atom, facts);
 			ruleId = best.ruleId;
 		} else {
-			tier = defaultTier(profile, atom);
-			clause = defaultClause(atom);
+			tier = defaultTier(profile, atom, context);
+			clause = defaultClause(atom, facts);
 		}
 		if (TIER_ORDER[tier] > TIER_ORDER[worst] || (deciding === undefined && tier !== "allow")) {
 			worst = tier;
 			deciding = atom;
 			decidingClause = clause;
 			decidingRule = ruleId;
+			decidingFacts = factLabelsOf(atom, facts);
 		}
 	}
 	const effects = atoms.map(atomLabel);
@@ -368,6 +441,7 @@ export function verdictForAtoms(
 		tier: worst,
 		why: decidingClause,
 		...(deciding === undefined ? {} : { key: atomKey(deciding, options.command), deciding: atomLabel(deciding) }),
+		...(decidingFacts === undefined ? {} : { facts: decidingFacts }),
 		effects,
 		...(decidingRule === undefined ? {} : { ruleId: decidingRule }),
 		...(selector === undefined ? {} : { selector }),
@@ -394,14 +468,31 @@ export function judgeCommand(
 	options: CapabilityProfileOptions & { shell?: ShellFlavor },
 ): CommandDecision {
 	const platform = options.platform ?? process.platform;
-	const scope = options.scope ?? scopeResolver({ root: options.root, platform });
+	const scope =
+		options.scope ??
+		scopeResolver({
+			root: options.root,
+			...(options.repoRoot === undefined ? {} : { repoRoot: options.repoRoot }),
+			platform,
+		});
 	const exists = options.exists ?? existsIn(options.root, platform);
 	const rules = options.rules ?? [];
-	const atoms = effectsOf(command, { scope, exists, shell: options.shell ?? "posix" });
+	const atoms = effectsOf(command, {
+		scope,
+		exists,
+		...(options.repoExists === undefined ? {} : { repoExists: options.repoExists }),
+		shell: options.shell ?? "posix",
+	});
 	const verdict: Verdict =
 		atoms.length === 0
 			? { tier: "allow", why: `The command has no effects under the ${options.profile} profile.`, effects: [] }
-			: verdictForAtoms(atoms, options.profile, rules, { root: options.root, platform, command });
+			: verdictForAtoms(atoms, options.profile, rules, {
+					root: options.root,
+					platform,
+					command,
+					...(options.restorable === undefined ? {} : { restorable: options.restorable }),
+					...(options.isProtected === undefined ? {} : { isProtected: options.isProtected }),
+				});
 	return { atoms, verdict };
 }
 
@@ -465,7 +556,13 @@ function mcpVerdict(toolName: string, tool: ToolInfo | undefined, profile: Capab
 /** Build the policy mode for one profile over one session workspace. */
 export function capabilityMode(options: CapabilityProfileOptions): Mode {
 	const platform = options.platform ?? process.platform;
-	const scope = options.scope ?? scopeResolver({ root: options.root, platform });
+	const scope =
+		options.scope ??
+		scopeResolver({
+			root: options.root,
+			...(options.repoRoot === undefined ? {} : { repoRoot: options.repoRoot }),
+			platform,
+		});
 	const exists = options.exists ?? existsIn(options.root, platform);
 	const rules = options.rules ?? [];
 	const tiers =
@@ -501,6 +598,8 @@ export function capabilityMode(options: CapabilityProfileOptions): Mode {
 				return verdictForAtoms([{ kind: "fs.write", path, scope: scope(path) }], options.profile, rules, {
 					root: options.root,
 					platform,
+					...(options.restorable === undefined ? {} : { restorable: options.restorable }),
+					...(options.isProtected === undefined ? {} : { isProtected: options.isProtected }),
 				});
 			const command = shellCommandOf(toolName, input);
 			if (command === undefined) return undefined;

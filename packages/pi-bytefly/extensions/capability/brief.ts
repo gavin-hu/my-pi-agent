@@ -22,7 +22,7 @@ export function contractText(): string {
 	return [
 		"Capabilities: use a tool before a shell command.",
 		"",
-		"policy   risky effects ask first; ordinary workspace commands run plainly.",
+		"policy   reversible edits in this workspace run plainly; deletes, off-machine, unreviewed code and protected surfaces ask first.",
 		"escape   /capability profile [workspace|strict|off] · /capability explain <command>",
 	].join("\n");
 }

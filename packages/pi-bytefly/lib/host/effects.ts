@@ -44,8 +44,14 @@ export const EFFECT_KINDS = [
 /** One effect kind. */
 export type EffectKind = (typeof EFFECT_KINDS)[number];
 
-/** Where a path argument lands, for a policy that reads effects rather than spellings. */
-export const PATH_SCOPES = ["workspace", "temp", "system", "outside", "secret"] as const;
+/**
+ * Where a path argument lands, for a policy that reads effects rather than spellings.
+ *
+ * `workspace` is the session root; `checkout` is the rest of the same repository outside the session
+ * root (the main checkout and sibling worktrees, reachable only from a linked worktree); `secret`
+ * covers credential stores.
+ */
+export const PATH_SCOPES = ["workspace", "checkout", "temp", "system", "outside", "secret"] as const;
 
 export type PathScope = (typeof PATH_SCOPES)[number];
 
@@ -53,6 +59,7 @@ export type PathScope = (typeof PATH_SCOPES)[number];
 export const PROCESS_ORIGINS = [
 	"program",
 	"workspace-script",
+	"repo-script",
 	"inline",
 	"external",
 	"remote-content",
@@ -60,6 +67,76 @@ export const PROCESS_ORIGINS = [
 ] as const;
 
 export type ProcessOrigin = (typeof PROCESS_ORIGINS)[number];
+
+/** The consequence facts a policy derives from an atom rather than from its kind alone. */
+export interface ConsequenceFacts {
+	/** Not undoable by a local recoverable action (a delete without recovery evidence, destructive git). */
+	irreversible: boolean;
+	/** Data or effect leaves the machine. */
+	egress: boolean;
+	/** The executed code's effects are not statically visible. */
+	opaque: boolean;
+	/** Runs with elevated privilege. */
+	escalated: boolean;
+	/** Reach is not bounded by the task (whole-disk walk, home walk). */
+	broad: boolean;
+}
+
+/**
+ * The facts an atom carries by its own kind and fields. Recoverability evidence and protected
+ * surfaces are environment facts a policy adds beside this, not fields of the atom.
+ */
+export function effectConsequences(atom: EffectAtom): ConsequenceFacts {
+	const none: ConsequenceFacts = {
+		irreversible: false,
+		egress: false,
+		opaque: false,
+		escalated: false,
+		broad: false,
+	};
+	switch (atom.kind) {
+		case "fs.read":
+		case "fs.write":
+		case "net.read":
+			return none;
+		case "fs.delete":
+			return { ...none, irreversible: true };
+		case "git.destructive":
+			return { ...none, irreversible: true };
+		case "process.exec":
+			return {
+				...none,
+				escalated: atom.privileged === true,
+				opaque:
+					atom.origin === "inline" ||
+					atom.origin === "external" ||
+					atom.origin === "remote-content" ||
+					atom.origin === "unknown",
+				egress: atom.origin === "remote-content",
+			};
+		case "package.run":
+			return { ...none, opaque: !atom.pinned };
+		case "net.write":
+			return { ...none, egress: true };
+		case "git.remote":
+			return { ...none, egress: atom.forced === true };
+		case "resource.walk":
+			return { ...none, broad: true };
+		case "unknown":
+			return { ...none, opaque: true };
+	}
+}
+
+/** The names of the facts an atom carries, for explanations and verdicts. */
+export function factNames(facts: ConsequenceFacts): string[] {
+	const names: string[] = [];
+	if (facts.irreversible) names.push("irreversible");
+	if (facts.egress) names.push("egress");
+	if (facts.opaque) names.push("opaque");
+	if (facts.escalated) names.push("escalated");
+	if (facts.broad) names.push("broad");
+	return names;
+}
 
 /** Why a shell argument cannot be resolved statically. */
 export const UNKNOWN_MARKERS = ["variable", "substitution", "glob", "tilde-user"] as const;
