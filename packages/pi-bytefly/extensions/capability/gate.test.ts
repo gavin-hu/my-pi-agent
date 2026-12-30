@@ -339,12 +339,7 @@ describe("the tool_call gate", () => {
 		const gate = harness(async () => undefined);
 		const tui = gate.ctx({ mode: "tui", hasUI: true });
 		expect((await gate.call(bash("find / -name x"), tui))?.block).toBe(true);
-		expect(gate.titles[0]?.choices).toEqual([
-			ASK_CHOICES[0],
-			ASK_CHOICES[1],
-			ASK_DENY_SESSION_CHOICE,
-			ASK_CHOICES[2],
-		]);
+		expect(gate.titles[0]?.choices).toEqual([ASK_CHOICES[0], ASK_CHOICES[1], ASK_DENY_SESSION_CHOICE, ASK_CHOICES[2]]);
 		const unknown = harness(async () => ASK_CHOICES[1]);
 		const unknownTui = unknown.ctx({ mode: "tui", hasUI: true });
 		expect(

@@ -158,12 +158,8 @@ describe("merging user and project layers", () => {
 	test("applies a user grant only inside its repository", () => {
 		const grant = { effect: "process.exec", tier: "allow", origin: "remote-content", repo: "/repo-a" } as const;
 		const user = { rules: [], grants: [grant], denials: [] };
-		expect(mergeCapabilityLayers(user, { rules: [], grants: [], denials: [] }, "/repo-a").rules).toContain(
-			grant,
-		);
-		expect(mergeCapabilityLayers(user, { rules: [], grants: [], denials: [] }, "/repo-b").rules).not.toContain(
-			grant,
-		);
+		expect(mergeCapabilityLayers(user, { rules: [], grants: [], denials: [] }, "/repo-a").rules).toContain(grant);
+		expect(mergeCapabilityLayers(user, { rules: [], grants: [], denials: [] }, "/repo-b").rules).not.toContain(grant);
 	});
 });
 

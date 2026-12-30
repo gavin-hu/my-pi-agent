@@ -112,8 +112,8 @@ settings center, which shows the Global and Project layers side by side and take
 choose the layer a change writes to; `pi config` switches extensions and
 skills, and `PI_DISABLED_EXTENSIONS` names an extension to skip for a run. Capability's project policy
 in `.pi/bytefly.json` loads only when the project is trusted (`/trust` or `--approve`); its command
-trust grants live in the user `bytefly.json` under `capability.grants` and apply only to their
-repository. Trust controls only that policy load: the capability gate is an effect guardrail, not a
+trust grants and denials live in the user `bytefly.json` under `capability.grants` and
+`capability.denials` and apply only to their repository. Trust controls only that policy load: the capability gate is an effect guardrail, not a
 complete permission system or a sandbox, and it still runs in a trusted project; an auto mode does
 not bypass it. The table above links
 each pack's README, which owns the keys it reads. See [`CHANGELOG.md`](./CHANGELOG.md) for
