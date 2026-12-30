@@ -23,14 +23,13 @@ import {
 	type FooterContribution,
 	onFooterRefresh,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/footer-slot.ts";
-import { createSnapshotReader, type SnapshotReader } from "./collect/snapshot.ts";
+import { createSnapshotReader } from "./collect/snapshot.ts";
 import { createDelegationLedger } from "./delegation.ts";
 import { loadByteflyConfig } from "./price/config.ts";
 import { createFooter } from "./render/footer.ts";
 import { FOOTER_ROWS } from "./render/lines.ts";
 import type { TrackingReader } from "./tracking.ts";
 import type { TuiLike } from "./types.ts";
-import { unpricedBody, unpricedNotice } from "./unpriced.ts";
 
 /**
  * The dock leaf, loaded when the bar installs rather than at registration: a start pays every
@@ -44,8 +43,6 @@ const REFRESH_TICK_MS = 2_000;
 
 /** Host seams, injected by the composition root and by tests. */
 export interface FooterDeps {
-	/** Raise one OS notification through bytefly's notify capability. */
-	notify?: (body: string) => void;
 	/** The home a path shortens against; absent is the process's own. */
 	readHome?: () => string | undefined;
 	/** The branch's distance from its upstream, read for the branch chip; absent asks git. */
@@ -143,10 +140,6 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 		void refreshContributions();
 	});
 
-	/** The installed reader, while a footer is up: the unpriced notice reads it after a turn. */
-	let installedRead: SnapshotReader | undefined;
-	/** The unpriced notice is once per session, so a re-install must not repeat it. */
-	let warnedUnpriced = false;
 	/** The bar's height in the process's dock registry, while it draws; cleared on shutdown. */
 	let clearChromeBelow: (() => void) | undefined;
 
@@ -170,7 +163,6 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 		});
 		const config = loadByteflyConfig(ctx.cwd);
 		const read = createSnapshotReader(config, delegation, deps.readHome, trackingOf);
-		installedRead = read;
 
 		ctx.ui.setFooter((tui, _theme, footerData) => {
 			// The one host handle a changed contribution needs: the bar is already up, so the repaint is
@@ -198,7 +190,6 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 	pi.on("session_start", (_event, ctx) => {
 		// A new session in this process starts from zero: the ledger is not branch state.
 		delegation.reset();
-		warnedUnpriced = false;
 		install(ctx);
 	});
 	pi.on("session_tree", (_event, ctx) => install(ctx));
@@ -215,26 +206,10 @@ export function registerFooter(pi: ExtensionAPI, deps: FooterDeps = {}): void {
 		void refreshTracking(ctx);
 	});
 
-	// A turn's cost is final when the run settles, and that is when the user can act
-	// on it. Rendering never posts anything: the footer is derived state.
-	pi.on("agent_settled", (_event, ctx) => {
-		if (!installedRead || ctx.mode !== "tui") return;
-		const peeked = installedRead.peek();
-		if (!peeked) return;
-		// A model with no rate contributes nothing: CNY has no fallback, and USD's fallback
-		// is Pi's own amount, which is zero for a model its catalog cannot price either.
-		const { unpricedModels } = peeked;
-		if (warnedUnpriced || unpricedModels.length === 0) return;
-		warnedUnpriced = true;
-		pi.sendMessage(unpricedNotice(unpricedModels));
-		deps.notify?.(unpricedBody(unpricedModels));
-	});
-
 	pi.on("session_shutdown", (_event, ctx) => {
 		// The bar is about to stop drawing: nothing is chrome below the slot from here on.
 		clearChromeBelow?.();
 		clearChromeBelow = undefined;
-		installedRead = undefined;
 		stopTick?.();
 		stopTick = undefined;
 		stopBranchWatch?.();

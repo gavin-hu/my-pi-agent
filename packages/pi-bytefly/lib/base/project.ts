@@ -53,7 +53,7 @@ interface ProjectLook {
 	explicitTheme: boolean;
 }
 
-/** Price facts the footer uses, shown so a reader knows the default before an unpriced turn. */
+/** Price facts the footer uses, shown so a reader knows the default before a model no rate covers. */
 interface ProjectPrice {
 	currency: "CNY" | "USD";
 	model?: string;

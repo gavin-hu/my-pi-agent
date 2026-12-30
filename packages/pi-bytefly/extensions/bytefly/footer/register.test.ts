@@ -1,7 +1,7 @@
 /**
  * The footer surface's lifecycle: the tui-only install, the tick that replaces
- * rather than stacks on a tree hop, the shutdown that clears all of it, the
- * once-per-session unpriced notice, and the neutral contribution contract.
+ * rather than stacks on a tree hop, the shutdown that clears all of it, and the
+ * neutral contribution contract.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -113,8 +113,6 @@ interface FooterHarness {
 		cancels: number;
 		ticks: Array<() => void>;
 		renders: number;
-		messages: unknown[];
-		notifications: string[];
 		busChannels: string[];
 	};
 	tui: TuiLike;
@@ -132,8 +130,6 @@ function harness(options: FooterHarnessOptions = {}): FooterHarness {
 		cancels: 0,
 		ticks: [],
 		renders: 0,
-		messages: [],
-		notifications: [],
 		busChannels: [],
 	};
 	const handlers = new Map<string, OnHandler[]>();
@@ -155,9 +151,6 @@ function harness(options: FooterHarnessOptions = {}): FooterHarness {
 			emit: (channel: string, data: unknown) => {
 				for (const handler of busHandlers.get(channel) ?? []) handler(data);
 			},
-		},
-		sendMessage: (message: unknown) => {
-			state.messages.push(message);
 		},
 	} as unknown as ExtensionAPI;
 	const ctx = {
@@ -189,9 +182,6 @@ function harness(options: FooterHarnessOptions = {}): FooterHarness {
 		onBranchChange: () => () => {},
 	};
 	registerFooter(pi, {
-		notify: (body) => {
-			state.notifications.push(body);
-		},
 		readTracking:
 			options.readTracking ??
 			(async () => {
@@ -341,40 +331,6 @@ describe("registerFooter — the bar", () => {
 		const drawn = h.renderFooter().join("\n");
 		expect(drawn).toContain("Ada");
 		expect(drawn).toContain("*2");
-	});
-
-	test("posts the unpriced notice once per session, on the settled run after a render", async () => {
-		const entries = [
-			{
-				type: "usage",
-				provider: "anthropic",
-				model: "claude-fable-5",
-				usage: { input: 100, output: 0, cacheRead: 0, cacheWrite: 0 },
-				timestamp: "2026-01-01T00:00:00.000Z",
-			},
-		];
-		const h = harness({ entries });
-		await h.emit("session_start");
-		await flush();
-		h.renderFooter();
-
-		await h.emit("agent_settled", { aborted: false });
-		expect(h.state.messages).toHaveLength(1);
-		expect(h.state.notifications).toHaveLength(1);
-		expect(h.state.notifications[0]).toContain("no rate");
-
-		await h.emit("agent_settled", { aborted: false });
-		expect(h.state.messages).toHaveLength(1);
-	});
-
-	test("a session with every record priced posts nothing", async () => {
-		const h = harness({ entries: [] });
-		await h.emit("session_start");
-		await flush();
-		h.renderFooter();
-		await h.emit("agent_settled", { aborted: false });
-		expect(h.state.messages).toEqual([]);
-		expect(h.state.notifications).toEqual([]);
 	});
 
 	test("subscribes to the subagent and footer-refresh channels at registration", () => {

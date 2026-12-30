@@ -3,7 +3,7 @@
  *
  * Line 1 — the place: who holds this session and where its work is. Left, anchored: any cell another
  * pack contributes ahead of the place, then the cwd, the branch, the worktree and the port. Right,
- * right-aligned: the alert, a contributed decision, the records nothing could price, then the remaining
+ * right-aligned: the alert, a contributed decision, then the remaining
  * status chips. Line 2 — the session's state and its meters: the mode at column 0, then the context
  * gauge, the window, the spend, the child-run share, the tokens and the cache; and on the right the
  * model and the thinking level.
@@ -40,7 +40,6 @@ import {
 	cwdSegment,
 	thinkingSegment,
 	tokensSegment,
-	unpricedSegment,
 	windowSegment,
 	worktreeSegment,
 } from "./segments.ts";
@@ -122,12 +121,10 @@ export function buildLines(snapshot: StatusSnapshot, theme: Theme, cells: readon
 		),
 		// The news: only what asks for a decision, right-aligned. A chip arriving here grows the
 		// zone towards the margin, so it never moves the place to its left. The decisions lead:
-		// an alert first, then a contributed decision, then the records no rate could price, then the
-		// rest of the statuses.
+		// an alert first, then a contributed decision, then the rest of the statuses.
 		right: place(
 			[
 				{ id: "alert", segment: alertSegment(snapshot, theme) },
-				{ id: "unpriced", segment: unpricedSegment(snapshot, theme) },
 				{ id: "modes", segment: modesSegment(snapshot, theme) },
 			],
 			cells,

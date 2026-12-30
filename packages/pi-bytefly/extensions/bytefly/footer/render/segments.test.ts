@@ -7,7 +7,6 @@ import { describe, expect, test } from "bun:test";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { stripTerminalSequences } from "@earendil-works/pi-tui";
 import type { FooterCell, FooterSegment } from "@gavin-hu/pi-bytefly/lib/surface/tui/footer-slot.ts";
-import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { CONFIG } from "../config.ts";
 import { DEFAULT_CURRENCY } from "../price/config.ts";
 import type { StatusSnapshot } from "../types.ts";
@@ -20,7 +19,6 @@ import {
 	delegationSegment,
 	modelSegment,
 	thinkingSegment,
-	unpricedSegment,
 } from "./segments.ts";
 
 const plainTheme = {
@@ -39,7 +37,7 @@ function snapshot(overrides: Partial<StatusSnapshot> = {}): StatusSnapshot {
 		model: null,
 		thinkingLevel: null,
 		context: { tokens: null, contextWindow: 0, percent: null },
-		usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0, unpriced: 0, unpricedModels: [] },
+		usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 },
 		currency: DEFAULT_CURRENCY,
 		cacheHitRate: null,
 		providerCount: 1,
@@ -82,8 +80,6 @@ describe("buildLines", () => {
 				cacheRead: 0,
 				cacheWrite: 0,
 				cost: 0.5,
-				unpriced: 1,
-				unpricedModels: [{ key: "a/b", records: 1 }],
 			},
 			cacheHitRate: 62,
 			delegation: {
@@ -100,7 +96,7 @@ describe("buildLines", () => {
 		expect(row1).toContain("feature-branch");
 		expect(row1).toContain("4173");
 		expect(row1).toContain("failed");
-		expect(row1).toContain("1 unpriced");
+		expect(row1).not.toContain("unpriced");
 		expect(row1).toContain("chip");
 
 		const row2 = text([...(second?.left ?? []), ...(second?.right ?? [])].map((cell) => cell.text).join(" | "));
@@ -213,32 +209,12 @@ describe("the cells", () => {
 		expect(costSegment(snapshot(), plainTheme)).toBeNull();
 		const paid = costSegment(
 			snapshot({
-				usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0.5, unpriced: 0, unpricedModels: [] },
+				usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0.5 },
 				delegation: { runs: 1, usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0.25 } },
 			}),
 			plainTheme,
 		);
 		expect(text(paid?.text)).toBe("$0.750");
-	});
-
-	test("the unpriced cell counts records and compacts to the count", () => {
-		expect(unpricedSegment(snapshot(), plainTheme)).toBeNull();
-		const one = unpricedSegment(
-			snapshot({
-				usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0, unpriced: 1, unpricedModels: [] },
-			}),
-			plainTheme,
-		);
-		expect(text(one?.text)).toBe("1 unpriced");
-		expect(text(one?.shifts[0]?.text)).toBe(`${GLYPHS.unknown}1`);
-		const several = unpricedSegment(
-			snapshot({
-				usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0, unpriced: 3, unpricedModels: [] },
-			}),
-			plainTheme,
-		);
-		expect(text(several?.text)).toBe("3 unpriced");
-		expect(several?.drop).toBeNull();
 	});
 
 	test("the delegation cell steps from a count and price down to its glyph", () => {

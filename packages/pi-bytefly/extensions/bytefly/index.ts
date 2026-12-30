@@ -85,11 +85,8 @@ export default function bytefly(pi: ExtensionAPI, deps: ByteflyDeps = {}): void 
 	const header = registerHeader(pi, updates, piUpdates, deps.appearance);
 	registerAppearance(pi, deps.appearance);
 	registerProjectReadiness(pi, deps.projectReadiness);
-	// Notify first, so the footer's unpriced-models notice can raise one OS
-	// notification through the same capability the triggers use instead of a second
-	// dispatch path.
-	const notifications = registerNotify(pi, deps.notify);
-	registerFooter(pi, { notify: notifications.notify });
+	registerNotify(pi, deps.notify);
+	registerFooter(pi);
 	registerUserMessage(pi);
 	// One store per load: the tool frame and the notice record Pi's output pad and
 	// the turn separator reads it, so bytefly's transcript blocks share one margin.
