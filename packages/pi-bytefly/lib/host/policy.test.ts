@@ -241,6 +241,22 @@ describe("the mode stack", () => {
 		expect(tighter.verdict(BASH_TOOL)).toMatchObject({ tier: "deny", why: expect.stringContaining("STOP") });
 	});
 
+	test("carries the pinning mode's hatch and prefix when a pin refuses a call", () => {
+		const first: Mode = { name: "first", tiers: { none: "allow" }, hatch: "FIRST HATCH" };
+		const pinning: Mode = {
+			name: "pinning",
+			tiers: { none: "allow" },
+			hatch: "PIN HATCH",
+			prefix: "PIN: ",
+			pin: () => "pinned refusal",
+		};
+		expect(stack([first, pinning]).verdict("read")).toEqual({
+			tier: "deny",
+			why: "pinned refusal PIN HATCH",
+			prefix: "PIN: ",
+		});
+	});
+
 	test("reads the cached contribution table synchronously", () => {
 		expect(stack([reader]).verdict("card", { action: "list" }).tier).toBe("deny");
 		const policy = stack([reader], { table: TABLE });
