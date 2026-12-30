@@ -11,11 +11,11 @@ import { realpathSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import type { PathScope } from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
-
-/** Case folding for path comparison, per platform. */
-function foldPath(platform: NodeJS.Platform): (value: string) => string {
-	return (value) => (platform === "win32" ? value.toLowerCase() : value);
-}
+import {
+	pathFold,
+	systemRoots,
+	tempCandidates,
+} from "@gavin-hu/pi-bytefly/lib/host/platform.ts";
 
 /** Filesystem seams a resolver reads; tests inject them to count canonicalization. */
 export interface ScopeIO {
@@ -46,16 +46,11 @@ function within(path: string, root: string, fold: (value: string) => string): bo
 	return key === base || key.startsWith(`${base}${sep}`);
 }
 
-/** Temp candidates on this platform: the OS temp directory and POSIX `/tmp`. */
-function tempCandidates(platform: NodeJS.Platform, io: ScopeIO): string[] {
-	return [io.tmpdir(), ...(platform === "win32" ? [] : ["/tmp"])];
-}
-
 /** Temp roots on this platform: `tmpdir`, POSIX `/tmp`, and their resolved spellings. */
 function tempRoots(platform: NodeJS.Platform): string[] {
-	const fold = foldPath(platform);
+	const fold = pathFold(platform);
 	const roots = new Set<string>();
-	for (const candidate of tempCandidates(platform, machineIO)) {
+	for (const candidate of tempCandidates(platform, machineIO.tmpdir())) {
 		const raw = resolve(candidate);
 		roots.add(fold(raw));
 		roots.add(fold(realOr(raw, machineIO)));
@@ -75,7 +70,7 @@ function expandHome(raw: string, home: string): string {
 
 /** The normalized identity of a command path: home-expanded, absolute against `root`, case-folded on Windows. */
 export function normalizeEffectPath(path: string, root: string, platform: NodeJS.Platform = process.platform): string {
-	return foldPath(platform)(resolve(root, expandHome(path, homedir())));
+	return pathFold(platform)(resolve(root, expandHome(path, homedir())));
 }
 
 interface CanonicalContext {
@@ -120,14 +115,6 @@ const SECRET_HOME_ROOTS = [
 	".config/gcloud",
 ];
 
-/** Roots that belong to the machine rather than the session: readable, not a workspace write. */
-function systemRoots(platform: NodeJS.Platform): string[] {
-	if (platform === "win32") {
-		return ["C:\\Windows", "C:\\Program Files", "C:\\Program Files (x86)"];
-	}
-	return ["/usr", "/bin", "/sbin", "/lib", "/lib64", "/opt", "/etc", "/System", "/Library"];
-}
-
 /** Options a path scope reads. */
 export interface ScopeOptions {
 	/** The session's active workspace root. */
@@ -151,7 +138,7 @@ export function scopeResolver(options: ScopeOptions): (path: string) => PathScop
 		homedir: options.io?.homedir ?? machineIO.homedir,
 		tmpdir: options.io?.tmpdir ?? machineIO.tmpdir,
 	};
-	const fold = foldPath(platform);
+	const fold = pathFold(platform);
 	const homeRaw = io.homedir();
 	const home = canonical(homeRaw, homeRaw, { home: homeRaw, io, known: new Map() });
 	const known = new Map<string, string>();
@@ -166,7 +153,7 @@ export function scopeResolver(options: ScopeOptions): (path: string) => PathScop
 		return canon;
 	});
 	const temps = new Set<string>();
-	for (const candidate of tempCandidates(platform, io)) {
+	for (const candidate of tempCandidates(platform, io.tmpdir())) {
 		const raw = resolve(candidate);
 		const canon = canonical(raw, raw, { home: homeRaw, io, known });
 		known.set(raw, canon);
@@ -203,7 +190,7 @@ export function scopeResolver(options: ScopeOptions): (path: string) => PathScop
  * directory as `%TEMP%`, and a byte comparison would let its spelling walk out of the rule.
  */
 export function existsIn(cwd: string, platform: NodeJS.Platform = process.platform): (path: string) => boolean {
-	const fold = foldPath(platform);
+	const fold = pathFold(platform);
 	const root = resolve(cwd);
 	const realRoot = realOr(root, machineIO);
 	const temps = tempRoots(platform);
@@ -227,7 +214,7 @@ export function existsIn(cwd: string, platform: NodeJS.Platform = process.platfo
 
 /** Whether a path is under a temporary root, where shell output is not an in-place edit. */
 export function temporaryIn(cwd: string, platform: NodeJS.Platform = process.platform): (path: string) => boolean {
-	const fold = foldPath(platform);
+	const fold = pathFold(platform);
 	const root = resolve(cwd);
 	const temps = tempRoots(platform);
 	return (path) => {
