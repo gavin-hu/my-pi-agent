@@ -8,7 +8,8 @@
  * moved without reading it again.
  * On the way out `writeTextAtomic` publishes a file by a rename, and `writeJsonFile` is its
  * JSON face, so a reader sees the old document or the new one. A markdown store uses the text
- * half directly.
+ * half directly. The guarantee is atomic replacement, not crash durability: neither the temp nor
+ * the parent directory is fsynced, so a power loss can still lose an acknowledged write.
  *
  * No narrowing helper is imported here: a store that only reads or only writes pays this
  * module alone, and what a document means is its owner's parser.
@@ -195,10 +196,15 @@ export function writeTextAtomic(path: string, text: string, options: AtomicWrite
  * and written out that is the five letters, which the next reader loads as an empty
  * document.
  */
-export function writeJsonFile(path: string, value: unknown, options: AtomicWriteOptions = {}): void {
+/** One JSON document's text, refusing a value JSON has no form for. */
+function jsonText(value: unknown, label: string): string {
 	const body = JSON.stringify(value, null, 2);
-	if (body === undefined) throw new TypeError(`writeJsonFile: ${path} has no JSON form`);
-	writeTextAtomic(path, `${body}\n`, options);
+	if (body === undefined) throw new TypeError(`${label} has no JSON form`);
+	return `${body}\n`;
+}
+
+export function writeJsonFile(path: string, value: unknown, options: AtomicWriteOptions = {}): void {
+	writeTextAtomic(path, jsonText(value, `writeJsonFile: ${path}`), options);
 }
 
 /** What {@link readJsonResult} found: nothing, a usable object, or why not. */
@@ -302,12 +308,19 @@ export function sameStamp(a: FileStamp | undefined, b: FileStamp | undefined): b
 /** What every document these stores write ends with: a reader lists these and nothing else. */
 export const JSON_SUFFIX = ".json";
 
-/** The `*.json` files in one directory, as names; a directory that is not there holds none. */
+/**
+ * The `*.json` files in one directory, as names; a directory that is not there holds none.
+ *
+ * A directory that exists but cannot be listed is not an empty one: any error other than a missing
+ * directory is rethrown, so a caller never mistakes an unreadable store for a store with no records.
+ */
 export async function listJson(dir: string): Promise<string[]> {
 	try {
 		return (await readdir(dir)).filter((name) => name.endsWith(JSON_SUFFIX)).sort();
-	} catch {
-		return [];
+	} catch (error) {
+		const code = (error as NodeJS.ErrnoException).code;
+		if (code === "ENOENT" || code === "ENOTDIR") return [];
+		throw error;
 	}
 }
 
@@ -388,7 +401,7 @@ async function writeTempJson(path: string, value: unknown): Promise<string> {
 	ensurePrivateDir(dirname(path));
 	const temp = tempPathFor(path);
 	try {
-		await writeFile(temp, `${JSON.stringify(value, null, 2)}\n`, { encoding: "utf-8", mode: FILE_MODE });
+		await writeFile(temp, jsonText(value, `JSON document at ${path}`), { encoding: "utf-8", mode: FILE_MODE });
 		return temp;
 	} catch (error) {
 		await rm(temp, { force: true }).catch(() => undefined);
@@ -415,12 +428,16 @@ export async function writeJsonAtomic(path: string, value: unknown): Promise<voi
 	}
 }
 
+/** Codes a filesystem returns when it has no hard links for the publish-by-link path. */
+const LINK_UNSUPPORTED = new Set(["EPERM", "EACCES", "ENOTSUP", "ENOSYS", "EOPNOTSUPP", "EXDEV", "EMLINK"]);
+
 /**
  * Create a document at `path` only where nothing is there yet, and say whether this call made it.
  *
  * The link is the exclusive create: a written temp published by `link` either lands whole or fails
  * with `EEXIST`, so no reader can observe a half-written claim and mistake it for a crashed
- * owner's. The temp is removed whatever happens.
+ * owner's. A filesystem without hard links falls back to an exclusive create (`wx`), which keeps
+ * the claim but gives up the whole-document publish only there. The temp is removed whatever happens.
  */
 export async function publishNew(path: string, value: unknown): Promise<boolean> {
 	const temp = await writeTempJson(path, value);
@@ -428,8 +445,20 @@ export async function publishNew(path: string, value: unknown): Promise<boolean>
 		await link(temp, path);
 		return true;
 	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-		return false;
+		const code = (error as NodeJS.ErrnoException).code;
+		if (code === "EEXIST") return false;
+		if (code === undefined || !LINK_UNSUPPORTED.has(code)) throw error;
+		try {
+			await writeFile(path, jsonText(value, `JSON document at ${path}`), {
+				encoding: "utf-8",
+				mode: FILE_MODE,
+				flag: "wx",
+			});
+			return true;
+		} catch (fallbackError) {
+			if ((fallbackError as NodeJS.ErrnoException).code === "EEXIST") return false;
+			throw fallbackError;
+		}
 	} finally {
 		await rm(temp, { force: true }).catch(() => undefined);
 	}

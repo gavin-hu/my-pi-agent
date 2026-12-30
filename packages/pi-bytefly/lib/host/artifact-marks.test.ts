@@ -47,4 +47,10 @@ describe("artifact held marks", () => {
 		expect(await readArtifactHeldMarks(dir, "plan")).toEqual(new Set());
 		expect(await readArtifactHeldMarks(dir, "other")).toEqual(new Set(["x"]));
 	});
+
+	test("keeps both kinds when two writes race on one store", async () => {
+		await Promise.all([writeArtifactHeldMarks(dir, "plan", ["a.md"]), writeArtifactHeldMarks(dir, "other", ["x"])]);
+		expect(await readArtifactHeldMarks(dir, "plan")).toEqual(new Set(["a.md"]));
+		expect(await readArtifactHeldMarks(dir, "other")).toEqual(new Set(["x"]));
+	});
 });

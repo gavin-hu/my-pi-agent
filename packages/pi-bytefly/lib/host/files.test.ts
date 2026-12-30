@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import {
 	chmodSync,
+	mkdirSync,
 	mkdtempSync,
 	readdirSync,
 	rmSync,
@@ -19,6 +20,7 @@ import { join } from "node:path";
 import {
 	FILE_MODE,
 	MAX_DOCUMENT_BYTES,
+	listJson,
 	publishNew,
 	readJsonResult,
 	replaceJson,
@@ -70,6 +72,29 @@ describe("readJsonResult", () => {
 		const loop = join(dir, "loop.json");
 		symlinkSync(loop, loop);
 		expect(readJsonResult(loop).state).toBe("error");
+	});
+});
+
+describe("listJson", () => {
+	let dir = "";
+	beforeEach(() => {
+		dir = mkdtempSync(join(tmpdir(), "pi-files-list-"));
+	});
+	afterEach(() => {
+		rmSync(dir, { recursive: true, force: true });
+	});
+
+	test("keeps a missing directory empty and surfaces an unreadable one", async () => {
+		expect(await listJson(join(dir, "missing"))).toEqual([]);
+		if (process.platform === "win32") return;
+		const locked = join(dir, "locked");
+		mkdirSync(locked);
+		chmodSync(locked, 0o000);
+		try {
+			await expect(listJson(locked)).rejects.toThrow();
+		} finally {
+			chmodSync(locked, 0o700);
+		}
 	});
 });
 
