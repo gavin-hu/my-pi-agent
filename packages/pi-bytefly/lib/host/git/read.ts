@@ -437,7 +437,7 @@ export async function currentBranch(runGit: RunGit, cwd: string): Promise<string
 /** What a working directory is as far as git can say: outside a repository, inside one with no commit, a repository, or no runnable git on PATH. */
 export type RepoStateKind = "none" | "unborn" | "repo" | "no-git";
 
-/** The repository facts a tool, a hint or a capability line branches on. */
+/** The repository facts a tool, a hint or a status line branches on. */
 export interface RepoState {
 	kind: RepoStateKind;
 	/** Why git could not be read, when `no-git` came from a failed call rather than a missing binary. */

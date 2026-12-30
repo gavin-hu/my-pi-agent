@@ -100,7 +100,7 @@ describe("the catalogue", () => {
 		]);
 
 		const tooMany: SettingsContribution = {
-			rows: Array.from({ length: 6 }, (_, index) => ({
+			rows: Array.from({ length: MAX_SETTING_ROWS - BASE_SETTING_ROWS.length + 1 }, (_, index) => ({
 				...(CONTRIBUTED.rows[0] as SettingRowContribution),
 				id: `extra.${index}`,
 			})),

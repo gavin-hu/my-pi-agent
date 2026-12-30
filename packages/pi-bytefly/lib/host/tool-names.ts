@@ -67,29 +67,25 @@ export const BASH_TOOL = "bash";
 /**
  * The `read` tool, which pi registers and every session offers.
  *
- * Named here because a refusal names it: the capability gate's advice is composed from the tools a
- * session actually holds, and this is the one that is always in the set.
+ * Named here because a refusal names it, and this is the one that is always in the set.
  */
 export const READ_TOOL = "read";
 
 /**
  * The `grep` tool, a pi builtin that is offered only when the session's `defaultTools` names it.
  *
- * Not registered, not wrapped: the gate only ever *names* it, and only when `pi.getAllTools()` says
- * the session has it, so the name in a refusal is a fact about the call rather than a promise about
- * the pack.
+ * Not registered, not wrapped: the name lives here so a refusal can name it when the session has it.
  */
 export const GREP_TOOL = "grep";
 
-/** The `find` tool, offered with {@link GREP_TOOL} and named by the same composed sentence. */
+/** The `find` tool, offered with {@link GREP_TOOL}. */
 export const FIND_TOOL = "find";
 
-/** The `ls` tool, offered with {@link GREP_TOOL} and named by the same composed sentence. */
+/** The `ls` tool, offered with {@link GREP_TOOL}. */
 export const LS_TOOL = "ls";
 
 /**
- * The `powershell` tool, which only Windows has. Its commands are not judged — a shell grammar is a
- * table, and this pack's is POSIX — but its *results* are read, so a
+ * The `powershell` tool, which only Windows has. Its results are read like the POSIX shell's, so a
  * failure names the install line there as it does here.
  */
 export const POWERSHELL_TOOL = "powershell";
@@ -132,7 +128,7 @@ export type JobAction = (typeof JOB_ACTIONS)[number];
 
 /**
  * The `code` tool. The `code` extension registers it, the effect table classifies
- * it, routing and capability name it, and the read-only subagent lists carry it.
+ * it, routing names it, and the read-only subagent lists carry it.
  */
 export const CODE_TOOL = "code";
 

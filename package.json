@@ -36,7 +36,6 @@
       "./packages/pi-bytefly/extensions/file-open/index.ts",
       "./packages/pi-bytefly/extensions/memory/index.ts",
       "./packages/pi-bytefly/extensions/context/index.ts",
-      "./packages/pi-bytefly/extensions/capability/index.ts",
       "./packages/pi-bytefly/extensions/tool-guide/index.ts",
       "./packages/pi-bytefly-team/extensions/team/index.ts",
       "./packages/pi-bytefly-wechat/extensions/wechat/index.ts",

@@ -178,11 +178,10 @@ function staticClosureOf(entry: string, packs: readonly Pack[]): string[] {
  * `surface/web/breakpoints.ts` became pure leaves off the look modules, and when the team store's
  * empty-dir helper moved into the extension. Raised by three for `bytefly` when the transcript
  * block split its per-tool policy, typed row state and ANSI call rewriting into `policy.ts`,
- * `row-state.ts` and `ansi.ts`, replacing its tool-name sets and escaped-string surgery. Lowered
- * `capability` by one and added `tool-guide` when the advisory hooks split into their own extension.
- * Raised by one for the entries reaching `host/platform.ts`, the one host-platform descriptor that
- * replaced the per-extension OS branches and is reached through `host/files.ts` and capability's
- * profile/scope.
+ * `row-state.ts` and `ansi.ts`, replacing its tool-name sets and escaped-string surgery. Added
+ * `tool-guide` when the advisory hooks split into their own extension. Raised by one for the entries reaching
+ * `host/platform.ts`, the one host-platform descriptor that
+ * replaced the per-extension OS branches and is reached through `host/files.ts`.
  */
 const BASELINE: Readonly<Record<string, number>> = {
 	"packages/pi-bytefly-code/extensions/codebase/index.ts": 40,
@@ -191,11 +190,6 @@ const BASELINE: Readonly<Record<string, number>> = {
 	"packages/pi-bytefly-team/extensions/team/index.ts": 129,
 	"packages/pi-bytefly-wechat/extensions/wechat/index.ts": 51,
 	"packages/pi-bytefly/extensions/bytefly/index.ts": 111,
-	// capability: +2 for lib/base/text.ts and its page-source.ts leaf, the shared terminal-text boundary
-	// the ask dialog now uses instead of a local truncating oneLine; +1 for decisions.ts, the readable
-	// short-id/summary helper shared by grants listing, revoke and completion; +1 for shell/restorable.ts,
-	// the delete recoverability evidence provider.
-	"packages/pi-bytefly/extensions/capability/index.ts": 34,
 	"packages/pi-bytefly/extensions/code/index.ts": 42,
 	"packages/pi-bytefly/extensions/context/index.ts": 9,
 	"packages/pi-bytefly/extensions/file-open/index.ts": 18,

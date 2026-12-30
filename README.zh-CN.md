@@ -36,7 +36,7 @@
 需要一个可用的 [Pi](https://pi.dev) 安装。下面五个名称**任选其一**：
 
 ```bash
-pi install npm:@gavin-hu/my-pi-agent         # 四个包一次装齐 —— 二十个扩展、七个技能与六个主题。
+pi install npm:@gavin-hu/my-pi-agent         # 四个包一次装齐 —— 十九个扩展、七个技能与六个主题。
 pi install npm:@gavin-hu/pi-bytefly          # 替代品本体：核心闭环、共享库与界面。
 pi install npm:@gavin-hu/pi-bytefly-code     # 把仓库当作页面来浏览与审阅。
 pi install npm:@gavin-hu/pi-bytefly-team     # 看板、卡片与会话之间的邮件，并带上 board-triage 技能。
@@ -49,8 +49,7 @@ pi install git:github.com/gavin-hu/my-pi-agent@v0.40.0
 五个名称共享同一个版本，并从同一个标签发布。`worktree` 与 `rewind` 需要 `PATH` 上有
 `git`；`code` 工具需要 `PATH` 上有 `codegraph`；轮次（`team`/`card`）、`git` 工具与
 `codebase` 审阅需要 git 仓库。Windows、macOS 和 Linux 均可运行，CI 在每个平台上执行检查——包括
-Windows 上的真实进程检查。Windows 上文件权限沿用用户目录的 ACL，PowerShell/cmd 命令在语法被
-分类前由能力门先询问。全新安装时 bytefly 的配色与启动头就是包级默认值，
+Windows 上的真实进程检查。Windows 上文件权限沿用用户目录的 ACL。全新安装时 bytefly 的配色与启动头就是包级默认值，
 不会写入你的设置；`/bytefly` 负责修改外观、计价货币和其它偏好。新工程不需要先敲设置命令：
 会话启动时读取推导出的项目就绪状态，缺失的门会在需要时出现 —— 普通目录里的第一次写入会询问
 是否在 `main` 上初始化 git，agent 可以通过 `project` 工具确认 git 或项目检查，通过 `init`
@@ -61,7 +60,7 @@ Windows 上的真实进程检查。Windows 上文件权限沿用用户目录的 
 
 ## 包含内容
 
-二十个扩展、七个随包技能，以及六个主题，按发布它们的包分组：
+十九个扩展、七个随包技能，以及六个主题，按发布它们的包分组：
 
 | 包 | 它做的事 |
 |---|---|
@@ -73,7 +72,7 @@ Windows 上的真实进程检查。Windows 上文件权限沿用用户目录的 
 
 `@gavin-hu/pi-bytefly` 的扩展：`serve`、`question`、`todo`、`goal`、`plan`、`subagent`、
 `job`、`pending`、`web-access`、`file-read`（PDF、DOCX、XLSX）、`code`（CodeGraph 查询）、`git`、
-`file-open`、`memory`、`context`、`capability`、`tool-guide`、`bytefly`。随包技能是 `init`、`preview`、
+`file-open`、`memory`、`context`、`tool-guide`、`bytefly`。随包技能是 `init`、`preview`、
 `delegate`、`next` 与 `doctor`；主题是四季四套 —— `bytefly-spring`、`bytefly-summer`、
 `bytefly-autumn`、`bytefly-winter` —— 再加 `bytefly-cool` 与 `bytefly-warm` 这一对。
 
@@ -94,10 +93,7 @@ Windows 上的真实进程检查。Windows 上文件权限沿用用户目录的 
 设置放在 Pi 的 `settings.json` 以及 agent 目录或项目 `.pi/` 目录下的 `bytefly.json` 中，
 项目文件盖过全局文件。`/bytefly` 打开设置中心，同时显示 Global 与 Project
 两层，按 `s` 选择改动写入哪一层；`pi config` 开关扩展与技能，`PI_DISABLED_EXTENSIONS` 让某个扩展在
-本次运行里跳过。capability 在 `.pi/bytefly.json` 中的项目策略只在项目被信任（`/trust` 或
-`--approve`）后加载；它的命令信任授权与拒绝保存在用户 `bytefly.json` 的 `capability.grants`
-和 `capability.denials` 下，并且只对所属仓库生效。信任只控制这次策略加载：capability 门是效果护栏，不是完整权限系统，
-也不是沙箱；在受信任项目里它仍然运行，auto 模式也不会绕过它。上表链接的每个包 README 说明它读取的键。发布历史见 [`CHANGELOG.md`](./CHANGELOG.md)，
+本次运行里跳过。上表链接的每个包 README 说明它读取的键。发布历史见 [`CHANGELOG.md`](./CHANGELOG.md)，
 公共契约与 1.x 兼容政策见 [`CONTRIBUTING.md`](./CONTRIBUTING.md#compatibility-and-stability)。
 
 ## 参与贡献

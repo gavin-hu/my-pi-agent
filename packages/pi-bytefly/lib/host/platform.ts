@@ -102,15 +102,10 @@ export function tempCandidates(platform: NodeJS.Platform, tmp: string): string[]
  * The shell a `job start` command actually runs in.
  *
  * `spawnOptions` leaves Node's shell default on (`shell: true`), which is `cmd.exe` on Windows and
- * the POSIX shell elsewhere; capability classifies the command with the same fact.
+ * the POSIX shell elsewhere.
  */
 export function spawnShell(platform: NodeJS.Platform): ShellFlavor {
 	return platform === "win32" ? "cmd" : "posix";
-}
-
-/** The shell `/capability explain` reads when the caller names none. */
-export function preferredShell(platform: NodeJS.Platform): ShellFlavor {
-	return platform === "win32" ? "powershell" : "posix";
 }
 
 /**

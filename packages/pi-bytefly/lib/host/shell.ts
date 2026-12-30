@@ -11,18 +11,8 @@
 const SHELL_ESCAPABLE = /[\s"'\\$`;&|<>(){}[\]]/;
 
 /** Whether a preceding backslash escapes the single character `next`. */
-export function isShellEscapable(next: string): boolean {
+function isShellEscapable(next: string): boolean {
 	return SHELL_ESCAPABLE.test(next);
-}
-
-/** Whether `command` contains a backslash escape, including a trailing backslash. */
-export function hasShellEscape(command: string): boolean {
-	for (let i = 0; i < command.length; i++) {
-		if (command[i] !== "\\") continue;
-		const next = command[i + 1];
-		if (next === undefined || isShellEscapable(next)) return true;
-	}
-	return false;
 }
 
 /** One shell word, with whether it began inside a quote (a quoted literal). */
@@ -401,51 +391,6 @@ export function bare(word: string): string {
 	return name.toLowerCase().replace(/\.(?:exe|com)$/, "");
 }
 
-/** The index just after the first shell word, quote- and escape-aware. */
-function firstWordEnd(text: string): number {
-	return walkShell(text, (event) => {
-		if (event.kind === "char" && event.quote === null && !event.escaped && /\s/.test(event.value)) return "stop";
-		return undefined;
-	});
-}
-
-/** A leading assignment, control keyword, group or subshell is syntax, not the command. */
-export function normalizeShellSegment(text: string): string {
-	let current = text.trim();
-	let opened = 0;
-	while (current !== "") {
-		let changed = false;
-		while (current.startsWith("(")) {
-			current = current.slice(1).trimStart();
-			opened += 1;
-			changed = true;
-		}
-		if (current.startsWith("{")) {
-			current = current.slice(1).trimStart();
-			changed = true;
-		}
-		if (current.startsWith("!") && /\s/.test(current[1] ?? "")) {
-			current = current.slice(1).trimStart();
-			changed = true;
-		}
-		const keyword = /^(?:if|then|else|elif|while|until|do|for)\s+/.exec(current);
-		if (keyword !== null) {
-			current = current.slice(keyword[0].length);
-			changed = true;
-		}
-		if (isAssignment(current)) {
-			const end = firstWordEnd(current);
-			if (end > 0) {
-				current = current.slice(end).trimStart();
-				changed = true;
-			}
-		}
-		if (!changed) break;
-	}
-	if (opened > 0 && current.endsWith(")")) current = current.slice(0, -1).trimEnd();
-	return current;
-}
-
 /** The closing backtick after `start`, or undefined when the quote is unterminated. */
 function backtickEnd(text: string, start: number): number | undefined {
 	let closed: number | undefined;
@@ -489,7 +434,7 @@ function parenEnd(text: string, open: number): number | undefined {
 }
 
 /** Command-substitution bodies in a segment, quote-aware so quoted text stays text. */
-export function nestedShellBodies(text: string, options: { quotes?: boolean } = {}): string[] {
+function nestedShellBodies(text: string, options: { quotes?: boolean } = {}): string[] {
 	const bodies: string[] = [];
 	let skipUntil = 0;
 	walkShell(
@@ -577,9 +522,6 @@ export function redirectionTargets(segment: string): Redirect[] {
 	return redirects;
 }
 
-/** Shells that execute another command through a `-c` argument. */
-export const SHELL_INTERPRETERS = new Set(["sh", "bash", "zsh", "dash", "ksh", "fish"]);
-
 /** Commands that wrap another command, so a following assignment is still a prefix. */
 export const SHELL_WRAPPERS = new Set([
 	"env",
@@ -594,123 +536,3 @@ export const SHELL_WRAPPERS = new Set([
 	"stdbuf",
 	"caffeinate",
 ]);
-
-/** Wrapper flags that take the next word with them: `sudo -u root node -e …` names `node`. */
-const ARG_FLAGS = new Set([
-	"-u",
-	"--user",
-	"-g",
-	"--group",
-	"-n",
-	"--adjustment",
-	"-C",
-	"--chdir",
-	"-p",
-	"--prompt",
-	"-r",
-	"--role",
-	"-t",
-	"--type",
-]);
-
-/** Flags that take the next word, per special wrapper. */
-const TIMEOUT_VALUE_FLAGS = new Set(["-k", "--kill-after", "-s", "--signal"]);
-const XARGS_VALUE_FLAGS = new Set(["-I", "-n", "-P", "-d", "-L", "-s", "-E", "-a", "-e"]);
-const SSH_VALUE_FLAGS = new Set([
-	"-p",
-	"-i",
-	"-l",
-	"-o",
-	"-F",
-	"-J",
-	"-L",
-	"-R",
-	"-D",
-	"-W",
-	"-b",
-	"-c",
-	"-m",
-	"-O",
-	"-Q",
-	"-S",
-	"-w",
-	"-e",
-]);
-
-/** The first word after a wrapper's leading options. */
-function skipOptions(words: readonly string[], start: number, valueFlags: ReadonlySet<string>): number {
-	let index = start;
-	while (index < words.length && (words[index] ?? "").startsWith("-")) {
-		index += valueFlags.has(words[index] ?? "") ? 2 : 1;
-	}
-	return index;
-}
-
-/** The words from `start` joined back into a command, or undefined when nothing is left. */
-function joinFrom(words: readonly string[], start: number): string | undefined {
-	if (start >= words.length) return undefined;
-	const body = words.slice(start).join(" ");
-	return body.trim() === "" ? undefined : body;
-}
-
-/** What `sh -c` was handed: everything after the flag, including a bundled `-lc`/`-ec`. */
-function shellBody(rest: readonly string[]): string {
-	const at = rest.findIndex((word) => word === "-c" || /^-[A-Za-z]*c[A-Za-z]*$/.test(word));
-	return at < 0 ? "" : rest.slice(at + 1).join(" ");
-}
-
-/** The body of `timeout`, `xargs` or `ssh`, after its own flags and fixed positional words. */
-function specialWrapper(words: readonly string[]): string | undefined {
-	const name = bare(words[0] ?? "");
-	if (name === "timeout") {
-		const afterOptions = skipOptions(words, 1, TIMEOUT_VALUE_FLAGS);
-		return joinFrom(words, afterOptions + 1);
-	}
-	if (name === "xargs") return joinFrom(words, skipOptions(words, 1, XARGS_VALUE_FLAGS));
-	if (name === "ssh") {
-		const host = skipOptions(words, 1, SSH_VALUE_FLAGS);
-		return joinFrom(words, host + 1);
-	}
-	return undefined;
-}
-
-/**
- * The command a wrapper is hiding, when one is: `env A=1 python3 -c …`, `sudo -u x node -e …`,
- * `sh -c '…'`, `eval "…"`, `timeout 5 …`, `xargs …`, `ssh host …`. A wrapper that hides
- * nothing is a command like any other.
- */
-export function unwrapShellCommand(text: string): string | undefined {
-	const words = wordsOf(text);
-	const first = words[0];
-	if (first === undefined) return undefined;
-	const special = specialWrapper(words);
-	if (special !== undefined) return special;
-	let index = 0;
-	while (index < words.length) {
-		if (!SHELL_WRAPPERS.has(bare(words[index] ?? ""))) break;
-		index += 1;
-		// The wrapper's own flags and assignments: `sudo -u root`, `env A=1`, `nice -n 5`.
-		while (index < words.length) {
-			const word = words[index] ?? "";
-			if (word.startsWith("-")) {
-				index += ARG_FLAGS.has(word) ? 2 : 1;
-				continue;
-			}
-			if (word.includes("=")) {
-				index += 1;
-				continue;
-			}
-			break;
-		}
-	}
-	const inner = words.slice(index);
-	const head = inner[0];
-	if (head === undefined) return undefined;
-	const name = bare(head);
-	const rest = inner.slice(1);
-	const opens = index > 0 || SHELL_INTERPRETERS.has(name) || name === "eval";
-	if (!opens) return undefined;
-	const body =
-		name === "eval" ? rest.join(" ") : SHELL_INTERPRETERS.has(name) ? shellBody(rest) : [head, ...rest].join(" ");
-	return body.trim() === "" ? undefined : body;
-}

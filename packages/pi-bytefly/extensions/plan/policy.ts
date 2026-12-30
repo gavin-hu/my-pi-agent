@@ -165,8 +165,8 @@ function pinDelegation(
  * name (`tierOf`). The filter decides whether a tool stays active, and the gate decides whether a call
  * runs, and both read this one body — which is why they cannot disagree about `git`.
  */
-/** The plan mode record a policy or the shared gate collects; used by both so they cannot disagree. */
-export function planPolicyMode(contributions: readonly PolicyContribution[] = []): Mode {
+/** The plan mode record behind the policy and the active-set filter. */
+function planPolicyMode(contributions: readonly PolicyContribution[] = []): Mode {
 	return planMode(contributions.flatMap((contribution) => contribution.planRules ?? []));
 }
 
