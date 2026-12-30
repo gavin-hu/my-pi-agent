@@ -8,7 +8,14 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { ASK_CHOICES, ASK_REPO_CHOICE, registerPolicyMode, type Mode } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import {
+	ASK_CHOICES,
+	ASK_DENY_REPO_CHOICE,
+	ASK_DENY_SESSION_CHOICE,
+	ASK_REPO_CHOICE,
+	registerPolicyMode,
+	type Mode,
+} from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { ENV_CAPABILITY_PROFILE } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
 import { registerSandboxProvider } from "@gavin-hu/pi-bytefly/lib/host/sandbox.ts";
 import { ENV_BRANCH, ENV_CHECKOUT, ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
@@ -229,7 +236,14 @@ describe("the tool_call gate", () => {
 		expect(await gate.call(bash("npx pkg"), tui)).toBeUndefined();
 		expect(gate.titles).toHaveLength(1);
 		expect(gate.titles[0]?.title).toBe("Allow bash?\nnpx pkg");
-		expect(gate.titles[0]?.choices).toEqual([ASK_CHOICES[0], ASK_CHOICES[1], ASK_REPO_CHOICE, ASK_CHOICES[2]]);
+		expect(gate.titles[0]?.choices).toEqual([
+			ASK_CHOICES[0],
+			ASK_CHOICES[1],
+			ASK_REPO_CHOICE,
+			ASK_DENY_SESSION_CHOICE,
+			ASK_DENY_REPO_CHOICE,
+			ASK_CHOICES[2],
+		]);
 		expect(gate.entries).toEqual([]);
 		expect(calls).toBe(1);
 
@@ -257,6 +271,8 @@ describe("the tool_call gate", () => {
 				ASK_CHOICES[0],
 				ASK_CHOICES[1],
 				"Trust git commit in this repository",
+				ASK_DENY_SESSION_CHOICE,
+				ASK_DENY_REPO_CHOICE,
 				ASK_CHOICES[2],
 			]);
 			expect(first.notes.some((note) => note.text.includes("allowed for this repository"))).toBe(true);
@@ -286,7 +302,12 @@ describe("the tool_call gate", () => {
 		const tui = gate.ctx({ mode: "tui", hasUI: true });
 		for (const command of ["rm $TARGET", "echo hi > $FILE", "echo $FOO | sh"]) {
 			expect((await gate.call(bash(command), tui))?.block, command).toBe(true);
-			expect(gate.titles.at(-1)?.choices, command).toEqual([ASK_CHOICES[0], ASK_CHOICES[1], ASK_CHOICES[2]]);
+			expect(gate.titles.at(-1)?.choices, command).toEqual([
+				ASK_CHOICES[0],
+				ASK_CHOICES[1],
+				ASK_DENY_SESSION_CHOICE,
+				ASK_CHOICES[2],
+			]);
 		}
 	});
 
@@ -318,13 +339,23 @@ describe("the tool_call gate", () => {
 		const gate = harness(async () => undefined);
 		const tui = gate.ctx({ mode: "tui", hasUI: true });
 		expect((await gate.call(bash("find / -name x"), tui))?.block).toBe(true);
-		expect(gate.titles[0]?.choices).toEqual([ASK_CHOICES[0], ASK_CHOICES[1], ASK_CHOICES[2]]);
+		expect(gate.titles[0]?.choices).toEqual([
+			ASK_CHOICES[0],
+			ASK_CHOICES[1],
+			ASK_DENY_SESSION_CHOICE,
+			ASK_CHOICES[2],
+		]);
 		const unknown = harness(async () => ASK_CHOICES[1]);
 		const unknownTui = unknown.ctx({ mode: "tui", hasUI: true });
 		expect(
 			await unknown.call({ toolName: "powershell", input: { command: "Get-ChildItem" } }, unknownTui),
 		).toBeUndefined();
-		expect(unknown.titles[0]?.choices).toEqual([ASK_CHOICES[0], ASK_CHOICES[1], ASK_CHOICES[2]]);
+		expect(unknown.titles[0]?.choices).toEqual([
+			ASK_CHOICES[0],
+			ASK_CHOICES[1],
+			ASK_DENY_SESSION_CHOICE,
+			ASK_CHOICES[2],
+		]);
 		expect(unknown.entries).toEqual([
 			{ customType: CAPABILITY_ASK_ENTRY, data: { key: expect.stringMatching(/^capability:unknown:/) } },
 		]);
@@ -361,6 +392,94 @@ describe("the tool_call gate", () => {
 		}
 	});
 
+	test("denies for the session across turns and resumes, and lists/revokes it", async () => {
+		const gate = harness(async () => ASK_DENY_SESSION_CHOICE);
+		const tui = gate.ctx({ mode: "tui", hasUI: true });
+		const first = await gate.call(bash("npx pkg"), tui);
+		expect(first?.block).toBe(true);
+		expect(first?.reason).toContain("Do not retry");
+		expect(gate.titles).toHaveLength(1);
+		expect(gate.titles[0]?.choices).toEqual([
+			ASK_CHOICES[0],
+			ASK_CHOICES[1],
+			ASK_REPO_CHOICE,
+			ASK_DENY_SESSION_CHOICE,
+			ASK_DENY_REPO_CHOICE,
+			ASK_CHOICES[2],
+		]);
+		expect(gate.entries).toEqual([
+			{
+				customType: CAPABILITY_ASK_ENTRY,
+				data: { key: "capability:package.run:unpinned:npx:pkg", decision: "deny" },
+			},
+		]);
+		// Same turn: the answer holds without a second dialog.
+		expect((await gate.call(bash("npx pkg"), tui))?.block).toBe(true);
+		expect(gate.titles).toHaveLength(1);
+
+		const branch = gate.entries.map((entry) => ({ type: "custom", ...entry }));
+		const resumed = harness(async () => ASK_CHOICES[0]);
+		const resumedCtx = resumed.ctx({
+			mode: "tui",
+			hasUI: true,
+			sessionManager: { getBranch: () => branch },
+		});
+		const refused = await resumed.call(bash("npx pkg"), resumedCtx);
+		expect(refused?.block).toBe(true);
+		expect(refused?.reason).toContain("Do not retry");
+		expect(resumed.titles).toHaveLength(0);
+		await resumed.run("grants", resumedCtx);
+		expect(resumed.notes.at(-1)?.text).toContain("denied   capability:package.run:unpinned:npx:pkg");
+		await resumed.run("revoke capability:package.run:unpinned:npx:pkg", resumedCtx);
+		expect(resumed.entries).toContainEqual({
+			customType: CAPABILITY_ASK_ENTRY,
+			data: { key: "capability:package.run:unpinned:npx:pkg", revoked: true },
+		});
+	});
+
+	test("denies for the repository, persists it, blocks in a new session, and revokes it", async () => {
+		const agentDir = mkdtempSync(join(tmpdir(), "bytefly-capability-deny-agent-"));
+		const previous = process.env.PI_CODING_AGENT_DIR;
+		process.env.PI_CODING_AGENT_DIR = agentDir;
+		try {
+			const first = harness(async (_title, choices) =>
+				choices.includes(ASK_DENY_REPO_CHOICE) ? ASK_DENY_REPO_CHOICE : undefined,
+			);
+			const tui = first.ctx({ mode: "tui", hasUI: true });
+			await first.handler("session_start")(undefined, tui);
+			const denied = await first.call(bash("npx pkg"), tui);
+			expect(denied?.block).toBe(true);
+			expect(denied?.reason).toContain("Do not retry");
+			expect(first.notes.some((note) => note.text.includes("denied for this repository"))).toBe(true);
+			expect(first.entries).toEqual([]);
+			first.handler("session_shutdown")(undefined, tui);
+
+			const second = harness();
+			const secondCtx = second.ctx();
+			await second.handler("session_start")(undefined, secondCtx);
+			const refused = await second.call(bash("npx pkg"), secondCtx);
+			expect(refused?.block).toBe(true);
+			expect(refused?.reason).toContain("The human denied it for this repository.");
+			expect(second.titles).toHaveLength(0);
+			await second.run("grants", secondCtx);
+			expect(second.notes.at(-1)?.text).toContain("deny     capability:package.run:unpinned:npx:pkg");
+			await second.run("revoke capability:package.run:unpinned:npx:pkg", secondCtx);
+			expect(second.notes.at(-1)?.text).toContain("revoked");
+			second.handler("session_shutdown")(undefined, secondCtx);
+
+			const third = harness(async () => ASK_CHOICES[2]);
+			const thirdTui = third.ctx({ mode: "tui", hasUI: true });
+			await third.handler("session_start")(undefined, thirdTui);
+			expect((await third.call(bash("npx pkg"), thirdTui))?.block).toBe(true);
+			expect(third.titles).toHaveLength(1);
+			third.handler("session_shutdown")(undefined, thirdTui);
+		} finally {
+			if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
+			else process.env.PI_CODING_AGENT_DIR = previous;
+			rmSync(agentDir, { recursive: true, force: true });
+		}
+	});
+
 	test("lists and revokes a session allowance through the branch", async () => {
 		const branch = [{ type: "custom", customType: CAPABILITY_ASK_ENTRY, data: { key: "capability:unknown:abc123" } }];
 		const gate = harness();
@@ -390,10 +509,26 @@ describe("the tool_call gate", () => {
 				ruleId: "capability:package.run:unpinned:npx:pkg",
 				repo,
 			};
-			writeFileSync(join(agentDir, "bytefly.json"), JSON.stringify({ capability: { grants: [grant] } }));
+			const denial = {
+				effect: "package.run",
+				tier: "deny",
+				program: "npx",
+				package: "other",
+				pinned: false,
+				ruleId: "capability:package.run:unpinned:npx:other",
+				repo,
+			};
+			writeFileSync(
+				join(agentDir, "bytefly.json"),
+				JSON.stringify({ capability: { grants: [grant], denials: [denial] } }),
+			);
 			const gate = harness();
 			expect(gate.completions("revoke capability:package")).toEqual([
 				{ value: "capability:package.run:unpinned:npx:pkg", label: "capability:package.run:unpinned:npx:pkg" },
+				{
+					value: "capability:package.run:unpinned:npx:other",
+					label: "capability:package.run:unpinned:npx:other",
+				},
 			]);
 			expect(gate.completions("revoke zzz")).toBeNull();
 		} finally {
