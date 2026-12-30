@@ -14,7 +14,16 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { applyKillPlan, isPidAlive, killChildTree, killPlan, spawnOptions } from "./spawn.ts";
+import {
+	applyKillPlan,
+	defaultSpawn,
+	detachedSpawnOptions,
+	isPidAlive,
+	killChildTree,
+	killPlan,
+	spawnOptions,
+	startTokenOf,
+} from "./spawn.ts";
 
 const POSIX = "linux";
 const WINDOWS = "win32";
@@ -26,11 +35,18 @@ describe("spawnOptions", () => {
 		const options = spawnOptions({ cwd: "/work" }, POSIX);
 		expect(options.shell).toBe(true);
 		expect(options.detached).toBe(true);
+		expect(options.windowsHide).toBe(true);
 		expect(options.cwd).toBe("/work");
 	});
 
 	test("is not detached on Windows, which has no process group", () => {
-		expect(spawnOptions({ cwd: "/work" }, WINDOWS).detached).toBe(false);
+		const windows = spawnOptions({ cwd: "/work" }, WINDOWS);
+		expect(windows.detached).toBe(false);
+		expect(windows.windowsHide).toBe(true);
+	});
+
+	test("detached launchers hide their console window too", () => {
+		expect(detachedSpawnOptions()).toEqual({ detached: true, windowsHide: true, stdio: "ignore" });
 	});
 
 	test("closes stdin by default so a read exits instead of blocking", () => {
@@ -66,6 +82,29 @@ describe("spawnOptions", () => {
 
 	test("runs a binary asked with its own argv without a shell", () => {
 		expect(spawnOptions({ cwd: "/work", shell: false }, POSIX).shell).toBe(false);
+	});
+});
+
+describe("startTokenOf", () => {
+	test("reads the live process's start time on this host", () => {
+		const token = startTokenOf(process.pid);
+		expect(typeof token).toBe("string");
+		expect(token?.length).toBeGreaterThan(0);
+	});
+});
+
+describe("real spawn and tree kill", () => {
+	test("spawns a shell child and kills its tree", async () => {
+		const child = defaultSpawn(`"${process.execPath}" -e "setInterval(() => {}, 1000)"`, {
+			cwd: process.cwd(),
+		});
+		expect(child.pid).toBeDefined();
+		const closed = new Promise<void>((resolve, reject) => {
+			child.on("close", () => resolve());
+			child.on("error", (error) => reject(error));
+		});
+		killChildTree(child, "SIGKILL");
+		await closed;
 	});
 });
 
