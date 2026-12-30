@@ -21,6 +21,7 @@ import {
 } from "@earendil-works/pi-tui";
 import { expandHint } from "../lib/surface/tui/glyphs.ts";
 import { registerCodeTool } from "./code/tool.ts";
+import { registerProjectTool } from "./bytefly/project/tool.ts";
 import { registerReadTool } from "./file-read/tool.ts";
 import fileOpen from "./file-open/index.ts";
 import { registerGitTool } from "./git/tool.ts";
@@ -75,6 +76,7 @@ const EXPECTED_TOOLS = [
 	"memory",
 	"open_path",
 	"plan",
+	"project",
 	"question",
 	"read_doc",
 	"subagent",
@@ -84,7 +86,7 @@ const EXPECTED_TOOLS = [
 	"worktree",
 ] as const;
 
-const ACTION_TOOLS = ["code", "git", "job", "memory", "plan", "todo", "worktree"] as const;
+const ACTION_TOOLS = ["code", "git", "job", "memory", "plan", "project", "todo", "worktree"] as const;
 
 const VALID_EXPOSURES = new Set(["codemode", "model-only", "deferred", "hidden"]);
 
@@ -120,6 +122,7 @@ function captureTools(): CapturedTool[] {
 	registerGoalTools(pi, {} as unknown as GoalRuntime);
 	registerTodoTools(pi, {} as unknown as TodoRuntime);
 	registerPlanTools(pi, { plans: {} } as unknown as PlanRuntime, { web: {} as unknown as PlanWebReview });
+	registerProjectTool(pi, { gitAvailable: () => false });
 	registerQuestionTools(pi);
 	registerJobTools(pi, {} as unknown as JobsRuntime);
 	registerMemoryTools(pi, {} as unknown as MemoryRuntime);
@@ -389,6 +392,19 @@ const SAMPLES: Record<ToolName, Sample> = {
 		outcome: /Plan approved/,
 		untrusted: ["args.file", "details.relativePath", "details.planPath"],
 	},
+	project: {
+		args: { action: "verify", command: "bun run check" },
+		details: {
+			action: "verify",
+			ok: true,
+			message: "Recorded project.check = bun run check in /repo/.pi/bytefly.json",
+			command: "bun run check",
+			path: "/repo/.pi/bytefly.json",
+		},
+		text: "Recorded project.check = bun run check in /repo/.pi/bytefly.json",
+		outcome: /Recorded project\.check/,
+		untrusted: ["args.command", "details.command", "details.path", "details.message"],
+	},
 	question: {
 		args: {
 			questions: [{ question: "Which ink?", header: "Color", options: [{ label: "Blue" }, { label: "Green" }] }],
@@ -521,6 +537,7 @@ const COLLAPSED_ROWS: Record<ToolName, number> = {
 	memory: 17,
 	open_path: 1,
 	plan: 2,
+	project: 1,
 	question: 1,
 	read_doc: 1,
 	subagent: 5,
@@ -828,6 +845,7 @@ describe("first-party tool surface", () => {
 			["code", "deferred"],
 			["job", "deferred"],
 			["open_path", "deferred"],
+			["project", "deferred"],
 			["question", "model-only"],
 			["read_doc", "deferred"],
 			["web_fetch", "deferred"],

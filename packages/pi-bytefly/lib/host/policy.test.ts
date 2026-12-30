@@ -28,7 +28,16 @@ import {
 	type Mode,
 	type PolicyContribution,
 } from "./policy.ts";
-import { BASH_TOOL, GIT_TOOL, MEMORY_TOOL, READ_DOC_TOOL, SUBAGENT_TOOL, WRITE_TOOL } from "./tool-names.ts";
+import {
+	BASH_TOOL,
+	GIT_TOOL,
+	MEMORY_TOOL,
+	PROJECT_TOOL,
+	READ_DOC_TOOL,
+	SUBAGENT_TOOL,
+	TOOL_SEARCH_TOOL,
+	WRITE_TOOL,
+} from "./tool-names.ts";
 
 /** Minimal action tables a synthetic facet contributes; the real ones live in the team pack. */
 const CARD_TEST_TABLE: Verbs<string> = {
@@ -81,6 +90,10 @@ describe("the effect table", () => {
 		expect(effectOf("unknown")).toBeUndefined();
 		expect(EFFECTS[READ_DOC_TOOL]?.class).toBe("none");
 		expect(isClassified(BASH_TOOL)).toBe(true);
+		expect(effectOf(PROJECT_TOOL)).toBe("tree");
+		expect(effectOf(TOOL_SEARCH_TOOL)).toBe("none");
+		expect(isClassified(PROJECT_TOOL)).toBe(true);
+		expect(isClassified(TOOL_SEARCH_TOOL)).toBe(true);
 		expect(isClassified("unknown")).toBe(false);
 	});
 
