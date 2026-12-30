@@ -15,6 +15,7 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import {
 	CODEMODE_INLINE_CODE_GUIDELINE,
+	contentWithReminder,
 	INLINE_CODE_GUIDELINE,
 	INLINE_CODE_NUDGE,
 	remindersOf,
@@ -58,6 +59,44 @@ describe("sessionGuidelines", () => {
 			active: [...ACTIVE, CODEMODE_TOOL],
 		});
 		expect(sessionGuidelines(absent)).toContain(INLINE_CODE_GUIDELINE);
+	});
+});
+
+describe("contentWithReminder", () => {
+	test("appends to the last text part, keeping other parts and the original array untouched", () => {
+		const content = [
+			{ type: "text" as const, text: "first" },
+			{ type: "image" as const, data: "aGVsbG8=", mimeType: "image/png" },
+			{ type: "text" as const, text: "last" },
+		];
+		const withNudge = contentWithReminder(content, "nudge");
+		expect(withNudge).toEqual([
+			{ type: "text", text: "first" },
+			{ type: "image", data: "aGVsbG8=", mimeType: "image/png" },
+			{ type: "text", text: "last\n\nnudge" },
+		]);
+		expect(content[2]?.text).toBe("last");
+	});
+
+	test("keeps existing whitespace and adds a text part when none exists", () => {
+		expect(contentWithReminder([{ type: "text" as const, text: "ok\n" }], "nudge")).toEqual([
+			{ type: "text", text: "ok\n\nnudge" },
+		]);
+		expect(contentWithReminder([{ type: "text" as const, text: "" }], "nudge")).toEqual([
+			{ type: "text", text: "nudge" },
+		]);
+		expect(contentWithReminder([{ type: "image" as const, data: "a", mimeType: "image/png" }], "nudge")).toEqual([
+			{ type: "image", data: "a", mimeType: "image/png" },
+			{ type: "text", text: "nudge" },
+		]);
+	});
+
+	test("returns undefined when any text part already carries the reminder", () => {
+		const content = [
+			{ type: "text" as const, text: "done\n\nnudge" },
+			{ type: "text" as const, text: "tail" },
+		];
+		expect(contentWithReminder(content, "nudge")).toBeUndefined();
 	});
 });
 

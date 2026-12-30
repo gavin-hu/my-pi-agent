@@ -43,15 +43,21 @@ interface BeforeStartEvent {
 interface Ctx {
 	cwd: string;
 }
+interface ResultPart {
+	type: string;
+	text?: string;
+	data?: string;
+	mimeType?: string;
+}
 interface ToolResultEvent {
 	toolName: string;
 	input?: Record<string, unknown>;
-	content: { type: "text"; text: string }[];
+	content: ResultPart[];
 	isError: boolean;
 	structuredContent?: unknown;
 }
 interface ToolResultPatch {
-	content?: { type?: string; text?: string }[];
+	content?: ResultPart[];
 	structuredContent?: unknown;
 }
 type RawHandler = (event: unknown, ctx: unknown) => unknown;
@@ -300,6 +306,28 @@ describe("tool_result route nudge", () => {
 			const patch = result(bashEvent(command));
 			expect(patch?.content?.[0]?.text, command).toBe(`ok\n\n${matchOf(expected)}`);
 		}
+	});
+
+	test("keeps non-text content parts and earlier text parts when appending a reminder", () => {
+		const { result } = harness();
+		const original: ResultPart[] = [
+			{ type: "text", text: "head" },
+			{ type: "image", data: "aGVsbG8=", mimeType: "image/png" },
+			{ type: "text", text: "tail" },
+		];
+		const patch = result(bashEvent("git status", { content: original }));
+		expect(patch?.content).toEqual([
+			{ type: "text", text: "head" },
+			{ type: "image", data: "aGVsbG8=", mimeType: "image/png" },
+			{ type: "text", text: `tail\n\n${matchOf("git status")}` },
+		]);
+		expect(original[2]?.text).toBe("tail");
+	});
+
+	test("leaves a result whose text already carries the reminder untouched", () => {
+		const { result } = harness();
+		const text = `ok\n\n${matchOf("git status")}`;
+		expect(result(bashEvent("git status", { content: [{ type: "text", text }] }))).toBeUndefined();
 	});
 
 	test("keeps structuredContent untouched when appending a reminder", () => {
