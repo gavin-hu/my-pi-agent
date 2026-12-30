@@ -23,6 +23,7 @@ import {
 	stack,
 	type AskGate,
 	type PolicyTable,
+	type ToolInfo,
 	type Verdict,
 } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { collectSandboxBackend } from "@gavin-hu/pi-bytefly/lib/host/sandbox.ts";
@@ -113,6 +114,36 @@ export default function capability(pi: ExtensionAPI): void {
 		cachedPaths = sessionPaths(root);
 		return cachedPaths;
 	};
+	/** The profile mode reused while profile, root, rules and paths are the same. */
+	let cachedMode:
+		| {
+				profile: CapabilityProfile;
+				root: string;
+				rules: CapabilityRule[];
+				paths: ReturnType<typeof sessionPaths>;
+				mode: ReturnType<typeof capabilityMode>;
+		  }
+		| undefined;
+	const modeFor = (active: CapabilityProfile, root: string, paths: ReturnType<typeof sessionPaths>) => {
+		if (
+			cachedMode !== undefined &&
+			cachedMode.profile === active &&
+			cachedMode.root === root &&
+			cachedMode.rules === rules &&
+			cachedMode.paths === paths
+		)
+			return cachedMode.mode;
+		const mode = capabilityMode({
+			profile: active,
+			root,
+			platform: process.platform,
+			rules,
+			scope: paths.scope,
+			exists: paths.exists,
+		});
+		cachedMode = { profile: active, root, rules, paths, mode };
+		return mode;
+	};
 	const publishProfile = (next: CapabilitySetting): void => {
 		if (!sessionActive) return;
 		if (!profileEnvSaved) {
@@ -140,6 +171,7 @@ export default function capability(pi: ExtensionAPI): void {
 		const loaded = loadCapabilityState(root);
 		rules = loaded.rules;
 		rejected = loaded.rejected;
+		cachedMode = undefined;
 		return loaded;
 	};
 	const ask = (): AskGate =>
@@ -202,6 +234,7 @@ export default function capability(pi: ExtensionAPI): void {
 		sessionActive = true;
 		environment.reset();
 		cachedPaths = undefined;
+		cachedMode = undefined;
 		policyTable = buildPolicyTable(collectPolicyContributions(pi));
 		askGate = undefined;
 		claimGate();
@@ -209,6 +242,7 @@ export default function capability(pi: ExtensionAPI): void {
 	});
 
 	pi.on("session_tree", (_event, ctx) => {
+		cachedMode = undefined;
 		restoreBranchProfile(ctx);
 	});
 
@@ -220,6 +254,7 @@ export default function capability(pi: ExtensionAPI): void {
 		restoreProfileEnv();
 		environment.reset();
 		cachedPaths = undefined;
+		cachedMode = undefined;
 	});
 
 	pi.on("tool_call", async (event, ctx) => {
@@ -227,16 +262,11 @@ export default function capability(pi: ExtensionAPI): void {
 		if (active === "off") return undefined;
 		const root = effectiveCwdOf(ctx);
 		const paths = pathsFor(root);
-		const profileMode = capabilityMode({
-			profile: active,
-			root,
-			platform: process.platform,
-			rules,
-			scope: paths.scope,
-			exists: paths.exists,
-		});
+		const profileMode = modeFor(active, root, paths);
+		const tools = new Map<string, ToolInfo>();
+		for (const tool of pi.getAllTools()) tools.set(tool.name, tool);
 		const policy = stack([...collectPolicyModes(pi), profileMode], {
-			tools: (name) => pi.getAllTools().find((tool) => tool.name === name),
+			tools: (name) => tools.get(name),
 			table: policyTable,
 		});
 		const verdict = policy.verdict(event.toolName, event.input);

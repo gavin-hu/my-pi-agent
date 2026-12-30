@@ -29,7 +29,16 @@ export function explainCommand(command: string, options: ExplainOptions): Explan
 	const shell = options.shell ?? "posix";
 	const toolName = shell === "posix" ? BASH_TOOL : POWERSHELL_TOOL;
 	const decision = judgeCommand(command, { ...options, shell });
-	const verdict = stack([capabilityMode({ ...options, shell })]).verdict(toolName, { command });
+	const verdict = stack([
+		capabilityMode({
+			profile: options.profile,
+			root: options.root,
+			platform: options.platform,
+			rules: options.rules,
+			scope: options.scope,
+			exists: options.exists,
+		}),
+	]).verdict(toolName, { command });
 	return { profile: options.profile, shell, atoms: decision.atoms, verdict };
 }
 
