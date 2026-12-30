@@ -1,10 +1,12 @@
 /**
- * The intra-extension layering gate for the two largest base extensions.
+ * The intra-extension layering gates for the extensions with subject directories: base's `plan`
+ * and `bytefly`, and the facet entries `codebase` and `team`.
  *
  * Cross-pack boundaries are `pack-boundary.test.ts`'s and cross-extension imports are
- * `scripts/isolation.test.ts`'s. This gate keeps the model and surface directories inside `plan`
- * and `bytefly` from growing upward edges into the tool or panel layers that sit above them, so a
- * 20k-line extension keeps the direction its directory names promise.
+ * `scripts/isolation.test.ts`'s. This gate keeps the lower directories of an extension — the
+ * floor, the records, the models — from growing upward edges into the surfaces, routes, doors or
+ * wiring that sit above them, so a large extension keeps the direction its directory names
+ * promise.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -20,21 +22,24 @@ afterAll(() => {
 	for (const dir of temps) rmSync(dir, { recursive: true, force: true });
 });
 
-/** A subdirectory that may not be imported by another subdirectory of the same extension. */
+/** A subdirectory's edges to the sibling subdirectories of the same extension. */
 interface LayerRule {
 	readonly from: string;
+	/** Sibling layers this layer may not import. */
 	readonly forbid: readonly string[];
+	/** When present, the only sibling layers this layer may import: a floor names what it reads. */
+	readonly only?: readonly string[];
 }
 
 /** Forbidden edges, kept small enough to match the production graph rather than a wish list. */
 const RULES: Readonly<Record<string, readonly LayerRule[]>> = {
-	plan: [
+	"pi-bytefly/plan": [
 		{ from: "doc", forbid: ["tools", "web", "render", "review"] },
 		{ from: "review", forbid: ["tools", "web", "render"] },
 		{ from: "render", forbid: ["tools", "web"] },
 		{ from: "web", forbid: ["tools"] },
 	],
-	bytefly: [
+	"pi-bytefly/bytefly": [
 		{ from: "settings", forbid: ["panel", "header", "update", "transcript", "composer", "project"] },
 		{
 			from: "transcript",
@@ -55,6 +60,77 @@ const RULES: Readonly<Record<string, readonly LayerRule[]>> = {
 			forbid: ["settings", "panel", "header", "footer", "transcript", "composer", "notify", "project"],
 		},
 		{ from: "project", forbid: ["panel", "header", "transcript", "composer", "notify", "update"] },
+	],
+	"pi-bytefly-code/codebase": [
+		// The settings reader and the tree reader sit at the floor.
+		{ from: "config", forbid: [], only: [] },
+		{ from: "tree", forbid: [], only: [] },
+		// The diff and comment models read below the page, shell and transport that draw them.
+		{ from: "diff", forbid: ["doors", "page", "shell", "transport", "view"] },
+		{ from: "comment", forbid: ["doors", "shell", "tree", "view"] },
+		// The assembler and the client views read the models, never the routes or the doors.
+		{ from: "page", forbid: ["doors", "shell", "transport", "view", "tree"] },
+		{ from: "view", forbid: ["doors", "config"] },
+		{ from: "transport", forbid: ["doors"] },
+		// The shell frame reads the diff and the transport, never the settings or the models above it.
+		{ from: "shell", forbid: ["comment", "config", "doors", "page", "tree", "view"] },
+	],
+	"pi-bytefly-team/team": [
+		// The store floor and the record rungs every feature reads.
+		{ from: "session", forbid: [], only: [] },
+		{ from: "board", forbid: [], only: ["session"] },
+		{ from: "role", forbid: [], only: ["session"] },
+		{ from: "inbox", forbid: [], only: ["session"] },
+		{ from: "escalation", forbid: [], only: ["board"] },
+		{ from: "evidence", forbid: [], only: ["board"] },
+		{ from: "git", forbid: [], only: ["board"] },
+		{ from: "artifact", forbid: [], only: ["board"] },
+		{ from: "roster", forbid: [], only: ["board", "session", "tool"] },
+		// The work: cards and mail read the records and each other, never the surfaces or the wiring.
+		{ from: "card", forbid: ["mail", "page", "view", "transport", "tui", "command", "round", "lead"] },
+		{ from: "mail", forbid: ["page", "view", "transport", "tui", "command", "round", "lead"] },
+		// The verb vocabulary and the surfaces sit below the wiring that mounts them.
+		{ from: "tool", forbid: [], only: ["card", "mail"] },
+		{ from: "transport", forbid: [], only: ["card", "view"] },
+		{ from: "view", forbid: [], only: ["board", "card", "inbox", "roster"] },
+		{
+			from: "page",
+			forbid: [
+				"command",
+				"round",
+				"member",
+				"lead",
+				"mail",
+				"tool",
+				"tui",
+				"artifact",
+				"evidence",
+				"git",
+				"inbox",
+				"role",
+			],
+		},
+		{
+			from: "tui",
+			forbid: [
+				"page",
+				"view",
+				"transport",
+				"command",
+				"round",
+				"member",
+				"lead",
+				"mail",
+				"dispatch",
+				"escalation",
+				"human",
+				"artifact",
+				"evidence",
+				"git",
+				"inbox",
+				"role",
+			],
+		},
 	],
 };
 
@@ -112,8 +188,11 @@ function layerFaults(root: string, rules: readonly LayerRule[]): string[] {
 	for (const file of productionFiles(root)) {
 		const fromLayer = layerOf(root, file);
 		if (fromLayer === undefined) continue;
-		const forbidden = rules.find((rule) => rule.from === fromLayer)?.forbid ?? [];
-		if (forbidden.length === 0) continue;
+		const rule = rules.find((entry) => entry.from === fromLayer);
+		if (rule === undefined) continue;
+		const forbidden = rule.forbid;
+		const only = rule.only;
+		if (forbidden.length === 0 && only === undefined) continue;
 		const fileRel = relative(root, file).split(sep).join("/");
 		for (const specifier of specifiersOf(file, readFileSync(file, "utf8"))) {
 			if (!specifier.startsWith(".")) continue;
@@ -121,7 +200,7 @@ function layerFaults(root: string, rules: readonly LayerRule[]): string[] {
 			if (target === root || !target.startsWith(`${root}${sep}`)) continue;
 			const targetLayer = layerOf(root, target);
 			if (targetLayer === undefined || targetLayer === fromLayer) continue;
-			if (forbidden.includes(targetLayer)) {
+			if (forbidden.includes(targetLayer) || (only !== undefined && !only.includes(targetLayer))) {
 				faults.push(`${fileRel} -> ${relative(root, target).split(sep).join("/")}`);
 			}
 		}
@@ -132,8 +211,9 @@ function layerFaults(root: string, rules: readonly LayerRule[]): string[] {
 /** Faults across the configured extensions under `packagesRoot`. */
 function extensionLayerFaults(packagesRoot: string): string[] {
 	const faults: string[] = [];
-	for (const [extension, rules] of Object.entries(RULES)) {
-		const root = join(packagesRoot, "pi-bytefly", "extensions", extension);
+	for (const [key, rules] of Object.entries(RULES)) {
+		const [pack, extension] = key.split("/") as [string, string];
+		const root = join(packagesRoot, pack, "extensions", extension);
 		for (const fault of layerFaults(root, rules)) faults.push(`${extension}/${fault}`);
 	}
 	return faults;
@@ -152,11 +232,11 @@ function syntheticPackages(files: Record<string, string>): string {
 }
 
 describe("intra-extension layering", () => {
-	test("plan and bytefly production sources respect their internal layer directions", () => {
+	test("plan, bytefly, codebase and team production sources respect their internal layer directions", () => {
 		expect(extensionLayerFaults(PACKAGES_ROOT)).toEqual([]);
 	});
 
-	test("a model layer importing a surface or tool layer is flagged", () => {
+	test("a forbidden edge and a floor reaching out of its layer are both flagged", () => {
 		const packages = syntheticPackages({
 			"pi-bytefly/extensions/plan/doc/model.ts": [
 				'import { tool } from "../tools/register.ts";',
@@ -167,10 +247,16 @@ describe("intra-extension layering", () => {
 			"pi-bytefly/extensions/plan/blocks.ts": "export const shared = 1;\n",
 			"pi-bytefly/extensions/bytefly/header/head.ts": 'import { panel } from "../panel/commands.ts";\n',
 			"pi-bytefly/extensions/bytefly/panel/commands.ts": "export const panel = 1;\n",
+			"pi-bytefly-code/extensions/codebase/diff/model.ts": 'import { doors } from "../doors/review.ts";\n',
+			"pi-bytefly-code/extensions/codebase/doors/review.ts": "export const doors = 1;\n",
+			"pi-bytefly-team/extensions/team/session/store.ts": 'import { card } from "../card/call.ts";\n',
+			"pi-bytefly-team/extensions/team/card/call.ts": "export const card = 1;\n",
 		});
 		expect(extensionLayerFaults(packages)).toEqual([
 			"plan/doc/model.ts -> tools/register.ts",
 			"bytefly/header/head.ts -> panel/commands.ts",
+			"codebase/diff/model.ts -> doors/review.ts",
+			"team/session/store.ts -> card/call.ts",
 		]);
 	});
 });
