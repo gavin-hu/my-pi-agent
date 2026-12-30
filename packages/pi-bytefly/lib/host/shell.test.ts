@@ -6,6 +6,7 @@
 import { describe, expect, test } from "bun:test";
 import {
 	bare,
+	commandWords,
 	isAssignment,
 	redirectionTargets,
 	SHELL_WRAPPERS,
@@ -13,6 +14,7 @@ import {
 	splitShellSegments,
 	stripHeredocs,
 	tokenizeShell,
+	unwrapShellCommand,
 	wordsOf,
 } from "./shell.ts";
 
@@ -106,5 +108,24 @@ describe("wrapper vocabulary", () => {
 			expect(SHELL_WRAPPERS.has(name)).toBe(true);
 		}
 		expect(SHELL_WRAPPERS.has("python3")).toBe(false);
+	});
+});
+
+describe("command words and wrappers", () => {
+	test("strips leading assignments, control keywords and grouping", () => {
+		expect(commandWords("FOO=1 BAR=2 git status")).toEqual(["git", "status"]);
+		expect(commandWords("if git status")).toEqual(["git", "status"]);
+		expect(commandWords("(git status)")).toEqual(["git", "status"]);
+		expect(commandWords("{ git status")).toEqual(["git", "status"]);
+		expect(commandWords("}")).toEqual([]);
+	});
+
+	test("unwraps wrappers and shell bodies", () => {
+		expect(unwrapShellCommand("sudo -u root git status")).toBe("git status");
+		expect(unwrapShellCommand("env A=1 python -c '1'")).toBe("python -c 1");
+		expect(unwrapShellCommand("sh -c 'git status'")).toBe("git status");
+		expect(unwrapShellCommand("bash -lc 'node -e 1'")).toBe("node -e 1");
+		expect(unwrapShellCommand("eval 'git status'")).toBe("git status");
+		expect(unwrapShellCommand("git status")).toBeUndefined();
 	});
 });
