@@ -236,7 +236,7 @@ describe("the tool_call gate", () => {
 		expect(await gate.call(bash("npx pkg"), tui)).toBeUndefined();
 		expect(await gate.call(bash("npx pkg"), tui)).toBeUndefined();
 		expect(gate.titles).toHaveLength(1);
-		expect(gate.titles[0]?.title).toBe("Allow bash: npx pkg?");
+		expect(gate.titles[0]?.title).toBe("Allow bash?\nnpx pkg");
 		expect(gate.titles[0]?.choices).toEqual([ASK_CHOICES[0], ASK_CHOICES[1], ASK_REPO_CHOICE, ASK_CHOICES[2]]);
 		expect(gate.entries).toEqual([]);
 		expect(calls).toBe(1);
@@ -260,7 +260,7 @@ describe("the tool_call gate", () => {
 			await first.handler("session_start")(undefined, tui);
 			expect(await first.call(bash('git commit -m "$MSG"'), tui)).toBeUndefined();
 			expect(first.titles).toHaveLength(1);
-			expect(first.titles[0]?.title).toBe('Allow bash: git commit -m "$MSG"?');
+			expect(first.titles[0]?.title).toBe('Allow bash?\ngit commit -m "$MSG"');
 			expect(first.titles[0]?.choices).toEqual([
 				ASK_CHOICES[0],
 				ASK_CHOICES[1],
@@ -302,9 +302,24 @@ describe("the tool_call gate", () => {
 		const gate = harness(async () => ASK_CHOICES[2]);
 		const tui = gate.ctx({ mode: "tui", hasUI: true });
 		expect((await gate.call(bash("rm -rf ~/foo"), tui))?.block).toBe(true);
-		expect(gate.titles.at(-1)?.title).toBe("Allow bash: rm -rf ~/foo?");
+		expect(gate.titles.at(-1)?.title).toBe("Allow bash?\nrm -rf ~/foo");
 		expect((await gate.call({ toolName: "write", input: { path: "/etc/hosts" } }, tui))?.block).toBe(true);
-		expect(gate.titles.at(-1)?.title).toBe("Allow write: /etc/hosts?");
+		expect(gate.titles.at(-1)?.title).toBe("Allow write?\n/etc/hosts");
+	});
+
+	test("keeps the full command and path, its lines, and neutralizes control characters", async () => {
+		const askTitle = async (event: unknown): Promise<string | undefined> => {
+			const gate = harness(async () => ASK_CHOICES[2]);
+			expect((await gate.call(event, gate.ctx({ mode: "tui", hasUI: true })))?.block).toBe(true);
+			return gate.titles.at(-1)?.title;
+		};
+		const longCommand = "cd /Users/gavin/Repositories/Github/gavin-hu/my-pi-agent && rm -rf ~/foo --tail-argument";
+		expect(await askTitle(bash(longCommand))).toBe(`Allow bash?\n${longCommand}`);
+		const longPath = `/etc/${"a".repeat(70)}`;
+		expect(await askTitle({ toolName: "write", input: { path: longPath } })).toBe(`Allow write?\n${longPath}`);
+		const multiline = "rm -rf ~/foo\necho done";
+		expect(await askTitle(bash(multiline))).toBe(`Allow bash?\n${multiline}`);
+		expect(await askTitle(bash("rm -rf ~/foo\u001b[31m\u0007"))).toBe("Allow bash?\nrm -rf ~/foo [31m");
 	});
 
 	test("offers no repository grant for broad atoms while session and once stay available", async () => {
@@ -569,6 +584,22 @@ describe("plan mode through the mode bus", () => {
 		expect(asked?.block).toBe(true);
 		expect(asked?.reason).toContain("Plan mode: ");
 		expect(asked?.reason).toContain("Nobody could be asked");
+	});
+
+	test("titles a plan ask as Planning, with the command on the next line", async () => {
+		const gate = harness(async () => ASK_CHOICES[2]);
+		const plan: Mode = {
+			name: "plan",
+			tiers: { none: "allow", session: "ask", record: "ask", tree: "ask", remote: "ask", process: "ask" },
+			prefix: "Plan mode: ",
+			hatch: "Reads still work. Leave the mode with `plan` action `exit`.",
+		};
+		registerPolicyMode(gate.pi, () => [plan]);
+		const tui = gate.ctx({ mode: "tui", hasUI: true });
+		expect((await gate.call({ toolName: "memory", input: { action: "add", note: "x" } }, tui))?.block).toBe(true);
+		expect(gate.titles.at(-1)?.title).toBe("Planning: memory add");
+		expect((await gate.call(bash("rm -rf ~/foo"), tui))?.block).toBe(true);
+		expect(gate.titles.at(-1)?.title).toBe("Planning: bash\nrm -rf ~/foo");
 	});
 });
 

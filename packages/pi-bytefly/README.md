@@ -123,19 +123,24 @@ The footer prices a session in USD from Pi's recorded cost by default, so every 
 is priced; switch **Currency** to CNY in `/bytefly` to use DeepSeek's published yuan rates and
 add `price.rates` entries for another `provider/model` key.
 
-The capability gate is on by default and is a policy over effects, not a sandbox. A shell command is
+The capability gate is on by default and is a policy over effects: an effect-based guardrail, not a
+complete permission system and not a sandbox. A shell command is
 read into its effects — paths written or deleted, processes and where their code came from, unpinned
 packages (including the package spec), network egress, remote force pushes, destructive git verbs,
 whole-disk walks and the command bodies `find -exec` runs — and the `workspace` profile allows
 ordinary development commands (`python -c`, `sed -i`, workspace redirection, `timeout`/`env` wrappers)
 while asking about the risky effects. `strict` asks before any write, process or network call; `off`
-stops the gate. Write and edit calls are judged by their path's scope, MCP tools by their own
+stops the gate. Project trust controls only whether `.pi/bytefly.json` loads, and the project layer
+may only tighten a profile or add ask/deny rules: a trusted project does not disable the gate, and no
+auto mode bypasses it. Write and edit calls are judged by their path's scope, MCP tools by their own
 annotations and schema, and a child session inherits the active profile through its environment
 (session grants stay with the parent). In the TUI an ask names the command or path in its title and
 offers allow once, allow for this session, allow for this repository, or no; a session yes is keyed to
 the concrete target, or to a command digest when the target is unknown, dynamic, hostless or inline
 code, so one yes does not authorize a whole class, and old coarse keys simply ask again. Headless
-runs fail closed and name the rule to add. `/capability` prints the profile and index,
+runs fail closed and name the rule to add. Pi's own configuration and record files under the agent
+directory are ordinary outside paths; only its credential stores (`auth.json`, `mcp-auth.json` and
+WeChat credentials) remain sensitive. `/capability` prints the profile and index,
 `/capability profile workspace|strict|off` changes the session, `/capability explain <command>`
 explains a command without running it and names the deciding atom, session key and selector,
 `/capability grants` lists repository grants (with repository and creation time) and active session
