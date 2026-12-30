@@ -22,6 +22,7 @@ import {
 	publishNew,
 	readJsonResult,
 	replaceJson,
+	tightenMode,
 	writeJsonAtomic,
 	writeTextAtomic,
 } from "./files.ts";
@@ -88,6 +89,14 @@ describe("writeTextAtomic", () => {
 		writeTextAtomic(path, "content", { mode: FILE_MODE, hidden: true });
 		if (process.platform !== "win32") expect(statSync(path).mode & 0o777).toBe(FILE_MODE);
 		expect(readdirSync(dir)).toEqual(["plan.md"]);
+	});
+
+	test.skipIf(process.platform === "win32")("skips mode tightening where the platform has no mode bits", () => {
+		const path = join(dir, "wide.txt");
+		writeFileSync(path, "content");
+		chmodSync(path, 0o644);
+		tightenMode(path, FILE_MODE, "win32");
+		expect(statSync(path).mode & 0o777).toBe(0o644);
 	});
 });
 

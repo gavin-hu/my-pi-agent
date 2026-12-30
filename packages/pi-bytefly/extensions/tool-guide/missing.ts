@@ -54,13 +54,14 @@ export interface Missing {
 /** The sentence every repair carries, and the mark that keeps a second pass from adding another. */
 export const REPAIR_MARK = "is not installed.";
 
-/** A shell's missing-program line: the shapes `bash`, `zsh`, `sh`, `env`, `sudo` and `make` print. */
-const MISSING = /^(?:[\w./-]*sh|env|sudo|make(?:\[\d+\])?):\s+(?:line\s+)?(?:\d+:\s+)?(.+)$/i;
+/** A shell's missing-program line: the shapes `bash`, `zsh`, `sh`, `fish`, `env`, `sudo` and `make` print. */
+const MISSING = /^(?:[\w./-]*sh|fish|env|sudo|make(?:\[\d+\])?):\s+(?:line\s+)?(?:\d+:\s+)?(.+)$/i;
 
-/** What follows the shell's name, in the two orders shells spell it. */
+/** What follows the shell's name, in the orders shells spell it. */
 const SHAPES: readonly RegExp[] = [
 	/^(?<word>[^\s:]+):\s+command not found$/i,
 	/^command not found:\s*(?<word>[^\s:]+)$/i,
+	/^Unknown command:\s*(?<word>[^\s:]+)$/i,
 	/^(?<word>[^\s:]+):\s+not found$/i,
 	/^(?<word>[^\s:]+):\s+No such file or directory$/i,
 ];

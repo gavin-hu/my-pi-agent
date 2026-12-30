@@ -16,6 +16,7 @@
 
 import { spawn } from "node:child_process";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { windowsPowerShell } from "@gavin-hu/pi-bytefly/lib/host/executable.ts";
 import type { NotifyConfig, NotifyMethod } from "./types.ts";
 
 /** Host seams; inject all of them in a test. */
@@ -26,6 +27,8 @@ export interface NotifySeams {
 	env: Readonly<Record<string, string | undefined>>;
 	/** Where OSC sequences go; OSC is skipped unless this is a TTY. */
 	stdout: { write(chunk: string): unknown; isTTY?: boolean };
+	/** The PowerShell executable a Windows toast runs through; defaults to `powershell.exe`. */
+	windowsShell?: string;
 	/** Fire a short-lived notifier command; the caller never waits for it. */
 	run(command: string, args: string[]): void;
 }
@@ -36,6 +39,7 @@ export function defaultSeams(): NotifySeams {
 		platform: process.platform,
 		env: process.env,
 		stdout: process.stdout,
+		windowsShell: process.platform === "win32" ? windowsPowerShell(process.env) : undefined,
 		run: (command, args) => {
 			try {
 				// No pipes and unref'd: the notifier is best-effort and must not keep
@@ -130,7 +134,11 @@ export function sendNotification(config: NotifyConfig, title: string, body: stri
 			return;
 		}
 		case "toast": {
-			seams.run("powershell.exe", ["-NoProfile", "-Command", windowsToastScript(safeTitle, safeBody)]);
+			seams.run(seams.windowsShell ?? "powershell.exe", [
+				"-NoProfile",
+				"-Command",
+				windowsToastScript(safeTitle, safeBody),
+			]);
 			return;
 		}
 		case "osascript": {

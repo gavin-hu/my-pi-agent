@@ -3,23 +3,33 @@
  *
  * Pure calls can be tested with a table; the extension passes the real functions. One resolver maps a
  * path to `workspace`, `temp`, `system`, `outside` or `secret`, following symlinks on the existing
- * ancestor so a link inside the checkout cannot walk a write out of it.
+ * ancestor so a link inside the checkout cannot walk a write out of it. A resolver canonicalizes its
+ * root, home and sensitive roots once, so every path in a session reuses those answers.
  */
 
 import { realpathSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import type { PathScope } from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
+import { pathFold, systemRoots, tempCandidates } from "@gavin-hu/pi-bytefly/lib/host/platform.ts";
 
-/** Case folding for path comparison, per platform. */
-function foldPath(platform: NodeJS.Platform): (value: string) => string {
-	return (value) => (platform === "win32" ? value.toLowerCase() : value);
+/** Filesystem seams a resolver reads; tests inject them to count canonicalization. */
+export interface ScopeIO {
+	realpath(path: string): string;
+	homedir(): string;
+	tmpdir(): string;
 }
 
+const machineIO: ScopeIO = {
+	realpath: (path) => realpathSync(path),
+	homedir: () => homedir(),
+	tmpdir: () => tmpdir(),
+};
+
 /** The existing spelling of a path, or the path itself when it cannot be read yet. */
-function realOr(path: string): string {
+function realOr(path: string, io: ScopeIO): string {
 	try {
-		return realpathSync(path);
+		return io.realpath(path);
 	} catch {
 		return path;
 	}
@@ -34,20 +44,18 @@ function within(path: string, root: string, fold: (value: string) => string): bo
 
 /** Temp roots on this platform: `tmpdir`, POSIX `/tmp`, and their resolved spellings. */
 function tempRoots(platform: NodeJS.Platform): string[] {
-	const fold = foldPath(platform);
-	const candidates = [tmpdir(), ...(platform === "win32" ? [] : ["/tmp"])];
+	const fold = pathFold(platform);
 	const roots = new Set<string>();
-	for (const candidate of candidates) {
-		const resolved = fold(resolve(candidate));
-		roots.add(resolved);
-		roots.add(fold(realOr(resolved)));
+	for (const candidate of tempCandidates(platform, machineIO.tmpdir())) {
+		const raw = resolve(candidate);
+		roots.add(fold(raw));
+		roots.add(fold(realOr(raw, machineIO)));
 	}
 	return [...roots];
 }
 
 /** The home directory with a leading `~`, `$HOME` or `${HOME}` expanded. */
-function expandHome(raw: string): string {
-	const home = homedir();
+function expandHome(raw: string, home: string): string {
 	if (raw === "~") return home;
 	if (raw.startsWith("~/") || raw.startsWith("~\\")) return join(home, raw.slice(2));
 	if (raw === "$HOME" || raw === "${HOME}") return home;
@@ -56,15 +64,28 @@ function expandHome(raw: string): string {
 	return raw;
 }
 
+/** The normalized identity of a command path: home-expanded, absolute against `root`, case-folded on Windows. */
+export function normalizeEffectPath(path: string, root: string, platform: NodeJS.Platform = process.platform): string {
+	return pathFold(platform)(resolve(root, expandHome(path, homedir())));
+}
+
+interface CanonicalContext {
+	readonly home: string;
+	readonly io: ScopeIO;
+	readonly known: ReadonlyMap<string, string>;
+}
+
 /** The canonical spelling of a path, resolving the nearest existing ancestor for a target not made yet. */
-function canonical(raw: string, root: string): string {
-	const expanded = expandHome(raw);
+function canonical(raw: string, root: string, context: CanonicalContext): string {
+	const expanded = expandHome(raw, context.home);
 	const target = isAbsolute(expanded) ? expanded : resolve(root, expanded);
 	let current = resolve(target);
 	const tail: string[] = [];
 	for (;;) {
+		const known = context.known.get(current);
+		if (known !== undefined) return tail.length === 0 ? known : join(known, ...tail.reverse());
 		try {
-			const real = realpathSync(current);
+			const real = context.io.realpath(current);
 			return tail.length === 0 ? real : join(real, ...tail.reverse());
 		} catch {
 			const parent = dirname(current);
@@ -90,40 +111,67 @@ const SECRET_HOME_ROOTS = [
 	".config/gcloud",
 ];
 
-/** Roots that belong to the machine rather than the session: readable, not a workspace write. */
-function systemRoots(platform: NodeJS.Platform): string[] {
-	if (platform === "win32") {
-		return ["C:\\Windows", "C:\\Program Files", "C:\\Program Files (x86)"];
-	}
-	return ["/usr", "/bin", "/sbin", "/lib", "/lib64", "/opt", "/etc", "/System", "/Library"];
-}
-
 /** Options a path scope reads. */
 export interface ScopeOptions {
 	/** The session's active workspace root. */
 	root: string;
 	/** Platform whose paths and separators are read; defaults to the running one. */
 	platform?: NodeJS.Platform;
+	/** Filesystem seams for fixtures; omitted uses the running machine. */
+	io?: Partial<ScopeIO>;
 }
 
 /** Resolve one path to the surface it lands on. */
 export function scopeOf(path: string, options: ScopeOptions): PathScope {
-	const platform = options.platform ?? process.platform;
-	const fold = foldPath(platform);
-	const root = canonical(options.root, options.root);
-	const target = canonical(path, root);
-	const home = canonical(homedir(), homedir());
-	const secrets = SECRET_HOME_ROOTS.map((entry) => canonical(join(home, entry), home));
-	if (secrets.some((secret) => within(target, secret, fold))) return "secret";
-	if (within(target, root, fold)) return "workspace";
-	if (tempRoots(platform).some((temp) => within(target, temp, fold))) return "temp";
-	if (systemRoots(platform).some((rootPath) => within(target, canonical(rootPath, rootPath), fold))) return "system";
-	return "outside";
+	return scopeResolver(options)(path);
 }
 
 /** A resolver over one workspace root, for the shell effect extractor. */
 export function scopeResolver(options: ScopeOptions): (path: string) => PathScope {
-	return (path) => scopeOf(path, options);
+	const platform = options.platform ?? process.platform;
+	const io: ScopeIO = {
+		realpath: options.io?.realpath ?? machineIO.realpath,
+		homedir: options.io?.homedir ?? machineIO.homedir,
+		tmpdir: options.io?.tmpdir ?? machineIO.tmpdir,
+	};
+	const fold = pathFold(platform);
+	const homeRaw = io.homedir();
+	const home = canonical(homeRaw, homeRaw, { home: homeRaw, io, known: new Map() });
+	const known = new Map<string, string>();
+	known.set(resolve(homeRaw), home);
+	const rootRaw = resolve(options.root);
+	const root = canonical(rootRaw, rootRaw, { home: homeRaw, io, known });
+	known.set(rootRaw, root);
+	const secrets = SECRET_HOME_ROOTS.map((entry) => {
+		const raw = resolve(homeRaw, entry);
+		const canon = canonical(raw, homeRaw, { home: homeRaw, io, known });
+		known.set(raw, canon);
+		return canon;
+	});
+	const temps = new Set<string>();
+	for (const candidate of tempCandidates(platform, io.tmpdir())) {
+		const raw = resolve(candidate);
+		const canon = canonical(raw, raw, { home: homeRaw, io, known });
+		known.set(raw, canon);
+		temps.add(fold(raw));
+		temps.add(fold(canon));
+	}
+	const systems = systemRoots(platform).map((path) => {
+		const raw = resolve(path);
+		const canon = canonical(raw, raw, { home: homeRaw, io, known });
+		known.set(raw, canon);
+		return canon;
+	});
+	const context: CanonicalContext = { home: homeRaw, io, known };
+	const tempList = [...temps];
+	return (path) => {
+		const target = canonical(path, rootRaw, context);
+		if (secrets.some((secret) => within(target, secret, fold))) return "secret";
+		if (within(target, root, fold)) return "workspace";
+		if (tempList.some((temp) => within(target, temp, fold))) return "temp";
+		if (systems.some((system) => within(target, system, fold))) return "system";
+		return "outside";
+	};
 }
 
 /**
@@ -138,9 +186,9 @@ export function scopeResolver(options: ScopeOptions): (path: string) => PathScop
  * directory as `%TEMP%`, and a byte comparison would let its spelling walk out of the rule.
  */
 export function existsIn(cwd: string, platform: NodeJS.Platform = process.platform): (path: string) => boolean {
-	const fold = foldPath(platform);
+	const fold = pathFold(platform);
 	const root = resolve(cwd);
-	const realRoot = realOr(root);
+	const realRoot = realOr(root, machineIO);
 	const temps = tempRoots(platform);
 	return (path) => {
 		if (path.startsWith("-") || path.trim() === "") return false;
@@ -162,13 +210,13 @@ export function existsIn(cwd: string, platform: NodeJS.Platform = process.platfo
 
 /** Whether a path is under a temporary root, where shell output is not an in-place edit. */
 export function temporaryIn(cwd: string, platform: NodeJS.Platform = process.platform): (path: string) => boolean {
-	const fold = foldPath(platform);
+	const fold = pathFold(platform);
 	const root = resolve(cwd);
 	const temps = tempRoots(platform);
 	return (path) => {
 		if (path.trim() === "") return false;
 		const full = resolve(root, path);
-		const real = realOr(full);
+		const real = realOr(full, machineIO);
 		return temps.some((temp) => within(full, temp, fold) || within(real, temp, fold));
 	};
 }

@@ -25,19 +25,49 @@ const EFFECT_CLASSES = ["none", "session", "record", "tree", "remote", "process"
 /** One surface a call can land on. */
 export type EffectClass = (typeof EFFECT_CLASSES)[number];
 
+/** Every effect kind an atom can carry, for runtime validation of configured rules. */
+export const EFFECT_KINDS = [
+	"fs.read",
+	"fs.write",
+	"fs.delete",
+	"process.exec",
+	"package.run",
+	"net.read",
+	"net.write",
+	"git.remote",
+	"git.destructive",
+	"resource.walk",
+	"unknown",
+] as const;
+
+/** One effect kind. */
+export type EffectKind = (typeof EFFECT_KINDS)[number];
+
 /** Where a path argument lands, for a policy that reads effects rather than spellings. */
-export type PathScope = "workspace" | "temp" | "system" | "outside" | "secret";
+export const PATH_SCOPES = ["workspace", "temp", "system", "outside", "secret"] as const;
+
+export type PathScope = (typeof PATH_SCOPES)[number];
 
 /** Where the code a process runs came from. */
-export type ProcessOrigin = "program" | "workspace-script" | "inline" | "external" | "remote-content" | "unknown";
+export const PROCESS_ORIGINS = [
+	"program",
+	"workspace-script",
+	"inline",
+	"external",
+	"remote-content",
+	"unknown",
+] as const;
+
+export type ProcessOrigin = (typeof PROCESS_ORIGINS)[number];
 
 /** One effect a call has, named by what it touches and where. */
 export type EffectAtom =
 	| { kind: "fs.read" | "fs.write" | "fs.delete"; path: string; scope: PathScope }
 	| { kind: "process.exec"; program: string; origin: ProcessOrigin; privileged?: boolean }
-	| { kind: "package.run"; program: string; pinned: boolean }
+	| { kind: "package.run"; program: string; spec: string; pinned: boolean }
 	| { kind: "net.read" | "net.write"; host?: string }
 	| { kind: "git.remote"; forced?: boolean }
+	| { kind: "git.destructive"; verb: string }
 	| { kind: "resource.walk"; root: "disk" }
 	| { kind: "unknown"; why: string };
 
@@ -51,12 +81,14 @@ export function atomLabel(atom: EffectAtom): string {
 		case "process.exec":
 			return `process.exec(${atom.origin}${atom.privileged === true ? ", privileged" : ""}) ${atom.program}`;
 		case "package.run":
-			return `package.run(${atom.pinned ? "pinned" : "unpinned"}) ${atom.program}`;
+			return `package.run(${atom.pinned ? "pinned" : "unpinned"}) ${atom.program} ${atom.spec}`;
 		case "net.read":
 		case "net.write":
 			return atom.host === undefined ? atom.kind : `${atom.kind} ${atom.host}`;
 		case "git.remote":
 			return atom.forced === true ? "git.remote(forced)" : "git.remote";
+		case "git.destructive":
+			return `git.destructive(${atom.verb})`;
 		case "resource.walk":
 			return `resource.walk(${atom.root})`;
 		case "unknown":

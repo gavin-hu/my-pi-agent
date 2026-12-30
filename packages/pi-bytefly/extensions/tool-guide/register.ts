@@ -1,5 +1,5 @@
 /**
- * The capability register: the install lines a missing program and the turn contract name.
+ * The tool-guide register: the install lines a missing program names and the advisory brief.
  *
  * A row's line is one *per package manager*, because the same sentence is read on three platforms and
  * naming Homebrew to a Windows session buys a second failure: `brew` is not installed either. Three
@@ -7,8 +7,6 @@
  *
  * Value-only: a string in, a string out, no Pi and no I/O.
  */
-
-import type { RepoState } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 
 /** The install line, one per package manager: Homebrew, Debian's apt, and winget. */
 export interface InstallLines {
@@ -164,40 +162,11 @@ export function installLine(command: Command, platform: NodeJS.Platform): string
 }
 
 /**
- * The contract a turn starts with: the effect rule, the programs worth installing, and the doors.
- *
- * It names no tool. The harness prints its own tool block beside this one, from the tools the session
- * actually has, so the list here would be a second copy of the same fact — and the copy is the one
- * that can be wrong.
+ * The advisory row a session carries for a program missing from PATH: ask for the install rather
+ * than reimplement the command in a script. It names every program the register answers and no tool,
+ * because the harness prints the session's own tool block beside it.
  */
-export function contractText(): string {
+export function missingLine(): string {
 	const installs = COMMANDS.map((command) => command.name);
-	return [
-		"Capabilities: use a tool before a shell command.",
-		"",
-		"policy   risky effects ask first; ordinary workspace commands run plainly.",
-		`missing  ask with \`question\`, naming the install: ${installs.join(" · ")}`,
-		"escape   /capability profile [workspace|strict|off] · /capability explain <command>",
-	].join("\n");
-}
-
-/**
- * The one line the capability block carries for this session's environment, by the state git answered.
- *
- * It states what a tool may assume before a gate deep in a workflow refuses: a non-git directory still
- * has `plan` and `todo`, an unborn repository needs a commit before a worktree or a landing, and a
- * repository names whether this tree is its main checkout or one of its worktrees.
- */
-export function environmentLine(state: Pick<RepoState, "kind" | "inWorktree">): string {
-	const what =
-		state.kind === "no-git"
-			? "no-git — git is not on PATH; install git and restart Pi (plan and todo still work)"
-			: state.kind === "none"
-				? "none — plan and todo still work; the round, worktree and git history are closed"
-				: state.kind === "unborn"
-					? "unborn — make a commit before worktree or landing"
-					: state.inWorktree === true
-						? "repository · worktree"
-						: "repository · main checkout";
-	return `env      ${what}`;
+	return `missing  ask with \`question\`, naming the install: ${installs.join(" · ")}`;
 }

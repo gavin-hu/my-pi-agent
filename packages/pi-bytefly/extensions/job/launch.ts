@@ -14,8 +14,8 @@
 
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { delimiter } from "node:path";
-import { findExecutable } from "@gavin-hu/pi-bytefly/lib/host/executable.ts";
+import { findExecutable, pathDirs } from "@gavin-hu/pi-bytefly/lib/host/executable.ts";
+import { detachedSpawnOptions } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 
 /** A command line that runs the daemon's script. */
 export interface LaunchPlan {
@@ -44,7 +44,7 @@ export interface LaunchRuntime {
 export function defaultLaunchRuntime(env: NodeJS.ProcessEnv = process.env): LaunchRuntime {
 	return {
 		interpreter: process.versions.bun === undefined ? undefined : process.execPath,
-		path: (env.PATH ?? "").split(delimiter).filter((entry) => entry !== ""),
+		path: pathDirs(env),
 		platform: process.platform,
 	};
 }
@@ -91,7 +91,7 @@ export type DaemonSpawn = (
  * `JobsClientOptions.spawnDaemon`.
  */
 export const spawnDaemon: DaemonSpawn = (command, args, options) =>
-	spawn(command, args, { ...options, detached: true, stdio: "ignore" });
+	spawn(command, args, { ...options, ...detachedSpawnOptions() });
 
 /**
  * The pid a daemon wrote for itself, or undefined when the file is gone or unusable.

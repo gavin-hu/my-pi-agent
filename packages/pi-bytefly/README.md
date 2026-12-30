@@ -37,7 +37,7 @@ gets one offer to join the round.
 
 ## What it ships
 
-The seventeen extensions:
+The eighteen extensions:
 
 - `serve` — the session's one loopback server, shared by every browser surface.
 - `question` — a question with labelled options, answered before the turn continues.
@@ -60,8 +60,10 @@ The seventeen extensions:
 - `memory` — durable notes for later sessions (`/memory`), as markdown you can edit.
 - `context` — where the context window goes (`/context [compact [instructions]]`), and a
   compaction from the report.
-- `capability` — the effect policy gate (workspace/strict/off profiles), prompt contract, route nudges
-  and missing-program repair (`/capability [profile | explain | grants | revoke | status | on | off | snippets]`).
+- `capability` — the effect policy gate (workspace/strict/off profiles) and prompt contract
+  (`/capability [profile | explain | grants | revoke | status | on | off | snippets]`).
+- `tool-guide` — advisory tool guidance: deferred-tool routing rules, route nudges and missing-program
+  repair, independent of the policy gate.
 - `bytefly` — the header, the footer, the transcript blocks, notifications, the project
   readiness notice/context and activation tool, and the settings center (`/bytefly`).
 
@@ -123,29 +125,39 @@ add `price.rates` entries for another `provider/model` key.
 
 The capability gate is on by default and is a policy over effects, not a sandbox. A shell command is
 read into its effects — paths written or deleted, processes and where their code came from, unpinned
-packages, network egress, remote force pushes and whole-disk walks — and the `workspace` profile
-allows ordinary development commands (`python -c`, `sed -i`, workspace redirection, `timeout`/`env`
-wrappers) while asking about the risky effects. `strict` asks before any write, process or network
-call; `off` stops the gate. Write and edit calls are judged by their path's scope, MCP tools by their
-own annotations and schema, and a child session inherits the active profile through its environment
-(session grants stay with the parent). In the TUI an ask offers allow once, allow for this session,
-allow for this repository, or no; headless runs fail closed and name the rule to add. `/capability`
-prints the profile and index, `/capability profile workspace|strict|off` changes the session,
-`/capability explain <command>` explains a command without running it, `/capability grants` lists
-repository grants and `/capability revoke <id>` removes one; `on`, `off` and `snippets` remain
-compatibility verbs (`snippets` is a deprecated no-op). Each session's prompt carries the capability
-contract, env, active policy and sandbox status; deferred-tool routing rules are injected while
-their host guideline cannot render, and a bash result whose command a tool owns gets one advisory
-reminder per route tool per session — the other routing rows are prompt rules only. A failed bash,
-PowerShell or job-log result missing a program gets its install line appended. PowerShell commands
-are asked as unknown rather than skipped. Pi has no built-in OS sandbox, so the env line reports
-`sandbox: none` unless a provider extension answers the sandbox channel; run Pi in a container, VM
-or Gondolin when isolation is needed.
+packages (including the package spec), network egress, remote force pushes, destructive git verbs,
+whole-disk walks and the command bodies `find -exec` runs — and the `workspace` profile allows
+ordinary development commands (`python -c`, `sed -i`, workspace redirection, `timeout`/`env` wrappers)
+while asking about the risky effects. `strict` asks before any write, process or network call; `off`
+stops the gate. Write and edit calls are judged by their path's scope, MCP tools by their own
+annotations and schema, and a child session inherits the active profile through its environment
+(session grants stay with the parent). In the TUI an ask names the command or path in its title and
+offers allow once, allow for this session, allow for this repository, or no; a session yes is keyed to
+the concrete target, or to a command digest when the target is unknown, dynamic, hostless or inline
+code, so one yes does not authorize a whole class, and old coarse keys simply ask again. Headless
+runs fail closed and name the rule to add. `/capability` prints the profile and index,
+`/capability profile workspace|strict|off` changes the session, `/capability explain <command>`
+explains a command without running it and names the deciding atom, session key and selector,
+`/capability grants` lists repository grants (with repository and creation time) and active session
+allowances, and `/capability revoke <id>` removes either with id completion; `on` and `off` remain
+compatibility verbs, and `snippets` still answers with a legacy no-op warning although it is no
+longer listed. Malformed rules, grants or profile values are dropped and reported by
+`/capability status` instead of disappearing silently. Each session's prompt carries the capability
+contract, env, active policy and sandbox status. The `tool-guide` extension is advisory and
+independent of the gate: deferred-tool routing rules are injected while their host guideline cannot
+render, a bash result whose command a tool owns gets one advisory reminder per route tool per session
+— the other routing rows are prompt rules only — and a failed bash, PowerShell or job-log result
+missing a program gets its install line appended. Its session brief carries the install register's
+missing-program line whether capability is on, off or disabled. PowerShell commands are asked as
+unknown rather than skipped. Pi has no built-in OS sandbox, so the env line reports `sandbox: none`
+unless a provider extension answers the sandbox channel; run Pi in a container, VM or Gondolin when
+isolation is needed.
 
 The `capability` section of `bytefly.json` accepts `profile` (`workspace`, `strict` or `off`), `rules`
-(selectors with `effect`, optional `scope`/`origin`/`program`/`pinned`/`host`/`forced`/`privileged`/`path`
-and `tier`) and `grants` (written only to the user document, scoped to a repository); the project
-layer may only tighten a profile or add ask/deny rules. Every other key is a `bytefly.json` section:
+(selectors with `effect`, optional
+`scope`/`origin`/`program`/`package`/`pinned`/`host`/`forced`/`verb`/`privileged`/`path` and `tier`)
+and `grants` (written only to the user document, scoped to a repository, with `ruleId` and
+`createdAt`); the project layer may only tighten a profile or add ask/deny rules. Every other key is a `bytefly.json` section:
 `project`, `serve`, `chrome`, `price`, `notify`, `plan`, `todo`, `subagent`, `job`, `file-read`, `code`,
 `memory`, `web-access`, `worktree`, `rewind` and `capability`;
 `/bytefly` opens the settings center, `pi config` lists extensions and skills and switches one,
@@ -194,8 +206,11 @@ the rewind marker and refs from a newer rewind are kept.
   per option, or stops.
 - **`pi` on `PATH`** for the `doctor` skill's version probe, and for `subagent` when the
   running entry script cannot be reused.
-- **macOS, Linux, or Windows**; CI runs the check suite on each. Every other part degrades or
-  disables cleanly, and a surface with a missing dependency says which one it lost.
+- **macOS, Linux, or Windows**; CI runs the check suite on each, including Windows-gated real
+  process checks (spawn/kill, start token, named pipe). On Windows, owner-only file modes become
+  the profile directory's inherited ACLs, and non-empty PowerShell/cmd commands are not classified
+  by the capability gate yet (they ask first; `job` spawns them through `cmd.exe`). Every other
+  part degrades or disables cleanly, and a surface with a missing dependency says which one it lost.
 
 ## Learn more
 

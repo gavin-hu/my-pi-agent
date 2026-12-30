@@ -57,6 +57,10 @@ describe("a program that was never installed", () => {
 
 	test("reads env's wording, which is the same failure", () => {
 		expect(missingWord("env: pandoc: No such file or directory")).toBe("pandoc");
+		expect(missingWord("fish: Unknown command: magick")).toBe("magick");
+		expect(missingWord("fish: Unknown command: 'ffmpeg'")).toBe("ffmpeg");
+		const repaired = repair({ text: "fish: Unknown command: jq", isError: true, exitCode: 127 }, "darwin");
+		expect(repaired?.install).toBe("brew install jq");
 	});
 
 	test("names a command the register knows by a word rather than by its name", () => {

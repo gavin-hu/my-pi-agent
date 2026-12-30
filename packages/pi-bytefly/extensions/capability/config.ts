@@ -14,11 +14,19 @@ import {
 	SHARED_CONFIG_FILE,
 	writeConfigValueAt,
 } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
-import type { EffectAtom, PathScope, ProcessOrigin } from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
+import {
+	EFFECT_KINDS,
+	PATH_SCOPES,
+	PROCESS_ORIGINS,
+	type EffectAtom,
+	type PathScope,
+	type ProcessOrigin,
+} from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
 import { readJson } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import type { Tier, Verdict } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { linkedWorktreeCheckout } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import type { CapabilityProfile, CapabilityRule } from "./profile.ts";
+import { normalizeEffectPath } from "./shell/scope.ts";
 
 /** The configured profile, including `off` as the loosest setting. */
 export type CapabilitySetting = CapabilityProfile | "off";
@@ -28,6 +36,8 @@ export interface CapabilityLayer {
 	profile?: CapabilitySetting;
 	rules: CapabilityRule[];
 	grants: CapabilityRule[];
+	/** Malformed entries dropped while reading, each with its reason. */
+	rejected?: string[];
 }
 
 /** What one session reads from the two config layers for its repository. */
@@ -38,6 +48,8 @@ export interface CapabilityState {
 	/** User grants scoped to this repository, for listing and revoking. */
 	grants: CapabilityRule[];
 	repo: string;
+	/** Malformed user or project entries dropped while reading, with their reasons. */
+	rejected: string[];
 }
 
 /** The user document path the capability section is written to. */
@@ -58,81 +70,95 @@ function asRecord(value: unknown): Record<string, unknown> | undefined {
 
 const PROFILES: ReadonlySet<string> = new Set(["workspace", "strict", "off"]);
 const TIERS: ReadonlySet<string> = new Set(["allow", "ask", "deny"]);
-const EFFECT_KINDS: ReadonlySet<string> = new Set([
-	"fs.read",
-	"fs.write",
-	"fs.delete",
-	"process.exec",
-	"package.run",
-	"net.read",
-	"net.write",
-	"git.remote",
-	"resource.walk",
-	"unknown",
-]);
-const SCOPES: ReadonlySet<string> = new Set(["workspace", "temp", "system", "outside", "secret"]);
-const ORIGINS: ReadonlySet<string> = new Set([
-	"program",
-	"workspace-script",
-	"inline",
-	"external",
-	"remote-content",
-	"unknown",
-]);
+const EFFECT_KINDS_SET: ReadonlySet<string> = new Set(EFFECT_KINDS);
+const SCOPES: ReadonlySet<string> = new Set(PATH_SCOPES);
+const ORIGINS: ReadonlySet<string> = new Set(PROCESS_ORIGINS);
 
-/** Read one rule, rejecting a rule whose selectors are malformed rather than broadening it. */
-export function readCapabilityRule(raw: unknown): CapabilityRule | undefined {
+type RuleParse = { rule: CapabilityRule } | { reason: string };
+
+/** Read one rule, naming why it was rejected instead of broadening it. */
+function parseCapabilityRule(raw: unknown): RuleParse {
 	const record = asRecord(raw);
-	if (record === undefined) return undefined;
-	if (typeof record.effect !== "string" || !EFFECT_KINDS.has(record.effect)) return undefined;
-	if (typeof record.tier !== "string" || !TIERS.has(record.tier)) return undefined;
+	if (record === undefined) return { reason: "rule is not an object" };
+	if (typeof record.effect !== "string" || !EFFECT_KINDS_SET.has(record.effect))
+		return { reason: `effect ${JSON.stringify(record.effect)} is not a known effect` };
+	if (typeof record.tier !== "string" || !TIERS.has(record.tier))
+		return { reason: `tier ${JSON.stringify(record.tier)} is not allow, ask or deny` };
 	const rule: CapabilityRule = { effect: record.effect as EffectAtom["kind"], tier: record.tier as Tier };
 	if (record.clause !== undefined) {
-		if (typeof record.clause !== "string") return undefined;
+		if (typeof record.clause !== "string") return { reason: "clause must be a string" };
 		rule.clause = record.clause;
 	}
 	if (record.ruleId !== undefined) {
-		if (typeof record.ruleId !== "string") return undefined;
+		if (typeof record.ruleId !== "string") return { reason: "ruleId must be a string" };
 		rule.ruleId = record.ruleId;
 	}
-	for (const key of ["program", "host", "path", "repo"] as const) {
+	if (record.createdAt !== undefined) {
+		if (typeof record.createdAt !== "string") return { reason: "createdAt must be a string" };
+		rule.createdAt = record.createdAt;
+	}
+	for (const key of ["program", "package", "host", "path", "verb", "repo"] as const) {
 		if (record[key] === undefined) continue;
-		if (typeof record[key] !== "string") return undefined;
+		if (typeof record[key] !== "string") return { reason: `${key} must be a string` };
 		rule[key] = record[key] as string;
 	}
 	if (record.scope !== undefined) {
-		if (typeof record.scope !== "string" || !SCOPES.has(record.scope)) return undefined;
+		if (typeof record.scope !== "string" || !SCOPES.has(record.scope))
+			return { reason: `scope ${JSON.stringify(record.scope)} is not a known scope` };
 		rule.scope = record.scope as PathScope;
 	}
 	if (record.origin !== undefined) {
-		if (typeof record.origin !== "string" || !ORIGINS.has(record.origin)) return undefined;
+		if (typeof record.origin !== "string" || !ORIGINS.has(record.origin))
+			return { reason: `origin ${JSON.stringify(record.origin)} is not a known origin` };
 		rule.origin = record.origin as ProcessOrigin;
 	}
 	for (const key of ["pinned", "forced", "privileged"] as const) {
 		if (record[key] === undefined) continue;
-		if (typeof record[key] !== "boolean") return undefined;
+		if (typeof record[key] !== "boolean") return { reason: `${key} must be a boolean` };
 		rule[key] = record[key] as boolean;
 	}
-	return rule;
+	return { rule };
 }
 
-function readRules(raw: unknown): CapabilityRule[] {
-	if (!Array.isArray(raw)) return [];
-	return raw.map(readCapabilityRule).filter((rule): rule is CapabilityRule => rule !== undefined);
+/** Read one rule, returning undefined when malformed. */
+export function readCapabilityRule(raw: unknown): CapabilityRule | undefined {
+	const parsed = parseCapabilityRule(raw);
+	return "rule" in parsed ? parsed.rule : undefined;
+}
+
+function readRules(raw: unknown, label: string): { rules: CapabilityRule[]; rejected: string[] } {
+	if (raw === undefined) return { rules: [], rejected: [] };
+	if (!Array.isArray(raw)) return { rules: [], rejected: [`${label} must be an array`] };
+	const rules: CapabilityRule[] = [];
+	const rejected: string[] = [];
+	raw.forEach((entry, index) => {
+		const parsed = parseCapabilityRule(entry);
+		if ("rule" in parsed) rules.push(parsed.rule);
+		else rejected.push(`${label}[${index}]: ${parsed.reason}`);
+	});
+	return { rules, rejected };
 }
 
 /** Normalize one layer's raw section. */
 export function readCapabilityLayer(raw: unknown): CapabilityLayer {
 	const section = asRecord(raw);
-	if (section === undefined) return { rules: [], grants: [] };
-	const profile =
-		typeof section.profile === "string" && PROFILES.has(section.profile)
-			? (section.profile as CapabilitySetting)
-			: undefined;
+	if (section === undefined) return { rules: [], grants: [], rejected: [] };
+	const rejected: string[] = [];
+	let profile: CapabilitySetting | undefined;
+	if (section.profile !== undefined) {
+		if (typeof section.profile === "string" && PROFILES.has(section.profile)) {
+			profile = section.profile as CapabilitySetting;
+		} else {
+			rejected.push(`profile ${JSON.stringify(section.profile)} is not workspace, strict or off`);
+		}
+	}
+	const rules = readRules(section.rules, "rules");
+	const grants = readRules(section.grants, "grants");
 	return {
 		...(profile === undefined ? {} : { profile }),
-		rules: readRules(section.rules),
-		grants: readRules(section.grants),
+		rules: rules.rules,
+		grants: grants.rules,
+		rejected: [...rejected, ...rules.rejected, ...grants.rejected],
 	};
 }
 
@@ -154,6 +180,10 @@ export function mergeCapabilityLayers(user: CapabilityLayer, project: Capability
 		rules: [...user.rules, ...projectRules, ...grants],
 		grants,
 		repo,
+		rejected: [
+			...(user.rejected ?? []).map((entry) => `user ${entry}`),
+			...(project.rejected ?? []).map((entry) => `project ${entry}`),
+		],
 	};
 }
 
@@ -176,24 +206,44 @@ export function loadCapabilityState(cwd: string, options: { agentDir?: string } 
 /** Turn the deciding atom's selector into a stored allow rule for one repository. */
 export function grantForVerdict(verdict: Verdict, repo: string): CapabilityRule | undefined {
 	if (verdict.selector === undefined) return undefined;
+	const selector = verdict.selector;
+	const path =
+		typeof selector.path === "string" &&
+		(selector.effect === "fs.read" || selector.effect === "fs.write" || selector.effect === "fs.delete")
+			? normalizeEffectPath(selector.path, repo)
+			: selector.path;
 	return readCapabilityRule({
-		...verdict.selector,
+		...selector,
+		...(path === undefined ? {} : { path }),
 		tier: "allow",
 		ruleId: verdict.key ?? "capability:grant",
 		repo,
 	});
 }
 
-/** Append one grant to the user document, replacing an existing grant with the same id. */
-export function addCapabilityGrant(rule: CapabilityRule, options: { agentDir?: string } = {}): void {
-	const existing = readUserCapabilityLayer(options).grants.filter((grant) => grant.ruleId !== rule.ruleId);
-	writeConfigValueAt(capabilityConfigPath(options), "capability", ["grants"], [...existing, rule]);
+/** Whether two grants share the `(repo, ruleId)` identity used for replacement and removal. */
+function sameGrant(left: CapabilityRule, right: CapabilityRule): boolean {
+	if (left.ruleId !== right.ruleId) return false;
+	if (left.repo === undefined || right.repo === undefined) return left.repo === right.repo;
+	return sameRepo(left.repo, right.repo);
 }
 
-/** Remove one grant by id from the user document; false when no grant has that id. */
-export function removeCapabilityGrant(id: string, options: { agentDir?: string } = {}): boolean {
+/** Append one grant to the user document, replacing a grant with the same `(repo, ruleId)` identity. */
+export function addCapabilityGrant(rule: CapabilityRule, options: { agentDir?: string } = {}): void {
+	const existing = readUserCapabilityLayer(options).grants.filter((grant) => !sameGrant(grant, rule));
+	const stored: CapabilityRule = { ...rule, createdAt: rule.createdAt ?? new Date().toISOString() };
+	writeConfigValueAt(capabilityConfigPath(options), "capability", ["grants"], [...existing, stored]);
+}
+
+/**
+ * Remove one grant from the user document by `(repo, id)`; a legacy grant without `repo` matches
+ * from any repository, and false answers when no grant has that identity.
+ */
+export function removeCapabilityGrant(repo: string, id: string, options: { agentDir?: string } = {}): boolean {
 	const existing = readUserCapabilityLayer(options).grants;
-	const next = existing.filter((grant) => grant.ruleId !== id);
+	const next = existing.filter(
+		(grant) => !(grant.ruleId === id && (grant.repo === undefined || sameRepo(grant.repo, repo))),
+	);
 	if (next.length === existing.length) return false;
 	writeConfigValueAt(capabilityConfigPath(options), "capability", ["grants"], next);
 	return true;

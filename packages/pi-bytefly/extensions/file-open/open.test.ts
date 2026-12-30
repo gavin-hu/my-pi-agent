@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { resolve } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { openTarget, resolveTarget, type LauncherChild } from "./open.ts";
+import { buildCommand, openTarget, resolveTarget, type LauncherChild } from "./open.ts";
 
 function child(): { node: EventEmitter; spawn: LauncherChild } {
 	const node = new EventEmitter();
@@ -12,6 +12,49 @@ describe("resolveTarget", () => {
 	test("unwraps a mention for a command but keeps a literal leading @ for a tool path", () => {
 		expect(resolveTarget(process.cwd(), "@README.md")).toBe(resolve(process.cwd(), "README.md"));
 		expect(() => resolveTarget(process.cwd(), "@README.md", { mention: false })).toThrow("Path does not exist");
+	});
+});
+
+describe("buildCommand", () => {
+	test("builds the open and reveal command per platform", () => {
+		expect(buildCommand("open", "/tmp/a.txt", "darwin")).toEqual({
+			command: "open",
+			args: ["/tmp/a.txt"],
+			exitMeansFailure: true,
+		});
+		expect(buildCommand("reveal", "/tmp/a.txt", "darwin")).toEqual({
+			command: "open",
+			args: ["-R", "/tmp/a.txt"],
+			exitMeansFailure: true,
+		});
+		expect(buildCommand("open", "C:\\tmp\\a.txt", "win32")).toEqual({
+			command: "explorer",
+			args: ["C:\\tmp\\a.txt"],
+			exitMeansFailure: false,
+		});
+		expect(buildCommand("reveal", "C:\\tmp\\a.txt", "win32")).toEqual({
+			command: "explorer",
+			args: ["/select,C:\\tmp\\a.txt"],
+			exitMeansFailure: false,
+		});
+		expect(buildCommand("reveal", "/tmp/dir/a.txt", "linux", {}, false)).toEqual({
+			command: "xdg-open",
+			args: ["/tmp/dir"],
+			exitMeansFailure: true,
+		});
+	});
+
+	test("uses wslview on WSL instead of the Linux xdg-open", () => {
+		expect(buildCommand("open", "/mnt/c/a.txt", "linux", { WSL_DISTRO_NAME: "Ubuntu" }, true)).toEqual({
+			command: "wslview",
+			args: ["/mnt/c/a.txt"],
+			exitMeansFailure: true,
+		});
+		expect(buildCommand("reveal", "/mnt/c/dir/a.txt", "linux", { WSL_DISTRO_NAME: "Ubuntu" }, true)).toEqual({
+			command: "wslview",
+			args: ["/mnt/c/dir"],
+			exitMeansFailure: true,
+		});
 	});
 });
 

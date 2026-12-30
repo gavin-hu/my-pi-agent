@@ -6,7 +6,7 @@
  *
  * - **The rule** a tool's prompt carries. A direct tool's own `promptGuidelines` renders it while the
  *   tool is active; a deferred or codemode tool's guideline is invisible until `tool_search` loads it,
- *   so the capability extension injects the same sentence into the system prompt's rules until the
+ *   so the tool-guide extension injects the same sentence into the system prompt's rules until the
  *   tool is active (`routeRules`).
  * - **The route** a shell command takes: `git diff` is the `git` tool's `diff` action, `git worktree`
  *   is the `worktree` tool's job, and `codegraph explore` is the `code` tool's `explore` action
@@ -21,7 +21,7 @@
  * The table names tools, and the session filters them (`pi.getAllTools()`): a rule for a tool this
  * session does not offer contributes nothing, which is the property the hand-kept roster never had
  * (`#1611`). Nothing here parses shell text: `routeOf` reads a program name and its words, and the
- * capability extension's own shell walker hands them in.
+ * tool-guide extension's own shell walker hands them in.
  *
  * Value-only: constants and pure functions, no Pi and no I/O.
  */

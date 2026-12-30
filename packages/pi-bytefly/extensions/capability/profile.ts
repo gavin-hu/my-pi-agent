@@ -5,6 +5,7 @@
  * rather than the spelling that reached it.
  */
 
+import { createHash } from "node:crypto";
 import {
 	atomLabel,
 	type EffectAtom,
@@ -20,6 +21,7 @@ import {
 	type Tier,
 	type Verdict,
 } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import { spawnShell, type ShellFlavor } from "@gavin-hu/pi-bytefly/lib/host/platform.ts";
 import {
 	BASH_TOOL,
 	EDIT_TOOL,
@@ -28,10 +30,21 @@ import {
 	WRITE_TOOL,
 } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { effectsOf } from "./shell/effects.ts";
-import { existsIn, scopeResolver } from "./shell/scope.ts";
+import { existsIn, normalizeEffectPath, scopeResolver } from "./shell/scope.ts";
 
 /** The two session profiles; `off` disables the gate instead of building a Mode. */
 export type CapabilityProfile = "workspace" | "strict";
+
+/** The shell grammar a command is written in; defined with the host platform facts. */
+export type { ShellFlavor };
+
+/** Root, platform and command used to normalize effects when matching rules and keys. */
+export interface PathIdentityOptions {
+	root?: string;
+	platform?: NodeJS.Platform;
+	/** The command text, when a session key needs a digest because the atom has no concrete target. */
+	command?: string;
+}
 
 /** One configured rule: a tier for the atoms that match every stated selector. */
 export interface CapabilityRule {
@@ -50,9 +63,14 @@ export interface CapabilityRule {
 	pinned?: boolean;
 	host?: string;
 	forced?: boolean;
+	verb?: string;
 	privileged?: boolean;
+	/** The package spec for a `package.run` rule, when a runner name alone is too broad. */
+	package?: string;
 	/** The repository root a stored grant applies to; ignored on ordinary rules. */
 	repo?: string;
+	/** When a stored grant was written; metadata only, ignored on ordinary rules. */
+	createdAt?: string;
 }
 
 /** What one profile mode needs from its session and its injected filesystem facts. */
@@ -70,14 +88,18 @@ export interface CapabilityProfileOptions {
 }
 
 /** Whether a configured rule matches one effect atom. */
-export function ruleMatches(rule: CapabilityRule, atom: EffectAtom): boolean {
+export function ruleMatches(rule: CapabilityRule, atom: EffectAtom, options: PathIdentityOptions = {}): boolean {
 	if (rule.effect !== atom.kind) return false;
 	switch (atom.kind) {
 		case "fs.read":
 		case "fs.write":
-		case "fs.delete":
+		case "fs.delete": {
 			if (rule.scope !== undefined && rule.scope !== atom.scope) return false;
-			return rule.path === undefined || rule.path === atom.path;
+			if (rule.path === undefined) return true;
+			const root = options.root ?? process.cwd();
+			const platform = options.platform ?? process.platform;
+			return normalizeEffectPath(rule.path, root, platform) === normalizeEffectPath(atom.path, root, platform);
+		}
 		case "process.exec":
 			if (rule.origin !== undefined && rule.origin !== atom.origin) return false;
 			if (rule.program !== undefined && rule.program !== atom.program) return false;
@@ -85,12 +107,15 @@ export function ruleMatches(rule: CapabilityRule, atom: EffectAtom): boolean {
 			return true;
 		case "package.run":
 			if (rule.program !== undefined && rule.program !== atom.program) return false;
+			if (rule.package !== undefined && rule.package !== atom.spec) return false;
 			return rule.pinned === undefined || rule.pinned === atom.pinned;
 		case "net.read":
 		case "net.write":
 			return rule.host === undefined || rule.host === atom.host;
 		case "git.remote":
 			return rule.forced === undefined || rule.forced === (atom.forced === true);
+		case "git.destructive":
+			return rule.verb === undefined || rule.verb === atom.verb;
 		case "resource.walk":
 		case "unknown":
 			return true;
@@ -111,6 +136,7 @@ export function defaultTier(profile: CapabilityProfile, atom: EffectAtom): Tier 
 			case "net.read":
 			case "net.write":
 			case "git.remote":
+			case "git.destructive":
 			case "resource.walk":
 			case "unknown":
 				return "ask";
@@ -135,6 +161,8 @@ export function defaultTier(profile: CapabilityProfile, atom: EffectAtom): Tier 
 			return "ask";
 		case "git.remote":
 			return atom.forced === true ? "ask" : "allow";
+		case "git.destructive":
+			return "ask";
 		case "resource.walk":
 		case "unknown":
 			return "ask";
@@ -182,14 +210,16 @@ function defaultClause(atom: EffectAtom): string {
 			}
 		case "package.run":
 			return atom.pinned
-				? `The command runs pinned package \`${atom.program}\`.`
-				: `The command runs unpinned package \`${atom.program}\`.`;
+				? `The command runs pinned package \`${atom.spec}\`.`
+				: `The command runs unpinned package \`${atom.spec}\`.`;
 		case "net.read":
 			return "The command reads from the network.";
 		case "net.write":
 			return "The command sends data to the network.";
 		case "git.remote":
 			return atom.forced === true ? "The command force-updates a remote." : "The command reaches a remote.";
+		case "git.destructive":
+			return `The command runs destructive git \`git ${atom.verb}\`.`;
 		case "resource.walk":
 			return "The command walks the whole disk.";
 		case "unknown":
@@ -197,13 +227,19 @@ function defaultClause(atom: EffectAtom): string {
 	}
 }
 
-/** The selector a rule or a repository grant would need to allow one atom. */
-export function selectorOf(atom: EffectAtom): Readonly<Record<string, unknown>> {
+/** The selector a rule or a repository grant would need to allow one atom, when it is grantable at all. */
+export function selectorOf(
+	atom: EffectAtom,
+	options: PathIdentityOptions = {},
+): Readonly<Record<string, unknown>> | undefined {
 	switch (atom.kind) {
 		case "fs.read":
 		case "fs.write":
-		case "fs.delete":
-			return { effect: atom.kind, scope: atom.scope, path: atom.path };
+		case "fs.delete": {
+			const root = options.root ?? process.cwd();
+			const platform = options.platform ?? process.platform;
+			return { effect: atom.kind, scope: atom.scope, path: normalizeEffectPath(atom.path, root, platform) };
+		}
 		case "process.exec":
 			return {
 				effect: "process.exec",
@@ -212,39 +248,59 @@ export function selectorOf(atom: EffectAtom): Readonly<Record<string, unknown>> 
 				...(atom.privileged === true ? { privileged: true } : {}),
 			};
 		case "package.run":
-			return { effect: "package.run", program: atom.program, pinned: atom.pinned };
+			return { effect: "package.run", program: atom.program, package: atom.spec, pinned: atom.pinned };
 		case "net.read":
 		case "net.write":
-			return { effect: atom.kind, ...(atom.host === undefined ? {} : { host: atom.host }) };
+			return atom.host === undefined ? undefined : { effect: atom.kind, host: atom.host };
 		case "git.remote":
 			return { effect: "git.remote", ...(atom.forced === true ? { forced: true } : {}) };
+		case "git.destructive":
+			return { effect: "git.destructive", verb: atom.verb };
 		case "resource.walk":
-			return { effect: "resource.walk" };
 		case "unknown":
-			return { effect: "unknown" };
+			return undefined;
 	}
 }
 
+/** A short stable digest of the command, for atoms whose target the command text alone names. */
+function commandDigest(command: string | undefined): string {
+	if (command === undefined) return "*";
+	return createHash("sha256").update(command).digest("hex").slice(0, 12);
+}
+
 /** The session-grant key for the atom that decided a verdict. */
-function atomKey(atom: EffectAtom): string {
+function atomKey(atom: EffectAtom, command: string | undefined): string {
+	const digest = commandDigest(command);
+	const scoped = command === undefined ? "" : `:${digest}`;
 	switch (atom.kind) {
 		case "fs.read":
 		case "fs.write":
 		case "fs.delete":
 			return `capability:${atom.kind}:${atom.scope}:${atom.path}`;
-		case "process.exec":
-			return `capability:process.exec:${atom.origin}:${atom.program}${atom.privileged === true ? ":privileged" : ""}`;
+		case "process.exec": {
+			const base = `capability:process.exec:${atom.origin}:${atom.program}${atom.privileged === true ? ":privileged" : ""}`;
+			const code =
+				atom.origin === "inline" ||
+				atom.origin === "remote-content" ||
+				atom.origin === "external" ||
+				atom.origin === "unknown";
+			return code ? `${base}${scoped}` : base;
+		}
 		case "package.run":
-			return `capability:package.run:${atom.pinned ? "pinned" : "unpinned"}:${atom.program}`;
+			return `capability:package.run:${atom.pinned ? "pinned" : "unpinned"}:${atom.program}:${atom.spec}`;
 		case "net.read":
 		case "net.write":
-			return `capability:${atom.kind}:${atom.host ?? "*"}`;
+			return atom.host === undefined
+				? `capability:${atom.kind}:unknown${scoped}`
+				: `capability:${atom.kind}:${atom.host}`;
 		case "git.remote":
-			return `capability:git.remote${atom.forced === true ? ":forced" : ""}`;
+			return atom.forced === true ? `capability:git.remote:forced${scoped}` : "capability:git.remote";
+		case "git.destructive":
+			return `capability:git.destructive:${atom.verb}`;
 		case "resource.walk":
-			return "capability:resource.walk";
+			return `capability:resource.walk${scoped}`;
 		case "unknown":
-			return "capability:unknown";
+			return `capability:unknown${scoped}`;
 	}
 }
 
@@ -253,13 +309,14 @@ export function verdictForAtoms(
 	atoms: readonly EffectAtom[],
 	profile: CapabilityProfile,
 	rules: readonly CapabilityRule[] = [],
+	options: PathIdentityOptions = {},
 ): Verdict {
 	let worst: Tier = "allow";
 	let deciding: EffectAtom | undefined;
 	let decidingClause = `The command's effects fit the ${profile} profile.`;
 	let decidingRule: string | undefined;
 	for (const atom of atoms) {
-		const matched = rules.filter((rule) => ruleMatches(rule, atom));
+		const matched = rules.filter((rule) => ruleMatches(rule, atom, options));
 		let tier: Tier;
 		let clause: string;
 		let ruleId: string | undefined;
@@ -284,7 +341,7 @@ export function verdictForAtoms(
 	}
 	const effects = atoms.map(atomLabel);
 	if (worst === "allow") return { tier: "allow", why: `The command's effects fit the ${profile} profile.`, effects };
-	const selector = deciding === undefined ? undefined : selectorOf(deciding);
+	const selector = deciding === undefined ? undefined : selectorOf(deciding, options);
 	const hint =
 		worst === "ask" && selector !== undefined
 			? `To allow it in bytefly.json: ${JSON.stringify({ capability: { rules: [{ ...selector, tier: "allow" }] } })}`
@@ -292,12 +349,42 @@ export function verdictForAtoms(
 	return {
 		tier: worst,
 		why: decidingClause,
-		...(deciding === undefined ? {} : { key: atomKey(deciding) }),
+		...(deciding === undefined ? {} : { key: atomKey(deciding, options.command), deciding: atomLabel(deciding) }),
 		effects,
 		...(decidingRule === undefined ? {} : { ruleId: decidingRule }),
 		...(selector === undefined ? {} : { selector }),
 		...(hint === undefined ? {} : { hint }),
 	};
+}
+
+/** The shell grammar a tool's command is written in. */
+export function shellOfTool(toolName: string, platform: NodeJS.Platform = process.platform): ShellFlavor {
+	if (toolName === POWERSHELL_TOOL) return "powershell";
+	if (toolName === JOB_TOOL) return spawnShell(platform);
+	return "posix";
+}
+
+/** One command's extracted atoms and verdict, shared by the gate and `/capability explain`. */
+export interface CommandDecision {
+	atoms: readonly EffectAtom[];
+	verdict: Verdict;
+}
+
+/** Extract one command's atoms once and return the verdict the profile and rules give them. */
+export function judgeCommand(
+	command: string,
+	options: CapabilityProfileOptions & { shell?: ShellFlavor },
+): CommandDecision {
+	const platform = options.platform ?? process.platform;
+	const scope = options.scope ?? scopeResolver({ root: options.root, platform });
+	const exists = options.exists ?? existsIn(options.root, platform);
+	const rules = options.rules ?? [];
+	const atoms = effectsOf(command, { scope, exists, shell: options.shell ?? "posix" });
+	const verdict: Verdict =
+		atoms.length === 0
+			? { tier: "allow", why: `The command has no effects under the ${options.profile} profile.`, effects: [] }
+			: verdictForAtoms(atoms, options.profile, rules, { root: options.root, platform, command });
+	return { atoms, verdict };
 }
 
 /** The command field a process tool carries, when the call starts a shell. */
@@ -384,14 +471,21 @@ export function capabilityMode(options: CapabilityProfileOptions): Mode {
 			if (mcp !== undefined) return mcp;
 			const path = writePathOf(toolName, input);
 			if (path !== undefined)
-				return verdictForAtoms([{ kind: "fs.write", path, scope: scope(path) }], options.profile, rules);
+				return verdictForAtoms([{ kind: "fs.write", path, scope: scope(path) }], options.profile, rules, {
+					root: options.root,
+					platform,
+				});
 			const command = shellCommandOf(toolName, input);
 			if (command === undefined) return undefined;
-			const shell =
-				toolName === POWERSHELL_TOOL || (toolName === JOB_TOOL && platform === "win32") ? "powershell" : "posix";
-			const atoms = effectsOf(command, { scope, exists, shell });
-			if (atoms.length === 0) return undefined;
-			return verdictForAtoms(atoms, options.profile, rules);
+			const decision = judgeCommand(command, {
+				...options,
+				shell: shellOfTool(toolName, platform),
+				scope,
+				exists,
+				rules,
+			});
+			if (decision.atoms.length === 0) return undefined;
+			return decision.verdict;
 		},
 	};
 }

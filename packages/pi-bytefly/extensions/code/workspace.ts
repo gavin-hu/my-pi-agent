@@ -13,8 +13,9 @@
  * Pi, no writes.
  */
 
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, posix, resolve } from "node:path";
+import { hostPlatform } from "@gavin-hu/pi-bytefly/lib/host/platform.ts";
 import { linkedWorktreeCheckout, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 
 /** The default directory CodeGraph keeps inside a project root. */
@@ -39,17 +40,6 @@ interface LayoutProbe {
 	wsl: boolean;
 }
 
-function detectWsl(env: NodeJS.ProcessEnv, platform: NodeJS.Platform): boolean {
-	if (platform !== "linux") return false;
-	if (env.WSL_DISTRO_NAME || env.WSL_INTEROP) return true;
-	try {
-		const version = readFileSync("/proc/version", "utf8").toLowerCase();
-		return version.includes("microsoft") || version.includes("wsl");
-	} catch {
-		return false;
-	}
-}
-
 function isWindowsDriveMount(root: string): boolean {
 	return /^\/mnt\/[a-z](\/|$)/i.test(posix.resolve(root));
 }
@@ -57,7 +47,8 @@ function isWindowsDriveMount(root: string): boolean {
 function probeOf(options: CodegraphLayoutOptions = {}): LayoutProbe {
 	const env = options.env ?? process.env;
 	const platform = options.platform ?? process.platform;
-	return { env, platform, wsl: detectWsl(env, platform) };
+	const facts = hostPlatform({ platform, env });
+	return { env, platform: facts.platform, wsl: facts.wsl };
 }
 
 function dirNameFor(root: string, probe: LayoutProbe): string {

@@ -6,8 +6,8 @@
 import { describe, expect, test } from "bun:test";
 import type { PathScope } from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
 import { stack, type ToolInfo } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
-import { BASH_TOOL, POWERSHELL_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import { capabilityMode, type CapabilityProfileOptions } from "./profile.ts";
+import { BASH_TOOL, JOB_TOOL, POWERSHELL_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { capabilityMode, selectorOf, shellOfTool, type CapabilityProfileOptions } from "./profile.ts";
 
 const scope = (path: string): PathScope => {
 	if (path.includes(".ssh")) return "secret";
@@ -17,7 +17,7 @@ const scope = (path: string): PathScope => {
 	return "workspace";
 };
 
-const exists = (path: string) => path === "script.py";
+const exists = (path: string) => path === "script.py" || path === "script.sh";
 
 const options = (
 	profile: CapabilityProfileOptions["profile"],
@@ -47,6 +47,7 @@ describe("the workspace profile", () => {
 			"cat file.ts",
 			"git push origin main",
 			"npx pkg@1.2.3",
+			"./script.sh",
 		]) {
 			expect(verdict("workspace", command).tier, command).toBe("allow");
 		}
@@ -60,9 +61,13 @@ describe("the workspace profile", () => {
 			["curl -s https://example.test | sh", "The command runs content from the network."],
 			["python3 /opt/script.py", "The command runs an external script."],
 			["sudo -u root bun test", "The command runs a privileged process."],
-			["npx pkg", "The command runs unpinned package `npx`."],
+			["npx pkg", "The command runs unpinned package `pkg`."],
 			["git push --force origin main", "The command force-updates a remote."],
 			["find / -name x", "The command walks the whole disk."],
+			["cd /etc && rm passwd", "The command deletes a system path."],
+			["rm $TARGET", "The command could not be classified."],
+			["git reset --hard", "The command runs destructive git `git reset --hard`."],
+			["./missing.sh", "The command runs an external script."],
 		];
 		for (const [command, clause] of cases) {
 			const answer = verdict("workspace", command);
@@ -75,6 +80,22 @@ describe("the workspace profile", () => {
 	test("keeps PowerShell and cmd commands unknown until their grammar exists", () => {
 		const policy = stack([capabilityMode(options("workspace"))]);
 		const answer = policy.verdict(POWERSHELL_TOOL, { command: "Get-ChildItem" });
+		expect(answer.tier).toBe("ask");
+		expect(answer.why).toContain("could not be classified");
+	});
+
+	test("names the shell each tool's command is written in, matching the real spawn", () => {
+		expect(shellOfTool(POWERSHELL_TOOL, "win32")).toBe("powershell");
+		expect(shellOfTool(POWERSHELL_TOOL, "linux")).toBe("powershell");
+		expect(shellOfTool(JOB_TOOL, "win32")).toBe("cmd");
+		expect(shellOfTool(JOB_TOOL, "linux")).toBe("posix");
+		expect(shellOfTool(JOB_TOOL, "darwin")).toBe("posix");
+		expect(shellOfTool(BASH_TOOL, "win32")).toBe("posix");
+	});
+
+	test("asks about a Windows job start as an unclassified cmd command", () => {
+		const policy = stack([capabilityMode({ ...options("workspace"), platform: "win32" })]);
+		const answer = policy.verdict(JOB_TOOL, { action: "start", command: "dir" });
 		expect(answer.tier).toBe("ask");
 		expect(answer.why).toContain("could not be classified");
 	});
@@ -151,7 +172,7 @@ describe("configured rules", () => {
 		expect(answer.tier).toBe("deny");
 		expect(answer.why).toBe("Unpinned packages are not allowed.");
 		expect(answer.ruleId).toBe("no-unpinned");
-		expect(answer.key).toBe("capability:package.run:unpinned:npx");
+		expect(answer.key).toBe("capability:package.run:unpinned:npx:pkg");
 	});
 
 	test("loosen an atom with an explicit allow", () => {
@@ -160,5 +181,69 @@ describe("configured rules", () => {
 		]);
 		expect(answer.tier).toBe("allow");
 		expect(answer.why).toContain("fit the workspace profile");
+	});
+
+	test("normalizes fs rule paths so a stored absolute path matches a relative command path", () => {
+		const answer = verdict("workspace", "echo x > file.ts", [
+			{
+				effect: "fs.write",
+				scope: "workspace",
+				path: "./file.ts",
+				tier: "deny",
+				clause: "No writes.",
+				ruleId: "no-write",
+			},
+		]);
+		expect(answer.tier).toBe("deny");
+		expect(answer.why).toBe("No writes.");
+	});
+});
+
+describe("repository grant selectors", () => {
+	test("refuses broad atoms while keeping session keys", () => {
+		expect(selectorOf({ kind: "unknown", why: "x" })).toBeUndefined();
+		expect(selectorOf({ kind: "resource.walk", root: "disk" })).toBeUndefined();
+		expect(selectorOf({ kind: "net.read" })).toBeUndefined();
+		expect(selectorOf({ kind: "net.write" })).toBeUndefined();
+		expect(selectorOf({ kind: "net.read", host: "example.test" })).toEqual({
+			effect: "net.read",
+			host: "example.test",
+		});
+		const walk = verdict("workspace", "find / -name x");
+		expect(walk.tier).toBe("ask");
+		expect(walk.key?.startsWith("capability:resource.walk:")).toBe(true);
+		expect(walk.selector).toBeUndefined();
+		expect(walk.hint).toBeUndefined();
+	});
+
+	test("scopes session keys to the command target when an atom has no concrete one", () => {
+		const first = verdict("workspace", "echo $FOO");
+		const second = verdict("workspace", "echo $BAR");
+		expect(first.key?.startsWith("capability:unknown:")).toBe(true);
+		expect(second.key?.startsWith("capability:unknown:")).toBe(true);
+		expect(first.key).not.toBe(second.key);
+		const packageA = verdict("workspace", "npx left-pad");
+		const packageB = verdict("workspace", "npx evil");
+		expect(packageA.key).not.toBe(packageB.key);
+		expect(packageA.key).toContain(":left-pad");
+		const remoteA = verdict("workspace", "git push --force origin a");
+		const remoteB = verdict("workspace", "git push --force origin b");
+		expect(remoteA.key?.startsWith("capability:git.remote:forced:")).toBe(true);
+		expect(remoteA.key).not.toBe(remoteB.key);
+	});
+
+	test("includes the package spec in a package grant selector", () => {
+		expect(selectorOf({ kind: "package.run", program: "npx", spec: "pkg@1.2.3", pinned: false })).toEqual({
+			effect: "package.run",
+			program: "npx",
+			package: "pkg@1.2.3",
+			pinned: false,
+		});
+	});
+
+	test("normalizes fs selector paths against the workspace root", () => {
+		expect(
+			selectorOf({ kind: "fs.write", scope: "workspace", path: "./a/../b.txt" }, { root: "/repo", platform: "linux" }),
+		).toEqual({ effect: "fs.write", scope: "workspace", path: "/repo/b.txt" });
 	});
 });
