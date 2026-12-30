@@ -1,8 +1,12 @@
 /**
- * The capability profiles as policy modes: `workspace` allows ordinary development effects and asks
- * about the risky ones; `strict` asks about any write, process or network effect. Each shell command
- * is read into effect atoms first, so the mode judges a delete, an external script or a force push
- * rather than the spelling that reached it.
+ * The capability policy as a mode: ordinary development effects in the workspace run plainly and
+ * the visible risks ask — writes and deletes that leave the workspace or temp, deletes without
+ * recovery evidence, secret and protected surfaces, network egress, forced remote pushes and
+ * destructive git verbs, elevated privilege and commands the walker cannot classify. Code
+ * provenance is not judged: inline code and scripts run as ordinary processes.
+ *
+ * Each shell command is read into effect atoms first, so the mode judges a delete, an external
+ * write or a force push rather than the spelling that reached it.
  */
 
 import { createHash } from "node:crypto";
@@ -13,7 +17,6 @@ import {
 	type ConsequenceFacts,
 	type EffectAtom,
 	type PathScope,
-	type ProcessOrigin,
 	type UnknownMarker,
 } from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
 import {
@@ -34,10 +37,7 @@ import {
 	WRITE_TOOL,
 } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { effectsOf } from "./shell/effects.ts";
-import { existsIn, normalizeEffectPath, scopeResolver } from "./shell/scope.ts";
-
-/** The two session profiles; `off` disables the gate instead of building a Mode. */
-export type CapabilityProfile = "workspace" | "strict";
+import { normalizeEffectPath, scopeResolver } from "./shell/scope.ts";
 
 /** The shell grammar a command is written in; defined with the host platform facts. */
 export type { ShellFlavor };
@@ -103,26 +103,21 @@ export interface CapabilityRule {
 	ruleId?: string;
 	scope?: PathScope;
 	path?: string;
-	origin?: ProcessOrigin;
 	program?: string;
-	pinned?: boolean;
 	host?: string;
 	forced?: boolean;
 	verb?: string;
 	/** The dynamic marker an `unknown` rule narrows to, when one is named. */
 	marker?: UnknownMarker;
 	privileged?: boolean;
-	/** The package spec for a `package.run` rule, when a runner name alone is too broad. */
-	package?: string;
 	/** The repository root a stored grant applies to; ignored on ordinary rules. */
 	repo?: string;
 	/** When a stored grant was written; metadata only, ignored on ordinary rules. */
 	createdAt?: string;
 }
 
-/** What one profile mode needs from its session and its injected filesystem facts. */
+/** What the policy needs from its session and its injected filesystem facts. */
 export interface CapabilityProfileOptions {
-	profile: CapabilityProfile;
 	/** The session's active workspace root. */
 	root: string;
 	/** The repository family root; enables the `checkout` scope when different from `root`. */
@@ -132,10 +127,6 @@ export interface CapabilityProfileOptions {
 	rules?: readonly CapabilityRule[];
 	/** Path-scope resolver override, for fixtures. */
 	scope?: (path: string) => PathScope;
-	/** Script-existence override, for fixtures. */
-	exists?: (path: string) => boolean;
-	/** Repo-boundary script lookup, for `repo-script` provenance. */
-	repoExists?: (path: string) => boolean;
 	/** Recoverability evidence for a delete target; absent means no evidence. */
 	restorable?: (path: string) => boolean;
 	/** Whether a path is on a protected startup or configuration surface. */
@@ -156,14 +147,9 @@ export function ruleMatches(rule: CapabilityRule, atom: EffectAtom, options: Pat
 			return normalizeEffectPath(rule.path, root, platform) === normalizeEffectPath(atom.path, root, platform);
 		}
 		case "process.exec":
-			if (rule.origin !== undefined && rule.origin !== atom.origin) return false;
 			if (rule.program !== undefined && rule.program !== atom.program) return false;
 			if (rule.privileged !== undefined && rule.privileged !== (atom.privileged === true)) return false;
 			return true;
-		case "package.run":
-			if (rule.program !== undefined && rule.program !== atom.program) return false;
-			if (rule.package !== undefined && rule.package !== atom.spec) return false;
-			return rule.pinned === undefined || rule.pinned === atom.pinned;
 		case "net.read":
 		case "net.write":
 			return rule.host === undefined || rule.host === atom.host;
@@ -171,8 +157,6 @@ export function ruleMatches(rule: CapabilityRule, atom: EffectAtom, options: Pat
 			return rule.forced === undefined || rule.forced === (atom.forced === true);
 		case "git.destructive":
 			return rule.verb === undefined || rule.verb === atom.verb;
-		case "resource.walk":
-			return true;
 		case "unknown": {
 			if (atom.sink !== undefined) return false;
 			if (rule.program !== undefined && rule.program !== atom.program) return false;
@@ -183,29 +167,11 @@ export function ruleMatches(rule: CapabilityRule, atom: EffectAtom, options: Pat
 	}
 }
 
-/** The default tier of one atom under a profile: facts first, scope second. */
+/** The default tier of one atom: facts first, scope second. */
 export function defaultTier(
-	profile: CapabilityProfile,
 	atom: EffectAtom,
 	context: ConsequenceContext = { root: process.cwd(), platform: process.platform },
 ): Tier {
-	if (profile === "strict") {
-		switch (atom.kind) {
-			case "fs.read":
-				return atom.scope === "workspace" || atom.scope === "temp" || atom.scope === "system" ? "allow" : "ask";
-			case "fs.write":
-			case "fs.delete":
-			case "process.exec":
-			case "package.run":
-			case "net.read":
-			case "net.write":
-			case "git.remote":
-			case "git.destructive":
-			case "resource.walk":
-			case "unknown":
-				return "ask";
-		}
-	}
 	if (atom.kind === "fs.read") return atom.scope === "secret" ? "ask" : "allow";
 	const facts = consequenceOf(atom, context);
 	if (floored(atom, facts)) return "ask";
@@ -213,11 +179,9 @@ export function defaultTier(
 		if (facts.irreversible) return "ask";
 		return atom.scope === "workspace" || atom.scope === "temp" ? "allow" : "ask";
 	}
-	if (facts.egress || facts.opaque || facts.escalated || facts.broad) return "ask";
+	if (facts.egress || facts.opaque || facts.escalated) return "ask";
 	switch (atom.kind) {
 		case "process.exec":
-			return "allow";
-		case "package.run":
 			return "allow";
 		case "net.read":
 			return "allow";
@@ -226,8 +190,6 @@ export function defaultTier(
 		case "git.remote":
 			return "allow";
 		case "git.destructive":
-			return "ask";
-		case "resource.walk":
 			return "ask";
 		case "unknown":
 			return "ask";
@@ -252,7 +214,7 @@ function fileClause(verb: "reads" | "writes" | "deletes", scope: PathScope): str
 	}
 }
 
-/** The sentence a profile uses when no configured rule supplied one. */
+/** The sentence the policy uses when no configured rule supplied one. */
 function defaultClause(atom: EffectAtom, facts: AtomConsequences): string {
 	switch (atom.kind) {
 		case "fs.read":
@@ -267,22 +229,7 @@ function defaultClause(atom: EffectAtom, facts: AtomConsequences): string {
 			return fileClause("deletes", atom.scope);
 		case "process.exec":
 			if (atom.privileged === true) return "The command runs a privileged process.";
-			switch (atom.origin) {
-				case "inline":
-					return "The command runs inline code.";
-				case "external":
-					return "The command runs an external script.";
-				case "remote-content":
-					return "The command runs content from the network.";
-				case "unknown":
-					return "The command's program could not be classified.";
-				default:
-					return `The command starts \`${atom.program}\`.`;
-			}
-		case "package.run":
-			return atom.pinned
-				? `The command runs pinned package \`${atom.spec}\`.`
-				: `The command runs unpinned package \`${atom.spec}\`.`;
+			return `The command starts \`${atom.program}\`.`;
 		case "net.read":
 			return "The command reads from the network.";
 		case "net.write":
@@ -291,8 +238,6 @@ function defaultClause(atom: EffectAtom, facts: AtomConsequences): string {
 			return atom.forced === true ? "The command force-updates a remote." : "The command reaches a remote.";
 		case "git.destructive":
 			return `The command runs destructive git \`git ${atom.verb}\`.`;
-		case "resource.walk":
-			return "The command walks the whole disk.";
 		case "unknown":
 			return "The command could not be classified.";
 	}
@@ -314,12 +259,9 @@ export function selectorOf(
 		case "process.exec":
 			return {
 				effect: "process.exec",
-				origin: atom.origin,
 				program: atom.program,
 				...(atom.privileged === true ? { privileged: true } : {}),
 			};
-		case "package.run":
-			return { effect: "package.run", program: atom.program, package: atom.spec, pinned: atom.pinned };
 		case "net.read":
 		case "net.write":
 			return atom.host === undefined ? undefined : { effect: atom.kind, host: atom.host };
@@ -327,8 +269,6 @@ export function selectorOf(
 			return { effect: "git.remote", ...(atom.forced === true ? { forced: true } : {}) };
 		case "git.destructive":
 			return { effect: "git.destructive", verb: atom.verb };
-		case "resource.walk":
-			return undefined;
 		case "unknown":
 			if (atom.sink !== undefined || atom.program === undefined) return undefined;
 			return {
@@ -354,17 +294,8 @@ function atomKey(atom: EffectAtom, command: string | undefined): string {
 		case "fs.write":
 		case "fs.delete":
 			return `capability:${atom.kind}:${atom.scope}:${atom.path}`;
-		case "process.exec": {
-			const base = `capability:process.exec:${atom.origin}:${atom.program}${atom.privileged === true ? ":privileged" : ""}`;
-			const code =
-				atom.origin === "inline" ||
-				atom.origin === "remote-content" ||
-				atom.origin === "external" ||
-				atom.origin === "unknown";
-			return code ? `${base}${scoped}` : base;
-		}
-		case "package.run":
-			return `capability:package.run:${atom.pinned ? "pinned" : "unpinned"}:${atom.program}:${atom.spec}`;
+		case "process.exec":
+			return `capability:process.exec:${atom.program}${atom.privileged === true ? ":privileged" : ""}`;
 		case "net.read":
 		case "net.write":
 			return atom.host === undefined
@@ -374,8 +305,6 @@ function atomKey(atom: EffectAtom, command: string | undefined): string {
 			return atom.forced === true ? `capability:git.remote:forced${scoped}` : "capability:git.remote";
 		case "git.destructive":
 			return `capability:git.destructive:${atom.verb}`;
-		case "resource.walk":
-			return `capability:resource.walk${scoped}`;
 		case "unknown": {
 			if (atom.sink !== undefined || atom.program === undefined) return `capability:unknown${scoped}`;
 			const verb = atom.verb === undefined ? "" : `:${atom.verb}`;
@@ -384,10 +313,9 @@ function atomKey(atom: EffectAtom, command: string | undefined): string {
 	}
 }
 
-/** The verdict one command's atoms earn under a profile and its rules. */
+/** The verdict one command's atoms earn under the policy and its rules. */
 export function verdictForAtoms(
 	atoms: readonly EffectAtom[],
-	profile: CapabilityProfile,
 	rules: readonly CapabilityRule[] = [],
 	options: PathIdentityOptions = {},
 ): Verdict {
@@ -399,7 +327,7 @@ export function verdictForAtoms(
 	};
 	let worst: Tier = "allow";
 	let deciding: EffectAtom | undefined;
-	let decidingClause = `The command's effects fit the ${profile} profile.`;
+	let decidingClause = "The command's effects fit the workspace policy.";
 	let decidingRule: string | undefined;
 	let decidingFacts: readonly string[] | undefined;
 	for (const atom of atoms) {
@@ -419,7 +347,7 @@ export function verdictForAtoms(
 			clause = best.clause ?? defaultClause(atom, facts);
 			ruleId = best.ruleId;
 		} else {
-			tier = defaultTier(profile, atom, context);
+			tier = defaultTier(atom, context);
 			clause = defaultClause(atom, facts);
 		}
 		if (TIER_ORDER[tier] > TIER_ORDER[worst] || (deciding === undefined && tier !== "allow")) {
@@ -431,7 +359,7 @@ export function verdictForAtoms(
 		}
 	}
 	const effects = atoms.map(atomLabel);
-	if (worst === "allow") return { tier: "allow", why: `The command's effects fit the ${profile} profile.`, effects };
+	if (worst === "allow") return { tier: "allow", why: "The command's effects fit the workspace policy.", effects };
 	const selector = deciding === undefined ? undefined : selectorOf(deciding, options);
 	const hint =
 		worst === "ask" && selector !== undefined
@@ -462,7 +390,7 @@ export interface CommandDecision {
 	verdict: Verdict;
 }
 
-/** Extract one command's atoms once and return the verdict the profile and rules give them. */
+/** Extract one command's atoms once and return the verdict the policy and rules give them. */
 export function judgeCommand(
 	command: string,
 	options: CapabilityProfileOptions & { shell?: ShellFlavor },
@@ -475,18 +403,15 @@ export function judgeCommand(
 			...(options.repoRoot === undefined ? {} : { repoRoot: options.repoRoot }),
 			platform,
 		});
-	const exists = options.exists ?? existsIn(options.root, platform);
 	const rules = options.rules ?? [];
 	const atoms = effectsOf(command, {
 		scope,
-		exists,
-		...(options.repoExists === undefined ? {} : { repoExists: options.repoExists }),
 		shell: options.shell ?? "posix",
 	});
 	const verdict: Verdict =
 		atoms.length === 0
-			? { tier: "allow", why: `The command has no effects under the ${options.profile} profile.`, effects: [] }
-			: verdictForAtoms(atoms, options.profile, rules, {
+			? { tier: "allow", why: "The command has no effects under the workspace policy.", effects: [] }
+			: verdictForAtoms(atoms, rules, {
 					root: options.root,
 					platform,
 					command,
@@ -517,7 +442,7 @@ function writePathOf(toolName: string, input: unknown): string | undefined {
 }
 
 /** An MCP call's verdict from its server's annotations and published schema. */
-function mcpVerdict(toolName: string, tool: ToolInfo | undefined, profile: CapabilityProfile): Verdict | undefined {
+function mcpVerdict(toolName: string, tool: ToolInfo | undefined): Verdict | undefined {
 	if (!toolName.startsWith("mcp__")) return undefined;
 	const annotations = tool?.annotations;
 	const readOnly = annotations?.readOnlyHint === true;
@@ -539,13 +464,6 @@ function mcpVerdict(toolName: string, tool: ToolInfo | undefined, profile: Capab
 			key: `capability:mcp:${toolName}:path`,
 		};
 	}
-	if (profile === "strict") {
-		return {
-			tier: "ask",
-			why: "The MCP tool is read-only; strict asks before every remote call.",
-			key: `capability:mcp:${toolName}:strict`,
-		};
-	}
 	return {
 		tier: "allow",
 		why: "The MCP tool declares itself read-only and takes no path.",
@@ -553,7 +471,7 @@ function mcpVerdict(toolName: string, tool: ToolInfo | undefined, profile: Capab
 	};
 }
 
-/** Build the policy mode for one profile over one session workspace. */
+/** Build the policy mode over one session workspace. */
 export function capabilityMode(options: CapabilityProfileOptions): Mode {
 	const platform = options.platform ?? process.platform;
 	const scope =
@@ -563,39 +481,26 @@ export function capabilityMode(options: CapabilityProfileOptions): Mode {
 			...(options.repoRoot === undefined ? {} : { repoRoot: options.repoRoot }),
 			platform,
 		});
-	const exists = options.exists ?? existsIn(options.root, platform);
 	const rules = options.rules ?? [];
-	const tiers =
-		options.profile === "strict"
-			? ({
-					none: "allow",
-					session: "ask",
-					record: "ask",
-					tree: "ask",
-					remote: "ask",
-					process: "ask",
-					delegate: "ask",
-				} as const)
-			: ({
-					none: "allow",
-					session: "allow",
-					record: "allow",
-					tree: "allow",
-					remote: "allow",
-					process: "allow",
-					delegate: "allow",
-				} as const);
 	return {
-		name: `capability:${options.profile}`,
-		tiers,
+		name: "capability:workspace",
+		tiers: {
+			none: "allow",
+			session: "allow",
+			record: "allow",
+			tree: "allow",
+			remote: "allow",
+			process: "allow",
+			delegate: "allow",
+		},
 		door: "ask",
 		hatch: "",
 		judge: (toolName, input, tool) => {
-			const mcp = mcpVerdict(toolName, tool, options.profile);
+			const mcp = mcpVerdict(toolName, tool);
 			if (mcp !== undefined) return mcp;
 			const path = writePathOf(toolName, input);
 			if (path !== undefined)
-				return verdictForAtoms([{ kind: "fs.write", path, scope: scope(path) }], options.profile, rules, {
+				return verdictForAtoms([{ kind: "fs.write", path, scope: scope(path) }], rules, {
 					root: options.root,
 					platform,
 					...(options.restorable === undefined ? {} : { restorable: options.restorable }),
@@ -607,7 +512,6 @@ export function capabilityMode(options: CapabilityProfileOptions): Mode {
 				...options,
 				shell: shellOfTool(toolName, platform),
 				scope,
-				exists,
 				rules,
 			});
 			if (decision.atoms.length === 0) return undefined;
@@ -616,7 +520,7 @@ export function capabilityMode(options: CapabilityProfileOptions): Mode {
 	};
 }
 
-/** The policy for one profile, for callers that need the active-set and verdict answers together. */
+/** The policy for callers that need the active-set and verdict answers together. */
 export function capabilityPolicy(options: CapabilityProfileOptions) {
 	return stack([capabilityMode(options)]);
 }
