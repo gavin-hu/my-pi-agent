@@ -8,14 +8,17 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+	addCapabilityDenial,
 	addCapabilityGrant,
 	capabilityRepoRoot,
+	denialForVerdict,
 	grantForVerdict,
 	loadCapabilityState,
 	mergeCapabilityLayers,
 	readCapabilityLayer,
 	readCapabilityRule,
 	readUserCapabilityLayer,
+	removeCapabilityDenial,
 	removeCapabilityGrant,
 } from "./config.ts";
 import type { Verdict } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
@@ -81,10 +84,12 @@ describe("reading one layer", () => {
 			profile: "strict",
 			rules: [{ effect: "package.run", tier: "deny", pinned: false, ruleId: "no-unpinned" }, { bad: true }],
 			grants: [{ effect: "fs.delete", tier: "allow", scope: "outside", repo: "/repo" }],
+			denials: [{ effect: "fs.write", tier: "deny", scope: "outside", repo: "/repo" }],
 		});
 		expect(layer.profile).toBe("strict");
 		expect(layer.rules).toEqual([{ effect: "package.run", tier: "deny", pinned: false, ruleId: "no-unpinned" }]);
 		expect(layer.grants).toHaveLength(1);
+		expect(layer.denials).toHaveLength(1);
 	});
 
 	test("names every malformed entry it drops, including a bad profile", () => {
@@ -95,14 +100,17 @@ describe("reading one layer", () => {
 				{ effect: "fs.write", tier: "ask", scope: "moon" },
 			],
 			grants: "nope",
+			denials: "nope",
 		});
 		expect(layer.rules).toEqual([]);
 		expect(layer.grants).toEqual([]);
+		expect(layer.denials).toEqual([]);
 		expect(layer.rejected).toEqual([
 			'profile "loose" is not workspace, strict or off',
 			'rules[0]: tier "nope" is not allow, ask or deny',
 			'rules[1]: scope "moon" is not a known scope',
 			"grants must be an array",
+			"denials must be an array",
 		]);
 	});
 });
@@ -111,41 +119,51 @@ describe("merging user and project layers", () => {
 	const userRule = { effect: "fs.delete", tier: "allow", scope: "outside", ruleId: "user-allow" } as const;
 	const projectAllow = { effect: "process.exec", tier: "allow", origin: "remote-content" } as const;
 	const projectDeny = { effect: "package.run", tier: "deny", pinned: false, ruleId: "no-unpinned" } as const;
+	const projectStoredDeny = { effect: "fs.write", tier: "deny", repo: "/repo" } as const;
 
 	test("lets the project tighten the profile but never loosen it", () => {
 		expect(
 			mergeCapabilityLayers(
-				{ profile: "workspace", rules: [], grants: [] },
-				{ profile: "strict", rules: [], grants: [] },
+				{ profile: "workspace", rules: [], grants: [], denials: [] },
+				{ profile: "strict", rules: [], grants: [], denials: [] },
 				"/repo",
 			).profile,
 		).toBe("strict");
 		expect(
 			mergeCapabilityLayers(
-				{ profile: "strict", rules: [], grants: [] },
-				{ profile: "workspace", rules: [], grants: [] },
+				{ profile: "strict", rules: [], grants: [], denials: [] },
+				{ profile: "workspace", rules: [], grants: [], denials: [] },
 				"/repo",
 			).profile,
 		).toBe("strict");
 	});
 
-	test("ignores project allows and project grants, and keeps user allows", () => {
+	test("ignores project allows, grants and stored denials, and keeps user allows", () => {
 		const merged = mergeCapabilityLayers(
-			{ profile: "workspace", rules: [userRule], grants: [] },
-			{ rules: [projectAllow, projectDeny], grants: [{ effect: "fs.write", tier: "allow" }] },
+			{ profile: "workspace", rules: [userRule], grants: [], denials: [] },
+			{
+				rules: [projectAllow, projectDeny],
+				grants: [{ effect: "fs.write", tier: "allow" }],
+				denials: [projectStoredDeny],
+			},
 			"/repo",
 		);
 		expect(merged.rules).toContain(userRule);
 		expect(merged.rules).toContain(projectDeny);
 		expect(merged.rules).not.toContain(projectAllow);
+		expect(merged.rules).not.toContain(projectStoredDeny);
 		expect(merged.rules.filter((rule) => rule.effect === "fs.write")).toEqual([]);
 	});
 
 	test("applies a user grant only inside its repository", () => {
 		const grant = { effect: "process.exec", tier: "allow", origin: "remote-content", repo: "/repo-a" } as const;
-		const user = { rules: [], grants: [grant] };
-		expect(mergeCapabilityLayers(user, { rules: [], grants: [] }, "/repo-a").rules).toContain(grant);
-		expect(mergeCapabilityLayers(user, { rules: [], grants: [] }, "/repo-b").rules).not.toContain(grant);
+		const user = { rules: [], grants: [grant], denials: [] };
+		expect(mergeCapabilityLayers(user, { rules: [], grants: [], denials: [] }, "/repo-a").rules).toContain(
+			grant,
+		);
+		expect(mergeCapabilityLayers(user, { rules: [], grants: [], denials: [] }, "/repo-b").rules).not.toContain(
+			grant,
+		);
 	});
 });
 
@@ -346,5 +364,41 @@ describe("loading and writing the user document", () => {
 		const saved = readUserCapabilityLayer({ agentDir }).grants[0];
 		expect(saved?.createdAt).toEqual(expect.any(String));
 		expect(loadCapabilityState(root, { agentDir }).rules).toContainEqual(saved);
+	});
+
+	test("stores, loads, scopes and revokes a repository denial", () => {
+		const { root, agentDir } = freshDirs("denial");
+		const repo = capabilityRepoRoot(root);
+		const verdict: Verdict = {
+			tier: "ask",
+			why: "The command runs an unpinned package `pkg`.",
+			key: "capability:package.run:unpinned:npx:pkg",
+			selector: { effect: "package.run", program: "npx", package: "pkg", pinned: false },
+		};
+		const denial = denialForVerdict(verdict, repo);
+		expect(denial).toEqual({
+			effect: "package.run",
+			tier: "deny",
+			program: "npx",
+			package: "pkg",
+			pinned: false,
+			ruleId: "capability:package.run:unpinned:npx:pkg",
+			repo,
+			clause: "The command runs an unpinned package `pkg`. The human denied it for this repository.",
+		});
+		expect(denialForVerdict({ tier: "ask", why: "no selector" }, repo)).toBeUndefined();
+		if (denial === undefined) return;
+		addCapabilityDenial(denial, { agentDir });
+		const saved = readUserCapabilityLayer({ agentDir }).denials;
+		expect(saved).toEqual([{ ...denial, createdAt: expect.any(String) }]);
+		const loaded = loadCapabilityState(root, { agentDir });
+		expect(loaded.denials).toContainEqual(saved[0]);
+		expect(loaded.rules).toContainEqual(saved[0]);
+		const other = freshDirs("denial-other");
+		expect(loadCapabilityState(other.root, { agentDir }).denials).toEqual([]);
+		expect(loadCapabilityState(other.root, { agentDir }).rules).toEqual([]);
+		expect(removeCapabilityDenial(repo, denial.ruleId as string, { agentDir })).toBe(true);
+		expect(removeCapabilityDenial(repo, denial.ruleId as string, { agentDir })).toBe(false);
+		expect(readUserCapabilityLayer({ agentDir }).denials).toEqual([]);
 	});
 });

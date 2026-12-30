@@ -1,9 +1,10 @@
 /**
- * The `capability` section of `bytefly.json`: profile, rules and repository grants.
+ * The `capability` section of `bytefly.json`: profile, rules and repository decisions.
  *
- * The user document is the only layer that may store grants or loosen a default; the project document
- * may state a stricter profile and add ask/deny rules, but its allow rules and grants are ignored so a
- * checkout cannot authorize itself. Grants carry a repository root and apply only inside it.
+ * The user document is the only layer that may store grants, denials or loosen a default; the project
+ * document may state a stricter profile and add ask/deny rules, but its allow rules, grants and stored
+ * denials are ignored so a checkout cannot authorize itself. Grants and denials carry a repository root
+ * and apply only inside it.
  */
 
 import { join, resolve } from "node:path";
@@ -38,6 +39,7 @@ export interface CapabilityLayer {
 	profile?: CapabilitySetting;
 	rules: CapabilityRule[];
 	grants: CapabilityRule[];
+	denials: CapabilityRule[];
 	/** Malformed entries dropped while reading, each with its reason. */
 	rejected?: string[];
 }
@@ -45,10 +47,12 @@ export interface CapabilityLayer {
 /** What one session reads from the two config layers for its repository. */
 export interface CapabilityState {
 	profile: CapabilitySetting;
-	/** Effective rules: user rules, tightened project rules, and this repository's grants. */
+	/** Effective rules: user rules, tightened project rules, and this repository's grants and denials. */
 	rules: CapabilityRule[];
 	/** User grants scoped to this repository, for listing and revoking. */
 	grants: CapabilityRule[];
+	/** User denials scoped to this repository, for listing and revoking. */
+	denials: CapabilityRule[];
 	repo: string;
 	/** Malformed user or project entries dropped while reading, with their reasons. */
 	rejected: string[];
@@ -152,7 +156,7 @@ function readRules(raw: unknown, label: string): { rules: CapabilityRule[]; reje
 /** Normalize one layer's raw section. */
 export function readCapabilityLayer(raw: unknown): CapabilityLayer {
 	const section = asRecord(raw);
-	if (section === undefined) return { rules: [], grants: [], rejected: [] };
+	if (section === undefined) return { rules: [], grants: [], denials: [], rejected: [] };
 	const rejected: string[] = [];
 	let profile: CapabilitySetting | undefined;
 	if (section.profile !== undefined) {
@@ -164,11 +168,13 @@ export function readCapabilityLayer(raw: unknown): CapabilityLayer {
 	}
 	const rules = readRules(section.rules, "rules");
 	const grants = readRules(section.grants, "grants");
+	const denials = readRules(section.denials, "denials");
 	return {
 		...(profile === undefined ? {} : { profile }),
 		rules: rules.rules,
 		grants: grants.rules,
-		rejected: [...rejected, ...rules.rejected, ...grants.rejected],
+		denials: denials.rules,
+		rejected: [...rejected, ...rules.rejected, ...grants.rejected, ...denials.rejected],
 	};
 }
 
@@ -185,10 +191,13 @@ export function mergeCapabilityLayers(user: CapabilityLayer, project: Capability
 	if (project.profile !== undefined && PROFILE_RANK[project.profile] > PROFILE_RANK[profile]) profile = project.profile;
 	const projectRules = project.rules.filter((rule) => rule.tier !== "allow");
 	const grants = user.grants.filter((grant) => grant.repo === undefined || sameRepo(grant.repo, repo));
+	// Project `denials` are ignored like its `grants`; a project denies through its `rules`.
+	const denials = user.denials.filter((denial) => denial.repo === undefined || sameRepo(denial.repo, repo));
 	return {
 		profile,
-		rules: [...user.rules, ...projectRules, ...grants],
+		rules: [...user.rules, ...projectRules, ...grants, ...denials],
 		grants,
+		denials,
 		repo,
 		rejected: [
 			...(user.rejected ?? []).map((entry) => `user ${entry}`),
@@ -220,8 +229,8 @@ export function loadCapabilityState(
 	return projectIgnored ? { ...merged, projectIgnored: true } : merged;
 }
 
-/** Turn the deciding atom's selector into a stored allow rule for one repository. */
-export function grantForVerdict(verdict: Verdict, repo: string): CapabilityRule | undefined {
+/** Turn the deciding atom's selector into a stored allow or deny rule for one repository. */
+function storedDecisionForVerdict(verdict: Verdict, repo: string, tier: "allow" | "deny"): CapabilityRule | undefined {
 	if (verdict.selector === undefined) return undefined;
 	const selector = verdict.selector;
 	const path =
@@ -232,24 +241,68 @@ export function grantForVerdict(verdict: Verdict, repo: string): CapabilityRule 
 	return readCapabilityRule({
 		...selector,
 		...(path === undefined ? {} : { path }),
-		tier: "allow",
-		ruleId: verdict.key ?? "capability:grant",
+		tier,
+		ruleId: verdict.key ?? (tier === "allow" ? "capability:grant" : "capability:deny"),
 		repo,
+		...(tier === "deny" ? { clause: `${verdict.why} The human denied it for this repository.` } : {}),
 	});
 }
 
-/** Whether two grants share the `(repo, ruleId)` identity used for replacement and removal. */
-function sameGrant(left: CapabilityRule, right: CapabilityRule): boolean {
+/** Turn the deciding atom's selector into a stored allow rule for one repository. */
+export function grantForVerdict(verdict: Verdict, repo: string): CapabilityRule | undefined {
+	return storedDecisionForVerdict(verdict, repo, "allow");
+}
+
+/** Turn the deciding atom's selector into a stored deny rule for one repository. */
+export function denialForVerdict(verdict: Verdict, repo: string): CapabilityRule | undefined {
+	return storedDecisionForVerdict(verdict, repo, "deny");
+}
+
+/** Whether two stored decisions share the `(repo, ruleId)` identity used for replacement and removal. */
+function sameStoredRule(left: CapabilityRule, right: CapabilityRule): boolean {
 	if (left.ruleId !== right.ruleId) return false;
 	if (left.repo === undefined || right.repo === undefined) return left.repo === right.repo;
 	return sameRepo(left.repo, right.repo);
 }
 
-/** Append one grant to the user document, replacing a grant with the same `(repo, ruleId)` identity. */
-export function addCapabilityGrant(rule: CapabilityRule, options: { agentDir?: string } = {}): void {
-	const existing = readUserCapabilityLayer(options).grants.filter((grant) => !sameGrant(grant, rule));
+type StoredDecisionSection = "grants" | "denials";
+
+function storedRulesOf(layer: CapabilityLayer, section: StoredDecisionSection): CapabilityRule[] {
+	return section === "grants" ? layer.grants : layer.denials;
+}
+
+/** Append one stored decision, replacing an entry with the same `(repo, ruleId)` identity. */
+function addStoredRule(
+	section: StoredDecisionSection,
+	rule: CapabilityRule,
+	options: { agentDir?: string } = {},
+): void {
+	const existing = storedRulesOf(readUserCapabilityLayer(options), section).filter(
+		(entry) => !sameStoredRule(entry, rule),
+	);
 	const stored: CapabilityRule = { ...rule, createdAt: rule.createdAt ?? new Date().toISOString() };
-	writeConfigValueAt(capabilityConfigPath(options), "capability", ["grants"], [...existing, stored]);
+	writeConfigValueAt(capabilityConfigPath(options), "capability", [section], [...existing, stored]);
+}
+
+/** Remove one stored decision by `(repo, id)`; false answers when no entry has that identity. */
+function removeStoredRule(
+	section: StoredDecisionSection,
+	repo: string,
+	id: string,
+	options: { agentDir?: string } = {},
+): boolean {
+	const existing = storedRulesOf(readUserCapabilityLayer(options), section);
+	const next = existing.filter(
+		(entry) => !(entry.ruleId === id && (entry.repo === undefined || sameRepo(entry.repo, repo))),
+	);
+	if (next.length === existing.length) return false;
+	writeConfigValueAt(capabilityConfigPath(options), "capability", [section], next);
+	return true;
+}
+
+/** Append one grant to the user document, replacing one with the same `(repo, ruleId)` identity. */
+export function addCapabilityGrant(rule: CapabilityRule, options: { agentDir?: string } = {}): void {
+	addStoredRule("grants", rule, options);
 }
 
 /**
@@ -257,11 +310,18 @@ export function addCapabilityGrant(rule: CapabilityRule, options: { agentDir?: s
  * from any repository, and false answers when no grant has that identity.
  */
 export function removeCapabilityGrant(repo: string, id: string, options: { agentDir?: string } = {}): boolean {
-	const existing = readUserCapabilityLayer(options).grants;
-	const next = existing.filter(
-		(grant) => !(grant.ruleId === id && (grant.repo === undefined || sameRepo(grant.repo, repo))),
-	);
-	if (next.length === existing.length) return false;
-	writeConfigValueAt(capabilityConfigPath(options), "capability", ["grants"], next);
-	return true;
+	return removeStoredRule("grants", repo, id, options);
+}
+
+/** Append one denial to the user document, replacing one with the same `(repo, ruleId)` identity. */
+export function addCapabilityDenial(rule: CapabilityRule, options: { agentDir?: string } = {}): void {
+	addStoredRule("denials", rule, options);
+}
+
+/**
+ * Remove one denial from the user document by `(repo, id)`; a legacy denial without `repo` matches
+ * from any repository, and false answers when no denial has that identity.
+ */
+export function removeCapabilityDenial(repo: string, id: string, options: { agentDir?: string } = {}): boolean {
+	return removeStoredRule("denials", repo, id, options);
 }
