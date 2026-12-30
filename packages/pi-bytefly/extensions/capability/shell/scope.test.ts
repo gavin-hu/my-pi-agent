@@ -18,6 +18,12 @@ describe("path scope", () => {
 		expect(scopeOf(join(workspace, "src.ts"), options)).toBe("workspace");
 		expect(scopeOf("/etc/hosts", options)).toBe("system");
 		expect(scopeOf("~/.ssh/id_rsa", options)).toBe("secret");
+		expect(scopeOf("~/.pi/agent/auth.json", options)).toBe("secret");
+		expect(scopeOf("~/.pi/agent/mcp-auth.json", options)).toBe("secret");
+		expect(scopeOf("~/.pi/agent/wechat/credentials.json", options)).toBe("secret");
+		expect(scopeOf("~/.pi/agent/settings.json", options)).toBe("outside");
+		expect(scopeOf("~/.pi/agent/bytefly.json", options)).toBe("outside");
+		expect(scopeOf("~/.pi/agent/memory.md", options)).toBe("outside");
 		expect(scopeOf("/definitely/not/a/file", options)).toBe("outside");
 		expect(scopeOf(join(tmpdir(), "outside-workspace-file"), options)).toBe("temp");
 	});
