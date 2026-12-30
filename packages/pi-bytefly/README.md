@@ -125,17 +125,24 @@ add `price.rates` entries for another `provider/model` key.
 
 The capability gate is on by default and is a policy over effects, not a sandbox. A shell command is
 read into its effects — paths written or deleted, processes and where their code came from, unpinned
-packages, network egress, remote force pushes and whole-disk walks — and the `workspace` profile
-allows ordinary development commands (`python -c`, `sed -i`, workspace redirection, `timeout`/`env`
-wrappers) while asking about the risky effects. `strict` asks before any write, process or network
-call; `off` stops the gate. Write and edit calls are judged by their path's scope, MCP tools by their
-own annotations and schema, and a child session inherits the active profile through its environment
-(session grants stay with the parent). In the TUI an ask offers allow once, allow for this session,
-allow for this repository, or no; headless runs fail closed and name the rule to add. `/capability`
-prints the profile and index, `/capability profile workspace|strict|off` changes the session,
-`/capability explain <command>` explains a command without running it, `/capability grants` lists
-repository grants and `/capability revoke <id>` removes one; `on`, `off` and `snippets` remain
-compatibility verbs (`snippets` is a deprecated no-op). Each session's prompt carries the capability
+packages (including the package spec), network egress, remote force pushes, destructive git verbs,
+whole-disk walks and the command bodies `find -exec` runs — and the `workspace` profile allows
+ordinary development commands (`python -c`, `sed -i`, workspace redirection, `timeout`/`env` wrappers)
+while asking about the risky effects. `strict` asks before any write, process or network call; `off`
+stops the gate. Write and edit calls are judged by their path's scope, MCP tools by their own
+annotations and schema, and a child session inherits the active profile through its environment
+(session grants stay with the parent). In the TUI an ask names the command or path in its title and
+offers allow once, allow for this session, allow for this repository, or no; a session yes is keyed to
+the concrete target, or to a command digest when the target is unknown, dynamic, hostless or inline
+code, so one yes does not authorize a whole class, and old coarse keys simply ask again. Headless
+runs fail closed and name the rule to add. `/capability` prints the profile and index,
+`/capability profile workspace|strict|off` changes the session, `/capability explain <command>`
+explains a command without running it and names the deciding atom, session key and selector,
+`/capability grants` lists repository grants (with repository and creation time) and active session
+allowances, and `/capability revoke <id>` removes either with id completion; `on` and `off` remain
+compatibility verbs, and `snippets` still answers with a legacy no-op warning although it is no
+longer listed. Malformed rules, grants or profile values are dropped and reported by
+`/capability status` instead of disappearing silently. Each session's prompt carries the capability
 contract, env, active policy and sandbox status. The `tool-guide` extension is advisory and
 independent of the gate: deferred-tool routing rules are injected while their host guideline cannot
 render, a bash result whose command a tool owns gets one advisory reminder per route tool per session
@@ -147,9 +154,10 @@ unless a provider extension answers the sandbox channel; run Pi in a container, 
 isolation is needed.
 
 The `capability` section of `bytefly.json` accepts `profile` (`workspace`, `strict` or `off`), `rules`
-(selectors with `effect`, optional `scope`/`origin`/`program`/`pinned`/`host`/`forced`/`privileged`/`path`
-and `tier`) and `grants` (written only to the user document, scoped to a repository); the project
-layer may only tighten a profile or add ask/deny rules. Every other key is a `bytefly.json` section:
+(selectors with `effect`, optional
+`scope`/`origin`/`program`/`package`/`pinned`/`host`/`forced`/`verb`/`privileged`/`path` and `tier`)
+and `grants` (written only to the user document, scoped to a repository, with `ruleId` and
+`createdAt`); the project layer may only tighten a profile or add ask/deny rules. Every other key is a `bytefly.json` section:
 `project`, `serve`, `chrome`, `price`, `notify`, `plan`, `todo`, `subagent`, `job`, `file-read`, `code`,
 `memory`, `web-access`, `worktree`, `rewind` and `capability`;
 `/bytefly` opens the settings center, `pi config` lists extensions and skills and switches one,

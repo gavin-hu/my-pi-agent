@@ -46,11 +46,7 @@ export function explainCommand(command: string, options: ExplainOptions): Explan
 export function formatExplanation(explanation: Explanation): string {
 	const effects = explanation.atoms.length === 0 ? "(none)" : explanation.atoms.map(atomLabel).join(" · ");
 	const verdict = explanation.verdict;
-	const lines = [
-		`profile  ${explanation.profile}`,
-		`effects  ${effects}`,
-		`verdict  ${verdict.tier} — ${verdict.why}`,
-	];
+	const lines = [`profile  ${explanation.profile}`, `effects  ${effects}`, `verdict  ${verdict.tier} — ${verdict.why}`];
 	if (verdict.deciding !== undefined) lines.push(`decided  ${verdict.deciding}`);
 	if (verdict.ruleId !== undefined) lines.push(`rule     ${verdict.ruleId}`);
 	if (verdict.tier === "ask" && verdict.key !== undefined) lines.push(`key      ${verdict.key}`);

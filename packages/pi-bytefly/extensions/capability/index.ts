@@ -27,7 +27,13 @@ import {
 	type Verdict,
 } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { collectSandboxBackend } from "@gavin-hu/pi-bytefly/lib/host/sandbox.ts";
-import { BASH_TOOL, EDIT_TOOL, JOB_TOOL, POWERSHELL_TOOL, WRITE_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import {
+	BASH_TOOL,
+	EDIT_TOOL,
+	JOB_TOOL,
+	POWERSHELL_TOOL,
+	WRITE_TOOL,
+} from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { createEnvironmentSource, modelBrief, statusBrief, type CapabilityBrief } from "./brief.ts";
 import {
@@ -306,7 +312,10 @@ export default function capability(pi: ExtensionAPI): void {
 			if (space >= 0) {
 				const verb = prefix.slice(0, space).toLowerCase();
 				if (verb !== "revoke") return null;
-				const arg = prefix.slice(space + 1).trim().toLowerCase();
+				const arg = prefix
+					.slice(space + 1)
+					.trim()
+					.toLowerCase();
 				if (arg.includes(" ")) return null;
 				const root = effectiveCwdOf({ cwd: process.cwd() });
 				const ids = loadCapabilityState(root)
@@ -434,11 +443,7 @@ function subjectDetail(
 	fields: { action?: unknown; command?: unknown; path?: unknown; file_path?: unknown } | undefined,
 ): string | undefined {
 	if (fields === undefined) return undefined;
-	if (
-		toolName === BASH_TOOL ||
-		toolName === POWERSHELL_TOOL ||
-		(toolName === JOB_TOOL && fields.action === "start")
-	) {
+	if (toolName === BASH_TOOL || toolName === POWERSHELL_TOOL || (toolName === JOB_TOOL && fields.action === "start")) {
 		return typeof fields.command === "string" ? oneLine(fields.command, 60) : undefined;
 	}
 	if (toolName === WRITE_TOOL || toolName === EDIT_TOOL) {

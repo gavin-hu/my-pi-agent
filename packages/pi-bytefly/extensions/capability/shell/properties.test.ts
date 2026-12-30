@@ -5,12 +5,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import {
-	EFFECT_KINDS,
-	PATH_SCOPES,
-	type EffectAtom,
-	type PathScope,
-} from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
+import { EFFECT_KINDS, PATH_SCOPES, type EffectAtom, type PathScope } from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
 import { stack } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { splitShellSegments, stripHeredocs } from "@gavin-hu/pi-bytefly/lib/host/shell.ts";
 import { BASH_TOOL, POWERSHELL_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
@@ -205,7 +200,10 @@ describe("deterministic shell effect properties", () => {
 		for (const [command, kind] of cases) {
 			const verdict = gate.verdict(BASH_TOOL, { command });
 			expect(verdict.tier, command).toBe("ask");
-			expect(verdict.effects?.some((label) => label.startsWith(kind)), command).toBe(true);
+			expect(
+				verdict.effects?.some((label) => label.startsWith(kind)),
+				command,
+			).toBe(true);
 			expect(verdict.key, command).toBeTruthy();
 		}
 	});

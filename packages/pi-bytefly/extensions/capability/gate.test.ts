@@ -296,9 +296,7 @@ describe("the tool_call gate", () => {
 	});
 
 	test("lists and revokes a session allowance through the branch", async () => {
-		const branch = [
-			{ type: "custom", customType: CAPABILITY_ASK_ENTRY, data: { key: "capability:unknown:abc123" } },
-		];
+		const branch = [{ type: "custom", customType: CAPABILITY_ASK_ENTRY, data: { key: "capability:unknown:abc123" } }];
 		const gate = harness();
 		const ctx = gate.ctx({ sessionManager: { getBranch: () => branch } });
 		await gate.run("grants", ctx);

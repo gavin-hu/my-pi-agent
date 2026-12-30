@@ -217,9 +217,12 @@ describe("repository grant selectors", () => {
 	});
 
 	test("includes the package spec in a package grant selector", () => {
-		expect(
-			selectorOf({ kind: "package.run", program: "npx", spec: "pkg@1.2.3", pinned: false }),
-		).toEqual({ effect: "package.run", program: "npx", package: "pkg@1.2.3", pinned: false });
+		expect(selectorOf({ kind: "package.run", program: "npx", spec: "pkg@1.2.3", pinned: false })).toEqual({
+			effect: "package.run",
+			program: "npx",
+			package: "pkg@1.2.3",
+			pinned: false,
+		});
 	});
 
 	test("normalizes fs selector paths against the workspace root", () => {

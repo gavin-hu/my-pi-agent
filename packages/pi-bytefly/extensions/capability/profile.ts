@@ -278,7 +278,11 @@ function atomKey(atom: EffectAtom, command: string | undefined): string {
 			return `capability:${atom.kind}:${atom.scope}:${atom.path}`;
 		case "process.exec": {
 			const base = `capability:process.exec:${atom.origin}:${atom.program}${atom.privileged === true ? ":privileged" : ""}`;
-			const code = atom.origin === "inline" || atom.origin === "remote-content" || atom.origin === "external" || atom.origin === "unknown";
+			const code =
+				atom.origin === "inline" ||
+				atom.origin === "remote-content" ||
+				atom.origin === "external" ||
+				atom.origin === "unknown";
 			return code ? `${base}${scoped}` : base;
 		}
 		case "package.run":
@@ -344,7 +348,7 @@ export function verdictForAtoms(
 	return {
 		tier: worst,
 		why: decidingClause,
-		...(deciding === undefined ? {} : { key: atomKey(deciding, options.command) }),
+		...(deciding === undefined ? {} : { key: atomKey(deciding, options.command), deciding: atomLabel(deciding) }),
 		effects,
 		...(decidingRule === undefined ? {} : { ruleId: decidingRule }),
 		...(selector === undefined ? {} : { selector }),

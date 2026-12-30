@@ -58,9 +58,7 @@ describe("reading one layer", () => {
 		expect(readCapabilityRule({ effect: "fs.write", tier: "nope" })).toBeUndefined();
 		expect(readCapabilityRule({ effect: "fs.write", tier: "allow", scope: "moon" })).toBeUndefined();
 		expect(readCapabilityRule({ effect: "process.exec", tier: "ask", program: 42 })).toBeUndefined();
-		expect(
-			readCapabilityRule({ effect: "package.run", tier: "ask", package: 42 }),
-		).toBeUndefined();
+		expect(readCapabilityRule({ effect: "package.run", tier: "ask", package: 42 })).toBeUndefined();
 		expect(readCapabilityRule({ effect: "package.run", tier: "ask", createdAt: 1 })).toBeUndefined();
 		expect(
 			readCapabilityRule({
@@ -88,7 +86,10 @@ describe("reading one layer", () => {
 	test("names every malformed entry it drops, including a bad profile", () => {
 		const layer = readCapabilityLayer({
 			profile: "loose",
-			rules: [{ effect: "fs.write", tier: "nope" }, { effect: "fs.write", tier: "ask", scope: "moon" }],
+			rules: [
+				{ effect: "fs.write", tier: "nope" },
+				{ effect: "fs.write", tier: "ask", scope: "moon" },
+			],
 			grants: "nope",
 		});
 		expect(layer.rules).toEqual([]);
@@ -180,10 +181,7 @@ describe("loading and writing the user document", () => {
 			JSON.stringify({ capability: { rules: [{ effect: "fs.write", tier: "nope" }] } }),
 		);
 		mkdirSync(join(root, ".pi"), { recursive: true });
-		writeFileSync(
-			join(root, ".pi", "bytefly.json"),
-			JSON.stringify({ capability: { profile: "loose" } }),
-		);
+		writeFileSync(join(root, ".pi", "bytefly.json"), JSON.stringify({ capability: { profile: "loose" } }));
 		const loaded = loadCapabilityState(root, { agentDir });
 		expect(loaded.rejected).toEqual([
 			'user rules[0]: tier "nope" is not allow, ask or deny',
