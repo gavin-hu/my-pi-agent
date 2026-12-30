@@ -13,6 +13,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { routeNudge, routeOf, routeRule } from "@gavin-hu/pi-bytefly/lib/host/routing.ts";
 import {
 	CODE_TOOL,
+	CODEMODE_TOOL,
 	GIT_TOOL,
 	JOB_TOOL,
 	OPEN_PATH_TOOL,
@@ -22,7 +23,13 @@ import {
 	WEB_SEARCH_TOOL,
 	WORKTREE_TOOL,
 } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import toolGuide, { INLINE_CODE_GUIDELINE, TOOL_GUIDE_CONTEXT_TYPE, isToolGuideContext } from "./index.ts";
+import toolGuide, {
+	CODEMODE_INLINE_CODE_GUIDELINE,
+	INLINE_CODE_GUIDELINE,
+	INLINE_CODE_NUDGE,
+	TOOL_GUIDE_CONTEXT_TYPE,
+	isToolGuideContext,
+} from "./index.ts";
 import { missingLine } from "./register.ts";
 
 type Exposure = "direct" | "model-only" | "codemode" | "deferred" | "hidden";
@@ -66,7 +73,9 @@ const ALL_TOOLS: readonly FakeTool[] = [
 	{ name: OPEN_PATH_TOOL, exposure: "codemode" },
 	{ name: TOOL_SEARCH_TOOL, exposure: "model-only" },
 ];
+const WITH_CODEMODE: readonly FakeTool[] = [...ALL_TOOLS, { name: CODEMODE_TOOL, exposure: "model-only" }];
 const ACTIVE_TOOLS: readonly string[] = [GIT_TOOL, WORKTREE_TOOL, JOB_TOOL, TOOL_SEARCH_TOOL];
+const ACTIVE_WITH_CODEMODE: readonly string[] = [...ACTIVE_TOOLS, CODEMODE_TOOL];
 
 const tempDir = mkdtempSync(join(tmpdir(), "bytefly-tool-guide-routing-"));
 afterAll(() => rmSync(tempDir, { recursive: true, force: true }));
@@ -199,6 +208,22 @@ describe("before_agent_start routing rules", () => {
 		await before(event);
 		expect(event.systemPromptOptions.promptGuidelines).toEqual([INLINE_CODE_GUIDELINE]);
 	});
+
+	test("points inline code at codemode while codemode is active", async () => {
+		const { before } = harness(WITH_CODEMODE, ACTIVE_WITH_CODEMODE);
+		const event = beforeEvent();
+		await before(event);
+		expect(event.systemPromptOptions.promptGuidelines).toContain(CODEMODE_INLINE_CODE_GUIDELINE);
+		expect(event.systemPromptOptions.promptGuidelines).not.toContain(INLINE_CODE_GUIDELINE);
+	});
+
+	test("keeps the declared-tools rule while codemode is offered but inactive", async () => {
+		const { before } = harness(WITH_CODEMODE, ACTIVE_TOOLS);
+		const event = beforeEvent();
+		await before(event);
+		expect(event.systemPromptOptions.promptGuidelines).toContain(INLINE_CODE_GUIDELINE);
+		expect(event.systemPromptOptions.promptGuidelines).not.toContain(CODEMODE_INLINE_CODE_GUIDELINE);
+	});
 });
 
 describe("the advisory boundary", () => {
@@ -317,5 +342,57 @@ describe("tool_result route nudge", () => {
 		expect(result(bashEvent("git status"))?.content?.[0]?.text).toContain("Use the `git` tool");
 		handler("session_shutdown")(undefined, undefined);
 		expect(result(bashEvent("git status"))?.content?.[0]?.text).toContain("Use the `git` tool");
+	});
+});
+
+describe("tool_result inline-code nudge", () => {
+	const active = (): ReturnType<typeof harness> => harness(WITH_CODEMODE, ACTIVE_WITH_CODEMODE);
+
+	test("reminds once per session when bash runs inline interpreter code", () => {
+		const { result } = active();
+		expect(result(bashEvent("python -c 'print(1)'"))?.content?.[0]?.text).toBe(`ok\n\n${INLINE_CODE_NUDGE}`);
+		expect(result(bashEvent("node -e 'console.log(1)'"))).toBeUndefined();
+	});
+
+	test("recognises the common interpreters and wrapped inline commands", () => {
+		for (const command of [
+			"python3.12 -c 'print(1)'",
+			"node -e '1'",
+			"bun --eval '1'",
+			"deno eval '1'",
+			"ruby -e 'puts 1'",
+			"php -r 'echo 1;'",
+			"sudo python -c 'print(1)'",
+			"sh -c 'node -e 1'",
+		]) {
+			const { result } = active();
+			expect(result(bashEvent(command))?.content?.[0]?.text, command).toContain(INLINE_CODE_NUDGE);
+		}
+	});
+
+	test("leaves scripts, tool commands and quoted text alone", () => {
+		for (const command of [
+			"python script.py",
+			"node build.js",
+			"bun test",
+			"node --version",
+			"echo python -c 1",
+			"python -m pytest",
+		]) {
+			const { result } = active();
+			expect(result(bashEvent(command)), command).toBeUndefined();
+		}
+	});
+
+	test("does not nudge while codemode is inactive", () => {
+		const { result } = harness();
+		expect(result(bashEvent("python -c 'print(1)'"))).toBeUndefined();
+	});
+
+	test("carries both reminders when the command also routes to a tool", () => {
+		const { result } = active();
+		const text = result(bashEvent("git status && python -c 'print(1)'"))?.content?.[0]?.text ?? "";
+		expect(text).toContain(INLINE_CODE_NUDGE);
+		expect(text).toContain(matchOf("git status"));
 	});
 });

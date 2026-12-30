@@ -198,7 +198,9 @@ channel one job, and never put the same instruction in two of them.
   `systemPromptOptions.promptGuidelines` while the tool is inactive, and every such tool is in
   `ROUTES` or in `ROUTE_EXEMPT` with the reason stated. A bash result whose command a route owns
   gets one advisory reminder per route tool per session — never a block — and only the tools the
-  session actually offers are named.
+  session actually offers are named. While `codemode` is active, the `tool-guide` extension also
+  names it in the session's inline-code rule and reminds a bash result that ran an interpreter
+  inline once per session.
 - Parameter descriptions: meaning, default, and bounds only.
 - Injected context: the current facts and the single next action, short, and matched by
   `customType` rather than by marker text.
