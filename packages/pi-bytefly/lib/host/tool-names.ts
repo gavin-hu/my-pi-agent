@@ -85,8 +85,7 @@ export const FIND_TOOL = "find";
 export const LS_TOOL = "ls";
 
 /**
- * The `powershell` tool, which only Windows has. Its results are read like the POSIX shell's, so a
- * failure names the install line there as it does here.
+ * The `powershell` tool, which only Windows has.
  */
 export const POWERSHELL_TOOL = "powershell";
 

@@ -1,8 +1,8 @@
 /**
  * The tool-guide hooks: deferred and codemode rules reach the system prompt's rules while their own
- * guideline cannot render, the rules leave once the tool is active, the session carries one retained
- * `tool-guide-context` brief, and a bash result whose command a tool owns carries one reminder per
- * tool per session — never a block. No `tool_call` hook is registered.
+ * guideline cannot render, the rules leave once the tool is active, and a bash result whose command
+ * a tool owns carries one reminder per tool per session — never a block. No `tool_call` hook is
+ * registered.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -24,8 +24,7 @@ import {
 	WORKTREE_TOOL,
 } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { CODEMODE_INLINE_CODE_GUIDELINE, INLINE_CODE_GUIDELINE, INLINE_CODE_NUDGE } from "./advisory.ts";
-import toolGuide, { TOOL_GUIDE_CONTEXT_TYPE, isToolGuideContext } from "./index.ts";
-import { missingLine } from "./register.ts";
+import toolGuide from "./index.ts";
 
 type Exposure = "direct" | "model-only" | "codemode" | "deferred" | "hidden";
 interface FakeTool {
@@ -104,8 +103,6 @@ function harness(tools: readonly FakeTool[] = ALL_TOOLS, active: readonly string
 				| { message?: { customType?: unknown; content?: unknown; display?: unknown } }
 				| undefined,
 		result: (event: ToolResultEvent) => handler("tool_result")(event, undefined) as ToolResultPatch | undefined,
-		context: (messages: unknown[]) =>
-			handler("context")({ messages }, undefined) as { messages?: unknown[] } | undefined,
 		handler,
 		has: (name: string) => handlers.has(name),
 		commands,
@@ -140,10 +137,7 @@ describe("before_agent_start routing rules", () => {
 		const { before } = harness();
 		const existing = ["existing rule"];
 		const event = beforeEvent(existing);
-		const result = await before(event);
-		expect(result?.message?.customType).toBe(TOOL_GUIDE_CONTEXT_TYPE);
-		expect(result?.message?.content).toBe(missingLine());
-		expect(result?.message?.display).toBe(false);
+		await before(event);
 		expect(event.systemPromptOptions.promptGuidelines).toEqual([
 			"existing rule",
 			loadable(CODE_TOOL),
@@ -179,19 +173,14 @@ describe("before_agent_start routing rules", () => {
 		expect(event.systemPromptOptions.promptGuidelines).toHaveLength(6);
 	});
 
-	test("posts the advisory brief even when every tool is active", async () => {
+	test("adds no route rule when every tool is active", async () => {
 		const { before } = harness(
 			ALL_TOOLS,
 			ALL_TOOLS.map((tool) => tool.name),
 		);
 		const event = beforeEvent();
-		const result = await before(event);
+		await before(event);
 		expect(event.systemPromptOptions.promptGuidelines).toEqual([INLINE_CODE_GUIDELINE]);
-		expect(result?.message).toMatchObject({
-			customType: TOOL_GUIDE_CONTEXT_TYPE,
-			content: missingLine(),
-			display: false,
-		});
 	});
 
 	test("does not duplicate the inline-code guideline when the prompt already carries it", async () => {
@@ -235,21 +224,6 @@ describe("the advisory boundary", () => {
 		const { has, commands } = harness();
 		expect(has("tool_call")).toBe(false);
 		expect(commands).toEqual([]);
-	});
-});
-
-describe("tool-guide context retention", () => {
-	test("keeps only the newest tool-guide brief and leaves other context alone", () => {
-		const { context } = harness();
-		const user = { role: "user", content: "hi" };
-		const first = { customType: TOOL_GUIDE_CONTEXT_TYPE, content: "one" };
-		const other = { customType: "plan-mode-context", content: "plan" };
-		const second = { customType: TOOL_GUIDE_CONTEXT_TYPE, content: "two" };
-		expect(isToolGuideContext(first)).toBe(true);
-		expect(isToolGuideContext(other)).toBe(false);
-		expect(context([user, first, other, second])?.messages).toEqual([user, other, second]);
-		expect(context([user])).toBeUndefined();
-		expect(context([user, first])).toBeUndefined();
 	});
 });
 
@@ -328,20 +302,12 @@ describe("tool_result route nudge", () => {
 		}
 	});
 
-	test("keeps structuredContent untouched and appends after a missing-program repair", () => {
+	test("keeps structuredContent untouched when appending a reminder", () => {
 		const { result } = harness();
-		const structured = { output: "x", truncated: false, exit_code: 127 };
-		const patch = result(
-			bashEvent("git status && ffmpeg -i a.mp4 b.mp4", {
-				isError: true,
-				content: [{ type: "text", text: "/bin/sh: 1: ffmpeg: not found" }],
-				structuredContent: structured,
-			}),
-		);
+		const structured = { output: "x", truncated: false, exit_code: 0 };
+		const patch = result(bashEvent("git status", { structuredContent: structured }));
 		expect(patch?.structuredContent).toBe(structured);
-		const text = patch?.content?.[0]?.text ?? "";
-		expect(text.indexOf("`ffmpeg` is not installed.")).toBeGreaterThan(0);
-		expect(text.indexOf(matchOf("git status"))).toBeGreaterThan(text.indexOf("`ffmpeg` is not installed."));
+		expect(patch?.content?.[0]?.text).toBe(`ok\n\n${matchOf("git status")}`);
 	});
 
 	test("does not nudge a job result", () => {
