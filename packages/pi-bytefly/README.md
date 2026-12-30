@@ -61,7 +61,7 @@ The eighteen extensions:
 - `context` — where the context window goes (`/context [compact [instructions]]`), and a
   compaction from the report.
 - `capability` — the effect policy gate (workspace/off) and prompt contract
-  (`/capability [profile | explain | grants | revoke | status | on | off | snippets]`).
+  (`/capability [on | off | explain]`).
 - `tool-guide` — advisory tool guidance: deferred-tool routing rules, route nudges and missing-program
   repair, independent of the policy gate.
 - `bytefly` — the header, the footer, the transcript blocks, notifications, the project
@@ -150,21 +150,16 @@ session, allow for this repository when a rule can name the target, deny for thi
 this repository when a rule can name the target, or no; a session answer is keyed to the concrete
 target, or to a command digest when the target is unknown, dynamic or hostless, so one answer does
 not authorize or deny a whole class, and old coarse keys simply ask again. A session answer lives on
-the branch, a repository allow or denial lives in the user document, and both are revocable.
-Headless runs fail closed, name the rule to add, and record the ask under `/capability pending`,
-where `/capability approve <id> [repo]` answers it with a session or repository grant. Pi's own
+the branch; a repository allow or denial lives in the user document and is changed there by hand.
+Headless runs fail closed and name the rule to add; there is no pending-approval command, so allow
+the effect in `bytefly.json` or re-run with a UI. Pi's own
 record files under the agent directory stay ordinary outside paths; only its credential stores
 (`auth.json`, `mcp-auth.json` and WeChat credentials) are sensitive, and writes to agent
-configuration are protected. `/capability` prints the setting and index,
-`/capability profile workspace|off` changes the session, `/capability explain <command>` explains a
-command without running it and names the deciding atom, session key and selector,
-`/capability grants` lists repository grants and denials (with a short id, selector summary,
-repository and creation time) plus active session allowances and denials, and
-`/capability revoke <short-id>` removes any of them with short-id completion, `/capability pending`
-lists headless asks and `/capability approve <id> [repo]` answers one; `on` and `off` remain
-compatibility verbs, and `snippets` still answers with a legacy no-op warning although it is no
-longer listed. Malformed rules, grants, denials, removed selectors or profile values are dropped and
-reported by `/capability status` instead of disappearing silently. Each session's prompt carries the
+configuration are protected. `/capability` prints the setting and index, `/capability on` and
+`/capability off` toggle the gate, and `/capability explain <command>` explains a command without
+running it and names the deciding atom, session key and selector. Malformed rules, grants, denials,
+removed selectors or profile values are dropped and reported by `/capability` instead of
+disappearing silently. Each session's prompt carries the
 capability
 contract, env, active policy and sandbox status. The `tool-guide` extension is advisory and
 independent of the gate: deferred-tool routing rules are injected while their host guideline cannot
@@ -179,7 +174,8 @@ isolation is needed.
 The `capability` section of `bytefly.json` accepts `profile` (`workspace` or `off`), `rules`
 (selectors with `effect`, optional
 `scope`/`path`/`program`/`privileged`/`host`/`forced`/`verb`/`marker` and `tier`) and `grants` /
-`denials` (written only to the user document, scoped to a repository, with `ruleId` and `createdAt`);
+`denials` (written only to the user document by an allow/deny answer, scoped to a repository, with
+`ruleId` and `createdAt`; edit the document to remove one);
 a key or effect the policy no longer reads is rejected and reported, and the project layer may only
 tighten the setting or add ask/deny rules. Every other key is a `bytefly.json` section:
 `project`, `serve`, `chrome`, `price`, `notify`, `plan`, `todo`, `subagent`, `job`, `file-read`, `code`,

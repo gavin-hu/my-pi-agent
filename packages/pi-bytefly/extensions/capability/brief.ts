@@ -23,7 +23,7 @@ export function contractText(): string {
 		"Capabilities: use a tool before a shell command.",
 		"",
 		"policy   workspace edits, inline code and scripts run plainly; deletes without recovery evidence, writes outside the workspace, egress, secrets, protected surfaces, destructive git, privilege and unclassifiable commands ask first.",
-		"escape   /capability profile [workspace|off] · /capability explain <command>",
+		"escape   /capability on|off · /capability explain <command>",
 	].join("\n");
 }
 
