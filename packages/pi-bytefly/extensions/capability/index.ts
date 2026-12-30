@@ -521,7 +521,9 @@ export default function capability(pi: ExtensionAPI): void {
 				if (pending.length === 0) {
 					ctx.ui.notify("capability: no pending approvals.", "info");
 				} else {
-					const lines = pending.map((entry) => `pending   ${entry.id}  ${entry.subject.replace(/\n/g, " ")} — ${entry.why}`);
+					const lines = pending.map(
+						(entry) => `pending   ${entry.id}  ${entry.subject.replace(/\n/g, " ")} — ${entry.why}`,
+					);
 					ctx.ui.notify(lines.join("\n"), "info");
 				}
 				return;

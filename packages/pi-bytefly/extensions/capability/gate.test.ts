@@ -884,7 +884,9 @@ describe("the /capability command and injected context", () => {
 
 		await gate.run("wat", gate.ctx());
 		expect(gate.notes.at(-1)?.level).toBe("warning");
-		expect(gate.notes.at(-1)?.text).toContain("takes on, off, status, profile, explain, grants, revoke, pending or approve");
+		expect(gate.notes.at(-1)?.text).toContain(
+			"takes on, off, status, profile, explain, grants, revoke, pending or approve",
+		);
 	});
 
 	test("reports ignored config entries in status", async () => {
