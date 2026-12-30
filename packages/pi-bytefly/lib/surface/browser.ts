@@ -37,7 +37,7 @@ export function browserCommand(
 }
 
 /** What a launched child reports: a start failure, or how it ended. */
-interface LauncherChild {
+export interface LauncherChild {
 	on(event: "error", listener: (error: Error) => void): unknown;
 	on(event: "exit", listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown;
 	on(event: "spawn", listener: () => void): unknown;

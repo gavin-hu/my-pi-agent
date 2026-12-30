@@ -11,11 +11,7 @@ import { realpathSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import type { PathScope } from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
-import {
-	pathFold,
-	systemRoots,
-	tempCandidates,
-} from "@gavin-hu/pi-bytefly/lib/host/platform.ts";
+import { pathFold, systemRoots, tempCandidates } from "@gavin-hu/pi-bytefly/lib/host/platform.ts";
 
 /** Filesystem seams a resolver reads; tests inject them to count canonicalization. */
 export interface ScopeIO {

@@ -1,14 +1,21 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { findExecutable, pathDirs } from "./executable.ts";
+import { delimiter, join } from "node:path";
+import { findExecutable, pathDirs, windowsPowerShell } from "./executable.ts";
 
 describe("pathDirs", () => {
 	test("reads PATH or Windows' Path and drops empty entries", () => {
-		expect(pathDirs({ PATH: "/a::/b" })).toEqual(["/a", "/b"]);
-		expect(pathDirs({ Path: "C:\\bin" })).toEqual(["C:\\bin"]);
+		expect(pathDirs({ PATH: ["/a", "", "/b"].join(delimiter) })).toEqual(["/a", "/b"]);
+		expect(pathDirs({ Path: "/opt/bin" })).toEqual(["/opt/bin"]);
 		expect(pathDirs({})).toEqual([]);
+	});
+
+	test("prefers powershell on PATH, falls back to pwsh, then the bare name", () => {
+		const find = (found: string[]) => (name: string) => found.find((entry) => entry.startsWith(name));
+		expect(windowsPowerShell({}, find(["powershell", "pwsh"]))).toBe("powershell");
+		expect(windowsPowerShell({}, find(["pwsh"]))).toBe("pwsh");
+		expect(windowsPowerShell({}, () => undefined)).toBe("powershell.exe");
 	});
 });
 

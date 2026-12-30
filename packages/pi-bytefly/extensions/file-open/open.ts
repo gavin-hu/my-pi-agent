@@ -13,12 +13,7 @@ import { existsSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import { launchDetached } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 import { normalizeTarget } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
-import {
-	fileOpener,
-	hostPlatform,
-	type OpenCommand,
-	type OpenMode,
-} from "@gavin-hu/pi-bytefly/lib/host/platform.ts";
+import { fileOpener, hostPlatform, type OpenCommand, type OpenMode } from "@gavin-hu/pi-bytefly/lib/host/platform.ts";
 
 export type { OpenMode };
 

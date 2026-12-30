@@ -16,7 +16,6 @@ import {
 	systemRoots,
 	tempCandidates,
 	urlOpener,
-	windowsPowerShell,
 } from "./platform.ts";
 
 const wslProc = () => "Linux version 6.6.0-microsoft-standard-WSL2";
@@ -89,12 +88,8 @@ describe("platform path and shell facts", () => {
 
 describe("startTokenCommands", () => {
 	test("asks ps on POSIX", () => {
-		expect(startTokenCommands(4242, "linux")).toEqual([
-			{ file: "ps", args: ["-p", "4242", "-o", "lstart="] },
-		]);
-		expect(startTokenCommands(4242, "darwin")).toEqual([
-			{ file: "ps", args: ["-p", "4242", "-o", "lstart="] },
-		]);
+		expect(startTokenCommands(4242, "linux")).toEqual([{ file: "ps", args: ["-p", "4242", "-o", "lstart="] }]);
+		expect(startTokenCommands(4242, "darwin")).toEqual([{ file: "ps", args: ["-p", "4242", "-o", "lstart="] }]);
 	});
 
 	test("asks Windows PowerShell, then pwsh, with the pid in the script", () => {
@@ -108,18 +103,11 @@ describe("startTokenCommands", () => {
 	});
 });
 
-describe("windowsPowerShell", () => {
-	test("prefers powershell on PATH, falls back to pwsh, then the bare name", () => {
-		const find = (found: string[]) => (name: string) => found.find((entry) => entry.startsWith(name));
-		expect(windowsPowerShell({}, find(["powershell", "pwsh"]))).toBe("powershell");
-		expect(windowsPowerShell({}, find(["pwsh"]))).toBe("pwsh");
-		expect(windowsPowerShell({}, () => undefined)).toBe("powershell.exe");
-	});
-});
-
 describe("urlOpener", () => {
 	test("honours $BROWSER everywhere, before the platform's own opener", () => {
-		expect(urlOpener("https://example.test", { platform: "win32", wsl: false }, { BROWSER: "firefox --new-tab" })).toEqual({
+		expect(
+			urlOpener("https://example.test", { platform: "win32", wsl: false }, { BROWSER: "firefox --new-tab" }),
+		).toEqual({
 			command: "firefox",
 			args: ["--new-tab", "https://example.test"],
 			exitMeansFailure: true,

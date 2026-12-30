@@ -16,7 +16,7 @@
 
 import { spawn } from "node:child_process";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { windowsPowerShell } from "@gavin-hu/pi-bytefly/lib/host/platform.ts";
+import { windowsPowerShell } from "@gavin-hu/pi-bytefly/lib/host/executable.ts";
 import type { NotifyConfig, NotifyMethod } from "./types.ts";
 
 /** Host seams; inject all of them in a test. */

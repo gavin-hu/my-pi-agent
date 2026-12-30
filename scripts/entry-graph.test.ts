@@ -180,29 +180,32 @@ function staticClosureOf(entry: string, packs: readonly Pack[]): string[] {
  * block split its per-tool policy, typed row state and ANSI call rewriting into `policy.ts`,
  * `row-state.ts` and `ansi.ts`, replacing its tool-name sets and escaped-string surgery. Lowered
  * `capability` by one and added `tool-guide` when the advisory hooks split into their own extension.
+ * Raised by one for the entries reaching `host/platform.ts`, the one host-platform descriptor that
+ * replaced the per-extension OS branches and is reached through `host/files.ts` and capability's
+ * profile/scope.
  */
 const BASELINE: Readonly<Record<string, number>> = {
 	"packages/pi-bytefly-code/extensions/codebase/index.ts": 40,
-	"packages/pi-bytefly-team/extensions/team/index.ts": 127,
-	"packages/pi-bytefly-wechat/extensions/wechat/index.ts": 50,
+	"packages/pi-bytefly-team/extensions/team/index.ts": 128,
+	"packages/pi-bytefly-wechat/extensions/wechat/index.ts": 51,
 	"packages/pi-bytefly/extensions/bytefly/index.ts": 111,
-	"packages/pi-bytefly/extensions/capability/index.ts": 29,
-	"packages/pi-bytefly/extensions/code/index.ts": 41,
+	"packages/pi-bytefly/extensions/capability/index.ts": 30,
+	"packages/pi-bytefly/extensions/code/index.ts": 42,
 	"packages/pi-bytefly/extensions/context/index.ts": 9,
 	"packages/pi-bytefly/extensions/file-open/index.ts": 18,
-	"packages/pi-bytefly/extensions/file-read/index.ts": 34,
-	"packages/pi-bytefly/extensions/git/index.ts": 87,
+	"packages/pi-bytefly/extensions/file-read/index.ts": 35,
+	"packages/pi-bytefly/extensions/git/index.ts": 88,
 	"packages/pi-bytefly/extensions/goal/index.ts": 26,
 	"packages/pi-bytefly/extensions/job/index.ts": 42,
-	"packages/pi-bytefly/extensions/memory/index.ts": 29,
+	"packages/pi-bytefly/extensions/memory/index.ts": 30,
 	"packages/pi-bytefly/extensions/pending/index.ts": 15,
 	"packages/pi-bytefly/extensions/plan/index.ts": 83,
 	"packages/pi-bytefly/extensions/question/index.ts": 19,
-	"packages/pi-bytefly/extensions/serve/index.ts": 25,
-	"packages/pi-bytefly/extensions/subagent/index.ts": 45,
-	"packages/pi-bytefly/extensions/todo/index.ts": 42,
+	"packages/pi-bytefly/extensions/serve/index.ts": 26,
+	"packages/pi-bytefly/extensions/subagent/index.ts": 46,
+	"packages/pi-bytefly/extensions/todo/index.ts": 43,
 	"packages/pi-bytefly/extensions/tool-guide/index.ts": 9,
-	"packages/pi-bytefly/extensions/web-access/index.ts": 46,
+	"packages/pi-bytefly/extensions/web-access/index.ts": 47,
 };
 
 /** Every entry whose closure has no baseline or has grown past it. */

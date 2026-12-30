@@ -11,7 +11,6 @@
 
 import { readFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { findExecutable } from "./executable.ts";
 
 /** The shell grammar a command is written in. */
 export type ShellFlavor = "posix" | "powershell" | "cmd";
@@ -140,20 +139,6 @@ export function startTokenCommands(pid: number, platform: NodeJS.Platform = proc
 		];
 	}
 	return [{ file: "ps", args: ["-p", String(pid), "-o", "lstart="] }];
-}
-
-/** Finds an executable on PATH; injectable so a suite can answer without touching the disk. */
-export type ExecutableFinder = (
-	name: string,
-	search: { env?: NodeJS.ProcessEnv; platform?: NodeJS.Platform },
-) => string | undefined;
-
-/**
- * The PowerShell executable a Windows toast runs through: Windows PowerShell when it is on PATH,
- * then `pwsh`, then the bare name as the last best effort.
- */
-export function windowsPowerShell(env: NodeJS.ProcessEnv, find: ExecutableFinder = findExecutable): string {
-	return find("powershell", { env, platform: "win32" }) ?? find("pwsh", { env, platform: "win32" }) ?? "powershell.exe";
 }
 
 /**

@@ -75,7 +75,11 @@ export function ensurePrivateDir(dir: string, platform: NodeJS.Platform = proces
  * filesystem refuses (a mounted drive without mode support) is best-effort: the write that just
  * happened stands.
  */
-export function tightenMode(path: string, mode: number = FILE_MODE, platform: NodeJS.Platform = process.platform): void {
+export function tightenMode(
+	path: string,
+	mode: number = FILE_MODE,
+	platform: NodeJS.Platform = process.platform,
+): void {
 	if (!fileModesEnforced(platform)) return;
 	try {
 		if ((statSync(path).mode & 0o777) !== mode) chmodSync(path, mode);
