@@ -28,7 +28,7 @@ board, round and bus records live in the team pack under
 `packages/pi-bytefly-team/extensions/team/` (`board/`, `session/`, `roster/`).
 `record/` itself has no rung: every module sits in one, so a file left directly there is in no
 layer at all — the failure a reader should see. `surface/` is what renders, serves or launches: `tui/`,
-`web/`, `page/`, `http/`, `stream/`, `diff/`, `markdown/`, `browser.ts` and `qr.ts`.
+`web/`, `page/`, `http/`, `stream/` and `browser.ts`.
 The layers are the paths themselves, so a module's import direction is its own location rather than
 a row in a table.
 
