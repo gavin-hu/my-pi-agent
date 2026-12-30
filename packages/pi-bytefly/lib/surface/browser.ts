@@ -17,40 +17,27 @@
 import { spawn } from "node:child_process";
 import { messageOf } from "../base/errors.ts";
 import { isRemoteTurn, type UIContextCarrier } from "../host/interaction.ts";
-
-/** A command and its arguments, ready to spawn without a shell. */
-interface BrowserCommand {
-	command: string;
-	args: string[];
-}
+import { hostPlatform, urlOpener, type OpenCommand } from "../host/platform.ts";
+import { detachedSpawnOptions } from "../host/spawn.ts";
 
 /**
  * The command that opens `url` on `platform`.
  *
- * `$BROWSER` wins everywhere: a person who sets it means it. Windows hands the URL to
- * `explorer` rather than `cmd /c start`, because nothing here runs through a shell and
- * `cmd` would split a URL at its `&` — a page link carries one as soon as it has two
- * parameters, and a token is one of them. WSL gets its own opener:
- * `xdg-open` there usually exists and opens nothing.
+ * The platform's opener and `$BROWSER` priority live in `host/platform.ts`; Windows hands the URL
+ * to `explorer` rather than `cmd /c start` so a URL's `&` cannot split it, and WSL gets `wslview`
+ * because `xdg-open` there usually exists and opens nothing.
  */
-function browserCommand(
+export function browserCommand(
 	url: string,
 	platform: NodeJS.Platform = process.platform,
 	env: NodeJS.ProcessEnv = process.env,
-): BrowserCommand {
-	const named = env.BROWSER?.trim();
-	if (named) {
-		const [command, ...args] = named.split(/\s+/);
-		if (command) return { command, args: [...args, url] };
-	}
-	if (platform === "win32") return { command: "explorer", args: [url] };
-	if (platform === "darwin") return { command: "open", args: [url] };
-	if (env.WSL_DISTRO_NAME) return { command: "wslview", args: [url] };
-	return { command: "xdg-open", args: [url] };
+	wsl?: boolean,
+): OpenCommand {
+	return urlOpener(url, hostPlatform({ platform, env, ...(wsl === undefined ? {} : { wsl }) }), env);
 }
 
 /** What a launched child reports: a start failure, or how it ended. */
-interface LauncherChild {
+export interface LauncherChild {
 	on(event: "error", listener: (error: Error) => void): unknown;
 	on(event: "exit", listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown;
 	on(event: "spawn", listener: () => void): unknown;
@@ -80,6 +67,8 @@ interface OpenPageOptions {
 	launch?: Launch;
 	platform?: NodeJS.Platform;
 	env?: NodeJS.ProcessEnv;
+	/** Override the WSL decision (tests); otherwise derived from the platform and env. */
+	wsl?: boolean;
 	/** Called at most once, with the launcher's own words, when no tab opened. */
 	onFailure?: (reason: string) => void;
 }
@@ -90,7 +79,7 @@ interface OpenPageOptions {
  * the browser or the launcher, never to the transcript, so it is discarded.
  */
 export function launchDetached(command: string, args: string[]): LauncherChild {
-	const child = spawn(command, args, { detached: true, stdio: "ignore" });
+	const child = spawn(command, args, detachedSpawnOptions());
 	child.unref();
 	return child;
 }
@@ -116,11 +105,11 @@ export function openPageInBrowser(url: string, options: OpenPageOptions): OpenOu
 		options.onFailure?.(reason);
 	};
 	try {
-		const { command, args } = browserCommand(url, options.platform, options.env);
+		const { command, args, exitMeansFailure } = browserCommand(url, options.platform, options.env, options.wsl);
 		const child = launch(command, args);
 		child?.on("error", (error) => report(messageOf(error)));
 		child?.on("exit", (code) => {
-			if (code !== null && code !== 0) report(`${command} exited with code ${code}`);
+			if (exitMeansFailure && code !== null && code !== 0) report(`${command} exited with code ${code}`);
 		});
 	} catch (error) {
 		report(messageOf(error));

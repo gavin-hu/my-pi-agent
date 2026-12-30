@@ -206,8 +206,11 @@ the rewind marker and refs from a newer rewind are kept.
   per option, or stops.
 - **`pi` on `PATH`** for the `doctor` skill's version probe, and for `subagent` when the
   running entry script cannot be reused.
-- **macOS, Linux, or Windows**; CI runs the check suite on each. Every other part degrades or
-  disables cleanly, and a surface with a missing dependency says which one it lost.
+- **macOS, Linux, or Windows**; CI runs the check suite on each, including Windows-gated real
+  process checks (spawn/kill, start token, named pipe). On Windows, owner-only file modes become
+  the profile directory's inherited ACLs, and non-empty PowerShell/cmd commands are not classified
+  by the capability gate yet (they ask first; `job` spawns them through `cmd.exe`). Every other
+  part degrades or disables cleanly, and a surface with a missing dependency says which one it lost.
 
 ## Learn more
 

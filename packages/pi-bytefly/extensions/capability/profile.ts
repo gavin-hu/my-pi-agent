@@ -21,6 +21,7 @@ import {
 	type Tier,
 	type Verdict,
 } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import { spawnShell, type ShellFlavor } from "@gavin-hu/pi-bytefly/lib/host/platform.ts";
 import {
 	BASH_TOOL,
 	EDIT_TOOL,
@@ -34,8 +35,8 @@ import { existsIn, normalizeEffectPath, scopeResolver } from "./shell/scope.ts";
 /** The two session profiles; `off` disables the gate instead of building a Mode. */
 export type CapabilityProfile = "workspace" | "strict";
 
-/** The shell grammar a command is written in. */
-export type ShellFlavor = "posix" | "powershell" | "cmd";
+/** The shell grammar a command is written in; defined with the host platform facts. */
+export type { ShellFlavor };
 
 /** Root, platform and command used to normalize effects when matching rules and keys. */
 export interface PathIdentityOptions {
@@ -359,7 +360,7 @@ export function verdictForAtoms(
 /** The shell grammar a tool's command is written in. */
 export function shellOfTool(toolName: string, platform: NodeJS.Platform = process.platform): ShellFlavor {
 	if (toolName === POWERSHELL_TOOL) return "powershell";
-	if (toolName === JOB_TOOL && platform === "win32") return "powershell";
+	if (toolName === JOB_TOOL) return spawnShell(platform);
 	return "posix";
 }
 

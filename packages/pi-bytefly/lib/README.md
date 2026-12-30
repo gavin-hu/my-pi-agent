@@ -61,14 +61,14 @@ answers empty and the base loop runs solo; with facets loaded base never reads t
 
 | Module | Responsibility |
 |---|---|
-| [`surface/browser.ts`](./surface/browser.ts) | Opening a page in the default browser: `openPageInBrowser`, `openPageFor`, `urlLauncher`, `launchDetached`, `$BROWSER`. |
+| [`surface/browser.ts`](./surface/browser.ts) | Opening a page in the default browser: `browserCommand`, `openPageInBrowser`, `openPageFor`, `urlLauncher`, `launchDetached`, `$BROWSER`. |
 | [`base/`](./base/) | The floor: values, text and paths. No Pi, no I/O, no domain word, no surface; the layer order holds the rungs. |
 | [`base/copy.ts`](./base/copy.ts) | Refusal sentences: `overLimit`, `tooManyPaths`, `EMPTY_PATH`, `outsideRepository`. |
 | [`base/theme.ts`](./base/theme.ts) | A theme document, its resolution and the colour arithmetic: `Appearance`, `ThemeDocument`/`ThemeFile`, `asThemeDocument`, `resolve`, `ink`, `inkOn`, `isHex`, `channels`, `linear`, `luminance`, `ratio`, `mix`, `withAlpha`, `hue`/`hueGap`, `oklab`/`distance`, and `simulate` for a deuteranope or protanope reader. The palette law and the face suite measure with it; `surface/web/tokens.ts` reads the themes' `web-*` vars directly. |
 | [`base/errors.ts`](./base/errors.ts) | The unknown-throw boundary: `messageOf`, `hasErrorCode`, `attempt`. |
 | [`base/html.ts`](./base/html.ts) | `Html`, `raw`, `escaped`. |
 | [`base/escape.ts`](./base/escape.ts) | `escapeHtml`: the one HTML text/attribute escape, plus `decodeCodePoint`, one numeric character reference as text. |
-| [`host/files.ts`](./host/files.ts) | Documents on disk: `readJson`, `readJsonResult`, `readJsonAs`, `readDocuments`, `listJson`, `writeJsonFile`, `writeJsonAtomic`, `publishNew`, `replaceJson`, `writeTextAtomic`, `tempPathFor`, `ensurePrivateDir`, `tightenMode`, `fileStamp`, `sameStamp`, `FileStamp`, `DIR_MODE`, `FILE_MODE`. |
+| [`host/files.ts`](./host/files.ts) | Documents on disk: `readJson`, `readJsonResult`, `readJsonAs`, `readDocuments`, `listJson`, `writeJsonFile`, `writeJsonAtomic`, `publishNew`, `replaceJson`, `writeTextAtomic`, `tempPathFor`, `ensurePrivateDir`, `tightenMode`, `fileStamp`, `sameStamp`, `FileStamp`, `DIR_MODE`, `FILE_MODE` (owner-only modes are POSIX-only; sync and async atomic writers share the Windows rename retry). |
 | [`host/themes.ts`](./host/themes.ts) | The shipped theme files on disk: `shippedThemes`, `defaultShippedTheme`, `ShippedTheme`. |
 | [`base/highlight.ts`](./base/highlight.ts), [`base/highlight-scan.ts`](./base/highlight-scan.ts), [`base/highlight/`](./base/highlight/) | The escape-first tokenizer: the entry is `highlightLines`' dispatch, `detectLanguage`/`fenceLanguage` answer for a file or a fence, `createBudget`/`spendStep` are the scan budget, and one module per language scans. |
 | [`base/highlight/markup.ts`](./base/highlight/markup.ts) | The token vocabulary and the emitter five scans share: `TokenClass`, `ScanState`, `createState`, `span`. |
@@ -93,7 +93,8 @@ answers empty and the base loop runs solo; with facets loaded base never reads t
 | [`host/real-path.ts`](./host/real-path.ts) | The symlink-resolving answers the guards share: `realPathOfNearest`, `isInsideReal`. |
 | [`host/project.ts`](./host/project.ts) | Read-only project probes: `loadProjectConfig`, `instructionFileAt`, `probeRepo`, `detectCheckCommand`. |
 | [`host/shell.ts`](./host/shell.ts) | Shell command grammar over its facts only: `isShellEscapable`, `hasShellEscape`, `ShellWord`/`ShellSegment`/`Redirect`, `isAssignment`, `splitShellSegments`/`splitSegments`, `tokenizeShell`/`wordsOf`, `stripHeredocs`, `bare`, `normalizeShellSegment`, `nestedShellBodies`, `redirectionTargets`, `SHELL_INTERPRETERS`/`SHELL_WRAPPERS`, `unwrapShellCommand`. |
-| [`host/executable.ts`](./host/executable.ts) | Finding an executable without spawning it: `findExecutable` — the PATH walk over directories, Windows' `PATHEXT` names and the executable bit that git, codegraph and job share. |
+| [`host/executable.ts`](./host/executable.ts) | Finding an executable without spawning it: `findExecutable` — the PATH walk over directories, Windows' `PATHEXT` names and the executable bit that git, codegraph and job share; `pathDirs` reads `PATH`/`Path`; `windowsPowerShell` resolves the toast's PowerShell (`powershell`, then `pwsh`). |
+| [`host/platform.ts`](./host/platform.ts) | The host's platform facts and the choices built on them: `hostPlatform`, `isWsl`, `ShellFlavor`, `pathFold`, `systemRoots`, `tempCandidates`, `spawnShell`, `preferredShell`, `fileModesEnforced`, `startTokenCommands`, `OpenCommand`, `urlOpener`, `fileOpener`. |
 | [`host/bus-request.ts`](./host/bus-request.ts) | The one-shot request/response over `pi.events`: `BusAnswer`, `requestOverBus`, `answerOn`. |
 | [`host/config.ts`](./host/config.ts) | The `bytefly.json` document and its atomic writers: `loadConfigFile`, `SHARED_CONFIG_FILE`, `configSection`, `configValueAt`, `loadConfigSection`, `configStamp`, `sameConfigStamp`, `ConfigStamp`, `writeConfigFile`, `writeConfigValueAt`, `writeConfigValuesAt`, `unsetConfigValueAt`. |
 | [`host/effects.ts`](./host/effects.ts) | The surfaces a call can land on, as a vocabulary: `EffectClass` (`none`, `session`, `record`, `tree`, `remote`, `process`), `PathScope`, `ProcessOrigin`, `EffectAtom` and `atomLabel`. |
@@ -120,7 +121,7 @@ answers empty and the base loop runs solo; with facets loaded base never reads t
 | [`host/rails.ts`](./host/rails.ts) | Above-editor widget ordering (`goal` → `todo`) and dock-screen suppression, carried on `pi.events`. |
 | [`host/pending-source.ts`](./host/pending-source.ts) | The drain's source half: `registerPendingChannel`, `PendingSourceRuntime` — arm, answer, settle. |
 | [`host/serve-config.ts`](./host/serve-config.ts) | The `serve` section of `bytefly.json`: `ServeConfig`, `DEFAULT_SERVE_CONFIG`, `normalizeServeConfig`, `loadServeConfig`. |
-| [`host/spawn.ts`](./host/spawn.ts) | Spawning and killing a process tree: `SpawnedProcess`, `SpawnFn`, `KillTreeFn`, `spawnOptions`, `killPlan`, `applyKillPlan`, `killChildTree`, `isPidAlive`, `startTokenOf`, `defaultSpawn`, `defaultKillTree` (its Windows kill seam spawns asynchronously). |
+| [`host/spawn.ts`](./host/spawn.ts) | Spawning and killing a process tree: `SpawnedProcess`, `SpawnFn`, `KillTreeFn`, `spawnOptions`, `DetachedSpawnOptions`, `detachedSpawnOptions`, `killPlan`, `applyKillPlan`, `killChildTree`, `isPidAlive`, `startTokenOf` (`ps` on POSIX, PowerShell/pwsh on Windows), `defaultSpawn`, `defaultKillTree` (its Windows kill seam spawns asynchronously; every spawn hides its Windows console window). |
 | [`host/stray-fields.ts`](./host/stray-fields.ts) | Stray-field refusal: `ActionFields` and `strayField`. |
 | [`host/tool-names.ts`](./host/tool-names.ts) | Tool names two extensions must agree on, so a rename breaks the build. |
 | [`host/tool-result.ts`](./host/tool-result.ts) | Tool results and their details: `textResult`, `failedResult`, `toolError`, `errorResult`, `toolResultDetails`, `mirrorOf`, `mirrorResult`. |

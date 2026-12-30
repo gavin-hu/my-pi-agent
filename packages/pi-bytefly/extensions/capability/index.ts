@@ -13,6 +13,7 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { ENV_CAPABILITY_PROFILE, isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
 import { retainNewest } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
+import { preferredShell } from "@gavin-hu/pi-bytefly/lib/host/platform.ts";
 import {
 	allowedKeys,
 	buildPolicyTable,
@@ -361,7 +362,7 @@ export default function capability(pi: ExtensionAPI): void {
 					profile: active,
 					root,
 					platform: process.platform,
-					shell: process.platform === "win32" ? "powershell" : "posix",
+					shell: preferredShell(process.platform),
 					rules,
 					scope: paths.scope,
 					exists: paths.exists,

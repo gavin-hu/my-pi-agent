@@ -12,6 +12,7 @@
  */
 
 import { posix } from "node:path";
+import type { ShellFlavor } from "@gavin-hu/pi-bytefly/lib/host/platform.ts";
 import {
 	atomLabel,
 	type EffectAtom,
@@ -40,7 +41,7 @@ export interface EffectOptions {
 	/** Whether an interpreter's script path is a file in the workspace. */
 	exists?: (path: string) => boolean;
 	/** Which shell speaks the command; defaults to POSIX. */
-	shell?: "posix" | "powershell" | "cmd";
+	shell?: ShellFlavor;
 }
 
 /** Flags that hand an interpreter a program on its command line. */

@@ -17,6 +17,7 @@
 
 import { execFileSync, spawn as nodeSpawn } from "node:child_process";
 import type { Readable } from "node:stream";
+import { startTokenCommands } from "./platform.ts";
 
 /**
  * The writable end of a child's stdin pipe.
@@ -77,8 +78,22 @@ interface NodeSpawnOptions {
 	cwd: string;
 	shell: boolean;
 	detached: boolean;
+	/** Hide the console window Windows would create for a console-subsystem child. */
+	windowsHide: boolean;
 	stdio: SpawnStdio;
 	env?: NodeJS.ProcessEnv;
+}
+
+/** The options a detached, window-hidden launcher spawns with. */
+export interface DetachedSpawnOptions {
+	detached: true;
+	windowsHide: true;
+	stdio: "ignore";
+}
+
+/** The options a detached launcher (browser, file-open, job daemon) shares, so no window flashes. */
+export function detachedSpawnOptions(): DetachedSpawnOptions {
+	return { detached: true, windowsHide: true, stdio: "ignore" };
 }
 
 /**
@@ -97,6 +112,7 @@ export function spawnOptions(options: SpawnOptions, platform: NodeJS.Platform = 
 		cwd: options.cwd,
 		shell: options.shell ?? true,
 		detached: platform !== "win32",
+		windowsHide: true,
 		stdio: [options.stdin ? "pipe" : "ignore", output, output],
 		env: options.env,
 	};
@@ -142,29 +158,35 @@ export type LivenessFn = (pid: number) => boolean;
 /**
  * Best-effort OS start-time token for a pid, used to detect pid reuse.
  *
- * Returns undefined when the platform cannot provide one (for example Windows, or a
- * process that is already gone), in which case callers fall back to liveness alone.
+ * Returns undefined when every platform probe is unavailable or fails (the process is already
+ * gone, or neither PowerShell nor pwsh answered on Windows), in which case callers fall back to
+ * liveness alone.
  */
 export type StartTokenFn = (pid: number) => string | undefined;
 
 /**
- * Default start-time token via `ps`. Undefined where `ps` is unavailable.
+ * Default start-time token: `ps` on POSIX, PowerShell's `Get-Process` on Windows.
  *
  * It spawns a process, so a caller asks for it only where liveness alone cannot
  * decide: a pid that is alive may be a different program than the one a record
- * named, and nothing cheaper than the start time can tell them apart.
+ * named, and nothing cheaper than the start time can tell them apart. The first probe that answers
+ * a non-empty line wins; a missing or failing probe falls through to the next.
  */
 export const startTokenOf: StartTokenFn = (pid) => {
-	try {
-		const out = execFileSync("ps", ["-p", String(pid), "-o", "lstart="], {
-			stdio: ["ignore", "pipe", "ignore"],
-			timeout: 2000,
-		});
-		const text = out.toString().trim();
-		return text || undefined;
-	} catch {
-		return undefined;
+	for (const { file, args } of startTokenCommands(pid)) {
+		try {
+			const out = execFileSync(file, args, {
+				stdio: ["ignore", "pipe", "ignore"],
+				timeout: 2000,
+				windowsHide: true,
+			});
+			const text = out.toString().trim();
+			if (text) return text;
+		} catch {
+			// This probe is missing or refused; try the next one.
+		}
 	}
+	return undefined;
 };
 
 /** The host seams {@link applyKillPlan} runs through. */
@@ -205,7 +227,7 @@ const processSeams: KillSeams = {
 		// `taskkill` may be missing or the pid already gone; a kill that has nothing to signal must
 		// not crash the session, and the synchronous call returns only after the attempt finished.
 		try {
-			execFileSync(file, args, { stdio: "ignore" });
+			execFileSync(file, args, { stdio: "ignore", windowsHide: true });
 		} catch {
 			// Nothing to signal or no tool to signal with.
 		}

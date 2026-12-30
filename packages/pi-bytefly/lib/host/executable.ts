@@ -10,6 +10,25 @@
 import { accessSync, constants, statSync } from "node:fs";
 import { delimiter, join } from "node:path";
 
+/** Finds an executable on PATH; injectable so a suite can answer without touching the disk. */
+export type ExecutableFinder = (
+	name: string,
+	search: { env?: NodeJS.ProcessEnv; platform?: NodeJS.Platform },
+) => string | undefined;
+
+/**
+ * The PowerShell executable a Windows toast runs through: Windows PowerShell when it is on PATH,
+ * then `pwsh`, then the bare name as the last best effort.
+ */
+export function windowsPowerShell(env: NodeJS.ProcessEnv, find: ExecutableFinder = findExecutable): string {
+	return find("powershell", { env, platform: "win32" }) ?? find("pwsh", { env, platform: "win32" }) ?? "powershell.exe";
+}
+
+/** The directories on PATH, reading `PATH` or Windows' `Path`, split and empty entries dropped. */
+export function pathDirs(env: NodeJS.ProcessEnv = process.env): string[] {
+	return (env.PATH ?? env.Path ?? "").split(delimiter).filter((dir) => dir !== "");
+}
+
 /** What a caller knows about the host whose PATH it asks; each field defaults to this process. */
 interface PathSearch {
 	/** The environment holding PATH (and PATHEXT on Windows). */
@@ -38,7 +57,7 @@ function candidateNames(name: string, env: NodeJS.ProcessEnv, platform: NodeJS.P
 export function findExecutable(name: string, search: PathSearch = {}): string | undefined {
 	const env = search.env ?? process.env;
 	const platform = search.platform ?? process.platform;
-	const dirs = search.path ?? (env.PATH ?? env.Path ?? "").split(delimiter).filter((dir) => dir !== "");
+	const dirs = search.path ?? pathDirs(env);
 	const names = search.names ?? candidateNames(name, env, platform);
 	for (const dir of dirs) {
 		for (const candidateName of names) {

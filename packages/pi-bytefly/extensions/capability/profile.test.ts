@@ -6,8 +6,8 @@
 import { describe, expect, test } from "bun:test";
 import type { PathScope } from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
 import { stack, type ToolInfo } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
-import { BASH_TOOL, POWERSHELL_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import { capabilityMode, selectorOf, type CapabilityProfileOptions } from "./profile.ts";
+import { BASH_TOOL, JOB_TOOL, POWERSHELL_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { capabilityMode, selectorOf, shellOfTool, type CapabilityProfileOptions } from "./profile.ts";
 
 const scope = (path: string): PathScope => {
 	if (path.includes(".ssh")) return "secret";
@@ -80,6 +80,22 @@ describe("the workspace profile", () => {
 	test("keeps PowerShell and cmd commands unknown until their grammar exists", () => {
 		const policy = stack([capabilityMode(options("workspace"))]);
 		const answer = policy.verdict(POWERSHELL_TOOL, { command: "Get-ChildItem" });
+		expect(answer.tier).toBe("ask");
+		expect(answer.why).toContain("could not be classified");
+	});
+
+	test("names the shell each tool's command is written in, matching the real spawn", () => {
+		expect(shellOfTool(POWERSHELL_TOOL, "win32")).toBe("powershell");
+		expect(shellOfTool(POWERSHELL_TOOL, "linux")).toBe("powershell");
+		expect(shellOfTool(JOB_TOOL, "win32")).toBe("cmd");
+		expect(shellOfTool(JOB_TOOL, "linux")).toBe("posix");
+		expect(shellOfTool(JOB_TOOL, "darwin")).toBe("posix");
+		expect(shellOfTool(BASH_TOOL, "win32")).toBe("posix");
+	});
+
+	test("asks about a Windows job start as an unclassified cmd command", () => {
+		const policy = stack([capabilityMode({ ...options("workspace"), platform: "win32" })]);
+		const answer = policy.verdict(JOB_TOOL, { action: "start", command: "dir" });
 		expect(answer.tier).toBe("ask");
 		expect(answer.why).toContain("could not be classified");
 	});
