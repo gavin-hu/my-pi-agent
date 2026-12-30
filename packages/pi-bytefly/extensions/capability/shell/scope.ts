@@ -96,8 +96,12 @@ function canonical(raw: string, root: string, context: CanonicalContext): string
 	}
 }
 
-/** Sensitive home-relative roots: a read or write here asks even when the path also lands outside. */
-const SECRET_HOME_ROOTS = [
+/**
+ * Sensitive home-relative roots and files: a read or write here asks even when the path also lands
+ * outside. Pi's own configuration and records under `.pi/agent` stay ordinary files; only its
+ * credential stores are listed here.
+ */
+const SECRET_HOME_PATHS = [
 	".ssh",
 	".aws",
 	".gnupg",
@@ -107,8 +111,10 @@ const SECRET_HOME_ROOTS = [
 	".npmrc",
 	".pypirc",
 	".git-credentials",
-	".pi/agent",
 	".config/gcloud",
+	".pi/agent/auth.json",
+	".pi/agent/mcp-auth.json",
+	".pi/agent/wechat/credentials.json",
 ];
 
 /** Options a path scope reads. */
@@ -142,7 +148,7 @@ export function scopeResolver(options: ScopeOptions): (path: string) => PathScop
 	const rootRaw = resolve(options.root);
 	const root = canonical(rootRaw, rootRaw, { home: homeRaw, io, known });
 	known.set(rootRaw, root);
-	const secrets = SECRET_HOME_ROOTS.map((entry) => {
+	const secrets = SECRET_HOME_PATHS.map((entry) => {
 		const raw = resolve(homeRaw, entry);
 		const canon = canonical(raw, homeRaw, { home: homeRaw, io, known });
 		known.set(raw, canon);
