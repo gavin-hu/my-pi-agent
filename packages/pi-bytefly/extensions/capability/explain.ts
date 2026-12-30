@@ -48,6 +48,7 @@ export function formatExplanation(explanation: Explanation): string {
 	const verdict = explanation.verdict;
 	const lines = [`profile  ${explanation.profile}`, `effects  ${effects}`, `verdict  ${verdict.tier} — ${verdict.why}`];
 	if (verdict.deciding !== undefined) lines.push(`decided  ${verdict.deciding}`);
+	if (verdict.facts !== undefined && verdict.facts.length > 0) lines.push(`facts    ${verdict.facts.join(", ")}`);
 	if (verdict.ruleId !== undefined) lines.push(`rule     ${verdict.ruleId}`);
 	if (verdict.tier === "ask" && verdict.key !== undefined) lines.push(`key      ${verdict.key}`);
 	if (verdict.tier === "ask" && verdict.selector !== undefined) {

@@ -35,6 +35,8 @@ describe("explain", () => {
 		const text = formatExplanation(explanation);
 		expect(text).toContain("net.read example.test");
 		expect(text).toContain("verdict  ask");
+		expect(text).toContain("facts    ");
+		expect(text).toContain("egress");
 	});
 
 	test("names the deciding atom, session key and selector for an ask", () => {
