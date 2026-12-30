@@ -12,10 +12,14 @@ import type { Verdict } from "./mode-stack.ts";
 import {
 	allowedKeys,
 	ASK_CHOICES,
+	ASK_DENY_REPO_CHOICE,
+	ASK_DENY_SESSION_CHOICE,
 	ASK_ENTRY,
 	ASK_ONCE_CHOICES,
+	ASK_REPO_CHOICE,
 	createAskGate,
 	declinedReason,
+	deniedKeys,
 	unanswerableReason,
 } from "./ask.ts";
 
@@ -70,7 +74,7 @@ describe("the ask gate", () => {
 		expect(asked, "neither tier is a question").toEqual([]);
 	});
 
-	test("runs the call when the human allows it once, and asks once for the turn", async () => {
+	test("runs the call when the human allows it for the turn, and asks once for the turn", async () => {
 		const { pi, entries } = fakePi();
 		const gate = createAskGate(pi);
 		const { ctx, asked } = answeringCtx(ASK_CHOICES[0]);
@@ -79,8 +83,8 @@ describe("the ask gate", () => {
 		// A second call of the same kind in the same turn is the answer already given.
 		expect(await gate.allow(ctx, "memory add", askable())).toBeUndefined();
 		expect(asked).toHaveLength(1);
-		expect(asked[0]).toEqual([...ASK_CHOICES]);
-		// "Once" is not a session answer, so nothing is written to the branch.
+		expect(asked[0]).toEqual([ASK_CHOICES[0], ASK_CHOICES[1], ASK_DENY_SESSION_CHOICE, ASK_CHOICES[2]]);
+		// "This turn" is not a session answer, so nothing is written to the branch.
 		expect(entries).toEqual([]);
 	});
 
@@ -141,6 +145,65 @@ describe("the ask gate", () => {
 		expect(await gate.allow(ctx, "memory add", askable())).toBe(declinedReason(askable().why));
 	});
 
+	test("records a session-wide deny on the branch and refuses without asking again", async () => {
+		const { pi, entries } = fakePi();
+		const gate = createAskGate(pi);
+		const { ctx, asked } = answeringCtx(ASK_DENY_SESSION_CHOICE);
+		const refusal = await gate.allow(ctx, "memory add", askable());
+		expect(refusal).toBe(declinedReason(askable().why));
+		expect(asked[0]).toEqual([ASK_CHOICES[0], ASK_CHOICES[1], ASK_DENY_SESSION_CHOICE, ASK_CHOICES[2]]);
+		expect(entries).toEqual([{ customType: ASK_ENTRY, data: { key: "memory:add", decision: "deny" } }]);
+		expect(await gate.allow(ctx, "memory add", askable())).toBe(refusal);
+		expect(asked).toHaveLength(1);
+
+		const later = createAskGate(fakePi().pi);
+		const branch = [{ type: "custom", customType: ASK_ENTRY, data: { key: "memory:add", decision: "deny" } }];
+		const { ctx: resumed, asked: resumedAsked } = answeringCtx(ASK_CHOICES[0], { branch });
+		expect(await later.allow(resumed, "memory add", askable())).toBe(declinedReason(askable().why));
+		expect(resumedAsked).toEqual([]);
+	});
+
+	test("offers a repository deny only with a selector and obeys its callback", async () => {
+		const verdict: Verdict = {
+			...askable(),
+			selector: { effect: "package.run", program: "npx", package: "pkg", pinned: false },
+		};
+		const calls: string[] = [];
+		const gate = createAskGate(fakePi().pi, {
+			repository: {
+				allow: () => true,
+				deny: () => {
+					calls.push("deny");
+					return true;
+				},
+			},
+		});
+		const { ctx, asked } = answeringCtx(ASK_DENY_REPO_CHOICE);
+		expect(await gate.allow(ctx, "npx pkg", verdict)).toBe(declinedReason(verdict.why));
+		expect(calls).toEqual(["deny"]);
+		expect(asked[0]).toEqual([
+			ASK_CHOICES[0],
+			ASK_CHOICES[1],
+			ASK_REPO_CHOICE,
+			ASK_DENY_SESSION_CHOICE,
+			ASK_DENY_REPO_CHOICE,
+			ASK_CHOICES[2],
+		]);
+
+		const noSelector = createAskGate(fakePi().pi, {
+			repository: { allow: () => true, deny: () => true },
+		});
+		const { ctx: ctx2, asked: asked2 } = answeringCtx(ASK_CHOICES[2]);
+		await noSelector.allow(ctx2, "memory add", askable());
+		expect(asked2[0]).toEqual([ASK_CHOICES[0], ASK_CHOICES[1], ASK_DENY_SESSION_CHOICE, ASK_CHOICES[2]]);
+
+		const refused = createAskGate(fakePi().pi, {
+			repository: { allow: () => true, deny: () => false },
+		});
+		const { ctx: ctx3 } = answeringCtx(ASK_DENY_REPO_CHOICE);
+		expect(await refused.allow(ctx3, "npx pkg", verdict)).toBe(declinedReason(verdict.why));
+	});
+
 	test("offers no session answer for a call nobody classified, and remembers nothing", async () => {
 		const { pi, entries } = fakePi();
 		const gate = createAskGate(pi);
@@ -177,5 +240,18 @@ describe("the ask gate", () => {
 			{ type: "custom", customType: ASK_ENTRY, data: { key: "git:fetch" } },
 		]);
 		expect([...reallowed]).toEqual(["git:fetch"]);
+	});
+
+	test("replays session allow and deny entries by order, and a revocation clears either", () => {
+		const entries = [
+			{ type: "custom", customType: ASK_ENTRY, data: { key: "a" } },
+			{ type: "custom", customType: ASK_ENTRY, data: { key: "b" } },
+			{ type: "custom", customType: ASK_ENTRY, data: { key: "b", decision: "deny" } },
+			{ type: "custom", customType: ASK_ENTRY, data: { key: "c", decision: "deny" } },
+			{ type: "custom", customType: ASK_ENTRY, data: { key: "c", revoked: true } },
+			{ type: "custom", customType: ASK_ENTRY, data: { key: "a", revoked: true } },
+		];
+		expect([...allowedKeys(entries)]).toEqual([]);
+		expect([...deniedKeys(entries)]).toEqual(["b"]);
 	});
 });
