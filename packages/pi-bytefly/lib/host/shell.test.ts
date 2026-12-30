@@ -74,6 +74,19 @@ describe("segments and heredocs", () => {
 		expect(stripHeredocs("cat <<-EOF\n  sh\n  EOF")).toBe("cat <<-EOF");
 	});
 
+	test("does not treat quoted or commented << markers as heredocs", () => {
+		expect(stripHeredocs('echo "<<EOF"\nnpx evil')).toBe('echo "<<EOF"\nnpx evil');
+		expect(stripHeredocs("echo ok # <<EOF\nnpx evil")).toBe("echo ok # <<EOF\nnpx evil");
+		expect(stripHeredocs("cat <<<word\nnpx evil")).toBe("cat <<<word\nnpx evil");
+	});
+
+	test("strips multiple heredocs on one line and retains unquoted body substitutions", () => {
+		expect(stripHeredocs("cat <<A <<B\none\nA\ntwo\nB\necho ok")).toBe("cat <<A <<B\necho ok");
+		expect(stripHeredocs("cat <<EOF\n$(rm -rf /)\nEOF")).toBe("cat <<EOF\nrm -rf /");
+		expect(stripHeredocs("cat <<'EOF'\n$(rm -rf /)\nEOF")).toBe("cat <<'EOF'");
+		expect(stripHeredocs("cat <<EOF\n$(rm -rf /")).toBe("cat <<EOF\nrm -rf /");
+	});
+
 	test("finds nested command substitutions", () => {
 		expect(nestedShellBodies('echo $(python3 -c 1) `sh -c "x"`')).toEqual(["python3 -c 1", 'sh -c "x"']);
 		expect(normalizeShellSegment("FOO=1 sudo python3 -c 1")).toBe("sudo python3 -c 1");

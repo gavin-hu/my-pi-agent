@@ -235,17 +235,148 @@ export function wordsOf(segment: string): string[] {
 	return tokenizeShell(segment).map((word) => word.text);
 }
 
+/** One heredoc operator on a command line; its delimiter and whether any quoting suppressed expansion. */
+interface HeredocSpec {
+	readonly delimiter: string;
+	readonly quoted: boolean;
+	readonly stripTabs: boolean;
+}
+
+/** The delimiter word after a `<<` / `<<-`, with quotes removed and whether any was quoted. */
+function heredocDelimiterAt(line: string, start: number): { delimiter: string; quoted: boolean; end: number } | undefined {
+	let index = start;
+	let delimiter = "";
+	let quoted = false;
+	let any = false;
+	let quote: "'" | '"' | null = null;
+	while (index < line.length) {
+		const ch = line[index] ?? "";
+		if (quote === "'") {
+			if (ch === "'") quote = null;
+			else delimiter += ch;
+			if (ch !== "'") any = true;
+			index += 1;
+			continue;
+		}
+		if (quote === '"') {
+			if (ch === '"') {
+				quote = null;
+				index += 1;
+				continue;
+			}
+			if (ch === "\\" && index + 1 < line.length && /[$`"\\\n]/.test(line[index + 1] ?? "")) {
+				delimiter += line[index + 1] ?? "";
+				index += 2;
+				any = true;
+				continue;
+			}
+			delimiter += ch;
+			any = true;
+			index += 1;
+			continue;
+		}
+		if (ch === " " || ch === "\t" || ch === "\n" || /[;|&<>()]/.test(ch)) break;
+		if (ch === "\\") {
+			quoted = true;
+			any = true;
+			if (index + 1 < line.length) {
+				delimiter += line[index + 1] ?? "";
+				index += 2;
+			} else index += 1;
+			continue;
+		}
+		if (ch === "'" || ch === '"') {
+			quoted = true;
+			any = true;
+			quote = ch;
+			index += 1;
+			continue;
+		}
+		delimiter += ch;
+		any = true;
+		index += 1;
+	}
+	if (!any || delimiter === "") return undefined;
+	return { delimiter, quoted, end: index };
+}
+
+/** The heredoc operators on one line, ignoring quoted text and comments. */
+function heredocSpecs(line: string): HeredocSpec[] {
+	const specs: HeredocSpec[] = [];
+	let quote: "'" | '"' | null = null;
+	let index = 0;
+	while (index < line.length) {
+		const ch = line[index] ?? "";
+		if (quote === "'") {
+			if (ch === "'") quote = null;
+			index += 1;
+			continue;
+		}
+		if (quote === '"') {
+			if (ch === '"') quote = null;
+			else if (ch === "\\") index += 1;
+			index += 1;
+			continue;
+		}
+		if (ch === "\\") {
+			index += 2;
+			continue;
+		}
+		if (ch === "'" || ch === '"') {
+			quote = ch;
+			index += 1;
+			continue;
+		}
+		if (ch === "#" && (index === 0 || /[\s;|&(]/.test(line[index - 1] ?? ""))) break;
+		if (ch === "<" && line[index + 1] === "<" && line[index + 2] !== "<") {
+			let at = index + 2;
+			let stripTabs = false;
+			if (line[at] === "-") {
+				stripTabs = true;
+				at += 1;
+			}
+			while (at < line.length && (line[at] === " " || line[at] === "\t")) at += 1;
+			const parsed = heredocDelimiterAt(line, at);
+			if (parsed !== undefined) {
+				specs.push({ delimiter: parsed.delimiter, quoted: parsed.quoted, stripTabs });
+				index = parsed.end;
+				continue;
+			}
+			index += 2;
+			continue;
+		}
+		index += 1;
+	}
+	return specs;
+}
+
 /** The command with every heredoc body removed, so a document's text is never read as a command. */
 export function stripHeredocs(command: string): string {
 	const lines = command.split("\n");
 	const kept: string[] = [];
 	for (let index = 0; index < lines.length; index += 1) {
-		kept.push(lines[index]);
-		const marker = /<<-?\s*['"]?([A-Za-z_][A-Za-z0-9_]*)['"]?/.exec(lines[index])?.[1];
-		if (marker === undefined) continue;
-		let at = index + 1;
-		while (at < lines.length && lines[at].trim() !== marker) at += 1;
-		index = at;
+		const line = lines[index] ?? "";
+		kept.push(line);
+		const specs = heredocSpecs(line);
+		if (specs.length === 0) continue;
+		let next = index + 1;
+		for (const spec of specs) {
+			const body: string[] = [];
+			while (next < lines.length) {
+				const candidate = lines[next] ?? "";
+				const compared = spec.stripTabs ? candidate.replace(/^\t+/, "") : candidate;
+				if (compared === spec.delimiter) {
+					next += 1;
+					break;
+				}
+				body.push(candidate);
+				next += 1;
+			}
+			// An unquoted heredoc still expands command substitutions inside its body; keep their
+			// bodies for the walker instead of losing the command they run.
+			if (!spec.quoted) kept.push(...nestedShellBodies(body.join("\n"), { quotes: false }));
+		}
+		index = next - 1;
 	}
 	return kept.join("\n");
 }
@@ -351,28 +482,33 @@ function parenEnd(text: string, open: number): number | undefined {
 }
 
 /** Command-substitution bodies in a segment, quote-aware so quoted text stays text. */
-export function nestedShellBodies(text: string): string[] {
+export function nestedShellBodies(text: string, options: { quotes?: boolean } = {}): string[] {
 	const bodies: string[] = [];
 	let skipUntil = 0;
-	walkShell(text, (event) => {
-		if (event.at < skipUntil || event.kind === "delim" || event.quote === "'" || event.escaped) return;
-		const char = event.value;
-		if (char === "`") {
-			const closed = backtickEnd(text, event.at + 1);
-			if (closed !== undefined) {
-				bodies.push(text.slice(event.at + 1, closed));
-				skipUntil = closed + 1;
+	walkShell(
+		text,
+		(event) => {
+			if (event.at < skipUntil || event.kind === "delim" || event.quote === "'" || event.escaped) return;
+			const char = event.value;
+			if (char === "`") {
+				const closed = backtickEnd(text, event.at + 1);
+				if (closed !== undefined) {
+					bodies.push(text.slice(event.at + 1, closed));
+					skipUntil = closed + 1;
+				}
+				return;
 			}
-			return;
-		}
-		if ((char === "$" || char === "<" || char === ">") && text[event.end] === "(") {
-			const closed = parenEnd(text, event.end);
-			if (closed !== undefined) {
-				bodies.push(text.slice(event.end + 1, closed));
-				skipUntil = closed + 1;
+			if ((char === "$" || char === "<" || char === ">") && text[event.end] === "(") {
+				const closed = parenEnd(text, event.end);
+				if (closed !== undefined) {
+					bodies.push(text.slice(event.end + 1, closed));
+					skipUntil = closed + 1;
+				}
 			}
-		}
-	});
+		},
+		0,
+		options.quotes ?? true,
+	);
 	return bodies;
 }
 

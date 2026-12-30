@@ -50,4 +50,11 @@ describe("analyzeBashCommand", () => {
 	test("does not read commands or paths inside a heredoc body", () => {
 		expect(analyzeBashCommand(`cat <<'EOF'\ngit -C ${outside} status\nEOF`, root, DEFAULT_CONFIG)).toBeUndefined();
 	});
+
+	test("still reads git redirects in unquoted heredoc substitutions and after quoted markers", () => {
+		expect(analyzeBashCommand(`cat <<EOF\n$(git -C ${outside} status)\nEOF`, root, DEFAULT_CONFIG)?.block).toBe(
+			true,
+		);
+		expect(analyzeBashCommand(`echo "<<EOF"\ngit -C ${outside} status\n`, root, DEFAULT_CONFIG)?.block).toBe(true);
+	});
 });
