@@ -51,6 +51,7 @@ import {
 	removeCapabilityGrant,
 	type CapabilitySetting,
 } from "./config.ts";
+import { decisionLine, decisionRecords, resolveDecision } from "./decisions.ts";
 import { explainCommand, formatExplanation } from "./explain.ts";
 import { capabilityMode, type CapabilityProfile, type CapabilityRule } from "./profile.ts";
 import { existsIn, scopeResolver, temporaryIn } from "./shell/scope.ts";
@@ -329,7 +330,7 @@ export default function capability(pi: ExtensionAPI): void {
 
 	pi.registerCommand("capability", {
 		description:
-			"What this session can do: `/capability` prints the profile and index, `profile [workspace|strict|off]` changes it, `explain <command>` reads a command's effects, `grants` lists repository grants and denials plus session decisions, `revoke <id>` removes one, and `on`/`off` stay as compatibility verbs.",
+			"What this session can do: `/capability` prints the profile and index, `profile [workspace|strict|off]` changes it, `explain <command>` reads a command's effects, `grants` lists repository grants and denials plus session decisions with short ids, `revoke <short-id>` removes one, and `on`/`off` stay as compatibility verbs.",
 		getArgumentCompletions: (prefix) => {
 			const space = prefix.search(/\s/);
 			if (space >= 0) {
@@ -342,10 +343,16 @@ export default function capability(pi: ExtensionAPI): void {
 				if (arg.includes(" ")) return null;
 				const root = effectiveCwdOf({ cwd: process.cwd() });
 				const state = loadCapabilityState(root);
-				const ids = [...new Set([...state.grants, ...state.denials].map((entry) => entry.ruleId))].filter(
-					(id): id is string => typeof id === "string" && id.toLowerCase().startsWith(arg),
-				);
-				return ids.length > 0 ? ids.map((value) => ({ value, label: value })) : null;
+				const records = decisionRecords(state, { allowed: [], denied: [] }).filter((record) => {
+					const id = record.id?.toLowerCase();
+					return record.shortId.toLowerCase().startsWith(arg) || (id !== undefined && id.startsWith(arg));
+				});
+				return records.length > 0
+					? records.map((record) => ({
+							value: record.shortId,
+							label: `${record.shortId}  ${record.summary}`,
+						}))
+					: null;
 			}
 			const text = prefix.trim().toLowerCase();
 			const options = VERBS.filter((verb) => verb.startsWith(text));
@@ -396,14 +403,11 @@ export default function capability(pi: ExtensionAPI): void {
 				const root = effectiveCwdOf(ctx);
 				const loaded = refreshConfig(root, projectTrustedOf(ctx));
 				const branch = ctx.sessionManager?.getBranch?.() ?? [];
-				const sessions = [...allowedKeys(branch, CAPABILITY_ASK_ENTRY)];
-				const denied = [...deniedKeys(branch, CAPABILITY_ASK_ENTRY)];
-				const lines = [
-					...loaded.grants.map((grant) => storedDecisionLine("grant", grant)),
-					...loaded.denials.map((denial) => storedDecisionLine("deny", denial)),
-					...sessions.map((key) => `session  ${key}`),
-					...denied.map((key) => `denied   ${key}`),
-				];
+				const records = decisionRecords(loaded, {
+					allowed: [...allowedKeys(branch, CAPABILITY_ASK_ENTRY)],
+					denied: [...deniedKeys(branch, CAPABILITY_ASK_ENTRY)],
+				});
+				const lines = records.map(decisionLine);
 				if (lines.length === 0) {
 					ctx.ui.notify("capability: no repository grants, denials or session decisions.", "info");
 				} else {
@@ -412,28 +416,52 @@ export default function capability(pi: ExtensionAPI): void {
 				return;
 			} else if (verb === "revoke") {
 				if (rest === "") {
-					ctx.ui.notify("`/capability revoke` needs a grant id.", "warning");
+					ctx.ui.notify("`/capability revoke` needs a decision id.", "warning");
 					return;
 				}
 				try {
 					const root = effectiveCwdOf(ctx);
 					const repo = capabilityRepoRoot(root);
-					let revoked = removeCapabilityGrant(repo, rest);
-					if (removeCapabilityDenial(repo, rest)) revoked = true;
-					if (revoked) refreshConfig(root, projectTrustedOf(ctx));
+					const loaded = refreshConfig(root, projectTrustedOf(ctx));
 					const branch = ctx.sessionManager?.getBranch?.() ?? [];
-					if (
-						allowedKeys(branch, CAPABILITY_ASK_ENTRY).has(rest) ||
-						deniedKeys(branch, CAPABILITY_ASK_ENTRY).has(rest)
-					) {
-						pi.appendEntry(CAPABILITY_ASK_ENTRY, { key: rest, revoked: true });
-						revoked = true;
+					const allowed = allowedKeys(branch, CAPABILITY_ASK_ENTRY);
+					const denied = deniedKeys(branch, CAPABILITY_ASK_ENTRY);
+					const records = decisionRecords(loaded, {
+						allowed: [...allowed],
+						denied: [...denied],
+					});
+					const resolution = resolveDecision(records, rest);
+					if (resolution.status === "none") {
+						ctx.ui.notify(`capability: no grant, denial or session decision named "${rest}".`, "warning");
+						return;
+					}
+					if (resolution.status === "ambiguous") {
+						const ids = resolution.matches.map((record) => record.shortId).join(", ");
+						ctx.ui.notify(
+							`capability: "${rest}" matches more than one decision (${ids}) — use a longer id.`,
+							"warning",
+						);
+						return;
+					}
+					const target = resolution.record;
+					const stored = target.rule ?? target.id;
+					let revoked = false;
+					if (target.kind === "grant" && stored !== undefined) {
+						revoked = removeCapabilityGrant(repo, stored);
+					} else if (target.kind === "deny" && stored !== undefined) {
+						revoked = removeCapabilityDenial(repo, stored);
+					} else if (target.kind === "session" || target.kind === "denied") {
+						if (target.id !== undefined && (allowed.has(target.id) || denied.has(target.id))) {
+							pi.appendEntry(CAPABILITY_ASK_ENTRY, { key: target.id, revoked: true });
+							revoked = true;
+						}
 					}
 					if (!revoked) {
 						ctx.ui.notify(`capability: no grant, denial or session decision named "${rest}".`, "warning");
 						return;
 					}
-					ctx.ui.notify(`capability: revoked ${rest}.`, "info");
+					if (target.kind === "grant" || target.kind === "deny") refreshConfig(root, projectTrustedOf(ctx));
+					ctx.ui.notify(`capability: revoked ${target.shortId} (${target.summary}).`, "info");
 				} catch (error) {
 					const message = error instanceof Error ? error.message : String(error);
 					ctx.ui.notify(`capability: could not revoke ${rest}: ${message}`, "warning");
@@ -464,11 +492,6 @@ function trustLabel(verdict: Verdict): string {
 		return `Trust ${selector.program}${verb} in this repository`;
 	}
 	return ASK_REPO_CHOICE;
-}
-
-/** One stored repository decision line: its id, repository, creation time and tier. */
-function storedDecisionLine(prefix: "grant" | "deny", rule: CapabilityRule): string {
-	return `${prefix.padEnd(9)}${rule.ruleId ?? "(no id)"} · repo ${rule.repo ?? "any repository"} · ${rule.createdAt ?? "legacy"} · ${rule.effect} ${rule.tier}`;
 }
 
 /** The dialog title: a headline naming the call, then the command or path on its own lines. */

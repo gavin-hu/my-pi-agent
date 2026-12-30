@@ -284,17 +284,25 @@ function addStoredRule(
 	writeConfigValueAt(capabilityConfigPath(options), "capability", [section], [...existing, stored]);
 }
 
-/** Remove one stored decision by `(repo, id)`; false answers when no entry has that identity. */
+/** Whether two stored rules are the same parsed entry, including a legacy rule without a `ruleId`. */
+function sameStoredEntry(left: CapabilityRule, right: CapabilityRule): boolean {
+	return JSON.stringify(left) === JSON.stringify(right);
+}
+
+/** Remove one stored decision by `(repo, id)` or by its parsed rule entry. */
 function removeStoredRule(
 	section: StoredDecisionSection,
 	repo: string,
-	id: string,
+	target: string | CapabilityRule,
 	options: { agentDir?: string } = {},
 ): boolean {
 	const existing = storedRulesOf(readUserCapabilityLayer(options), section);
-	const next = existing.filter(
-		(entry) => !(entry.ruleId === id && (entry.repo === undefined || sameRepo(entry.repo, repo))),
-	);
+	const next = existing.filter((entry) => {
+		if (typeof target === "string") {
+			return !(entry.ruleId === target && (entry.repo === undefined || sameRepo(entry.repo, repo)));
+		}
+		return !sameStoredEntry(entry, target);
+	});
 	if (next.length === existing.length) return false;
 	writeConfigValueAt(capabilityConfigPath(options), "capability", [section], next);
 	return true;
@@ -306,11 +314,15 @@ export function addCapabilityGrant(rule: CapabilityRule, options: { agentDir?: s
 }
 
 /**
- * Remove one grant from the user document by `(repo, id)`; a legacy grant without `repo` matches
- * from any repository, and false answers when no grant has that identity.
+ * Remove one grant from the user document by `(repo, id)` or by its parsed stored rule; a legacy
+ * grant without `repo` matches from any repository, and false answers when no grant matches.
  */
-export function removeCapabilityGrant(repo: string, id: string, options: { agentDir?: string } = {}): boolean {
-	return removeStoredRule("grants", repo, id, options);
+export function removeCapabilityGrant(
+	repo: string,
+	target: string | CapabilityRule,
+	options: { agentDir?: string } = {},
+): boolean {
+	return removeStoredRule("grants", repo, target, options);
 }
 
 /** Append one denial to the user document, replacing one with the same `(repo, ruleId)` identity. */
@@ -319,9 +331,13 @@ export function addCapabilityDenial(rule: CapabilityRule, options: { agentDir?: 
 }
 
 /**
- * Remove one denial from the user document by `(repo, id)`; a legacy denial without `repo` matches
- * from any repository, and false answers when no denial has that identity.
+ * Remove one denial from the user document by `(repo, id)` or by its parsed stored rule; a legacy
+ * denial without `repo` matches from any repository, and false answers when no denial matches.
  */
-export function removeCapabilityDenial(repo: string, id: string, options: { agentDir?: string } = {}): boolean {
-	return removeStoredRule("denials", repo, id, options);
+export function removeCapabilityDenial(
+	repo: string,
+	target: string | CapabilityRule,
+	options: { agentDir?: string } = {},
+): boolean {
+	return removeStoredRule("denials", repo, target, options);
 }
