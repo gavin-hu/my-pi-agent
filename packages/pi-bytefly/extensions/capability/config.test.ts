@@ -329,6 +329,17 @@ describe("loading and writing the user document", () => {
 		expect(readUserCapabilityLayer({ agentDir }).grants).toEqual([]);
 	});
 
+	test("keys a linked worktree subdirectory grant to the main checkout", () => {
+		const base = join(tempRoot, "wt-subdir");
+		const main = join(base, "main");
+		const worktree = join(base, "worktree");
+		const nested = join(worktree, "src");
+		mkdirSync(join(main, ".git", "worktrees", "worktree"), { recursive: true });
+		mkdirSync(nested, { recursive: true });
+		writeFileSync(join(worktree, ".git"), `gitdir: ${join(main, ".git", "worktrees", "worktree")}\n`);
+		expect(capabilityRepoRoot(nested)).toBe(main);
+	});
+
 	test("stores a normalized absolute path for an fs grant", () => {
 		const { root, agentDir } = freshDirs("fs-path");
 		const repo = capabilityRepoRoot(root);

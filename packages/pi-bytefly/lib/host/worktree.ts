@@ -172,8 +172,9 @@ export function effectiveCwdOf(ctx: { cwd: string } & SessionContextLike): strin
  * a worktree directory has no such binding, so the second rung reads the worktree's own `.git` file,
  * where git writes `gitdir: <checkout>/.git/worktrees/<name>`.
  *
- * `undefined` is the ordinary answer everywhere else — an ordinary checkout, a subdirectory, a bare
- * store, a submodule — and the caller then uses `cwd`, which is where that tree's settings are.
+ * `undefined` is the ordinary answer everywhere else — an ordinary checkout (including its
+ * subdirectories), a bare store, a submodule — and the caller then uses `cwd`, which is where that
+ * tree's settings are.
  */
 export function checkoutRoot(cwd: string, sessionId?: string): string | undefined {
 	const binding = bindingFor(sessionId);
@@ -183,31 +184,40 @@ export function checkoutRoot(cwd: string, sessionId?: string): string | undefine
 }
 
 /**
- * The checkout a linked worktree at `cwd` belongs to, read from its `.git` pointer.
+ * The checkout a linked worktree at `cwd` belongs to, read from the nearest ancestor `.git` pointer.
  *
  * A linked worktree's `.git` is a file holding one `gitdir:` line, so this costs one small read. A
  * `.git` that is a directory is an ordinary checkout, and a `gitdir:` that does not sit under
  * `worktrees/` in a `.git` (a submodule's store, a separate git dir) is not a linked worktree: both
  * answer `undefined` rather than a guessed root, and a name whose checkout has gone is no answer.
+ * The walk up ancestors is what lets a session whose cwd is a worktree subdirectory still resolve
+ * the checkout root.
  */
 export function linkedWorktreeCheckout(cwd: string): string | undefined {
-	const pointer = join(cwd, ".git");
-	// A directory would throw on the read, and a missing path is the ordinary checkout: one stat.
-	if (!existsSync(pointer)) return undefined;
-	let text: string;
-	try {
-		text = readFileSync(pointer, "utf8");
-	} catch {
-		return undefined;
+	let dir = resolve(cwd);
+	for (;;) {
+		const pointer = join(dir, ".git");
+		if (existsSync(pointer)) {
+			let text: string;
+			try {
+				text = readFileSync(pointer, "utf8");
+			} catch {
+				// A `.git` directory is an ordinary checkout, not a linked worktree.
+				return undefined;
+			}
+			const target = /^gitdir:[ \t]*(.+?)[ \t]*$/m.exec(text)?.[1];
+			if (target === undefined || target === "") return undefined;
+			const gitDir = resolve(dir, target);
+			const store = dirname(gitDir);
+			const dotGit = dirname(store);
+			if (basename(store) !== "worktrees" || basename(dotGit) !== ".git") return undefined;
+			const checkout = dirname(dotGit);
+			return existsSync(checkout) ? checkout : undefined;
+		}
+		const parent = dirname(dir);
+		if (parent === dir) return undefined;
+		dir = parent;
 	}
-	const target = /^gitdir:[ \t]*(.+?)[ \t]*$/m.exec(text)?.[1];
-	if (target === undefined || target === "") return undefined;
-	const gitDir = resolve(cwd, target);
-	const store = dirname(gitDir);
-	const dotGit = dirname(store);
-	if (basename(store) !== "worktrees" || basename(dotGit) !== ".git") return undefined;
-	const checkout = dirname(dotGit);
-	return existsSync(checkout) ? checkout : undefined;
 }
 
 /**
