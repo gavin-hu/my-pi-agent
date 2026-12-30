@@ -60,17 +60,18 @@ export async function executeEnter(
 	}
 
 	const options = planEnterOptions(ctx);
+	const [once, session] = options;
 	const answer = await ctx.ui.select(planConsent(ctx), options);
-	// A dismissal decides nothing; any other answer is a yes. Only the session label is a grant —
-	// including the free-form "Other" entry the remote adapter appends, which is why the weaker
-	// answer is what an unrecognised one falls to.
-	if (answer === undefined) {
+	// Fail closed: only the two known affirmative labels enter plan mode. A dismissal,
+	// the explicit No, and any free-form "Other" answer all stay in normal mode. Only
+	// the session label is a grant.
+	if (answer !== once && answer !== session) {
 		return {
 			content: [{ type: "text", text: "Stayed in normal mode. Proceed, or ask the user how to continue." }],
 			details: { action: "enter", entered: false } satisfies EnterPlanModeDetails,
 		};
 	}
-	if (answer === options[1]) runtime.rememberEnter();
+	if (answer === session) runtime.rememberEnter();
 	return enterNow(pi, runtime, ctx);
 }
 

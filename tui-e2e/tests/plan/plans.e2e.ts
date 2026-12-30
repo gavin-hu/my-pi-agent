@@ -39,7 +39,7 @@ test("opens the lane list, reads a plan without signing keys, and deletes only a
 		},
 		async (session) => {
 			const entered = await session.startPrompt("enter plan mode");
-			await session.waitText("Allow once");
+			await session.waitText("Enter plan mode");
 			await session.press("Enter");
 			await session.ack(entered);
 

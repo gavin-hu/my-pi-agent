@@ -75,12 +75,15 @@ export type { AskGate, AskGateOptions } from "./policy/ask.ts";
 export type { PolicyModeContribution, PolicyModeContributionEvent } from "./policy/mode-provider.ts";
 export {
 	ASK_CHOICES,
+	ASK_DENY_REPO_CHOICE,
+	ASK_DENY_SESSION_CHOICE,
 	ASK_ENTRY,
 	ASK_ONCE_CHOICES,
 	ASK_REPO_CHOICE,
 	allowedKeys,
 	createAskGate,
 	declinedReason,
+	deniedKeys,
 	unanswerableReason,
 } from "./policy/ask.ts";
 export {

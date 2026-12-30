@@ -134,19 +134,23 @@ stops the gate. Project trust controls only whether `.pi/bytefly.json` loads, an
 may only tighten a profile or add ask/deny rules: a trusted project does not disable the gate, and no
 auto mode bypasses it. Write and edit calls are judged by their path's scope, MCP tools by their own
 annotations and schema, and a child session inherits the active profile through its environment
-(session grants stay with the parent). In the TUI an ask names the command or path in its title and
-offers allow once, allow for this session, allow for this repository, or no; a session yes is keyed to
-the concrete target, or to a command digest when the target is unknown, dynamic, hostless or inline
-code, so one yes does not authorize a whole class, and old coarse keys simply ask again. Headless
-runs fail closed and name the rule to add. Pi's own configuration and record files under the agent
+(session answers stay with the parent). In the TUI an ask names the command or path in its title and
+offers allow this turn (allow once for an unclassified call), allow for this session, allow for this
+repository when a rule can name the target, deny for this session, deny for this repository when a
+rule can name the target, or no; a session answer is keyed to the concrete target, or to a command
+digest when the target is unknown, dynamic, hostless or inline code, so one answer does not authorize
+or deny a whole class, and old coarse keys simply ask again. A session answer lives on the branch, a
+repository allow or denial lives in the user document, and both are revocable. Headless runs fail
+closed and name the rule to add. Pi's own configuration and record files under the agent
 directory are ordinary outside paths; only its credential stores (`auth.json`, `mcp-auth.json` and
 WeChat credentials) remain sensitive. `/capability` prints the profile and index,
 `/capability profile workspace|strict|off` changes the session, `/capability explain <command>`
 explains a command without running it and names the deciding atom, session key and selector,
-`/capability grants` lists repository grants (with repository and creation time) and active session
-allowances, and `/capability revoke <id>` removes either with id completion; `on` and `off` remain
+`/capability grants` lists repository grants and denials (with a short id, selector summary,
+repository and creation time) plus active session allowances and denials, and
+`/capability revoke <short-id>` removes any of them with short-id completion; `on` and `off` remain
 compatibility verbs, and `snippets` still answers with a legacy no-op warning although it is no
-longer listed. Malformed rules, grants or profile values are dropped and reported by
+longer listed. Malformed rules, grants, denials or profile values are dropped and reported by
 `/capability status` instead of disappearing silently. Each session's prompt carries the capability
 contract, env, active policy and sandbox status. The `tool-guide` extension is advisory and
 independent of the gate: deferred-tool routing rules are injected while their host guideline cannot
@@ -161,8 +165,8 @@ isolation is needed.
 The `capability` section of `bytefly.json` accepts `profile` (`workspace`, `strict` or `off`), `rules`
 (selectors with `effect`, optional
 `scope`/`origin`/`program`/`package`/`pinned`/`host`/`forced`/`verb`/`privileged`/`path` and `tier`)
-and `grants` (written only to the user document, scoped to a repository, with `ruleId` and
-`createdAt`); the project layer may only tighten a profile or add ask/deny rules. Every other key is a `bytefly.json` section:
+and `grants` / `denials` (written only to the user document, scoped to a repository, with `ruleId`
+and `createdAt`); the project layer may only tighten a profile or add ask/deny rules. Every other key is a `bytefly.json` section:
 `project`, `serve`, `chrome`, `price`, `notify`, `plan`, `todo`, `subagent`, `job`, `file-read`, `code`,
 `memory`, `web-access`, `worktree`, `rewind` and `capability`;
 `/bytefly` opens the settings center, `pi config` lists extensions and skills and switches one,
