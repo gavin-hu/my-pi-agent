@@ -6,6 +6,7 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
+import { insideRepository } from "./probe.ts";
 import type { RunGit } from "./runner.ts";
 
 /** The outcome of an activation attempt; an error names the git failure in one line. */
@@ -54,9 +55,11 @@ export async function ensureBaselineCommit(run: RunGit, cwd: string): Promise<Ac
 	const root = await rootOf(run, cwd);
 	const ignored = await excludePiDir(run, cwd);
 	if (await hasAnyCommit(run, cwd)) return { ok: true, root, committed: false, ignored };
-	const created = await run(["commit", "--allow-empty", "-m", "chore: initialize repository"], { cwd }).catch(
-		() => undefined,
-	);
+	// `--only` with no paths makes the commit from the empty tree, leaving any user-staged files
+	// staged rather than sweeping them into the baseline commit.
+	const created = await run(["commit", "--allow-empty", "--only", "-m", "chore: initialize repository"], {
+		cwd,
+	}).catch(() => undefined);
 	if (created === undefined || created.code !== 0) {
 		return { ok: false, error: `could not create the baseline commit: ${firstLine(created?.stderr, created?.stdout)}` };
 	}
@@ -65,6 +68,9 @@ export async function ensureBaselineCommit(run: RunGit, cwd: string): Promise<Ac
 
 /** Initialize a repository on `main`, ignore `.pi/` privately, and make its baseline commit. */
 export async function initializeRepository(run: RunGit, cwd: string): Promise<ActivationAnswer> {
+	if (insideRepository(cwd)) {
+		return { ok: false, error: "already inside a git repository; nothing was initialized or changed" };
+	}
 	const init = await run(["init"], { cwd }).catch(() => undefined);
 	if (init === undefined || init.code !== 0) {
 		return { ok: false, error: `git init failed: ${firstLine(init?.stderr, init?.stdout)}` };

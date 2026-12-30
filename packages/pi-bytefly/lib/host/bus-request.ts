@@ -138,7 +138,14 @@ export function requestOverBus<T, P>(
 		cancel = (seams.timer ?? boundTimer)(ANSWER_BOUND_MS, () => {
 			settle(request.timedOut?.() ?? request.unclaimed());
 		});
-		pi.events.emit(request.channel, request.payload(respond));
+		try {
+			pi.events.emit(request.channel, request.payload(respond));
+		} catch (error) {
+			if (!claimed) {
+				const failed = request.failed;
+				settle(failed === undefined ? request.unclaimed() : failed(error));
+			}
+		}
 		// A listener claims synchronously or not at all, so a request nothing claimed is one
 		// no extension is listening for.
 		queueMicrotask(() => {

@@ -8,8 +8,9 @@
  * alongside the live providers, so the store's own bound governs only what nobody holds.
  */
 
+import { open, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { readJsonResult, writeJsonAtomic } from "./files.ts";
+import { ensurePrivateDir, FILE_MODE, readJsonResult, writeJsonAtomic } from "./files.ts";
 
 /** The dotfile a store carries beside its artifacts; plan retention ignores dotfiles as plans. */
 export const ARTIFACT_HELD_MARKS_FILE = ".held-artifacts.json";
@@ -52,17 +53,58 @@ export async function readArtifactHeldMarks(dir: string, kind: string): Promise<
 	return new Set(names);
 }
 
+/** How long a marks writer waits for a peer's lock, and how old a lock may be before reclaim. */
+const LOCK_RETRY_MS = 10;
+const LOCK_WAIT_MS = 2_000;
+const LOCK_STALE_MS = 5_000;
+
+/** Serialize one read-modify-write through a sibling lock file, reclaiming a stale lock. */
+async function withMarksLock<T>(path: string, run: () => Promise<T>): Promise<T> {
+	const lock = `${path}.lock`;
+	const deadline = Date.now() + LOCK_WAIT_MS;
+	for (;;) {
+		let handle: Awaited<ReturnType<typeof open>>;
+		try {
+			handle = await open(lock, "wx", FILE_MODE);
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+			try {
+				const info = await stat(lock);
+				if (Date.now() - info.mtimeMs > LOCK_STALE_MS) {
+					await rm(lock, { force: true });
+					continue;
+				}
+			} catch {
+				// The lock vanished between open and stat; retry the acquire.
+			}
+			if (Date.now() >= deadline) throw new Error(`artifact marks at ${path} are locked: ${lock}`);
+			await new Promise((resolve) => setTimeout(resolve, LOCK_RETRY_MS));
+			continue;
+		}
+		try {
+			return await run();
+		} finally {
+			await handle.close().catch(() => undefined);
+			await rm(lock, { force: true }).catch(() => undefined);
+		}
+	}
+}
+
 /**
  * Record the names a facet still holds for `kind`, replacing that kind's list and preserving the
  * others. An empty list clears the kind, so a store whose cards were all archived stops sparing
- * old names; the write is atomic and leaves a reader the old list or the new one.
+ * old names; the read-modify-write is serialized by a sibling lock and the publish is atomic, so
+ * concurrent kinds cannot lose each other's list.
  */
 export async function writeArtifactHeldMarks(dir: string, kind: string, names: Iterable<string>): Promise<void> {
 	const path = artifactMarksPath(dir);
-	const result = readJsonResult(path);
-	const held = result.state === "ok" ? marksByKind(result.value) : {};
-	const next = [...new Set([...names].filter((name) => typeof name === "string" && name !== ""))].sort();
-	if (next.length === 0) delete held[kind];
-	else held[kind] = next;
-	await writeJsonAtomic(path, { v: 1, held });
+	ensurePrivateDir(dir);
+	await withMarksLock(path, async () => {
+		const result = readJsonResult(path);
+		const held = result.state === "ok" ? marksByKind(result.value) : {};
+		const next = [...new Set([...names].filter((name) => typeof name === "string" && name !== ""))].sort();
+		if (next.length === 0) delete held[kind];
+		else held[kind] = next;
+		await writeJsonAtomic(path, { v: 1, held });
+	});
 }

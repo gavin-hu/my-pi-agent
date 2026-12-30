@@ -11,6 +11,8 @@ type ProjectRepoKind = "none" | "unborn" | "repo" | "no-git";
 /** What kind of tree the session stands in, and the branches worth naming. */
 export interface ProjectRepo {
 	kind: ProjectRepoKind;
+	/** Why git could not be read, when `no-git` came from a failed call rather than a missing binary. */
+	reason?: string;
 	root?: string;
 	/** The branch HEAD names, absent outside a repository or on a detached HEAD. */
 	branch?: string;
@@ -100,7 +102,7 @@ export function evaluateReadiness(facts: ProjectFacts, contributed: readonly Rea
 		items.push({
 			id: "git",
 			state: "missing",
-			detail: "git is not installed or not on PATH",
+			detail: git.reason === undefined ? "git is not installed or not on PATH" : `git could not run: ${git.reason}`,
 			action: "git-install",
 		});
 	} else if (git.kind === "none") {

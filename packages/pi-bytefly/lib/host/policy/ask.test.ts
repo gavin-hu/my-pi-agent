@@ -33,16 +33,30 @@ const askable = (key = "memory:add"): Verdict => ({
 /** The door's verdict: nobody has said what this tool is, so it carries no key. */
 const doorVerdict: Verdict = { tier: "ask", why: "`mcp__search` declares itself read-only." };
 
-/** A host that records the entries appended to it, and nothing else. */
-function fakePi(): { pi: ExtensionAPI; entries: Array<{ customType: string; data: unknown }> } {
+/** A host that records the entries appended to it, and lets a case end the turn. */
+function fakePi(): {
+	pi: ExtensionAPI;
+	entries: Array<{ customType: string; data: unknown }>;
+	endTurn: () => Promise<void>;
+} {
 	const entries: Array<{ customType: string; data: unknown }> = [];
+	let turnEnd: (() => unknown) | undefined;
 	const pi = {
 		appendEntry: (customType: string, data: unknown) => {
 			entries.push({ customType, data });
 		},
-		on: () => undefined,
+		on: (name: string, handler: () => unknown) => {
+			if (name === "turn_end") turnEnd = handler;
+			return () => undefined;
+		},
 	} as unknown as ExtensionAPI;
-	return { pi, entries };
+	return {
+		pi,
+		entries,
+		endTurn: async () => {
+			await turnEnd?.();
+		},
+	};
 }
 
 /** A context whose dialog answers with what the case says, and whose branch carries what it says. */
@@ -222,6 +236,65 @@ describe("the ask gate", () => {
 		gate.clear();
 		await gate.allow(ctx, "memory add", askable());
 		expect(asked).toHaveLength(2);
+	});
+
+	test("drops an answer that arrives after the turn ends, and does not leak it into the next turn", async () => {
+		let answer!: (value: string | undefined) => void;
+		const pendingCtx = {
+			hasUI: true,
+			ui: {
+				select: () =>
+					new Promise<string | undefined>((resolve) => {
+						answer = resolve;
+					}),
+			},
+			sessionManager: { getBranch: () => [] },
+		} as unknown as ExtensionContext;
+		const { pi, endTurn } = fakePi();
+		const gate = createAskGate(pi);
+		const first = gate.allow(pendingCtx, "memory add", askable());
+		await endTurn();
+		answer(ASK_CHOICES[0]);
+		expect(await first).toBe(declinedReason(askable().why));
+
+		const { ctx, asked } = answeringCtx(ASK_CHOICES[2]);
+		expect(await gate.allow(ctx, "memory add", askable())).toBe(declinedReason(askable().why));
+		expect(asked).toHaveLength(1);
+	});
+
+	test("clears an in-flight dialog so the next turn asks its own", async () => {
+		let answer!: (value: string | undefined) => void;
+		const oldCtx = {
+			hasUI: true,
+			ui: {
+				select: () =>
+					new Promise<string | undefined>((resolve) => {
+						answer = resolve;
+					}),
+			},
+			sessionManager: { getBranch: () => [] },
+		} as unknown as ExtensionContext;
+		const { pi } = fakePi();
+		const gate = createAskGate(pi);
+		const old = gate.allow(oldCtx, "memory add", askable());
+		gate.clear();
+		const fresh = answeringCtx(ASK_CHOICES[0]);
+		expect(await gate.allow(fresh.ctx, "memory add", askable())).toBeUndefined();
+		expect(fresh.asked).toHaveLength(1);
+		answer(ASK_CHOICES[0]);
+		expect(await old).toBe(declinedReason(askable().why));
+	});
+
+	test("asks separately for concurrent calls whose verdict has no key", async () => {
+		const gate = createAskGate(fakePi().pi);
+		const first = answeringCtx(ASK_ONCE_CHOICES[0]);
+		const second = answeringCtx(ASK_ONCE_CHOICES[0]);
+		await Promise.all([
+			gate.allow(first.ctx, "mcp__search", doorVerdict),
+			gate.allow(second.ctx, "mcp__search", doorVerdict),
+		]);
+		expect(first.asked).toHaveLength(1);
+		expect(second.asked).toHaveLength(1);
 	});
 
 	test("reads only its own entries off a branch, applying a later revocation", () => {

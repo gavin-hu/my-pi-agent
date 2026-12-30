@@ -28,7 +28,16 @@ import {
 	type Mode,
 	type PolicyContribution,
 } from "./policy.ts";
-import { BASH_TOOL, GIT_TOOL, MEMORY_TOOL, READ_DOC_TOOL, SUBAGENT_TOOL, WRITE_TOOL } from "./tool-names.ts";
+import {
+	BASH_TOOL,
+	GIT_TOOL,
+	MEMORY_TOOL,
+	PROJECT_TOOL,
+	READ_DOC_TOOL,
+	SUBAGENT_TOOL,
+	TOOL_SEARCH_TOOL,
+	WRITE_TOOL,
+} from "./tool-names.ts";
 
 /** Minimal action tables a synthetic facet contributes; the real ones live in the team pack. */
 const CARD_TEST_TABLE: Verbs<string> = {
@@ -81,6 +90,10 @@ describe("the effect table", () => {
 		expect(effectOf("unknown")).toBeUndefined();
 		expect(EFFECTS[READ_DOC_TOOL]?.class).toBe("none");
 		expect(isClassified(BASH_TOOL)).toBe(true);
+		expect(effectOf(PROJECT_TOOL)).toBe("tree");
+		expect(effectOf(TOOL_SEARCH_TOOL)).toBe("none");
+		expect(isClassified(PROJECT_TOOL)).toBe(true);
+		expect(isClassified(TOOL_SEARCH_TOOL)).toBe(true);
 		expect(isClassified("unknown")).toBe(false);
 	});
 
@@ -226,6 +239,22 @@ describe("the mode stack", () => {
 			{ name: "refuse", tiers: { process: "deny" }, hatch: "STOP" },
 		]);
 		expect(tighter.verdict(BASH_TOOL)).toMatchObject({ tier: "deny", why: expect.stringContaining("STOP") });
+	});
+
+	test("carries the pinning mode's hatch and prefix when a pin refuses a call", () => {
+		const first: Mode = { name: "first", tiers: { none: "allow" }, hatch: "FIRST HATCH" };
+		const pinning: Mode = {
+			name: "pinning",
+			tiers: { none: "allow" },
+			hatch: "PIN HATCH",
+			prefix: "PIN: ",
+			pin: () => "pinned refusal",
+		};
+		expect(stack([first, pinning]).verdict("read")).toEqual({
+			tier: "deny",
+			why: "pinned refusal PIN HATCH",
+			prefix: "PIN: ",
+		});
 	});
 
 	test("reads the cached contribution table synchronously", () => {

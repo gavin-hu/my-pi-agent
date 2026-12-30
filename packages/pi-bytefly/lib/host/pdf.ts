@@ -63,20 +63,34 @@ function pdfExtractorFromModule(module: unknown): PdfExtractor {
 	return async (bytes) => pdfTextFromResult(await extractText(bytes, { mergePages: true }));
 }
 
+/** Whether an import failure is the package itself being absent, not a broken installation. */
+function missingUnpdf(error: unknown): boolean {
+	if (typeof error !== "object" || error === null) return false;
+	const code = (error as { code?: unknown }).code;
+	if (code !== "ERR_MODULE_NOT_FOUND" && code !== "MODULE_NOT_FOUND") return false;
+	const message = error instanceof Error ? error.message : String(error);
+	return /['"]unpdf['"]/.test(message) || /\bunpdf\b/.test(message);
+}
+
 /** Load `unpdf` lazily, or throw {@link PdfUnavailableError} with install guidance. */
-async function loadPdfExtractor(): Promise<PdfExtractor> {
+async function loadPdfExtractor(load: () => Promise<unknown> = () => import("unpdf")): Promise<PdfExtractor> {
 	let module: unknown;
 	try {
-		module = await import("unpdf");
-	} catch {
-		throw new PdfUnavailableError(pdfGuidance());
+		module = await load();
+	} catch (error) {
+		if (missingUnpdf(error)) throw new PdfUnavailableError(pdfGuidance());
+		throw error;
 	}
 	return pdfExtractorFromModule(module);
 }
 
 /** Extract merged page text from PDF bytes, using `extractor` when given. */
-export async function extractPdfText(bytes: Uint8Array, extractor?: PdfExtractor): Promise<string> {
+export async function extractPdfText(
+	bytes: Uint8Array,
+	extractor?: PdfExtractor,
+	load?: () => Promise<unknown>,
+): Promise<string> {
 	if (extractor) return extractor(bytes);
-	const loaded = await loadPdfExtractor();
+	const loaded = await loadPdfExtractor(load);
 	return loaded(bytes);
 }

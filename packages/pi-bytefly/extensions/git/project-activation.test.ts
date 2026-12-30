@@ -132,7 +132,7 @@ function repoExec(calls: string[][], committed: boolean) {
 		if (joined === "rev-parse --path-format=absolute --git-common-dir") return ok(`${join(dir, ".git")}\n`);
 		if (joined === "rev-parse --git-path info/exclude") return ok(`${join(dir, ".git", "info", "exclude")}\n`);
 		if (joined === "rev-parse --verify --quiet HEAD") return committed ? ok("abc\n") : { stderr: "no head", code: 1 };
-		if (joined === "commit --allow-empty -m chore: initialize repository") return ok();
+		if (joined === "commit --allow-empty --only -m chore: initialize repository") return ok();
 		return { stderr: "fatal", code: 1 };
 	};
 }

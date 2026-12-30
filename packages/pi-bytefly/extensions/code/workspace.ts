@@ -106,8 +106,9 @@ export function hasIndexAt(root: string, options: CodegraphLayoutOptions = {}): 
 export function linkedWorktreeRoot(path: string): string | undefined {
 	let dir = resolve(path);
 	for (;;) {
-		if (linkedWorktreeCheckout(dir) !== undefined) return dir;
-		if (existsSync(join(dir, ".git"))) return undefined;
+		if (existsSync(join(dir, ".git"))) {
+			return linkedWorktreeCheckout(dir) === undefined ? undefined : dir;
+		}
 		const parent = dirname(dir);
 		if (parent === dir) return undefined;
 		dir = parent;

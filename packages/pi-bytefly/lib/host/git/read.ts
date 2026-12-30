@@ -10,6 +10,7 @@
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { messageOf } from "../../base/errors.ts";
 import { gitOnPath, insideRepository } from "./probe.ts";
 import { createExecRunner, runGitOrThrow, type RunGit } from "./runner.ts";
 
@@ -222,11 +223,26 @@ export async function resolvedByMerge(
 	return moved.sort();
 }
 
+/** The path on one `diff --git a/... b/...` header, with `--no-renames` the two halves are equal. */
+function diffHeaderPath(line: string): string | undefined {
+	const prefix = "diff --git a/";
+	if (!line.startsWith(prefix)) return undefined;
+	const rest = line.slice(prefix.length);
+	const half = (rest.length - 3) / 2;
+	if (Number.isInteger(half) && rest.slice(half, half + 3) === " b/" && rest.slice(0, half) === rest.slice(half + 3))
+		return rest.slice(0, half);
+	const separator = rest.indexOf(" b/");
+	return separator < 0 ? rest : rest.slice(0, separator);
+}
+
 /**
  * The lines a diff changed, per file: what a merge has to reproduce to count as that change.
  *
  * `-U0` keeps context out, so two diffs of the same change compare equal wherever the lines sit.
- * A mode change is a changed line of its own; the headers that describe the diff are not.
+ * A mode change is a changed line of its own; the headers that describe the diff are not. A binary
+ * file's new blob id is recorded as one marker, so two different binary resolutions cannot compare
+ * equal as two empty line lists. External diff and textconv drivers stay off: a repository's
+ * attributes must not run a program for a read-only proof.
  */
 async function changedLines(
 	runGit: RunGit,
@@ -235,18 +251,42 @@ async function changedLines(
 	to: string,
 ): Promise<Map<string, string[]> | undefined> {
 	// The unquoted spelling, so a file name is one name: `core.quotePath` would hand back `"a/x"`.
-	const result = await runGit(["-c", "core.quotePath=false", "diff", "-U0", "--no-color", from, to], { cwd });
+	const result = await runGit(
+		[
+			"-c",
+			"core.quotePath=false",
+			"diff",
+			"-U0",
+			"--no-color",
+			"--no-ext-diff",
+			"--no-textconv",
+			"--no-renames",
+			"--full-index",
+			from,
+			to,
+		],
+		{ cwd },
+	);
 	if (result.code !== 0) return undefined;
 	const changed = new Map<string, string[]>();
 	let path: string | undefined;
+	let newBlob: string | undefined;
 	for (const line of result.stdout.split("\n")) {
-		if (line.startsWith("diff --git a/")) {
-			// One path, twice, for an edit; a rename reads as a delete and an add, which refuses.
-			path = line.slice("diff --git a/".length).split(" b/")[0];
-			changed.set(path, []);
+		if (line.startsWith("diff --git ")) {
+			path = diffHeaderPath(line);
+			newBlob = undefined;
+			if (path !== undefined) changed.set(path, []);
 			continue;
 		}
 		if (path === undefined) continue;
+		if (line.startsWith("index ")) {
+			newBlob = /^index\s+[0-9a-f]+\.\.([0-9a-f]+)/.exec(line)?.[1];
+			continue;
+		}
+		if (line.startsWith("Binary files ")) {
+			changed.get(path)?.push(`binary:${newBlob ?? line}`);
+			continue;
+		}
 		if (/^(new file mode|deleted file mode|old mode|new mode)/.test(line)) changed.get(path)?.push(line);
 		else if (line.startsWith("+") || line.startsWith("-")) changed.get(path)?.push(line);
 	}
@@ -400,6 +440,8 @@ export type RepoStateKind = "none" | "unborn" | "repo" | "no-git";
 /** The repository facts a tool, a hint or a capability line branches on. */
 export interface RepoState {
 	kind: RepoStateKind;
+	/** Why git could not be read, when `no-git` came from a failed call rather than a missing binary. */
+	reason?: string;
 	/** The checkout's root; absent when the directory is outside a repository. */
 	root?: string;
 	/** The branch HEAD names, absent when detached or outside a repository. */
@@ -449,8 +491,8 @@ export async function repoStateFor(
 	if (!insideRepository(cwd)) return { kind: "none" };
 	try {
 		return await repoState(createExecRunner(pi), cwd);
-	} catch {
-		return { kind: "no-git" };
+	} catch (error) {
+		return { kind: "no-git", reason: messageOf(error) };
 	}
 }
 
@@ -473,10 +515,13 @@ export async function tracking(runGit: RunGit, cwd: string): Promise<Tracking | 
 	// number is what it has that HEAD does not — `behind` — and the second is `ahead`.
 	const counts = await readQuietly(runGit, cwd, ["rev-list", "--left-right", "--count", "@{upstream}...HEAD"]);
 	if (counts === undefined) return undefined;
-	const [behind = "", ahead = ""] = counts.split(/\s+/);
-	const distance = { ahead: Number(ahead), behind: Number(behind) };
-	// A git that answered with something other than two numbers is a read this build cannot use.
-	return Number.isFinite(distance.ahead) && Number.isFinite(distance.behind) ? distance : undefined;
+	const parts = counts.split(/\s+/);
+	const [behind, ahead] = parts;
+	// A git that answered with something other than two counts is a read this build cannot use —
+	// `Number("")` is 0, so an absent field would otherwise pass as a real count.
+	if (parts.length !== 2 || behind === undefined || ahead === undefined) return undefined;
+	if (!/^\d+$/.test(behind) || !/^\d+$/.test(ahead)) return undefined;
+	return { ahead: Number(ahead), behind: Number(behind) };
 }
 
 export interface DefaultBranchOptions {

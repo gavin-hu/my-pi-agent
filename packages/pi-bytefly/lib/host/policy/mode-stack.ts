@@ -208,7 +208,12 @@ export function stack(modes: readonly Mode[], options: { tools?: ToolLookup; tab
 	const verdictOf = (toolName: string, input: unknown): Verdict => {
 		for (const mode of modes) {
 			const refusal = mode.pin?.(toolName, input, toolOf(toolName));
-			if (refusal !== undefined) return { tier: "deny", why: hatched(modes[0] ?? mode, refusal) };
+			if (refusal !== undefined)
+				return {
+					tier: "deny",
+					why: hatched(mode, refusal),
+					...(mode.prefix === undefined ? {} : { prefix: mode.prefix }),
+				};
 		}
 		let best: { verdict: Verdict; mode: Mode } | undefined;
 		for (const mode of modes) {

@@ -118,11 +118,20 @@ export function createAskGate(pi: ExtensionAPI, options: AskGateOptions = {}): A
 	const turn = new Map<string, boolean>();
 	/** The ask in flight per key, so a batch of parallel calls of one kind gets one dialog. */
 	const inflight = new Map<string, Promise<string | undefined>>();
+	/** Bumped by clear/turn_end, so a dialog that outlives its turn cannot answer into the next one. */
+	let epoch = 0;
 	const title = options.title ?? ((call: string): string => `Allow ${call}?`);
+
+	const clear = (): void => {
+		epoch += 1;
+		turn.clear();
+		inflight.clear();
+	};
 
 	/** One dialog, and the answers it can become. */
 	const dialog = async (ctx: ExtensionContext, call: string, verdict: Verdict, key: string | undefined) => {
 		if (!ctx.hasUI) return unanswerableReason(verdict.why);
+		const mine = epoch;
 		const repo = options.repository;
 		const repoLabel = typeof repo?.label === "function" ? repo.label(verdict) : (repo?.label ?? ASK_REPO_CHOICE);
 		const offersRepo = key !== undefined && repo !== undefined && verdict.selector !== undefined;
@@ -141,6 +150,9 @@ export function createAskGate(pi: ExtensionAPI, options: AskGateOptions = {}): A
 			ASK_CHOICES[2],
 		];
 		const answer = await ctx.ui.select(title(call, verdict), choices);
+		// The turn that asked (or the mode that owned the gate) ended while the dialog was open:
+		// neither its yes nor its no may leak into the next turn.
+		if (mine !== epoch) return declinedReason(verdict.why);
 		if (answer === onceChoice) {
 			if (key !== undefined) turn.set(key, true);
 			return undefined;
@@ -158,7 +170,11 @@ export function createAskGate(pi: ExtensionAPI, options: AskGateOptions = {}): A
 			} catch {
 				allowed = false;
 			}
-			if (allowed === false) return declinedReason(verdict.why);
+			if (mine !== epoch) return declinedReason(verdict.why);
+			if (allowed === false) {
+				if (key !== undefined) turn.set(key, false);
+				return declinedReason(verdict.why);
+			}
 			turn.set(key, true);
 			return undefined;
 		}
@@ -202,19 +218,19 @@ export function createAskGate(pi: ExtensionAPI, options: AskGateOptions = {}): A
 			if (pending !== undefined) return pending;
 		}
 		const asking = dialog(ctx, call, verdict, key);
-		const slot = key ?? call;
-		inflight.set(slot, asking);
+		if (key === undefined) return asking;
+		inflight.set(key, asking);
 		try {
 			return await asking;
 		} finally {
-			inflight.delete(slot);
+			if (inflight.get(key) === asking) inflight.delete(key);
 		}
 	};
 
 	// A turn's answers are its own: the next one asks again unless the person said "for this session".
 	pi.on("turn_end", async () => {
-		turn.clear();
+		clear();
 	});
 
-	return { allow, clear: () => turn.clear() };
+	return { allow, clear };
 }

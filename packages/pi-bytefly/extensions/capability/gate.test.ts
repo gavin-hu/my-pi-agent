@@ -65,6 +65,7 @@ const ALL_TOOLS = [
 	"worktree",
 	"tool_search",
 	"memory",
+	"project",
 ].map((name) => ({ name }));
 
 const tempDir = mkdtempSync(join(tmpdir(), "bytefly-capability-gate-"));
@@ -175,6 +176,13 @@ function harness(select?: (title: string, choices: string[]) => Promise<string |
 const bash = (command: string) => ({ toolName: "bash", input: { command } });
 
 describe("the tool_call gate", () => {
+	test("allows the host search and project activation tools in the default workspace profile", async () => {
+		const gate = harness();
+		expect(await gate.call({ toolName: "tool_search", input: { query: "project" } })).toBeUndefined();
+		expect(await gate.call({ toolName: "project", input: { action: "git" } })).toBeUndefined();
+		expect(await gate.call({ toolName: "project", input: { action: "verify" } })).toBeUndefined();
+	});
+
 	test("allows ordinary development commands and their workspace effects", async () => {
 		const gate = harness();
 		for (const command of [

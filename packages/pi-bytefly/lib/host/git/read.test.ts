@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { gitOnPath, hasGitPointerFile, insideRepository } from "./probe.ts";
-import { repoRoot, repoState, repoStateFor } from "./read.ts";
+import { repoRoot, repoState, repoStateFor, resolvedByMerge, tracking } from "./read.ts";
 import type { RunGit } from "./runner.ts";
 
 describe("insideRepository", () => {
@@ -303,9 +303,68 @@ describe("repoStateFor", () => {
 		expect(fake.calls()).toBe(0);
 	});
 
-	test("reports no-git when the runner fails instead of claiming unborn", async () => {
+	test("reports no-git with the reason when the runner fails instead of claiming unborn", async () => {
 		mkdirSync(join(dir, ".git"));
 		const fake = piSpy({ throwOnExec: true });
-		expect(await repoStateFor(fake.pi, dir, { gitAvailable: () => true })).toEqual({ kind: "no-git" });
+		expect(await repoStateFor(fake.pi, dir, { gitAvailable: () => true })).toEqual({
+			kind: "no-git",
+			reason: "spawn git ENOENT",
+		});
+	});
+});
+
+describe("tracking", () => {
+	const result =
+		(stdout: string): RunGit =>
+		async () => ({ stdout, stderr: "", code: 0 });
+
+	test("reads two non-negative counts in behind/ahead order", async () => {
+		expect(await tracking(result("3\t2\n"), ".")).toEqual({ behind: 3, ahead: 2 });
+	});
+
+	test("returns undefined for a missing side or a non-numeric answer", async () => {
+		expect(await tracking(result("3\n"), ".")).toBeUndefined();
+		expect(await tracking(result("3\t\n"), ".")).toBeUndefined();
+		expect(await tracking(result("a\t2\n"), ".")).toBeUndefined();
+	});
+});
+
+describe("resolvedByMerge", () => {
+	function runner(diffOutputs: { own: string; landed: string }, calls: string[][] = []): RunGit {
+		return async (args) => {
+			calls.push(args);
+			if (args.includes("merge-base")) return { stdout: "base\n", stderr: "", code: 0 };
+			if (args.includes("diff")) {
+				const to = args.at(-1);
+				return { stdout: to === "reviewed" ? diffOutputs.own : diffOutputs.landed, stderr: "", code: 0 };
+			}
+			return { stdout: "", stderr: "", code: 0 };
+		};
+	}
+
+	test("flags a merge resolution that changed a binary file's content", async () => {
+		const own =
+			"diff --git a/logo.png b/logo.png\nindex 1111..aaaa 100644\nBinary files a/logo.png and b/logo.png differ\n";
+		const landed =
+			"diff --git a/logo.png b/logo.png\nindex 1111..bbbb 100644\nBinary files a/logo.png and b/logo.png differ\n";
+		expect(await resolvedByMerge(runner({ own, landed }), ".", "reviewed", "merged")).toEqual(["logo.png"]);
+	});
+
+	test("keeps an identical binary change and a path containing b/ matched", async () => {
+		const binary =
+			"diff --git a/logo.png b/logo.png\nindex 1111..aaaa 100644\nBinary files a/logo.png and b/logo.png differ\n";
+		expect(await resolvedByMerge(runner({ own: binary, landed: binary }), ".", "reviewed", "merged")).toEqual([]);
+		const path = "diff --git a/foo b/bar b/foo b/bar\nindex 1111..aaaa 100644\n+same\n";
+		expect(await resolvedByMerge(runner({ own: path, landed: path }), ".", "reviewed", "merged")).toEqual([]);
+	});
+
+	test("keeps external diff helpers, textconv and renames out of the proof read", async () => {
+		const calls: string[][] = [];
+		await resolvedByMerge(runner({ own: "", landed: "" }, calls), ".", "reviewed", "merged");
+		const diff = calls.find((args) => args.includes("diff"));
+		expect(diff).toContain("--no-ext-diff");
+		expect(diff).toContain("--no-textconv");
+		expect(diff).toContain("--no-renames");
+		expect(diff).toContain("--full-index");
 	});
 });

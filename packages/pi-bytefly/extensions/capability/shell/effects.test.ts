@@ -103,6 +103,18 @@ describe("the shell effect walker", () => {
 		});
 	});
 
+	test("analyzes unquoted heredoc substitutions and ignores quoted heredoc markers", () => {
+		const substituted = effectsOf("cat <<EOF\n$(rm -rf /)\nEOF", options);
+		expect(substituted).toContainEqual({ kind: "fs.delete", path: "/", scope: "outside" });
+		const quoted = effectsOf('echo "<<EOF"\nnpx pkg\n', options);
+		expect(quoted).toContainEqual({
+			kind: "package.run",
+			program: "npx",
+			spec: "pkg",
+			pinned: false,
+		});
+	});
+
 	test("keeps privilege and remote wrappers on the inner process", () => {
 		expect(effectsOf("sudo -u root bun test", options)).toContainEqual({
 			kind: "process.exec",
