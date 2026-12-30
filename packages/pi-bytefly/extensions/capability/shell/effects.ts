@@ -1,14 +1,16 @@
 /**
- * What a shell command touches, as effects rather than command families.
+ * What a shell command touches, as visible effects rather than command families.
  *
  * The grammar is `lib/host/shell.ts`'s; this walker turns its segments, wrappers, pipes, redirections
- * and application names into effect atoms a policy can judge. Wrappers are transparent, inline code is
- * ordinary process execution, scripts are classified by where they live, and anything the walker
- * cannot classify becomes `unknown` instead of an implicit allow. PowerShell and cmd are not guessed
- * at: a non-empty command there is `unknown`, which the profile asks about.
+ * and application names into effect atoms a policy can judge: file paths with their scope, network
+ * exchanges, git remote and destructive verbs, elevated privilege, and `unknown` for what it cannot
+ * classify. Code provenance is not judged — inline code and scripts run with their effects visible
+ * only where a path or redirection is written, and anything the walker cannot classify becomes
+ * `unknown` instead of an implicit allow. PowerShell and cmd are not guessed at: a non-empty command
+ * there is `unknown`, which the policy asks about.
  *
- * Value-only and free of I/O: path scope and script existence arrive through `EffectOptions`, so a
- * fixture table answers them without a filesystem.
+ * Value-only and free of I/O: path scope arrives through `EffectOptions`, so a fixture table answers
+ * it without a filesystem.
  */
 
 import { posix } from "node:path";
@@ -17,7 +19,6 @@ import {
 	atomLabel,
 	type EffectAtom,
 	type PathScope,
-	type ProcessOrigin,
 	type UnknownMarker,
 	type UnknownSink,
 } from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
@@ -32,7 +33,6 @@ import {
 	stripHeredocs,
 	unwrapShellCommand,
 	wordsOf,
-	type ShellSegment,
 } from "@gavin-hu/pi-bytefly/lib/host/shell.ts";
 import { looksLikePath } from "./scope.ts";
 
@@ -40,36 +40,9 @@ import { looksLikePath } from "./scope.ts";
 export interface EffectOptions {
 	/** Which surface a path lands on; defaults by path shape. */
 	scope?: (path: string) => PathScope;
-	/** Whether an interpreter's script path is a file in the workspace. */
-	exists?: (path: string) => boolean;
-	/** Whether a script path is a file elsewhere in the repository checkout or a sibling worktree. */
-	repoExists?: (path: string) => boolean;
 	/** Which shell speaks the command; defaults to POSIX. */
 	shell?: ShellFlavor;
 }
-
-/** Flags that hand an interpreter a program on its command line. */
-const CODE_FLAGS: Record<string, readonly string[]> = {
-	node: ["-e", "--eval", "-p", "--print"],
-	nodejs: ["-e", "--eval", "-p", "--print"],
-	bun: ["-e", "--eval", "-p"],
-	deno: ["-e", "eval"],
-	python: ["-c"],
-	python2: ["-c"],
-	python3: ["-c"],
-	ruby: ["-e"],
-	perl: ["-e", "-E"],
-	php: ["-r"],
-	lua: ["-e"],
-	luajit: ["-e"],
-	osascript: ["-e"],
-};
-
-/** Interpreters whose flags bundle, so `perl -ne` carries code the way `-e` does. */
-const BUNDLED = new Set(["perl", "perl5", "ruby"]);
-
-/** Reads where the program arrives on stdin. */
-const STDIN = new Set(["-", "/dev/stdin"]);
 
 /** Editors that change their target instead of streaming a result, and the flag that says so. */
 const IN_PLACE: Record<string, RegExp> = {
@@ -114,34 +87,6 @@ const RESERVED_WORDS = new Set([
 	"!",
 ]);
 
-/** Runners that fetch a package and run it, which is only safe once the package is pinned. */
-const RUNNERS = new Set(["npx", "bunx", "uvx", "pipx"]);
-
-/** Package-manager subcommands that run an unnamed package the same way. */
-const RUNNER_SUBCOMMANDS = new Set(["x", "dlx"]);
-
-/** `bun`'s own verbs, so `bun test` is not read as a script named `test`. */
-const BUN_SUBCOMMANDS = new Set([
-	"add",
-	"audit",
-	"build",
-	"create",
-	"exec",
-	"init",
-	"install",
-	"link",
-	"outdated",
-	"pm",
-	"remove",
-	"run",
-	"test",
-	"unlink",
-	"update",
-	"upgrade",
-	"why",
-	"x",
-]);
-
 /** Programs whose non-flag operands are files read. */
 const READERS = new Set([
 	"cat",
@@ -163,51 +108,12 @@ const READERS = new Set([
 	"rg",
 ]);
 
-/** Recursive walkers, and the flags that bound where they descend. */
-const WALKERS: Record<string, readonly string[]> = {
-	find: ["-maxdepth", "-xdev"],
-	du: ["-d", "--max-depth", "-x", "--one-file-system"],
-};
-
-/** Walkers that descend only when a flag says so — `ls -R`, `grep -r` — and the flag that says it. */
-const RECURSIVE: Record<string, RegExp> = {
-	ls: /^(?:-[a-zA-Z]*R[a-zA-Z]*|--recursive)$/,
-	grep: /^(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive|--dereference-recursive)$/,
-	rg: /^(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)$/,
-};
-
-/** Roots every volume starts at: `/` itself, the mount point, and a home named whole. */
-const WHOLE_DISK = new Set(["/", "/Volumes", "~", "~/", "$HOME", "$HOME/", "${HOME}", "${HOME}/"]);
-
-/** A home named by its one directory: `/Users/gavin`, `/home/u`, either with a trailing slash. */
-const HOME_ROOT = /^\/(?:Users|home)\/[^/]+\/?$/;
-
 /** Redirection targets that are not files. */
 const DEVICES = new Set(["/dev/null", "/dev/stdout", "/dev/stderr", "nul", "1", "2", "&1", "&2"]);
 
 /** Flags that take the next word with them, for wrappers read before the real command. */
 const TIMEOUT_VALUE_FLAGS = new Set(["-k", "--kill-after", "-s", "--signal"]);
 const XARGS_VALUE_FLAGS = new Set(["-I", "-n", "-P", "-d", "-L", "-s", "-E", "-a", "-e"]);
-const SSH_VALUE_FLAGS = new Set([
-	"-p",
-	"-i",
-	"-l",
-	"-o",
-	"-F",
-	"-J",
-	"-L",
-	"-R",
-	"-D",
-	"-W",
-	"-b",
-	"-c",
-	"-m",
-	"-O",
-	"-Q",
-	"-S",
-	"-w",
-	"-e",
-]);
 
 /** Per-command flags whose value is not a path operand. */
 const SED_VALUE_FLAGS = new Set(["-e", "--expression", "-f", "--file"]);
@@ -325,18 +231,15 @@ function addPath(
 	atoms.push({ kind, path: resolved, scope: scopeFor(options, resolved) });
 }
 
-/** Wrapper flags read before the command: whether it escalates privilege or reaches another machine. */
-function leadingWrappers(text: string): { privileged: boolean; remote: boolean } {
+/** Whether a wrapper chain escalates privilege before the command it runs. */
+function leadingPrivilege(text: string): boolean {
 	const words = wordsOf(text);
 	let index = 0;
-	let privileged = false;
-	let remote = false;
 	while (index < words.length) {
 		const name = bare(words[index] ?? "");
 		if (SHELL_INTERPRETERS.has(name)) break;
-		if (SHELL_WRAPPERS.has(name) || name === "timeout" || name === "xargs" || name === "ssh") {
-			if (name === "sudo" || name === "doas") privileged = true;
-			if (name === "ssh") remote = true;
+		if (SHELL_WRAPPERS.has(name) || name === "timeout" || name === "xargs") {
+			let privileged = name === "sudo" || name === "doas";
 			index += 1;
 			while (index < words.length) {
 				const word = words[index] ?? "";
@@ -345,10 +248,6 @@ function leadingWrappers(text: string): { privileged: boolean; remote: boolean }
 					continue;
 				}
 				if (name === "xargs" && XARGS_VALUE_FLAGS.has(word)) {
-					index += 2;
-					continue;
-				}
-				if (name === "ssh" && SSH_VALUE_FLAGS.has(word)) {
 					index += 2;
 					continue;
 				}
@@ -363,26 +262,12 @@ function leadingWrappers(text: string): { privileged: boolean; remote: boolean }
 				break;
 			}
 			if (name === "timeout") index += 1;
-			if (name === "ssh" && index < words.length) index += 1;
+			if (privileged) return true;
 			continue;
 		}
 		break;
 	}
-	return { privileged, remote };
-}
-
-/** Carry a wrapper's privilege or remote context onto the inner call's process effects. */
-function decorate(atoms: readonly EffectAtom[], context: { privileged: boolean; remote: boolean }): EffectAtom[] {
-	if (!context.privileged && !context.remote) return [...atoms];
-	return atoms.map((atom) => {
-		if (atom.kind !== "process.exec") return atom;
-		const origin = context.remote ? "external" : atom.origin;
-		return {
-			...atom,
-			...(origin === atom.origin ? {} : { origin }),
-			...(context.privileged ? { privileged: true } : {}),
-		};
-	});
+	return false;
 }
 
 /** Split one command into effect atoms. */
@@ -390,9 +275,7 @@ export function effectsOf(command: string, options: EffectOptions = {}): readonl
 	const flavor = options.shell ?? "posix";
 	if (command.trim() === "") return [];
 	if (flavor !== "posix") return [{ kind: "unknown", why: `${flavor} commands are not classified yet.` }];
-	const atoms = dedupe(
-		collect(command, options, 0, { privileged: false, remote: false, remoteContent: false, cwd: "." }),
-	);
+	const atoms = dedupe(collect(command, options, 0, { privileged: false, cwd: "." }));
 	return atoms.length === 0 ? [] : atoms;
 }
 
@@ -403,20 +286,11 @@ export function effectsOfPowerShell(command: string, options: EffectOptions = {}
 
 interface Context {
 	privileged: boolean;
-	remote: boolean;
-	remoteContent: boolean;
 	cwd: string | undefined;
-}
-
-interface SegmentContext extends Context {
-	segmentText: string;
-	pipedIn: boolean;
 	depth: number;
 }
 
-type DynamicMarker = UnknownMarker;
-
-const DYNAMIC_WHY: Readonly<Record<DynamicMarker, string>> = {
+const DYNAMIC_WHY: Readonly<Record<UnknownMarker, string>> = {
 	variable: "The command uses an unexpanded variable.",
 	substitution: "The command contains command substitution.",
 	glob: "The command contains a glob pattern.",
@@ -424,8 +298,8 @@ const DYNAMIC_WHY: Readonly<Record<DynamicMarker, string>> = {
 };
 
 /** Dynamic shell syntax that the walker cannot resolve statically, read quote-aware. */
-function dynamicMarkers(segment: string): Set<DynamicMarker> {
-	const markers = new Set<DynamicMarker>();
+function dynamicMarkers(segment: string): Set<UnknownMarker> {
+	const markers = new Set<UnknownMarker>();
 	let quote: "'" | '"' | null = null;
 	let wordStart = true;
 	const variable = (at: number): number => {
@@ -568,7 +442,7 @@ function collect(command: string, options: EffectOptions, depth: number, context
 	const segments = splitShellSegments(stripHeredocs(command));
 	let cwd = context.cwd;
 	for (const [index, segment] of segments.entries()) {
-		const current: Context = { ...context, cwd };
+		const current: Context = { ...context, cwd, depth };
 		const bodies = nestedShellBodies(segment.text);
 		for (const body of bodies) atoms.push(...collect(body, options, depth + 1, current));
 		const markers = dynamicMarkers(segment.text);
@@ -591,28 +465,16 @@ function collect(command: string, options: EffectOptions, depth: number, context
 			);
 		}
 		if (cleaned !== "") {
-			const pipedFromFetch =
-				index > 0 && segments[index - 1]?.after === "|" && isFetchSegment(segments[index - 1] as ShellSegment);
-			const pipedIn = index > 0 && segments[index - 1]?.after === "|";
-			const wrapper = leadingWrappers(cleaned);
 			const inherited: Context = {
-				privileged: context.privileged || wrapper.privileged,
-				remote: context.remote || wrapper.remote,
-				remoteContent: context.remoteContent || pipedFromFetch,
+				privileged: context.privileged || leadingPrivilege(cleaned),
 				cwd,
+				depth,
 			};
 			const opened = unwrapShellCommand(cleaned);
 			if (opened !== undefined) {
-				atoms.push(...decorate(collect(opened, options, depth + 1, inherited), inherited));
+				atoms.push(...collect(opened, options, depth + 1, inherited));
 			} else {
-				atoms.push(
-					...classify(cleaned, options, {
-						...inherited,
-						segmentText: segment.text,
-						pipedIn,
-						depth,
-					}),
-				);
+				atoms.push(...classify(cleaned, options, inherited));
 			}
 			if (head === "cd") cwd = nextCwd(cwd, words.slice(1), dynamic);
 		}
@@ -621,6 +483,7 @@ function collect(command: string, options: EffectOptions, depth: number, context
 			const nextHead = next === undefined ? undefined : bare(wordsOf(normalizeShellSegment(next.text))[0] ?? "");
 			const pipesToInterpreter = segment.after === "|" && nextHead !== undefined && SHELL_INTERPRETERS.has(nextHead);
 			const sink = pipesToInterpreter ? "pipe" : sinkOf(atoms.slice(segmentStart));
+			if (sink === undefined) continue;
 			for (const marker of markers) {
 				if (marker === "substitution" && bodies.length > 0) continue;
 				atoms.push({
@@ -629,7 +492,7 @@ function collect(command: string, options: EffectOptions, depth: number, context
 					marker,
 					...(name === "" ? {} : { program: name }),
 					...(verb === undefined ? {} : { verb }),
-					...(sink === undefined ? {} : { sink }),
+					sink,
 				});
 			}
 		}
@@ -637,15 +500,8 @@ function collect(command: string, options: EffectOptions, depth: number, context
 	return atoms;
 }
 
-/** Whether the previous segment was a network fetcher. */
-function isFetchSegment(segment: ShellSegment): boolean {
-	const words = wordsOf(normalizeShellSegment(segment.text));
-	const head = words[0];
-	return head !== undefined && FETCHERS.has(bare(head));
-}
-
 /** Read one command after wrappers, by program and arguments. */
-function classify(text: string, options: EffectOptions, context: SegmentContext): EffectAtom[] {
+function classify(text: string, options: EffectOptions, context: Context): EffectAtom[] {
 	const words = wordsOf(text);
 	const head = words[0];
 	if (head === undefined) return [];
@@ -654,11 +510,10 @@ function classify(text: string, options: EffectOptions, context: SegmentContext)
 	const args = words.slice(1);
 	const verb = verbOf(name, args);
 	const atoms: EffectAtom[] = [];
-	const exec = (origin: ProcessOrigin = "program"): void => {
+	const exec = (): void => {
 		atoms.push({
 			kind: "process.exec",
 			program: name,
-			origin,
 			...(context.privileged ? { privileged: true } : {}),
 		});
 	};
@@ -684,15 +539,8 @@ function classify(text: string, options: EffectOptions, context: SegmentContext)
 				...(subcommand === "push" && gitForced(args) ? { forced: true } : {}),
 			});
 		}
-		const verb = destructiveGitVerb(subcommand, invocation.rest);
-		if (verb !== undefined) atoms.push({ kind: "git.destructive", verb });
-		exec();
-		return atoms;
-	}
-
-	if (isPackageRunner(name, args)) {
-		const spec = packageSpec(name, args);
-		if (spec !== undefined) atoms.push({ kind: "package.run", program: name, spec, pinned: pinned(spec) });
+		const destructive = destructiveGitVerb(subcommand, invocation.rest);
+		if (destructive !== undefined) atoms.push({ kind: "git.destructive", verb: destructive });
 		exec();
 		return atoms;
 	}
@@ -733,9 +581,8 @@ function classify(text: string, options: EffectOptions, context: SegmentContext)
 			atoms.push(
 				...collect(body, options, context.depth + 1, {
 					privileged: context.privileged,
-					remote: context.remote,
-					remoteContent: context.remoteContent,
 					cwd: context.cwd,
+					depth: context.depth + 1,
 				}),
 			);
 		}
@@ -767,106 +614,14 @@ function classify(text: string, options: EffectOptions, context: SegmentContext)
 		return atoms;
 	}
 
-	if (isWalk(name, args)) atoms.push({ kind: "resource.walk", root: "disk" });
-
 	if (READERS.has(name)) {
 		for (const path of readPaths(name, args)) addPath(atoms, "fs.read", path, options, context.cwd, name, verb);
 		exec();
 		return atoms;
 	}
 
-	if (name === "bun") {
-		const subcommand = args.find((arg) => !arg.startsWith("-"));
-		if (subcommand !== undefined && BUN_SUBCOMMANDS.has(subcommand)) {
-			exec();
-			return atoms;
-		}
-	}
-
-	if (name in CODE_FLAGS || SHELL_INTERPRETERS.has(name)) {
-		exec(interpreterOrigin(name, args, options, context));
-		return atoms;
-	}
-
-	if (isDirectScript(head)) {
-		const script = resolvePath(head, context.cwd);
-		exec(script === undefined ? "unknown" : scriptOrigin(script, options));
-		return atoms;
-	}
-
 	exec();
 	return atoms;
-}
-
-/** Where the code an interpreter runs came from. */
-function interpreterOrigin(
-	name: string,
-	args: readonly string[],
-	options: EffectOptions,
-	context: SegmentContext,
-): ProcessOrigin {
-	if (context.remoteContent) return "remote-content";
-	if (name in CODE_FLAGS) {
-		if (hasCodeFlag(name, args) || hasHeredoc(context.segmentText) || hasStdin(args)) return "inline";
-		const script = scriptOf(name, args);
-		if (script === undefined) return context.pipedIn ? "inline" : "unknown";
-		return scriptOrigin(script, options);
-	}
-	if (hasShellCode(args)) return "inline";
-	const script = shellScriptOf(args);
-	if (script === undefined) return context.pipedIn ? "inline" : "unknown";
-	return scriptOrigin(script, options);
-}
-
-/** Where a named script lives: the session workspace, the rest of the repository, or outside it. */
-function scriptOrigin(script: string, options: EffectOptions): ProcessOrigin {
-	if (options.exists?.(script) === true) return "workspace-script";
-	if (options.repoExists?.(script) === true) return "repo-script";
-	return "external";
-}
-
-function hasCodeFlag(name: string, args: readonly string[]): boolean {
-	const flags = CODE_FLAGS[name] ?? [];
-	if (args.some((arg) => flags.some((flag) => usesCodeFlag(arg, flag)))) return true;
-	return BUNDLED.has(name) && args.some((arg) => /^-{1,2}[a-zA-Z]*[eE][a-zA-Z]*$/.test(arg));
-}
-
-function usesCodeFlag(arg: string, flag: string): boolean {
-	if (arg === flag) return true;
-	if (flag.startsWith("--")) return arg.startsWith(`${flag}=`);
-	return /^-[A-Za-z]$/.test(flag) && arg.startsWith(flag) && arg.length > flag.length;
-}
-
-function hasStdin(args: readonly string[]): boolean {
-	return args.some((arg) => STDIN.has(arg));
-}
-
-function hasHeredoc(text: string): boolean {
-	return /<<-?\s*['"]?[A-Za-z_]/.test(text);
-}
-
-function hasShellCode(args: readonly string[]): boolean {
-	return args.some((arg) => arg === "-c" || /^-[A-Za-z]*c[A-Za-z]*$/.test(arg));
-}
-
-function scriptOf(name: string, args: readonly string[]): string | undefined {
-	if (name === "bun") {
-		const index = args.findIndex((arg) => !arg.startsWith("-"));
-		if (index < 0) return undefined;
-		const subcommand = args[index] as string;
-		if (!BUN_SUBCOMMANDS.has(subcommand)) return subcommand;
-		if (subcommand === "run") return args.slice(index + 1).find((arg) => !arg.startsWith("-"));
-		return undefined;
-	}
-	if (name === "deno") {
-		const at = args.indexOf("run");
-		return args.slice(at + 1).find((arg) => !arg.startsWith("-"));
-	}
-	return args.find((arg) => !arg.startsWith("-"));
-}
-
-function shellScriptOf(args: readonly string[]): string | undefined {
-	return args.find((arg) => !arg.startsWith("-"));
 }
 
 /** The words a non-flag operand list holds; `valueFlags` consume their value and are not paths. */
@@ -930,29 +685,9 @@ function inPlaceFiles(name: string, args: readonly string[]): string[] {
 						arg === "-e" || arg === "--expression" || arg.startsWith("--expression=") || /^-[A-Za-z]*[ef]/.test(arg),
 				)
 			: name === "perl" || name === "perl5"
-				? hasCodeFlag(name, args)
+				? args.some((arg) => arg === "-e" || arg === "-E" || /^-[A-Za-z]*[eE]/.test(arg))
 				: args.some((arg) => arg === "-f" || arg === "--file" || arg.startsWith("--file="));
 	return hasScriptFlag ? paths : paths.slice(1);
-}
-
-function isPackageRunner(name: string, args: readonly string[]): boolean {
-	if (RUNNERS.has(name)) return true;
-	const nonFlags = args.filter((arg) => !arg.startsWith("-"));
-	const subcommand = nonFlags[0];
-	return subcommand !== undefined && RUNNER_SUBCOMMANDS.has(subcommand) && ["bun", "pnpm", "yarn"].includes(name);
-}
-
-function packageSpec(name: string, args: readonly string[]): string | undefined {
-	const nonFlags = args.filter((arg) => !arg.startsWith("-"));
-	if (RUNNERS.has(name)) return nonFlags[0];
-	if (nonFlags[0] !== undefined && RUNNER_SUBCOMMANDS.has(nonFlags[0])) return nonFlags[1];
-	return undefined;
-}
-
-function pinned(spec: string): boolean {
-	const version = spec.startsWith("@") ? /^@[^/]+\/[^@]+@(.+)$/.exec(spec)?.[1] : /^[^@]+@(.+)$/.exec(spec)?.[1];
-	if (version === undefined) return false;
-	return /^v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(version);
 }
 
 function flagValue(args: readonly string[], names: readonly string[]): string | undefined {
@@ -1074,11 +809,6 @@ function destructiveGitVerb(subcommand: string | undefined, rest: readonly strin
 	}
 }
 
-/** A command head that names a file path rather than a bare program on PATH. */
-function isDirectScript(word: string): boolean {
-	return word.includes("/") || word.includes("\\") || word.startsWith(".") || /^[A-Za-z]:[\\/]/.test(word);
-}
-
 function gitForced(args: readonly string[]): boolean {
 	return args.some(
 		(arg) =>
@@ -1125,26 +855,6 @@ function findExecBodies(args: readonly string[]): string[] {
 		index = at;
 	}
 	return bodies;
-}
-
-function bounding(word: string, flag: string): boolean {
-	if (word === flag || word.startsWith(`${flag}=`)) return true;
-	return flag.length === 2 && /^-[a-zA-Z]+$/.test(word) && word.includes(flag.slice(1));
-}
-
-function pathsOf(name: string, args: readonly string[]): readonly string[] {
-	if (name !== "grep" && name !== "rg") return args;
-	const at = args.findIndex((word) => !word.startsWith("-"));
-	return at < 0 ? args : [...args.slice(0, at), ...args.slice(at + 1)];
-}
-
-function isWalk(name: string, args: readonly string[]): boolean {
-	const bounds = WALKERS[name];
-	const recursive = RECURSIVE[name];
-	if (bounds === undefined && recursive === undefined) return false;
-	if (recursive !== undefined && !args.some((word) => recursive.test(word))) return false;
-	if (bounds !== undefined && args.some((word) => bounds.some((bound) => bounding(word, bound)))) return false;
-	return pathsOf(name, args).some((word) => WHOLE_DISK.has(word) || HOME_ROOT.test(word));
 }
 
 function dedupe(atoms: readonly EffectAtom[]): EffectAtom[] {

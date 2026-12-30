@@ -56,9 +56,9 @@ import { decisionLine, decisionRecords, resolveDecision } from "./decisions.ts";
 import { explainCommand, formatExplanation } from "./explain.ts";
 import { capabilityMode, type CapabilityProfile, type CapabilityRule } from "./profile.ts";
 import { restorableIn } from "./shell/restorable.ts";
-import { existsIn, protectedIn, scopeResolver, temporaryIn } from "./shell/scope.ts";
+import { protectedIn, scopeResolver, temporaryIn } from "./shell/scope.ts";
 
-export { existsIn, temporaryIn };
+export { temporaryIn };
 
 /** The custom type the injected index carries, so a stale copy can be pruned and a quotation kept. */
 export const CAPABILITY_CONTEXT_TYPE = "capability-context";
@@ -139,8 +139,6 @@ export default function capability(pi: ExtensionAPI): void {
 			root,
 			repoRoot,
 			scope: scopeResolver({ root, repoRoot, platform }),
-			exists: existsIn(root, platform),
-			repoExists: existsIn(repoRoot, platform, repoRoot),
 			isProtected: protectedIn({ root, repoRoot, platform, agentDir: getAgentDir() }),
 			restorable: restorableIn({ root, platform }),
 		};
