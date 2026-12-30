@@ -1,7 +1,7 @@
 /**
- * The round's tool list: `card` is active in every git repository, `team` joins it once the session
- * is on the team, and neither is offered outside a repository. Plan mode stays authoritative; a
- * leave waits for the next boundary so an in-flight response cannot lose a tool mid-turn.
+ * The round's tool list: both `card` and `team` belong to team mode, and neither is offered outside a
+ * git repository or in solo. Plan mode stays authoritative; a join activates immediately and a leave
+ * reconciles on success.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -71,47 +71,51 @@ function toolsFor(
 }
 
 describe("createMemberTools", () => {
-	test("a solo non-member in a git repository gets card only, and a repeat sync writes nothing", async () => {
+	test("a solo non-member in a git repository gets neither round tool, and a repeat sync writes nothing", async () => {
 		const fake = fakeHost({ active: ["read"], tools: ["read", "card", "team"] });
 		const tools = toolsFor(fake.host);
 		await tools.sync(AUTOMATIC);
-		expect(fake.active()).toEqual(["read", "card"]);
-		expect(fake.writes()).toBe(1);
+		expect(fake.active()).toEqual(["read"]);
+		expect(fake.writes()).toBe(0);
 		await tools.sync(AUTOMATIC);
-		expect(fake.writes()).toBe(1);
+		expect(fake.writes()).toBe(0);
 	});
 
-	test("a joined session gets both tools; activate adds team after a join and stays additions-only", async () => {
+	test("a solo sync drops a stale card or team, and a joined session gets both tools", async () => {
 		let joined = false;
-		const fake = fakeHost({ active: ["read"], tools: ["read", "card", "team"] });
+		const fake = fakeHost({ active: ["read", "card", "team"], tools: ["read", "card", "team"] });
 		const tools = toolsFor(
 			fake.host,
 			async () => true,
 			async () => joined,
 		);
 		await tools.sync(AUTOMATIC);
-		expect(fake.active()).toEqual(["read", "card"]);
+		expect(fake.active()).toEqual(["read"]);
 		joined = true;
-		await tools.activate(AUTOMATIC);
-		expect(fake.active()).toEqual(["read", "card", "team"]);
 		const writes = fake.writes();
 		await tools.activate(AUTOMATIC);
-		expect(fake.writes()).toBe(writes);
+		expect(fake.active()).toEqual(["read", "card", "team"]);
+		await tools.activate(AUTOMATIC);
+		expect(fake.writes()).toBe(writes + 1);
 	});
 
-	test("leave or lapse drops team at the next boundary and keeps card", async () => {
+	test("leave or lapse drops both tools at the boundary and calls onWithdraw", async () => {
 		let joined = true;
+		let withdrawn = 0;
 		const fake = fakeHost({ active: ["read"], tools: ["read", "card", "team"] });
-		const tools = toolsFor(
-			fake.host,
-			async () => true,
-			async () => joined,
-		);
+		const tools = createMemberTools(fake.host, {
+			hasGit: async () => true,
+			joined: async () => joined,
+			onWithdraw: async () => {
+				withdrawn += 1;
+			},
+		});
 		await tools.sync(AUTOMATIC);
 		expect(fake.active()).toEqual(["read", "card", "team"]);
 		joined = false;
 		await tools.sync(AUTOMATIC);
-		expect(fake.active()).toEqual(["read", "card"]);
+		expect(fake.active()).toEqual(["read"]);
+		expect(withdrawn).toBe(1);
 	});
 
 	test("a writer that removes the names is repaired at the boundary", async () => {
@@ -193,7 +197,15 @@ describe("registerMember boundaries", () => {
 				self: session.defer.self,
 				seat: { get: async () => ({}) },
 				teammate: { get: async () => ({}) },
-				join: { get: async () => ({ onTeam }) },
+				join: {
+					get: async () => ({
+						onTeam,
+						teamGateRefusal: async () =>
+							state.member
+								? undefined
+								: "Not on the team: the session bus has no record of this session. Join with `/team join <label>`.",
+					}),
+				},
 			},
 			store: async () => ({}),
 			who: async () => ({}),
@@ -218,7 +230,7 @@ describe("registerMember boundaries", () => {
 		expect(run.writes()).toBe(1);
 		state.member = false;
 		await run.emit("session_tree");
-		expect(run.active()).toEqual(["read", "card"]);
+		expect(run.active()).toEqual(["read"]);
 		expect(run.writes()).toBe(2);
 		state.member = true;
 		await run.emit("before_agent_start");
@@ -226,11 +238,11 @@ describe("registerMember boundaries", () => {
 		expect(run.writes()).toBe(3);
 	});
 
-	test("a solo session gets card only and a later join activates team", async () => {
+	test("a solo session gets neither tool and a later join activates both", async () => {
 		const state = { member: false };
 		const run = harness(state);
 		await run.emit("session_start");
-		expect(run.active()).toEqual(["read", "card"]);
+		expect(run.active()).toEqual(["read"]);
 		state.member = true;
 		await run.emit("before_agent_start");
 		expect(run.active()).toEqual(["read", "card", "team"]);

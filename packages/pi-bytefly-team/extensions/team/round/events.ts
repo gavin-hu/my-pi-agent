@@ -9,7 +9,6 @@ import type { Claims } from "../card/claims.ts";
 import type { BoardSession } from "../card/session.ts";
 import type { BoardDeferred } from "../deferred.ts";
 import type { BoardPage } from "../page/lifecycle.ts";
-import { busLoaded } from "../session/client.ts";
 import type { RoundGate } from "./gate.ts";
 import type { RoundLeadWiring } from "./lead.ts";
 
@@ -40,6 +39,7 @@ export function registerRoundEvents(input: RoundEventsDeps): void {
 		staleTold = false;
 		gate.resetCaches();
 		if ((await outsideGit(ctx)) !== undefined) return;
+		if (!(await gate.memberForGate(ctx))) return;
 		// The rules' baseline is taken here rather than at the first write, which is where the guard used to
 		// load: a tree that moves after that write is refused, and one that moved before it is accepted
 		// whole, so the sentence the guard prints would be a promise the process never kept (#1172).
@@ -58,6 +58,7 @@ export function registerRoundEvents(input: RoundEventsDeps): void {
 		staleTold = false;
 		gate.resetCaches();
 		if ((await outsideGit(ctx)) !== undefined) return;
+		if (!(await gate.memberForGate(ctx))) return;
 		// The tree landed on another branch, which may or may not hold the seat: the same gate, so a jump
 		// onto a seat branch from a process that never seated still narrows and draws the chip.
 		await lead.seatHeld(ctx);
@@ -80,11 +81,9 @@ export function registerRoundEvents(input: RoundEventsDeps): void {
 		// and a peer's offer both land by the time the first write asks.
 		gate.resetCaches();
 		if ((await outsideGit(ctx)) !== undefined) return undefined;
-		// On a loaded bus a session outside the team gets no round side effect from this surface:
-		// `member/register.ts` withholds the `team` tool, and no turn-start side effect — stale-rule
-		// read, claim reconcile, ended sweep or dispatch — runs before membership. A solo board keeps
-		// `card` and its turn line; a member keeps the line below unchanged.
-		if (busLoaded(pi) && !(await gate.memberForGate(ctx))) return undefined;
+		// Both round tools are team-mode tools: a solo session gets no turn line and no board side
+		// effect — stale-rule read, claim reconcile, ended sweep or dispatch — before membership.
+		if (!(await gate.memberForGate(ctx))) return undefined;
 		// The seat's line is paid every turn, because the round moves and the hatch has to be
 		// in front of the model before it meets a refusal. It replaces the once-per-session
 		// line rather than stacking with it: one `board-context` message is kept.
@@ -147,11 +146,11 @@ export function registerRoundEvents(input: RoundEventsDeps): void {
 	});
 
 	// The card's lane, and nothing else: admission is the only thing the board can refuse (#1173).
-	// A card-less member is owed the two verbs that give it a card, a seat is owed nothing, and a
-	// solo board is not leashed — the gate decides which of those it is from the same facts the tool
-	// list is synced from, so an unavailable tool and a refused call are never two different stories.
+	// A card-less member is owed the two verbs that give it a card, and a seat is owed nothing; solo
+	// mode returns before the gate, so an unavailable tool and a refused call are never two stories.
 	// Nothing needs re-deriving after a card write: no set moves, and the next call reads the lane.
 	pi.on("tool_call", async (event, ctx) => {
+		if (!(await gate.memberForGate(ctx))) return undefined;
 		const seated = (await lead.seatHeld(ctx)) !== undefined;
 		const reason = await gate.laneRefusal(ctx, event.toolName, event.input, seated);
 		return reason === undefined ? undefined : { block: true, reason };

@@ -1,7 +1,7 @@
 /**
- * The round's turn start on a loaded bus: a session outside the team gets no `[BOARD]` message and
- * no board side effect before membership. The solo and member paths keep their existing turn line
- * in `board-context.ts`; this case pins the early return that keeps them unreachable for a non-member.
+ * The round's turn start: a session outside the team gets no `[BOARD]` message and no board side
+ * effect before membership. This case pins the early return that keeps team surfaces unreachable
+ * for a non-member.
  */
 
 import { describe, expect, test } from "bun:test";

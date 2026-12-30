@@ -63,7 +63,7 @@ describe("team.lock.waitMs", () => {
 });
 
 describe("team.worktree.required", () => {
-	test("defaults to off so a solo board in the checkout keeps working", () => {
+	test("defaults to off so a team board in the checkout keeps working", () => {
 		expect(DEFAULT_WORKTREE_REQUIRED).toBe(false);
 		expect(DEFAULT_TEAM_CONFIG.worktree.required).toBe(false);
 	});

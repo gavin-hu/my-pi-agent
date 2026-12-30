@@ -29,7 +29,7 @@ team({ action: "seat" })                 # when joined: the seat's own lines: st
 The tallies are the census: a card's class comes from the one it is counted in, never from its
 title, and [references/rules.md](./references/rules.md) says what each class costs to argue
 with. In a joined session, `state` answers the other half — which card waits on a person, and who
-owes it; a solo board has no seat and reads the census alone.
+owes it; a board without a seat reads the census alone.
 
 Neither answers the limits. Those are `team.wip` in `bytefly.json`: `plan`, `execute` and
 `perOwner`, each clamped 1..20, the project's file under `.pi/` over the global one. Read them,

@@ -252,8 +252,8 @@ export async function landSeatFrom(
  * types as `steal`. Each of those sentences also names the keyboard door, because the reader most often
  * refused here is the one that can never take the seat — a session holding a card in `execute`, since
  * the seat may not work a card it approves — and a refusal that named only `/lead steal` sent it to a
- * door it is refused at too (#1734, #1736). The mode entry is not asked: membership is the tool set's
- * and says nothing about who is the lead (#1069).
+ * door it is refused at too (#1734, #1736). The mode entry is not asked: membership is the team-mode
+ * gate's and says nothing about who is the lead (#1069).
  *
  * The card is read before this is asked, and it pays for itself in the one case the sentence could not
  * previously name: a holder whose card is signed and waits for a push (#1746, #1747). That caller is

@@ -20,7 +20,8 @@ import { ROUND_SCOPE } from "./tool/round.ts";
 import type { BoardSession } from "./card/session.ts";
 import type { BoardDeferred } from "./deferred.ts";
 import type { VerifyRun } from "./card/answer.ts";
-import { CARD_VERBS, verbHelp } from "./tool/verbs.ts";
+import { CARD_VERBS, normalize, verbHelp } from "./tool/verbs.ts";
+import type { TeamGate } from "./session/membership.ts";
 import { mirrorResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { startToolProgress } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool-clock.ts";
 import { type CardArgs, CardParams } from "./card/params.ts";
@@ -30,11 +31,10 @@ import { renderCardCall, renderCardResult } from "./tui/render.ts";
 /**
  * The card's description: what the noun is, and the verbs that act on it.
  *
- * It opens with the round's rule (`extensions/team/tool/round.ts`): `card` is active in every git
- * repository, solo included, and only `team` waits for a join. The rule is stated in the description
- * and the call (`card/call.ts`) refuses outside a repository from the same fact, so a model that
- * plans against the text and a call that arrives without it are told the same thing twice rather
- * than two different things once.
+ * It opens with the round's rule (`extensions/team/tool/round.ts`): both `card` and `team` belong to
+ * team mode and are offered only after `/team join`. The rule is stated in the description and the
+ * call gate refuses outside the team in the same words, so a model that plans against the text and a
+ * call that arrives without it are told the same thing twice rather than two different things once.
  *
  * Exported, with the guidelines and snippet, so the surface budget can
  * measure the text that is really registered instead of a second copy of it. The verbs are stated once,
@@ -70,6 +70,7 @@ export function registerTools(
 		notify?: Deliver;
 		verify?: VerifyRun;
 		defer: BoardDeferred;
+		teamGate: TeamGate;
 	},
 ): void {
 	const dispatch = createDispatchTrigger(pi, runtime, deps.defer);
@@ -82,8 +83,8 @@ export function registerTools(
 	pi.registerTool({
 		name: CARD_TOOL,
 		label: "Card",
-		// Registered inactive: the member tools reconcile `card` into the active list in every git
-		// repository (#1869), and the description and `card/call.ts` refuse a stale call in the same words.
+		// Registered inactive: the member tools reconcile both round tools into the active list in
+		// team mode, and the execute gate refuses a stale solo call in the same words.
 		defaultActive: false,
 		description: CARD_DESCRIPTION,
 		promptSnippet: CARD_SNIPPET,
@@ -93,6 +94,12 @@ export function registerTools(
 		annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
 		executionMode: "sequential",
 		async execute(_toolCallId, params, _signal, onUpdate, ctx) {
+			const gate = await deps.teamGate(ctx);
+			if (gate !== undefined) {
+				const action = normalize(CARD_VERBS, (params as { action?: unknown }).action) ?? CARD_VERBS.actions[0];
+				const { refusal } = await import("./card/answer.ts");
+				return mirrorResult(refusal(action, { label: "solo" }, gate, undefined, "not-in-team"));
+			}
 			startToolProgress(onUpdate);
 			// The dispatch loads per call, as the collection's does: the tool exists before any call does,
 			// so nothing about a verb's run is worth paying at registration.

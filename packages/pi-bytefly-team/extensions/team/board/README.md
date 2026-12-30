@@ -9,8 +9,9 @@ as do the escalation ledger I/O and the interventions report under [`../escalati
 The board, round and bus records live here in the team pack, not in base; base names none of them, and
 `packages/pi-bytefly/extensions/pack-boundary.test.ts` holds that boundary with an empty allowlist. This
 pack contributes its tools' policy effects and verb tables, its settings rows, its readiness row and its
-artifact provider to base over `pi.events`; with the team pack absent base runs solo and those rows,
-cells and doors are absent.
+artifact provider to base over `pi.events`; with the team pack absent base runs solo without a board,
+and those rows, cells and doors are absent. The board and both round tools belong to team mode:
+`/team join` activates them, and `/team leave` withdraws them.
 
 The direction is one way: nothing here reaches an extension or a surface. The one exception is base's
 shared identity module

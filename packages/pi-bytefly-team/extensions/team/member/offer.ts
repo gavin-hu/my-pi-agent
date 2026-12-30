@@ -1,16 +1,15 @@
 /**
- * The one peer offer: when another session is live on this repository's round and this session is
- * not on the team, the TUI asks once whether to join. Joining records the standing and reuses the
- * same register and name selection as `/team join`; staying solo writes nothing.
+ * The one peer hint: when another session is live on this repository's round and this session is
+ * not on the team, the TUI tells this session once where the join door is. It never writes a
+ * membership row: `/team join` is the only join door, so the hint names it.
  *
- * The prompt is TUI-only and at most once per session. It runs only after the member tools have
- * reconciled, so the round's tools are already active when the choice lands.
+ * The hint is TUI-only and at most once per session. It runs after the member tools have
+ * reconciled, and a session that stays solo keeps its tools inactive.
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { RosterSession, RosterSeams } from "../session/roster.ts";
 import { rosterStateOf, SESSION_TTL_MS } from "../session/roster.ts";
-import type { Register } from "../session/client.ts";
 import type { TeamWindow } from "./window.ts";
 
 /** This session's identity for the own-row filter. */
@@ -35,12 +34,9 @@ export function hasLivePeer(
 	});
 }
 
-/** What the offer needs from the entry and its tests. */
+/** What the hint needs from the entry and its tests. */
 export interface PeerOfferDeps {
 	session: TeamWindow;
-	team: Register;
-	activate?: (ctx: ExtensionContext) => Promise<void>;
-	announce?: (ctx: ExtensionContext) => Promise<void>;
 	busLoaded?: () => boolean;
 	seams?: RosterSeams;
 	pid?: number;
@@ -54,7 +50,7 @@ export interface PeerOffer {
 
 export function createPeerOffer(deps: PeerOfferDeps): PeerOffer {
 	let offered = false;
-	const { session, team } = deps;
+	const { session } = deps;
 	return {
 		reset() {
 			offered = false;
@@ -83,30 +79,10 @@ export function createPeerOffer(deps: PeerOfferDeps): PeerOffer {
 				return;
 			}
 			offered = true;
-			const { namePool } = await session.defer.join.get();
-			const { takeName, teamPatch } = await session.defer.teammate.get();
-			const pool = await namePool(session, ctx.cwd, me.name);
-			const answer = takeName({ ...pool, ...(me.id === undefined ? {} : { id: me.id }) });
-			if (answer.kind === "refused") return;
-			const name = answer.kind === "take" || answer.kind === "kept" ? answer.name : undefined;
-			const joinLabel = name === undefined ? "Join the round" : `Join the round as ${name}`;
-			const choice = await ctx.ui
-				.select("Another session is working in this repository. Join the round?", [joinLabel, "Stay solo"])
-				.catch(() => undefined);
-			if (choice !== joinLabel) return;
-			const joined = await team
-				.register(ctx, { wake: true, ...(name === undefined ? {} : { details: teamPatch(name) }) })
-				.catch(() => ({ ok: false as const, error: "the session bus did not answer." }));
-			if (!joined.ok) {
-				ctx.ui.notify(`Could not join the round: ${joined.error}`, "warning");
-				return;
-			}
-			const joinedName = (await session.defer.teammate.get()).teammateOf(joined.record.details)?.name;
-			const { stateOfRecord } = await import("../roster/who.ts");
-			session.team.record(stateOfRecord(joined.record, joinedName));
-			await deps.activate?.(ctx).catch(() => undefined);
-			await deps.announce?.(ctx).catch(() => undefined);
-			ctx.ui.notify(`Joined the round as ${joinedName ?? name ?? "the new session"}.`, "info");
+			ctx.ui.notify(
+				"Another session is working in this repository. Run `/team join <label>` to join the round.",
+				"info",
+			);
 		},
 	};
 }

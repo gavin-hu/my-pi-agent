@@ -6,6 +6,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
+import { busLoaded } from "../session/client.ts";
 import type { Card } from "../board/card.ts";
 import type { BoardDeferred } from "../deferred.ts";
 import type { BoardSession } from "../card/session.ts";
@@ -89,6 +90,10 @@ export function createRoundGate(input: RoundGateDeps): RoundGate {
 	 */
 	const memberForGate = async (ctx: ExtensionContext): Promise<boolean> => {
 		if (memberNow !== undefined) return memberNow;
+		if (!busLoaded(pi)) {
+			memberNow = false;
+			return memberNow;
+		}
 		const { onTeam } = await deferred.join.get();
 		memberNow = await onTeam(session, ctx).catch(() => false);
 		return memberNow;

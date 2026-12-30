@@ -15,35 +15,39 @@ pi install npm:@gavin-hu/my-pi-agent       # all four packs, one install
 ```
 
 It depends on `@gavin-hu/pi-bytefly`, so the install brings the shared library, `serve` and `git`.
-`/board` prints the board in any git repository as a solo board; `/team join [<label>]` joins the
-round when you want peers, mail or the seat.
+`/team join [<label>]` enters team mode and activates the `card` and `team` tools, the board
+commands and `/mails`; `/team leave` returns the session to solo. A single session can join alone
+when it wants the board's workflow and evidence; solo work uses base's plan, todo, goal and
+worktree loop.
 
 ## What it ships
 
-`team` — one extension in three halves: the membership, the cards and the mail.
+`team` — one extension in three halves: the membership, the cards and the mail. Both tools and
+their commands belong to team mode: `/team join` is the only entry and `/team leave` the only exit.
 
 - **The round** — who is here, and the seat. `/team` lists the round, `/team <label>` reads one
   member, `/team join [<label>] [--take]` joins, `/team leave` leaves and `/team rename <label>`
-  renames this session; `/lead` reports the seat, and `take`, `drop`, `steal` and `hand <peer>`
+  renames a joined session; `/lead` reports the seat, and `take`, `drop`, `steal` and `hand <peer>`
   move it. The `team` tool is the session's own doors to the round once joined: `claim`,
   `unclaim`, `standing` and `seat`. The
   seat is a licence, not a filter — it removes no tool, and only on a `team.pen.authority: lead`
   board does it hold the pen. Dispatch wakes an idle member for a ready card or a review ask,
   re-targets a lost target, and puts debt no member can take in the person's queue.
-- **The board** — the cards, one at a time. The `card` tool is the board and one card by its id:
+- **The board** — the cards, one at a time. Once joined, the `card` tool is the board and one card by its id:
   `list`, `add`, `sweep`, `show`, `edit`, `take`, `release`, `resume`, `park`, `note`, `contract`,
   `verify`, `present`, `approve`, `review`, `resign`, `close`, `hand`, `drop` and `land`. The
   person or the seat approves a contract in `plan` and spot-checks a presented run in `execute`;
   `card verify` runs the contract's check in the named tree and keeps that fresh evidence for the
   `present` or `review` that consumes it. An independent reviewer runs its own `card verify`,
   naming the tree with `root`, then `review`.
-- **The pen at the keyboard** — `/board` prints the board, and `/board open`, `close`,
+- **The pen at the keyboard** — `/board` prints the board in team mode, and `/board open`, `close`,
   `sign <id>`, `hold <id> --why <sentence>`, `lift <id> --why <sentence>` and `land <id>` are the
   words a person types. `/next` starts a fresh session once nothing of this session's is in
   `plan` or `execute`, refusing with the cards still holding the door.
-- **The mail** — the `team` tool's `send`, `read`, `ack`, `discardMail` and `withdrawAsk`; `read`
-  pages without changing mail state and `ack` marks the shown ids told (applying `clearOnRead`);
-  `/mails` opens the bus board over sessions, unread mail, mail no record holds and path claims.
+- **The mail** — the `team` tool's `send`, `read`, `ack`, `discardMail` and `withdrawAsk` in team
+  mode; `read` pages without changing mail state and `ack` marks the shown ids told (applying
+  `clearOnRead`); `/mails` opens the bus board over sessions, unread mail, mail no record holds and
+  path claims.
 - **The page** — `/board open` serves the board at `/team` on the session's one port: the Works
   view (lanes, the asks band, the progress gauge, one card's dialog) and the Mails view (threads,
   with a thread open beside them). It reads only — `GET` and `HEAD` — and answers only with its
@@ -82,12 +86,12 @@ loaded, showing their Global and Project cells side by side. `pi config` lists e
   or the agent's `project` tool (`action: git`, one confirmation) initializes a plain directory on
   `main` with a baseline commit. `plan`, `todo` and `goal` work without a repository too.
 - **The base**, for the library, `serve` and `git`; a port is needed only for `/board open`.
-- **A join for peers, not for solo work.** `card` is active in every git repository; `team` is
-  offered once the session joins the round. A solo session works the board without joining, and
-  model plan entry does not require a card. `/team join <label>` or `/lead take` joins the round
-  for mail, the seat and peer handoff and offers `team`; a second session on the same repository
-  gets one offer to join. `/team rename <label>` renames a joined session. Landing follows the
-  repository's default branch (`main` or `master`).
+- **A join for the board and the round.** Both `card` and `team`, `/board`, `/next` and `/mails`
+  belong to team mode: `/team join <label>` activates them, and `/team leave` withdraws them. A
+  single session can join alone for the board's workflow and evidence; solo mode uses base's plan,
+  todo, goal and worktree loop. `/team rename <label>` works only while joined, and a second session
+  on the same repository gets one hint to run `/team join`. Landing follows the repository's
+  default branch (`main` or `master`).
 
 ## Learn more
 

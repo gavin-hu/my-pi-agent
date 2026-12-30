@@ -30,12 +30,12 @@ export function noTeamRefusal(answer: Membership): string {
 export const UNREADABLE: Membership = { kind: "unknown", why: "unreadable" };
 
 /**
- * The cause above the member: no bus at all, so no team to join — and a solo board that still serves.
+ * The cause above the member: no bus at all, so there is no team to join and no board to serve.
  *
  * A door reports this one first, because telling a session to join a team it cannot join is worse than
  * telling it the transport is off (#1252).
  */
-export const NO_BUS_REFUSAL = "the session bus is off — there is no team to lead. `/board` still serves a solo board.";
+export const NO_BUS_REFUSAL = "the session bus is off — there is no team to lead; card and team need team mode.";
 
 /**
  * What the seat needs from the session around it.

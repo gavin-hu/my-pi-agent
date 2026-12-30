@@ -169,9 +169,9 @@ export async function openCall<
 		return { ok: false, result: refusal(action as AnyVerb, { label: verbs.tool }, known.error) };
 	}
 	const me = actorOf(known.value);
-	// Cards are local work: the board opens for a solo session without a join, and `card` stays
-	// active in every git repository while `team` follows a join. Mail, seat and the round's peer
-	// verbs keep their membership checks; a card call only needs an actor and the store.
+	// Cards are team-mode work: the `card` tool and `/board` both gate on team membership before this
+	// preamble reads the actor or opens the store. The checks inside the actions stay as defense in
+	// depth when a joined session loses its record mid-call.
 	// Before the store and before any card: a refused call has done nothing, so it cannot have read a
 	// card, joined anything, or sent a message on its way to the refusal.
 	const stray = await strayFieldOf(action, args as Record<string, unknown>, verbs.fields);
