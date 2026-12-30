@@ -237,13 +237,12 @@ export const BASE_SETTING_ROWS: readonly SettingDescriptor[] = [
 		group: "Session",
 		label: "Capability profile",
 		description:
-			"How effects are handled: workspace runs reversible edits in the workspace and asks about deletes without recoverability evidence, unreviewed code, off-machine effects, protected surfaces and writes outside the workspace; strict asks before any write, process or network call; off stops the gate. An effect guardrail, not a permission system or sandbox: project trust and auto mode do not bypass it, and a project value can only tighten.",
+			"Whether the effect guardrail runs: workspace runs ordinary work in the workspace — including inline code and scripts — plainly and asks about deletes without recoverability evidence, writes or deletes outside the workspace, egress, secrets, protected surfaces, destructive git, privilege and unclassifiable commands; off stops the gate. An effect guardrail, not a permission system or sandbox: project trust and auto mode do not bypass it, and a project value can only tighten.",
 		source: "bytefly",
 		kind: "enum",
 		fallback: "workspace",
 		options: [
 			{ value: "workspace", label: "Workspace" },
-			{ value: "strict", label: "Strict" },
 			{ value: "off", label: "Off" },
 		],
 		config: { section: "capability", path: ["profile"] },
