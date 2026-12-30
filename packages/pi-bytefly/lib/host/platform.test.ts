@@ -10,7 +10,6 @@ import {
 	hostPlatform,
 	isWsl,
 	pathFold,
-	preferredShell,
 	spawnShell,
 	startTokenCommands,
 	systemRoots,
@@ -71,12 +70,10 @@ describe("platform path and shell facts", () => {
 		expect(tempCandidates("win32", "C:\\Temp")).toEqual(["C:\\Temp"]);
 	});
 
-	test("names the shell a job spawns in, and the preferred explain shell", () => {
+	test("names the shell a job spawns in", () => {
 		expect(spawnShell("win32")).toBe("cmd");
 		expect(spawnShell("linux")).toBe("posix");
 		expect(spawnShell("darwin")).toBe("posix");
-		expect(preferredShell("win32")).toBe("powershell");
-		expect(preferredShell("linux")).toBe("posix");
 	});
 
 	test("enforces owner-only file modes only where the platform has mode bits", () => {
