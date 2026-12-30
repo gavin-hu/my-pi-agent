@@ -56,6 +56,7 @@ describe("git activation", () => {
 		expect(answer).toMatchObject({ ok: true, root: dir, committed: true, ignored: true });
 		expect(fake.calls.map((call) => call[0])).toContain("init");
 		expect(fake.calls.map((call) => call[0])).toContain("commit");
+		expect(fake.calls.find((call) => call[0] === "commit")).toContain("--only");
 		const exclude = join(dir, ".git", "info", "exclude");
 		expect(existsSync(exclude)).toBe(true);
 		expect(readFileSync(exclude, "utf8")).toContain(".pi/");
@@ -77,6 +78,17 @@ describe("git activation", () => {
 		expect(readFileSync(exclude, "utf8")).toBe(before);
 		const answer = await ensureBaselineCommit(runner({ commits: true }).run, dir);
 		expect(answer).toMatchObject({ ok: true, committed: false });
+	});
+
+	test("refuses to initialize inside an existing repository without running git", async () => {
+		mkdirSync(join(dir, ".git"), { recursive: true });
+		const fake = runner();
+		const answer = await initializeRepository(fake.run, dir);
+		expect(answer).toEqual({
+			ok: false,
+			error: "already inside a git repository; nothing was initialized or changed",
+		});
+		expect(fake.calls).toEqual([]);
 	});
 
 	test("git failures return their first line rather than throwing", async () => {
