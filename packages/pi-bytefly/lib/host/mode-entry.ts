@@ -41,7 +41,7 @@ export const READ_ONLY_SUMMARY =
 /**
  * The consent question, as the user sees it. Asked by the `plan` tool's `enter`
  * action and by any caller that offers plan mode itself, so both describe the same
- * guarantee; with `enter` answered by two labels, it is the question the select puts.
+ * guarantee; with `enter` answered by three labels, it is the question the select puts.
  */
 const PLAN_CONSENT =
 	`Plan mode is read-only exploration: ${READ_ONLY_SUMMARY}. ` +
@@ -53,19 +53,23 @@ const PLAN_CONSENT_SHORT =
 const PLAN_CONSENT_SHORT_ZH = "进入只读 plan 模式？批准计划前会禁用写入和修改。";
 
 /** The one-entry answer to the ask; the entry is not remembered. */
-const PLAN_ENTER_ONCE = "Allow once";
+const PLAN_ENTER_ONCE = "Enter plan mode";
 /** The answer that stops the ask for the rest of the session. */
-const PLAN_ENTER_SESSION = "Allow for this session";
-const PLAN_ENTER_ONCE_ZH = "仅本次";
-const PLAN_ENTER_SESSION_ZH = "本会话内允许";
+const PLAN_ENTER_SESSION = "Enter and don't ask again this session";
+/** The answer that stays in normal mode. */
+const PLAN_ENTER_NO = "No, stay in normal mode";
+const PLAN_ENTER_ONCE_ZH = "进入 plan 模式";
+const PLAN_ENTER_SESSION_ZH = "进入，且本会话不再询问";
+const PLAN_ENTER_NO_ZH = "否，留在普通模式";
 
 /**
- * The ask's two answers, in the language the turn is answered in, so a phone reads
- * them in the same language as the question.
+ * The ask's three answers — enter once, enter for this session, stay in normal — in
+ * the language the turn is answered in, so a phone reads them in the same language
+ * as the question.
  */
-export function planEnterOptions(ctx: UIContextCarrier): [string, string] {
-	if (dialogLanguage(ctx) !== "zh") return [PLAN_ENTER_ONCE, PLAN_ENTER_SESSION];
-	return [PLAN_ENTER_ONCE_ZH, PLAN_ENTER_SESSION_ZH];
+export function planEnterOptions(ctx: UIContextCarrier): [string, string, string] {
+	if (dialogLanguage(ctx) !== "zh") return [PLAN_ENTER_ONCE, PLAN_ENTER_SESSION, PLAN_ENTER_NO];
+	return [PLAN_ENTER_ONCE_ZH, PLAN_ENTER_SESSION_ZH, PLAN_ENTER_NO_ZH];
 }
 
 /**

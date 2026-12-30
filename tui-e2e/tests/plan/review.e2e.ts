@@ -9,7 +9,7 @@ import { CASE_TIMEOUT_MS, type PiSession } from "../../fixtures/pi.ts";
 import { planBody, withPlan } from "../../fixtures/plan.ts";
 
 async function enterPlan(session: PiSession, turn: number): Promise<void> {
-	await session.waitText("Allow once");
+	await session.waitText("Enter plan mode");
 	await session.press("Enter");
 	await session.ack(turn);
 }

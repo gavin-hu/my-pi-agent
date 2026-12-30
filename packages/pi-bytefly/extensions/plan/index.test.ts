@@ -102,7 +102,11 @@ function gitAnswers(root: string): ExecHandler {
 	};
 }
 
-function createFakeHost(options: { cwd: string; exec?: ExecHandler }): FakeHost {
+function createFakeHost(options: {
+	cwd: string;
+	exec?: ExecHandler;
+	select?: (title: string, labels: string[]) => string | undefined | Promise<string | undefined>;
+}): FakeHost {
 	const calls: string[][] = [];
 	const notices: Array<{ message: string; kind?: string }> = [];
 	const handlers = new Map<string, Array<(payload: unknown, ctx: ExtensionContext) => unknown>>();
@@ -120,7 +124,8 @@ function createFakeHost(options: { cwd: string; exec?: ExecHandler }): FakeHost 
 		notify: (message: string, kind?: string) => {
 			notices.push({ message, kind });
 		},
-		select: async (_title: string, labels: string[] = []) => labels[1],
+		select: async (title: string, labels: string[] = []) =>
+			options.select ? await options.select(title, labels) : labels[1],
 		confirm: async () => false,
 		editor: async () => undefined,
 		input: async () => undefined,
@@ -506,5 +511,86 @@ describe("plan start sweeps", () => {
 		await sweepQuietly(dir, { cwd: repo, nowMs });
 		expect(existsSync(join(dir, "newest.md"))).toBe(true);
 		expect(existsSync(join(dir, "older.md"))).toBe(false);
+	});
+
+	test("entry consent offers three outcome-named answers and only the session label remembers", async () => {
+		const asks: Array<{ title: string; labels: string[] }> = [];
+		const host = createFakeHost({
+			cwd: repo,
+			exec: gitAnswers(repo),
+			select: (title, labels) => {
+				asks.push({ title, labels });
+				return labels[1];
+			},
+		});
+		planMode(host.pi, { startSweeps: "off" });
+		await host.emit("session_start", { reason: "startup" });
+
+		const entered = await host.callTool("plan", { action: "enter" });
+		expect(entered.details).toMatchObject({ action: "enter", entered: true });
+		expect(asks).toHaveLength(1);
+		expect(asks[0]?.labels).toEqual([
+			"Enter plan mode",
+			"Enter and don't ask again this session",
+			"No, stay in normal mode",
+		]);
+		const consent = host.ctx.sessionManager
+			.getBranch()
+			.filter((entry) => (entry as { customType?: string }).customType === "plan-enter-consent");
+		expect(consent).toHaveLength(1);
+
+		await host.callTool("plan", { action: "exit" });
+		const reentered = await host.callTool("plan", { action: "enter" });
+		expect(reentered.details).toMatchObject({ action: "enter", entered: true });
+		expect(asks).toHaveLength(1);
+	});
+
+	test("entry consent once enters but asks again on a later entry", async () => {
+		let asks = 0;
+		const host = createFakeHost({
+			cwd: repo,
+			exec: gitAnswers(repo),
+			select: (_title, labels) => {
+				asks += 1;
+				return labels[0];
+			},
+		});
+		planMode(host.pi, { startSweeps: "off" });
+		await host.emit("session_start", { reason: "startup" });
+
+		expect((await host.callTool("plan", { action: "enter" })).details).toMatchObject({ entered: true });
+		await host.callTool("plan", { action: "exit" });
+		expect((await host.callTool("plan", { action: "enter" })).details).toMatchObject({ entered: true });
+		expect(asks).toBe(2);
+		const consent = host.ctx.sessionManager
+			.getBranch()
+			.filter((entry) => (entry as { customType?: string }).customType === "plan-enter-consent");
+		expect(consent).toHaveLength(0);
+	});
+
+	test("entry consent fails closed on No, dismissal and free-form Other text", async () => {
+		const replies: Array<(labels: string[]) => string | undefined> = [
+			() => undefined,
+			(labels) => labels[2],
+			() => "no",
+			() => "不要",
+		];
+		for (const reply of replies) {
+			const host = createFakeHost({
+				cwd: repo,
+				exec: gitAnswers(repo),
+				select: (_title, labels) => reply(labels),
+			});
+			planMode(host.pi, { startSweeps: "off" });
+			await host.emit("session_start", { reason: "startup" });
+
+			const result = await host.callTool("plan", { action: "enter" });
+			expect(result.details).toMatchObject({ action: "enter", entered: false });
+			expect(result.details).not.toHaveProperty("unavailable");
+			const consent = host.ctx.sessionManager
+				.getBranch()
+				.filter((entry) => (entry as { customType?: string }).customType === "plan-enter-consent");
+			expect(consent).toHaveLength(0);
+		}
 	});
 });
