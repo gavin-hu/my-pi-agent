@@ -10,6 +10,11 @@
 import { accessSync, constants, statSync } from "node:fs";
 import { delimiter, join } from "node:path";
 
+/** The directories on PATH, reading `PATH` or Windows' `Path`, split and empty entries dropped. */
+export function pathDirs(env: NodeJS.ProcessEnv = process.env): string[] {
+	return (env.PATH ?? env.Path ?? "").split(delimiter).filter((dir) => dir !== "");
+}
+
 /** What a caller knows about the host whose PATH it asks; each field defaults to this process. */
 interface PathSearch {
 	/** The environment holding PATH (and PATHEXT on Windows). */
@@ -38,7 +43,7 @@ function candidateNames(name: string, env: NodeJS.ProcessEnv, platform: NodeJS.P
 export function findExecutable(name: string, search: PathSearch = {}): string | undefined {
 	const env = search.env ?? process.env;
 	const platform = search.platform ?? process.platform;
-	const dirs = search.path ?? (env.PATH ?? env.Path ?? "").split(delimiter).filter((dir) => dir !== "");
+	const dirs = search.path ?? pathDirs(env);
 	const names = search.names ?? candidateNames(name, env, platform);
 	for (const dir of dirs) {
 		for (const candidateName of names) {

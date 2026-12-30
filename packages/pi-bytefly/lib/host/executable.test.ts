@@ -2,7 +2,15 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { findExecutable } from "./executable.ts";
+import { findExecutable, pathDirs } from "./executable.ts";
+
+describe("pathDirs", () => {
+	test("reads PATH or Windows' Path and drops empty entries", () => {
+		expect(pathDirs({ PATH: "/a::/b" })).toEqual(["/a", "/b"]);
+		expect(pathDirs({ Path: "C:\\bin" })).toEqual(["C:\\bin"]);
+		expect(pathDirs({})).toEqual([]);
+	});
+});
 
 describe("findExecutable", () => {
 	let dir = "";
@@ -28,6 +36,15 @@ describe("findExecutable", () => {
 			expect(findExecutable("tool", { env: { PATH: bin } })).toBeUndefined();
 		}
 		expect(findExecutable("tool", { env: { PATH: join(dir, "empty") } })).toBeUndefined();
+	});
+
+	test("finds a program through Windows' Path spelling", () => {
+		const file = join(bin, "tool.exe");
+		writeFileSync(file, "");
+		if (process.platform !== "win32") chmodSync(file, 0o755);
+		expect(
+			findExecutable("tool", { env: { Path: bin }, path: undefined, platform: "win32", names: ["tool.exe"] }),
+		).toBe(file);
 	});
 
 	test("uses the caller's PATH directories, candidate names and platform", () => {

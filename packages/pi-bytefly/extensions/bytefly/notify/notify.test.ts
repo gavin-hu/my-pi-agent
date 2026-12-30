@@ -63,7 +63,12 @@ interface Recorder {
 }
 
 function recorder(
-	options: { platform?: NodeJS.Platform; env?: Record<string, string | undefined>; isTTY?: boolean } = {},
+	options: {
+		platform?: NodeJS.Platform;
+		env?: Record<string, string | undefined>;
+		isTTY?: boolean;
+		windowsShell?: string;
+	} = {},
 ): Recorder {
 	const written: string[] = [];
 	const ran: { command: string; args: string[] }[] = [];
@@ -77,6 +82,7 @@ function recorder(
 				return true;
 			},
 		},
+		...(options.windowsShell === undefined ? {} : { windowsShell: options.windowsShell }),
 		run: (command, args) => {
 			ran.push({ command, args });
 		},
@@ -208,6 +214,12 @@ describe("sendNotification", () => {
 		expect(script).toContain("$nodes.Item(0).AppendChild");
 		expect(script).not.toContain("GetElementsByTagName('text')[0]");
 		expect(script).toContain("it''s done");
+	});
+
+	test("runs the Windows toast through the resolved PowerShell executable", () => {
+		const r = recorder({ platform: "win32", windowsShell: "pwsh" });
+		sendNotification(enabled({ method: "toast" }), "Pi", "done", r.seams);
+		expect(r.ran[0]?.command).toBe("pwsh");
 	});
 
 	test("runs osascript with a display notification and notify-send with both arguments", () => {

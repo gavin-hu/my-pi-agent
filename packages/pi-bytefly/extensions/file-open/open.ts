@@ -10,22 +10,19 @@
  */
 
 import { existsSync } from "node:fs";
-import { dirname, isAbsolute, resolve } from "node:path";
+import { isAbsolute, resolve } from "node:path";
 import { launchDetached } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 import { normalizeTarget } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
+import {
+	fileOpener,
+	hostPlatform,
+	type OpenCommand,
+	type OpenMode,
+} from "@gavin-hu/pi-bytefly/lib/host/platform.ts";
 
-/** Whether to open the target itself or reveal it in the file manager. */
-export type OpenMode = "open" | "reveal";
+export type { OpenMode };
 
-export interface NativeCommand {
-	command: string;
-	args: string[];
-	/**
-	 * Whether a non-zero exit means the target was not opened. Windows
-	 * `explorer` can exit non-zero after a successful open, so it opts out.
-	 */
-	exitMeansFailure: boolean;
-}
+export type NativeCommand = OpenCommand;
 
 /** Resolve a requested target against `cwd`, raising a readable error when it is absent. */
 export function resolveTarget(cwd: string, raw: string, options: { mention?: boolean } = {}): string {
@@ -35,30 +32,15 @@ export function resolveTarget(cwd: string, raw: string, options: { mention?: boo
 	return abs;
 }
 
-/** The command that opens or reveals `target` on `platform`. */
+/** The command that opens or reveals `target` on `platform`: WSL uses wslview, Linux xdg-open. */
 export function buildCommand(
 	mode: OpenMode,
 	target: string,
 	platform: NodeJS.Platform = process.platform,
+	env: NodeJS.ProcessEnv = process.env,
+	wsl?: boolean,
 ): NativeCommand {
-	if (platform === "darwin") {
-		return mode === "reveal"
-			? { command: "open", args: ["-R", target], exitMeansFailure: true }
-			: { command: "open", args: [target], exitMeansFailure: true };
-	}
-	if (platform === "win32") {
-		// `explorer` opens with the default handler without routing the path
-		// through cmd, which would expand `%NAME%` inside it.
-		return mode === "reveal"
-			? { command: "explorer", args: [`/select,${target}`], exitMeansFailure: false }
-			: { command: "explorer", args: [target], exitMeansFailure: false };
-	}
-	// Linux et al. xdg-open has no "select" verb, so reveal opens the parent.
-	return {
-		command: "xdg-open",
-		args: [mode === "reveal" ? dirname(target) : target],
-		exitMeansFailure: true,
-	};
+	return fileOpener(mode, target, hostPlatform({ platform, env, ...(wsl === undefined ? {} : { wsl }) }));
 }
 
 /** The child surface `openTarget` listens on; an injected launcher may return none. */
@@ -74,6 +56,10 @@ export type SpawnFn = (command: string, args: string[]) => LauncherChild | undef
 export interface OpenTargetOptions {
 	/** Platform to build the command for; defaults to the running one. */
 	platform?: NodeJS.Platform;
+	/** Environment for the WSL decision; defaults to this process's. */
+	env?: NodeJS.ProcessEnv;
+	/** Override the WSL decision (tests). */
+	wsl?: boolean;
 	/** Override the launcher (tests). */
 	spawn?: SpawnFn;
 	/** Called once when the handler cannot start, or exits non-zero where that is meaningful. */
@@ -89,7 +75,7 @@ export interface OpenTargetOptions {
  * instead of claiming the path opened.
  */
 export function openTarget(mode: OpenMode, target: string, options: OpenTargetOptions = {}): Promise<void> {
-	const { command, args, exitMeansFailure } = buildCommand(mode, target, options.platform);
+	const { command, args, exitMeansFailure } = buildCommand(mode, target, options.platform, options.env, options.wsl);
 	const launch = options.spawn ?? launchDetached;
 
 	return new Promise<void>((resolve, reject) => {
