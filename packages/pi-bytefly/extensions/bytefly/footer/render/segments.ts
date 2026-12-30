@@ -325,10 +325,9 @@ export function windowSegment(snapshot: StatusSnapshot, theme: Theme): Segment |
  * What the session spent, as one total.
  *
  * The figure is everything the session cost, its child runs included, so the bar's one total is the
- * same number `↳` breaks down: the session's own cost is the subtraction. The records the total
- * leaves out are `unpricedSegment`'s fact on the identity line — the count used to ride here, which
- * made a price and a warning one segment competing for the same columns, and left a session with
- * nothing priced showing a `$0.00` nobody should read as free.
+ * same number `↳` breaks down: the session's own cost is the subtraction. A record with no matching
+ * rate contributes nothing in CNY mode, and a session with nothing priced draws no total rather than
+ * a `$0.00` nobody should read as free.
  */
 export function costSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
 	const total = snapshot.usage.cost + snapshot.delegation.usage.cost;
@@ -338,28 +337,6 @@ export function costSegment(snapshot: StatusSnapshot, theme: Theme): Segment | n
 		text: paint(theme, "meta", formatCost(total, snapshot.currency)),
 		shifts: [],
 		drop: LADDER.price,
-		separator: separatorInk(theme),
-	};
-}
-
-/**
- * The records nothing could price: the identity line's second decision.
- *
- * A total that leaves records out is a reading a reader cannot use, and it is a gap they act on
- * (the unpriced notice names each model's key) rather than a measurement — so it sits in the run that
- * starts with an alert, not inside the price. It compacts to `?3` and never leaves, because a silent
- * bar was the whole reason the count exists.
- */
-export function unpricedSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
-	const { unpriced } = snapshot.usage;
-	if (unpriced === 0) return null;
-	const leftOut = unpriced === 1 ? "1 unpriced" : `${unpriced} unpriced`;
-	return {
-		id: "unpriced",
-		text: paint(theme, "warn", leftOut),
-		// The words go before the count: `?3` is the reading a reader acts on.
-		shifts: [{ text: paint(theme, "warn", `${GLYPHS.unknown}${unpriced}`), rung: LADDER.decisionWords }],
-		drop: null,
 		separator: separatorInk(theme),
 	};
 }

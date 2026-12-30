@@ -19,29 +19,18 @@ import type { DelegationLedger } from "../delegation.ts";
 import { createPricer } from "../price/price.ts";
 import type { ByteflyConfig } from "../price/types.ts";
 import { zeroUsage } from "@gavin-hu/pi-bytefly/lib/host/usage.ts";
-import type { ContextInfo, DelegationTotals, FooterData, PricedUsage, StatusSnapshot } from "../types.ts";
+import type { ContextInfo, DelegationTotals, FooterData, StatusSnapshot, UsageTotals } from "../types.ts";
 import { usageRecords } from "./entries.ts";
 
 /**
- * Build a reader that memoizes both scans by branch leaf and model.
+ * The reader that memoizes both scans by branch leaf and model.
  *
  * Every append moves the session's leaf, and the context estimate depends on the
  * active model's window, so `sessionId:leafId:model` is enough to know the totals
  * are stale; this avoids copying the full entry list and rebuilding the session
  * projection per frame. Pi's own footer memoizes its stats on the same idea.
  */
-export interface SnapshotReader {
-	/** Read a snapshot, re-pricing only when the session moved. */
-	(ctx: ExtensionContext, footerData: FooterData): StatusSnapshot;
-	/**
-	 * The totals from the last read, or undefined before the first frame.
-	 *
-	 * The unpriced notice reads the numbers the footer already priced instead of
-	 * walking the session a second time; if no frame has rendered yet there is
-	 * nothing stale to act on.
-	 */
-	peek(): PricedUsage | undefined;
-}
+export type SnapshotReader = (ctx: ExtensionContext, footerData: FooterData) => StatusSnapshot;
 
 export function createSnapshotReader(
 	config: ByteflyConfig,
@@ -54,14 +43,12 @@ export function createSnapshotReader(
 	// `os.homedir()` may reach the password database — which a frame must not do.
 	const home = resolveHome();
 	let key: string | null = null;
-	let usage: PricedUsage = { ...zeroUsage(), unpriced: 0, unpricedModels: [] };
+	let usage: UsageTotals = zeroUsage();
 	let delegationTotals: DelegationTotals = { runs: 0, usage: zeroUsage() };
 	let cacheHitRate: number | null = null;
 	let context: ContextInfo = { tokens: null, contextWindow: 0, percent: null };
 
-	let last: PricedUsage | undefined;
-
-	const reader = ((ctx: ExtensionContext, footerData: FooterData): StatusSnapshot => {
+	return (ctx: ExtensionContext, footerData: FooterData): StatusSnapshot => {
 		const session = ctx.sessionManager;
 		const current = ctx.model;
 		const nextKey = `${session.getSessionId()}:${session.getLeafId() ?? ""}:${current?.provider ?? ""}/${current?.id ?? ""}:${delegation.version()}`;
@@ -72,10 +59,7 @@ export function createSnapshotReader(
 			cacheHitRate = scanned.cacheHitRate;
 			// The child runs are priced by the same pricer, so a currency or rate
 			// change moves both numbers together — and neither is folded into the other.
-			// A child run's unpriced records are its own: the ledger keeps one amount per run,
-			// and nothing here reports them separately.
-			const { unpriced: _childUnpriced, unpricedModels: _childModels, ...childUsage } = price(delegation.records());
-			delegationTotals = { runs: delegation.runs(), usage: childUsage };
+			delegationTotals = { runs: delegation.runs(), usage: price(delegation.records()) };
 
 			const usageInfo = ctx.getContextUsage();
 			context = {
@@ -84,7 +68,6 @@ export function createSnapshotReader(
 				percent: usageInfo?.percent ?? null,
 			};
 			key = nextKey;
-			last = usage;
 		}
 
 		const model = current
@@ -110,7 +93,5 @@ export function createSnapshotReader(
 			providerCount: footerData.getAvailableProviderCount(),
 			delegation: delegationTotals,
 		};
-	}) as SnapshotReader;
-	reader.peek = () => last;
-	return reader;
+	};
 }

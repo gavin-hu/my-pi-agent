@@ -108,14 +108,14 @@ describe("pricer", () => {
 
 	test("falls back to Pi's recorded dollars for an uncovered model, and only in USD", () => {
 		const usd = createPricer(usdConfig())([
-			record({ provider: "other", model: "unpriced", recordedCost: 0.4 }),
+			record({ provider: "other", model: "other-model", recordedCost: 0.4 }),
 			record({ input: 1_000_000, recordedCost: 0.25, at: MONDAY_PEAK }),
 		]);
 		expect(usd.cost).toBeCloseTo(0.4 + 0.3);
 		expect(usd.input).toBe(1_000_000);
-		expect(createPricer(deepseek())([record({ provider: "other", model: "unpriced", recordedCost: 0.4 })]).cost).toBe(
-			0,
-		);
+		expect(
+			createPricer(deepseek())([record({ provider: "other", model: "other-model", recordedCost: 0.4 })]).cost,
+		).toBe(0);
 	});
 
 	test("matches the published DeepSeek example, peak and off-peak", () => {
@@ -137,45 +137,6 @@ describe("pricer", () => {
 
 	test("leaves a model with no matching rate out of the total in CNY", () => {
 		expect(createPricer(deepseek())([record({ provider: "openai", model: "gpt-5", recordedCost: 0.31 })]).cost).toBe(0);
-	});
-
-	test("counts the records CNY could not rate, and prices nothing for them", () => {
-		const totals = createPricer(deepseek())([
-			record({ provider: "anthropic", model: "claude-sonnet-5", recordedCost: 0.42 }),
-			record({ input: 1_000_000, at: MONDAY_PEAK }),
-		]);
-		expect(totals.cost).toBeCloseTo(2);
-		expect(totals.unpriced).toBe(1);
-	});
-
-	test("names the model behind each unpriced record, as the key that would price it", () => {
-		const totals = createPricer(deepseek())([
-			record({ provider: "openrouter", model: "anthropic/claude-fable-5", recordedCost: 0.2 }),
-			record({ provider: "openrouter", model: "anthropic/claude-fable-5", recordedCost: 0.2 }),
-			record({ provider: "openai", model: "gpt-5", recordedCost: 0.3 }),
-			// A record the history does not name a side for is priced by a wildcard key.
-			record({ provider: null, model: null, recordedCost: 0.1 }),
-		]);
-		// Most records first, then by key, so a report names the model that costs the most.
-		expect(totals.unpricedModels).toEqual([
-			{ key: "openrouter/anthropic/claude-fable-5", records: 2 },
-			{ key: "*/*", records: 1 },
-			{ key: "openai/gpt-5", records: 1 },
-		]);
-		// The count is the list's sum, so the two can never disagree.
-		expect(totals.unpriced).toBe(4);
-	});
-
-	test("does not name a model Pi's own amount priced, and does name one it recorded as zero", () => {
-		// USD has a fallback, so a priced record is not unpriced; a zero is what Pi records
-		// for a model it cannot price, and then nothing priced this record.
-		const priced = createPricer(usdConfig())([
-			record({ provider: "anthropic", model: "claude-sonnet-5", recordedCost: 0.4 }),
-		]);
-		expect(priced.unpricedModels).toEqual([]);
-		const silent = createPricer(usdConfig())([record({ provider: "local", model: "llama-4", recordedCost: 0 })]);
-		expect(silent.unpricedModels).toEqual([{ key: "local/llama-4", records: 1 }]);
-		expect(silent.unpriced).toBe(1);
 	});
 
 	test("totals the tokens alongside the cost, including unmatched records", () => {

@@ -118,7 +118,6 @@ describe("createSnapshotReader", () => {
 			() => "/home/u",
 			() => ({ ahead: 1, behind: 0 }),
 		);
-		expect(read.peek()).toBeUndefined();
 		const snapshot = read(ctx, footer());
 		expect(snapshot).toMatchObject({
 			cwd: "/repo",
@@ -136,7 +135,6 @@ describe("createSnapshotReader", () => {
 		expect(snapshot.usage.cost).toBe(2);
 		expect(snapshot.usage.input).toBe(1_000_000);
 		expect(snapshot.delegation.runs).toBe(0);
-		expect(read.peek()).toEqual(snapshot.usage);
 	});
 
 	test("memoizes by session, leaf, model and delegation version", () => {
