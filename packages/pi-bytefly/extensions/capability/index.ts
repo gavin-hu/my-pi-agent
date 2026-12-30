@@ -22,6 +22,7 @@ import {
 	collectPolicyContributions,
 	collectPolicyModes,
 	createAskGate,
+	deniedKeys,
 	registerPolicyGate,
 	stack,
 	type AskGate,
@@ -40,10 +41,13 @@ import {
 import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { createEnvironmentSource, modelBrief, statusBrief, type CapabilityBrief } from "./brief.ts";
 import {
+	addCapabilityDenial,
 	addCapabilityGrant,
 	capabilityRepoRoot,
+	denialForVerdict,
 	grantForVerdict,
 	loadCapabilityState,
+	removeCapabilityDenial,
 	removeCapabilityGrant,
 	type CapabilitySetting,
 } from "./config.ts";
@@ -201,6 +205,15 @@ export default function capability(pi: ExtensionAPI): void {
 					ctx.ui.notify(`capability: allowed for this repository (${grant.ruleId ?? "grant"})`, "info");
 					return true;
 				},
+				deny: (verdict, ctx) => {
+					const root = effectiveCwdOf(ctx);
+					const denial = denialForVerdict(verdict, capabilityRepoRoot(root));
+					if (denial === undefined) return false;
+					addCapabilityDenial(denial);
+					refreshConfig(root, projectTrustedOf(ctx));
+					ctx.ui.notify(`capability: denied for this repository (${denial.ruleId ?? "denial"})`, "info");
+					return true;
+				},
 			},
 		}));
 	const claimGate = (): void => {
@@ -316,7 +329,7 @@ export default function capability(pi: ExtensionAPI): void {
 
 	pi.registerCommand("capability", {
 		description:
-			"What this session can do: `/capability` prints the profile and index, `profile [workspace|strict|off]` changes it, `explain <command>` reads a command's effects, `grants` lists repository grants and session allowances, `revoke <id>` removes one, and `on`/`off` stay as compatibility verbs.",
+			"What this session can do: `/capability` prints the profile and index, `profile [workspace|strict|off]` changes it, `explain <command>` reads a command's effects, `grants` lists repository grants and denials plus session decisions, `revoke <id>` removes one, and `on`/`off` stay as compatibility verbs.",
 		getArgumentCompletions: (prefix) => {
 			const space = prefix.search(/\s/);
 			if (space >= 0) {
@@ -328,9 +341,10 @@ export default function capability(pi: ExtensionAPI): void {
 					.toLowerCase();
 				if (arg.includes(" ")) return null;
 				const root = effectiveCwdOf({ cwd: process.cwd() });
-				const ids = loadCapabilityState(root)
-					.grants.map((grant) => grant.ruleId)
-					.filter((id): id is string => typeof id === "string" && id.toLowerCase().startsWith(arg));
+				const state = loadCapabilityState(root);
+				const ids = [...new Set([...state.grants, ...state.denials].map((entry) => entry.ruleId))].filter(
+					(id): id is string => typeof id === "string" && id.toLowerCase().startsWith(arg),
+				);
 				return ids.length > 0 ? ids.map((value) => ({ value, label: value })) : null;
 			}
 			const text = prefix.trim().toLowerCase();
@@ -383,15 +397,15 @@ export default function capability(pi: ExtensionAPI): void {
 				const loaded = refreshConfig(root, projectTrustedOf(ctx));
 				const branch = ctx.sessionManager?.getBranch?.() ?? [];
 				const sessions = [...allowedKeys(branch, CAPABILITY_ASK_ENTRY)];
+				const denied = [...deniedKeys(branch, CAPABILITY_ASK_ENTRY)];
 				const lines = [
-					...loaded.grants.map(
-						(grant) =>
-							`grant    ${grant.ruleId ?? "(no id)"} · repo ${grant.repo ?? "any repository"} · ${grant.createdAt ?? "legacy"} · ${grant.effect} ${grant.tier}`,
-					),
+					...loaded.grants.map((grant) => storedDecisionLine("grant", grant)),
+					...loaded.denials.map((denial) => storedDecisionLine("deny", denial)),
 					...sessions.map((key) => `session  ${key}`),
+					...denied.map((key) => `denied   ${key}`),
 				];
 				if (lines.length === 0) {
-					ctx.ui.notify("capability: no repository grants or session allowances.", "info");
+					ctx.ui.notify("capability: no repository grants, denials or session decisions.", "info");
 				} else {
 					ctx.ui.notify(lines.join("\n"), "info");
 				}
@@ -405,14 +419,18 @@ export default function capability(pi: ExtensionAPI): void {
 					const root = effectiveCwdOf(ctx);
 					const repo = capabilityRepoRoot(root);
 					let revoked = removeCapabilityGrant(repo, rest);
+					if (removeCapabilityDenial(repo, rest)) revoked = true;
 					if (revoked) refreshConfig(root, projectTrustedOf(ctx));
 					const branch = ctx.sessionManager?.getBranch?.() ?? [];
-					if (allowedKeys(branch, CAPABILITY_ASK_ENTRY).has(rest)) {
+					if (
+						allowedKeys(branch, CAPABILITY_ASK_ENTRY).has(rest) ||
+						deniedKeys(branch, CAPABILITY_ASK_ENTRY).has(rest)
+					) {
 						pi.appendEntry(CAPABILITY_ASK_ENTRY, { key: rest, revoked: true });
 						revoked = true;
 					}
 					if (!revoked) {
-						ctx.ui.notify(`capability: no grant named "${rest}".`, "warning");
+						ctx.ui.notify(`capability: no grant, denial or session decision named "${rest}".`, "warning");
 						return;
 					}
 					ctx.ui.notify(`capability: revoked ${rest}.`, "info");
@@ -446,6 +464,11 @@ function trustLabel(verdict: Verdict): string {
 		return `Trust ${selector.program}${verb} in this repository`;
 	}
 	return ASK_REPO_CHOICE;
+}
+
+/** One stored repository decision line: its id, repository, creation time and tier. */
+function storedDecisionLine(prefix: "grant" | "deny", rule: CapabilityRule): string {
+	return `${prefix.padEnd(9)}${rule.ruleId ?? "(no id)"} · repo ${rule.repo ?? "any repository"} · ${rule.createdAt ?? "legacy"} · ${rule.effect} ${rule.tier}`;
 }
 
 /** The dialog title: a headline naming the call, then the command or path on its own lines. */
