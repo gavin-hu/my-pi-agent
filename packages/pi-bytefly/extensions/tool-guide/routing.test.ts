@@ -23,13 +23,12 @@ import {
 	WEB_SEARCH_TOOL,
 	WORKTREE_TOOL,
 } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import toolGuide, {
+import {
 	CODEMODE_INLINE_CODE_GUIDELINE,
 	INLINE_CODE_GUIDELINE,
 	INLINE_CODE_NUDGE,
-	TOOL_GUIDE_CONTEXT_TYPE,
-	isToolGuideContext,
-} from "./index.ts";
+} from "./advisory.ts";
+import toolGuide, { TOOL_GUIDE_CONTEXT_TYPE, isToolGuideContext } from "./index.ts";
 import { missingLine } from "./register.ts";
 
 type Exposure = "direct" | "model-only" | "codemode" | "deferred" | "hidden";
@@ -224,6 +223,15 @@ describe("before_agent_start routing rules", () => {
 		expect(event.systemPromptOptions.promptGuidelines).toContain(INLINE_CODE_GUIDELINE);
 		expect(event.systemPromptOptions.promptGuidelines).not.toContain(CODEMODE_INLINE_CODE_GUIDELINE);
 	});
+
+	test("uses the hidden snapshot for the inline rule and reminder", async () => {
+		const { before, result } = harness(WITH_CODEMODE, ACTIVE_WITH_CODEMODE);
+		const event = beforeEvent([], [CODEMODE_TOOL]);
+		await before(event);
+		expect(event.systemPromptOptions.promptGuidelines).toContain(INLINE_CODE_GUIDELINE);
+		expect(event.systemPromptOptions.promptGuidelines).not.toContain(CODEMODE_INLINE_CODE_GUIDELINE);
+		expect(result(bashEvent("python -c 'print(1)'"))).toBeUndefined();
+	});
 });
 
 describe("the advisory boundary", () => {
@@ -281,17 +289,35 @@ describe("tool_result route nudge", () => {
 		}
 	});
 
-	test("reminds a codegraph query once and maps query to search", () => {
+	test("reminds a codegraph query once, maps query to search and carries the loader hint", () => {
 		const { result } = harness();
 		const first = result(bashEvent("codegraph query auth"));
 		expect(first?.content?.[0]?.text).toBe(
-			`ok\n\nUse the \`code\` tool's \`search\` action for \`codegraph query\` instead of \`bash\`.`,
+			"ok\n\nUse the `code` tool's `search` action for `codegraph query` instead of `bash`. Load it with `tool_search` first.",
 		);
 		expect(result(bashEvent("codegraph explore auth"))).toBeUndefined();
 		const { result: chained } = harness();
 		expect(chained(bashEvent("cd repo && codegraph impact login"))?.content?.[0]?.text).toContain(
 			"Use the `code` tool's `impact` action for `codegraph impact`",
 		);
+	});
+
+	test("skips a route reminder when the session does not offer the tool", () => {
+		const noCode = harness(
+			ALL_TOOLS.filter((tool) => tool.name !== CODE_TOOL),
+			ACTIVE_TOOLS,
+		);
+		expect(noCode.result(bashEvent("codegraph query auth"))).toBeUndefined();
+		const noGit = harness(
+			ALL_TOOLS.filter((tool) => tool.name !== GIT_TOOL),
+			ACTIVE_TOOLS,
+		);
+		expect(noGit.result(bashEvent("git status"))).toBeUndefined();
+	});
+
+	test("skips a direct route tool the mode deactivated", () => {
+		const { result } = harness(ALL_TOOLS, [TOOL_SEARCH_TOOL]);
+		expect(result(bashEvent("git status"))).toBeUndefined();
 	});
 
 	test("finds the git command after global options and in a chained command", () => {
