@@ -362,6 +362,7 @@ interface Context {
 interface SegmentContext extends Context {
 	segmentText: string;
 	pipedIn: boolean;
+	depth: number;
 }
 
 type DynamicMarker = "variable" | "substitution" | "glob" | "tilde-user";
@@ -533,6 +534,7 @@ function collect(command: string, options: EffectOptions, depth: number, context
 				...inherited,
 				segmentText: segment.text,
 				pipedIn,
+				depth,
 			}),
 		);
 		if (head === "cd") cwd = nextCwd(cwd, words.slice(1), false);
@@ -553,6 +555,7 @@ function classify(text: string, options: EffectOptions, context: SegmentContext)
 	const head = words[0];
 	if (head === undefined) return [];
 	const name = bare(head);
+	if (name === "") return [{ kind: "unknown", why: "The command's program could not be determined." }];
 	const args = words.slice(1);
 	const atoms: EffectAtom[] = [];
 	const exec = (origin: ProcessOrigin = "program"): void => {
@@ -593,7 +596,7 @@ function classify(text: string, options: EffectOptions, context: SegmentContext)
 
 	if (isPackageRunner(name, args)) {
 		const spec = packageSpec(name, args);
-		if (spec !== undefined) atoms.push({ kind: "package.run", program: name, pinned: pinned(spec) });
+		if (spec !== undefined) atoms.push({ kind: "package.run", program: name, spec, pinned: pinned(spec) });
 		exec();
 		return atoms;
 	}
@@ -626,8 +629,20 @@ function classify(text: string, options: EffectOptions, context: SegmentContext)
 		return atoms;
 	}
 
-	if (name === "find" && args.includes("-delete")) {
-		for (const root of findRoots(args)) addPath(atoms, "fs.delete", root, options, context.cwd);
+	if (name === "find") {
+		if (args.includes("-delete")) {
+			for (const root of findRoots(args)) addPath(atoms, "fs.delete", root, options, context.cwd);
+		}
+		for (const body of findExecBodies(args)) {
+			atoms.push(
+				...collect(body, options, context.depth + 1, {
+					privileged: context.privileged,
+					remote: context.remote,
+					remoteContent: context.remoteContent,
+					cwd: context.cwd,
+				}),
+			);
+		}
 	}
 
 	if (name === "cp" || name === "mv" || name === "ln") {
@@ -980,6 +995,33 @@ function findRoots(args: readonly string[]): string[] {
 		roots.push(arg);
 	}
 	return roots;
+}
+
+/** The find flags that hand the rest of the expression to another command until `;` or `+`. */
+const FIND_EXEC = new Set(["-exec", "-execdir", "-ok", "-okdir"]);
+
+/** Quote one word so a reconstruction of the inner command keeps its boundaries. */
+function shellQuote(word: string): string {
+	if (word === "") return "''";
+	return /^[A-Za-z0-9_@%+=:,./{}-]+$/.test(word) ? word : `'${word.replace(/'/g, `'\\''`)}'`;
+}
+
+/** Reconstruct each command body `find -exec` runs, word by word, keeping its quoting. */
+function findExecBodies(args: readonly string[]): string[] {
+	const bodies: string[] = [];
+	for (let index = 0; index < args.length; index += 1) {
+		if (!FIND_EXEC.has(args[index] as string)) continue;
+		const words: string[] = [];
+		let at = index + 1;
+		for (; at < args.length; at += 1) {
+			const word = args[at] as string;
+			if (word === ";" || word === "+") break;
+			words.push(shellQuote(word));
+		}
+		if (words.length > 0) bodies.push(words.join(" "));
+		index = at;
+	}
+	return bodies;
 }
 
 function bounding(word: string, flag: string): boolean {

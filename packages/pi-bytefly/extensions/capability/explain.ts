@@ -7,8 +7,9 @@
  */
 
 import { atomLabel, type EffectAtom } from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
-import type { Verdict } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
-import { judgeCommand, type CapabilityProfileOptions, type ShellFlavor } from "./profile.ts";
+import { stack, type Verdict } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import { BASH_TOOL, POWERSHELL_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { capabilityMode, judgeCommand, type CapabilityProfileOptions, type ShellFlavor } from "./profile.ts";
 
 /** What `explain` needs: the profile options and the shell grammar the command is written in. */
 export interface ExplainOptions extends CapabilityProfileOptions {
@@ -26,18 +27,33 @@ export interface Explanation {
 /** Explain one command without running it, through the same extractor and verdict path as the gate. */
 export function explainCommand(command: string, options: ExplainOptions): Explanation {
 	const shell = options.shell ?? "posix";
+	const toolName = shell === "posix" ? BASH_TOOL : POWERSHELL_TOOL;
 	const decision = judgeCommand(command, { ...options, shell });
-	return { profile: options.profile, shell, atoms: decision.atoms, verdict: decision.verdict };
+	const verdict = stack([
+		capabilityMode({
+			profile: options.profile,
+			root: options.root,
+			platform: options.platform,
+			rules: options.rules,
+			scope: options.scope,
+			exists: options.exists,
+		}),
+	]).verdict(toolName, { command });
+	return { profile: options.profile, shell, atoms: decision.atoms, verdict };
 }
 
 /** Render one explanation for the terminal. */
 export function formatExplanation(explanation: Explanation): string {
 	const effects = explanation.atoms.length === 0 ? "(none)" : explanation.atoms.map(atomLabel).join(" · ");
-	const lines = [
-		`profile  ${explanation.profile}`,
-		`effects  ${effects}`,
-		`verdict  ${explanation.verdict.tier} — ${explanation.verdict.why}`,
-	];
-	if (explanation.verdict.ruleId !== undefined) lines.push(`rule     ${explanation.verdict.ruleId}`);
+	const verdict = explanation.verdict;
+	const lines = [`profile  ${explanation.profile}`, `effects  ${effects}`, `verdict  ${verdict.tier} — ${verdict.why}`];
+	if (verdict.deciding !== undefined) lines.push(`decided  ${verdict.deciding}`);
+	if (verdict.ruleId !== undefined) lines.push(`rule     ${verdict.ruleId}`);
+	if (verdict.tier === "ask" && verdict.key !== undefined) lines.push(`key      ${verdict.key}`);
+	if (verdict.tier === "ask" && verdict.selector !== undefined) {
+		lines.push(`allow    ${JSON.stringify(verdict.selector)}`);
+	} else if (verdict.tier === "ask" && verdict.hint !== undefined) {
+		lines.push(`allow    ${verdict.hint}`);
+	}
 	return lines.join("\n");
 }

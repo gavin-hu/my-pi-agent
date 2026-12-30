@@ -37,6 +37,17 @@ describe("explain", () => {
 		expect(text).toContain("verdict  ask");
 	});
 
+	test("names the deciding atom, session key and selector for an ask", () => {
+		const text = formatExplanation(explainCommand("rm -rf ~/x", options));
+		expect(text).toContain("decided  fs.delete(outside) ~/x");
+		expect(text).toContain("key      capability:fs.delete:outside:~/x");
+		expect(text).toContain("allow    ");
+		expect(text).toContain('"effect":"fs.delete"');
+		const unknown = formatExplanation(explainCommand("Get-ChildItem", { ...options, shell: "powershell" }));
+		expect(unknown).toContain("decided  unknown(");
+		expect(unknown).toMatch(/key {6}capability:unknown:/);
+	});
+
 	test("prints the rule id when a configured rule supplied the clause", () => {
 		const explanation = explainCommand("npx pkg", {
 			...options,

@@ -83,11 +83,13 @@ describe("the shell effect walker", () => {
 		expect(effectsOf("npx pkg", options)).toContainEqual({
 			kind: "package.run",
 			program: "npx",
+			spec: "pkg",
 			pinned: false,
 		});
 		expect(effectsOf("npx pkg@1.2.3", options)).toContainEqual({
 			kind: "package.run",
 			program: "npx",
+			spec: "pkg@1.2.3",
 			pinned: true,
 		});
 		expect(effectsOf("git push --force origin main", options)).toContainEqual({
@@ -176,6 +178,34 @@ describe("the shell effect walker", () => {
 			kind: "process.exec",
 			program: "missing.sh",
 			origin: "external",
+		});
+	});
+
+	test("classifies the command bodies find -exec runs", () => {
+		expect(effectsOf("find . -name x -exec rm -rf /etc/foo \\;", options)).toContainEqual({
+			kind: "fs.delete",
+			path: "/etc/foo",
+			scope: "system",
+		});
+		expect(effectsOf("find . -name x -execdir rm -rf ~/x \\;", options)).toContainEqual({
+			kind: "fs.delete",
+			path: "~/x",
+			scope: "outside",
+		});
+		expect(effectsOf("find . -name x -ok rm -rf /etc/foo \\;", options)).toContainEqual({
+			kind: "fs.delete",
+			path: "/etc/foo",
+			scope: "system",
+		});
+		expect(effectsOf("find . -name x -exec rm /etc/foo +", options)).toContainEqual({
+			kind: "fs.delete",
+			path: "/etc/foo",
+			scope: "system",
+		});
+		expect(effectsOf('find . -name x -exec sh -c "rm -rf /etc/foo" \\;', options)).toContainEqual({
+			kind: "fs.delete",
+			path: "/etc/foo",
+			scope: "system",
 		});
 	});
 

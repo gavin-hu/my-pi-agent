@@ -14,6 +14,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { ENV_CAPABILITY_PROFILE, isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
 import { retainNewest } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
 import {
+	allowedKeys,
 	buildPolicyTable,
 	collectPolicyContributions,
 	collectPolicyModes,
@@ -22,9 +23,17 @@ import {
 	stack,
 	type AskGate,
 	type PolicyTable,
+	type ToolInfo,
 	type Verdict,
 } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { collectSandboxBackend } from "@gavin-hu/pi-bytefly/lib/host/sandbox.ts";
+import {
+	BASH_TOOL,
+	EDIT_TOOL,
+	JOB_TOOL,
+	POWERSHELL_TOOL,
+	WRITE_TOOL,
+} from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { createEnvironmentSource, modelBrief, statusBrief, type CapabilityBrief } from "./brief.ts";
 import {
@@ -51,7 +60,7 @@ export const CAPABILITY_ASK_ENTRY = "capability-ask";
 export const CAPABILITY_PROFILE_ENTRY = "capability-profile";
 
 /** The command's words, besides asking for the state. */
-const VERBS = ["on", "off", "snippets", "status", "profile", "explain", "grants", "revoke"] as const;
+const VERBS = ["on", "off", "status", "profile", "explain", "grants", "revoke"] as const;
 
 const PROFILE_SETTINGS: ReadonlySet<string> = new Set(["workspace", "strict", "off"]);
 
@@ -92,6 +101,8 @@ export default function capability(pi: ExtensionAPI): void {
 	let policyTable: PolicyTable = buildPolicyTable();
 	/** Effective rules loaded from bytefly.json: user rules, tightened project rules and repo grants. */
 	let rules: CapabilityRule[] = [];
+	/** Malformed config entries dropped while reading, shown by `/capability status`. */
+	let rejected: string[] = [];
 	let askGate: AskGate | undefined;
 	let stopGate: (() => void) | undefined;
 	let profileEnvSaved = false;
@@ -108,6 +119,36 @@ export default function capability(pi: ExtensionAPI): void {
 		if (cachedPaths !== undefined && cachedPaths.root === root) return cachedPaths;
 		cachedPaths = sessionPaths(root);
 		return cachedPaths;
+	};
+	/** The profile mode reused while profile, root, rules and paths are the same. */
+	let cachedMode:
+		| {
+				profile: CapabilityProfile;
+				root: string;
+				rules: CapabilityRule[];
+				paths: ReturnType<typeof sessionPaths>;
+				mode: ReturnType<typeof capabilityMode>;
+		  }
+		| undefined;
+	const modeFor = (active: CapabilityProfile, root: string, paths: ReturnType<typeof sessionPaths>) => {
+		if (
+			cachedMode !== undefined &&
+			cachedMode.profile === active &&
+			cachedMode.root === root &&
+			cachedMode.rules === rules &&
+			cachedMode.paths === paths
+		)
+			return cachedMode.mode;
+		const mode = capabilityMode({
+			profile: active,
+			root,
+			platform: process.platform,
+			rules,
+			scope: paths.scope,
+			exists: paths.exists,
+		});
+		cachedMode = { profile: active, root, rules, paths, mode };
+		return mode;
 	};
 	const publishProfile = (next: CapabilitySetting): void => {
 		if (!sessionActive) return;
@@ -135,6 +176,8 @@ export default function capability(pi: ExtensionAPI): void {
 	const refreshConfig = (root: string) => {
 		const loaded = loadCapabilityState(root);
 		rules = loaded.rules;
+		rejected = loaded.rejected;
+		cachedMode = undefined;
 		return loaded;
 	};
 	const ask = (): AskGate =>
@@ -187,6 +230,7 @@ export default function capability(pi: ExtensionAPI): void {
 		profile,
 		environment: await environment.lineFor(effectiveCwdOf(ctx)),
 		sandbox: collectSandboxBackend(pi),
+		rejected,
 	});
 
 	pi.on("session_start", (_event, ctx) => {
@@ -196,6 +240,7 @@ export default function capability(pi: ExtensionAPI): void {
 		sessionActive = true;
 		environment.reset();
 		cachedPaths = undefined;
+		cachedMode = undefined;
 		policyTable = buildPolicyTable(collectPolicyContributions(pi));
 		askGate = undefined;
 		claimGate();
@@ -203,6 +248,7 @@ export default function capability(pi: ExtensionAPI): void {
 	});
 
 	pi.on("session_tree", (_event, ctx) => {
+		cachedMode = undefined;
 		restoreBranchProfile(ctx);
 	});
 
@@ -214,6 +260,7 @@ export default function capability(pi: ExtensionAPI): void {
 		restoreProfileEnv();
 		environment.reset();
 		cachedPaths = undefined;
+		cachedMode = undefined;
 	});
 
 	pi.on("tool_call", async (event, ctx) => {
@@ -221,16 +268,11 @@ export default function capability(pi: ExtensionAPI): void {
 		if (active === "off") return undefined;
 		const root = effectiveCwdOf(ctx);
 		const paths = pathsFor(root);
-		const profileMode = capabilityMode({
-			profile: active,
-			root,
-			platform: process.platform,
-			rules,
-			scope: paths.scope,
-			exists: paths.exists,
-		});
+		const profileMode = modeFor(active, root, paths);
+		const tools = new Map<string, ToolInfo>();
+		for (const tool of pi.getAllTools()) tools.set(tool.name, tool);
 		const policy = stack([...collectPolicyModes(pi), profileMode], {
-			tools: (name) => pi.getAllTools().find((tool) => tool.name === name),
+			tools: (name) => tools.get(name),
 			table: policyTable,
 		});
 		const verdict = policy.verdict(event.toolName, event.input);
@@ -264,10 +306,24 @@ export default function capability(pi: ExtensionAPI): void {
 
 	pi.registerCommand("capability", {
 		description:
-			"What this session can do: `/capability` prints the profile and index, `profile [workspace|strict|off]` changes it, `explain <command>` reads a command's effects, `grants` lists repository grants, `revoke <id>` removes one, and `on`/`off`/`snippets` stay as compatibility verbs.",
+			"What this session can do: `/capability` prints the profile and index, `profile [workspace|strict|off]` changes it, `explain <command>` reads a command's effects, `grants` lists repository grants and session allowances, `revoke <id>` removes one, and `on`/`off` stay as compatibility verbs.",
 		getArgumentCompletions: (prefix) => {
+			const space = prefix.search(/\s/);
+			if (space >= 0) {
+				const verb = prefix.slice(0, space).toLowerCase();
+				if (verb !== "revoke") return null;
+				const arg = prefix
+					.slice(space + 1)
+					.trim()
+					.toLowerCase();
+				if (arg.includes(" ")) return null;
+				const root = effectiveCwdOf({ cwd: process.cwd() });
+				const ids = loadCapabilityState(root)
+					.grants.map((grant) => grant.ruleId)
+					.filter((id): id is string => typeof id === "string" && id.toLowerCase().startsWith(arg));
+				return ids.length > 0 ? ids.map((value) => ({ value, label: value })) : null;
+			}
 			const text = prefix.trim().toLowerCase();
-			if (text.includes(" ")) return null;
 			const options = VERBS.filter((verb) => verb.startsWith(text));
 			return options.length > 0 ? options.map((value) => ({ value, label: value })) : null;
 		},
@@ -313,11 +369,20 @@ export default function capability(pi: ExtensionAPI): void {
 				ctx.ui.notify(`${rest}\n${formatExplanation(explanation)}`, "info");
 				return;
 			} else if (verb === "grants") {
-				const loaded = refreshConfig(effectiveCwdOf(ctx));
-				if (loaded.grants.length === 0) {
-					ctx.ui.notify("capability: no repository grants.", "info");
+				const root = effectiveCwdOf(ctx);
+				const loaded = refreshConfig(root);
+				const branch = ctx.sessionManager?.getBranch?.() ?? [];
+				const sessions = [...allowedKeys(branch, CAPABILITY_ASK_ENTRY)];
+				const lines = [
+					...loaded.grants.map(
+						(grant) =>
+							`grant    ${grant.ruleId ?? "(no id)"} · repo ${grant.repo ?? "any repository"} · ${grant.createdAt ?? "legacy"} · ${grant.effect} ${grant.tier}`,
+					),
+					...sessions.map((key) => `session  ${key}`),
+				];
+				if (lines.length === 0) {
+					ctx.ui.notify("capability: no repository grants or session allowances.", "info");
 				} else {
-					const lines = loaded.grants.map((grant) => `grant    ${grant.ruleId ?? "(no id)"}: ${JSON.stringify(grant)}`);
 					ctx.ui.notify(lines.join("\n"), "info");
 				}
 				return;
@@ -327,12 +392,19 @@ export default function capability(pi: ExtensionAPI): void {
 					return;
 				}
 				try {
-					const repo = capabilityRepoRoot(effectiveCwdOf(ctx));
-					if (!removeCapabilityGrant(repo, rest)) {
+					const root = effectiveCwdOf(ctx);
+					const repo = capabilityRepoRoot(root);
+					let revoked = removeCapabilityGrant(repo, rest);
+					if (revoked) refreshConfig(root);
+					const branch = ctx.sessionManager?.getBranch?.() ?? [];
+					if (allowedKeys(branch, CAPABILITY_ASK_ENTRY).has(rest)) {
+						pi.appendEntry(CAPABILITY_ASK_ENTRY, { key: rest, revoked: true });
+						revoked = true;
+					}
+					if (!revoked) {
 						ctx.ui.notify(`capability: no grant named "${rest}".`, "warning");
 						return;
 					}
-					refreshConfig(effectiveCwdOf(ctx));
 					ctx.ui.notify(`capability: revoked ${rest}.`, "info");
 				} catch (error) {
 					const message = error instanceof Error ? error.message : String(error);
@@ -341,7 +413,7 @@ export default function capability(pi: ExtensionAPI): void {
 				return;
 			} else if (verb !== "" && verb !== "status") {
 				ctx.ui.notify(
-					`\`/capability\` takes on, off, snippets, status, profile, explain, grants or revoke — not "${verb}".`,
+					`\`/capability\` takes on, off, status, profile, explain, grants or revoke — not "${verb}".`,
 					"warning",
 				);
 				return;
@@ -356,10 +428,35 @@ function askTitle(call: string, verdict: Verdict): string {
 	return verdict.prefix?.includes("Plan mode") === true ? `Planning: ${call}` : `Allow ${call}?`;
 }
 
-/** What a call is called in the ask dialog: the tool, and its verb when it names one. */
+/** What a call is called in the ask dialog: the tool, its verb, and the command or path it names. */
 function subjectOf(toolName: string, input: unknown): string {
-	const action = (input as { action?: unknown } | undefined)?.action;
-	return typeof action === "string" ? `${toolName} ${action}` : toolName;
+	const fields = input as { action?: unknown; command?: unknown; path?: unknown; file_path?: unknown } | undefined;
+	const action = typeof fields?.action === "string" ? fields.action : undefined;
+	const base = action === undefined ? toolName : `${toolName} ${action}`;
+	const detail = subjectDetail(toolName, fields);
+	return detail === undefined ? base : `${base}: ${detail}`;
+}
+
+/** The command or path a call names, truncated to one line for the dialog title. */
+function subjectDetail(
+	toolName: string,
+	fields: { action?: unknown; command?: unknown; path?: unknown; file_path?: unknown } | undefined,
+): string | undefined {
+	if (fields === undefined) return undefined;
+	if (toolName === BASH_TOOL || toolName === POWERSHELL_TOOL || (toolName === JOB_TOOL && fields.action === "start")) {
+		return typeof fields.command === "string" ? oneLine(fields.command, 60) : undefined;
+	}
+	if (toolName === WRITE_TOOL || toolName === EDIT_TOOL) {
+		const path = typeof fields.path === "string" ? fields.path : fields.file_path;
+		return typeof path === "string" && path !== "" ? oneLine(path, 60) : undefined;
+	}
+	return undefined;
+}
+
+/** Collapse whitespace and cut to a readable length. */
+function oneLine(text: string, limit: number): string {
+	const flat = text.replace(/\s+/g, " ").trim();
+	return flat.length <= limit ? flat : `${flat.slice(0, limit - 1)}…`;
 }
 
 /** Whether the message is the index this extension injects, by custom type rather than by its text. */

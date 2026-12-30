@@ -161,13 +161,21 @@ describe("the ask gate", () => {
 		expect(asked).toHaveLength(2);
 	});
 
-	test("reads only its own entries off a branch", () => {
+	test("reads only its own entries off a branch, applying a later revocation", () => {
 		const keys = allowedKeys([
 			{ type: "custom", customType: ASK_ENTRY, data: { key: "git:fetch" } },
 			{ type: "custom", customType: "plan-mode-state", data: { key: "not-ours" } },
 			{ type: "custom", customType: ASK_ENTRY, data: {} },
 			{ type: "message", data: { key: "not-a-record" } },
+			{ type: "custom", customType: ASK_ENTRY, data: { key: "memory:add" } },
+			{ type: "custom", customType: ASK_ENTRY, data: { key: "git:fetch", revoked: true } },
 		]);
-		expect([...keys]).toEqual(["git:fetch"]);
+		expect([...keys]).toEqual(["memory:add"]);
+		const reallowed = allowedKeys([
+			{ type: "custom", customType: ASK_ENTRY, data: { key: "git:fetch" } },
+			{ type: "custom", customType: ASK_ENTRY, data: { key: "git:fetch", revoked: true } },
+			{ type: "custom", customType: ASK_ENTRY, data: { key: "git:fetch" } },
+		]);
+		expect([...reallowed]).toEqual(["git:fetch"]);
 	});
 });
