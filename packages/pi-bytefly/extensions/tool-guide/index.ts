@@ -2,13 +2,13 @@
  * The tool guide: advisory hooks that keep the model on declared tools and recover from a program
  * that is not installed.
  *
- * Advisory only: it registers no `tool_call` hook, never blocks a call, and reads no capability
- * profile or config, so disabling capability or `/capability off` leaves every hint here intact.
- * Deferred and codemode route rules are injected while their own guideline cannot render; the
- * session carries one retained `tool-guide-context` brief naming the install register; a failed
- * shell result whose program is missing gets the install paragraph appended after the shell's own
- * output, never rewritten; and a bash result whose command a tool owns carries one reminder per
- * route tool per session.
+ * Advisory only: it registers no `tool_call` hook, never blocks a call, and reads no policy
+ * config. Deferred and codemode route rules are injected while their own guideline cannot render,
+ * beside the session rule against running inline interpreter code in `bash`; the session carries
+ * one retained `tool-guide-context` brief naming the install register; a failed shell result whose
+ * program is missing gets the install paragraph appended after the shell's own output, never
+ * rewritten; and a bash result whose command a tool owns carries one reminder per route tool per
+ * session.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -22,6 +22,10 @@ import { missingLine } from "./register.ts";
 
 /** The custom type the tool-guide brief carries, so a stale copy can be pruned and a quotation kept. */
 export const TOOL_GUIDE_CONTEXT_TYPE = "tool-guide-context";
+
+/** The session-level advisory rule against inline interpreter code in the shell. */
+export const INLINE_CODE_GUIDELINE =
+	"Do not run inline code with `python`, `node` or another interpreter in `bash`; use the session's declared tools instead.";
 
 /** The factory: it only registers. Advisory state is the per-session nudged set. */
 export default function toolGuide(pi: ExtensionAPI): void {
@@ -46,11 +50,9 @@ export default function toolGuide(pi: ExtensionAPI): void {
 			hidden: event.systemPromptOptions.hiddenTools,
 			toolSearch: all.some((tool) => tool.name === TOOL_SEARCH_TOOL),
 		});
-		if (rules.length > 0) {
-			const existing = event.systemPromptOptions.promptGuidelines;
-			const additions = rules.filter((rule) => !existing.includes(rule));
-			if (additions.length > 0) event.systemPromptOptions.promptGuidelines = [...existing, ...additions];
-		}
+		const existing = event.systemPromptOptions.promptGuidelines;
+		const additions = [...rules, INLINE_CODE_GUIDELINE].filter((rule) => !existing.includes(rule));
+		if (additions.length > 0) event.systemPromptOptions.promptGuidelines = [...existing, ...additions];
 		return {
 			message: {
 				customType: TOOL_GUIDE_CONTEXT_TYPE,

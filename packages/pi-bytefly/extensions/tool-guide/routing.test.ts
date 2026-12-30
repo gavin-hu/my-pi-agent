@@ -2,8 +2,7 @@
  * The tool-guide hooks: deferred and codemode rules reach the system prompt's rules while their own
  * guideline cannot render, the rules leave once the tool is active, the session carries one retained
  * `tool-guide-context` brief, and a bash result whose command a tool owns carries one reminder per
- * tool per session — never a block. No `tool_call` hook is registered and capability state is never
- * read, so disabling capability leaves every advisory surface working.
+ * tool per session — never a block. No `tool_call` hook is registered.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -23,7 +22,7 @@ import {
 	WEB_SEARCH_TOOL,
 	WORKTREE_TOOL,
 } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import toolGuide, { TOOL_GUIDE_CONTEXT_TYPE, isToolGuideContext } from "./index.ts";
+import toolGuide, { INLINE_CODE_GUIDELINE, TOOL_GUIDE_CONTEXT_TYPE, isToolGuideContext } from "./index.ts";
 import { missingLine } from "./register.ts";
 
 type Exposure = "direct" | "model-only" | "codemode" | "deferred" | "hidden";
@@ -148,6 +147,7 @@ describe("before_agent_start routing rules", () => {
 			loadable(WEB_FETCH_TOOL),
 			loadable(WEB_SEARCH_TOOL),
 			loadable(OPEN_PATH_TOOL),
+			INLINE_CODE_GUIDELINE,
 		]);
 		expect(existing).toEqual(["existing rule"]);
 	});
@@ -161,6 +161,7 @@ describe("before_agent_start routing rules", () => {
 			loadable(WEB_FETCH_TOOL),
 			loadable(WEB_SEARCH_TOOL),
 			loadable(OPEN_PATH_TOOL),
+			INLINE_CODE_GUIDELINE,
 		]);
 	});
 
@@ -171,7 +172,7 @@ describe("before_agent_start routing rules", () => {
 		for (const tool of [GIT_TOOL, WORKTREE_TOOL, JOB_TOOL]) {
 			expect(event.systemPromptOptions.promptGuidelines.some((rule) => rule.startsWith(routeRule(tool)))).toBe(false);
 		}
-		expect(event.systemPromptOptions.promptGuidelines).toHaveLength(5);
+		expect(event.systemPromptOptions.promptGuidelines).toHaveLength(6);
 	});
 
 	test("posts the advisory brief even when every tool is active", async () => {
@@ -181,12 +182,22 @@ describe("before_agent_start routing rules", () => {
 		);
 		const event = beforeEvent();
 		const result = await before(event);
-		expect(event.systemPromptOptions.promptGuidelines).toEqual([]);
+		expect(event.systemPromptOptions.promptGuidelines).toEqual([INLINE_CODE_GUIDELINE]);
 		expect(result?.message).toMatchObject({
 			customType: TOOL_GUIDE_CONTEXT_TYPE,
 			content: missingLine(),
 			display: false,
 		});
+	});
+
+	test("does not duplicate the inline-code guideline when the prompt already carries it", async () => {
+		const { before } = harness(
+			ALL_TOOLS,
+			ALL_TOOLS.map((tool) => tool.name),
+		);
+		const event = beforeEvent([INLINE_CODE_GUIDELINE]);
+		await before(event);
+		expect(event.systemPromptOptions.promptGuidelines).toEqual([INLINE_CODE_GUIDELINE]);
 	});
 });
 
@@ -203,7 +214,7 @@ describe("tool-guide context retention", () => {
 		const { context } = harness();
 		const user = { role: "user", content: "hi" };
 		const first = { customType: TOOL_GUIDE_CONTEXT_TYPE, content: "one" };
-		const other = { customType: "capability-context", content: "cap" };
+		const other = { customType: "plan-mode-context", content: "plan" };
 		const second = { customType: TOOL_GUIDE_CONTEXT_TYPE, content: "two" };
 		expect(isToolGuideContext(first)).toBe(true);
 		expect(isToolGuideContext(other)).toBe(false);
