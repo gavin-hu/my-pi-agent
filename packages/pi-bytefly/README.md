@@ -61,8 +61,7 @@ The seventeen extensions:
 - `context` — where the context window goes (`/context [compact [instructions]]`), and a
   compaction from the report.
 - `tool-guide` — advisory tool guidance: deferred-tool routing rules, the session rule against inline
-  interpreter code in `bash` (preferring `codemode` while it is active), route nudges and
-  missing-program repair.
+  interpreter code in `bash` (preferring `codemode` while it is active), and route nudges.
 - `bytefly` — the header, the footer, the transcript blocks, notifications, the project
   readiness notice/context and activation tool, and the settings center (`/bytefly`).
 
@@ -126,10 +125,9 @@ The `tool-guide` extension is advisory: deferred-tool routing rules are injected
 guideline cannot render, the session prompt carries one rule against running inline `python`/`node`
 or other interpreter code in `bash` (use `codemode` for scripts while it is active, otherwise the
 declared tools), a bash result that ran an interpreter inline reminds once per session to use
-`codemode` when it is active, a bash result whose command a tool owns gets one advisory reminder
-per offered route tool per session — carrying the same `tool_search` load hint as the prompt rule —
-and a failed bash, PowerShell or job-log result missing a program gets its install line appended
-when the missing binary is in the register by exact program name. No tool call is blocked.
+`codemode` when it is active, and a bash result whose command a tool owns gets one advisory
+reminder per offered route tool per session — carrying the same `tool_search` load hint as the
+prompt rule. No tool call is blocked.
 
 The `bytefly.json` sections are `project`, `serve`, `chrome`, `price`, `notify`, `plan`, `todo`,
 `subagent`, `job`, `file-read`, `code`, `memory`, `web-access`, `worktree` and `rewind`;
