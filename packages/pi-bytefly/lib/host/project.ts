@@ -59,7 +59,8 @@ export async function probeRepo(
 	options: RepoStateProbeOptions = {},
 ): Promise<ProjectRepo> {
 	const state = await repoStateFor(pi, cwd, options);
-	if (state.kind === "none" || state.kind === "no-git") return { kind: state.kind };
+	if (state.kind === "none" || state.kind === "no-git")
+		return { kind: state.kind, ...(state.reason === undefined ? {} : { reason: state.reason }) };
 	const root = state.root ?? cwd;
 	const run = createExecRunner(pi);
 	const [def, symbolic] = await Promise.all([

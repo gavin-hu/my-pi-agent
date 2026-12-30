@@ -10,6 +10,7 @@
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { messageOf } from "../../base/errors.ts";
 import { gitOnPath, insideRepository } from "./probe.ts";
 import { createExecRunner, runGitOrThrow, type RunGit } from "./runner.ts";
 
@@ -439,6 +440,8 @@ export type RepoStateKind = "none" | "unborn" | "repo" | "no-git";
 /** The repository facts a tool, a hint or a capability line branches on. */
 export interface RepoState {
 	kind: RepoStateKind;
+	/** Why git could not be read, when `no-git` came from a failed call rather than a missing binary. */
+	reason?: string;
 	/** The checkout's root; absent when the directory is outside a repository. */
 	root?: string;
 	/** The branch HEAD names, absent when detached or outside a repository. */
@@ -488,8 +491,8 @@ export async function repoStateFor(
 	if (!insideRepository(cwd)) return { kind: "none" };
 	try {
 		return await repoState(createExecRunner(pi), cwd);
-	} catch {
-		return { kind: "no-git" };
+	} catch (error) {
+		return { kind: "no-git", reason: messageOf(error) };
 	}
 }
 

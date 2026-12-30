@@ -303,10 +303,13 @@ describe("repoStateFor", () => {
 		expect(fake.calls()).toBe(0);
 	});
 
-	test("reports no-git when the runner fails instead of claiming unborn", async () => {
+	test("reports no-git with the reason when the runner fails instead of claiming unborn", async () => {
 		mkdirSync(join(dir, ".git"));
 		const fake = piSpy({ throwOnExec: true });
-		expect(await repoStateFor(fake.pi, dir, { gitAvailable: () => true })).toEqual({ kind: "no-git" });
+		expect(await repoStateFor(fake.pi, dir, { gitAvailable: () => true })).toEqual({
+			kind: "no-git",
+			reason: "spawn git ENOENT",
+		});
 	});
 });
 

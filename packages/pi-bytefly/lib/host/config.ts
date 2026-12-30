@@ -177,10 +177,19 @@ export interface ConfigLeafEdit {
  * document and written once, so the file is either wholly updated or untouched.
  * Later edits see the sections earlier ones built.
  */
+const UNSAFE_CONFIG_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+/** Refuse a leaf path that could reach an object prototype instead of a document key. */
+function assertSafeKeyPath(path: string, keyPath: readonly string[]): void {
+	if (keyPath.some((key) => UNSAFE_CONFIG_KEYS.has(key)))
+		throw new Error(`Cannot update ${path}: unsafe key path ${JSON.stringify(keyPath)}`);
+}
+
 export function writeConfigValuesAt(path: string, edits: readonly ConfigLeafEdit[]): void {
 	if (edits.length === 0) return;
 	for (const edit of edits) {
 		if (edit.path.length === 0) throw new Error(`Cannot update ${path}: empty key path`);
+		assertSafeKeyPath(path, edit.path);
 	}
 	const document = readEditableDocument(path);
 	const sections = new Map<string, Record<string, unknown>>();
@@ -214,6 +223,7 @@ function setPath(source: Record<string, unknown>, path: readonly string[], value
  */
 export function unsetConfigValueAt(path: string, section: string, keyPath: readonly string[]): void {
 	if (keyPath.length === 0) throw new Error(`Cannot update ${path}: empty key path`);
+	assertSafeKeyPath(path, keyPath);
 	const result = readJsonResult(path);
 	if (result.state === "absent") return;
 	if (result.state === "error") throw new Error(`Cannot update ${path}: ${result.error}`);

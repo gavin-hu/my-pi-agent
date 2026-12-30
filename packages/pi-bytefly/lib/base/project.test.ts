@@ -46,6 +46,11 @@ describe("evaluateReadiness", () => {
 		expect(readiness.items.find((item) => item.id === "git")?.detail).toBe("git is not installed or not on PATH");
 	});
 
+	test("names the git failure when the binary exists but cannot run", () => {
+		const readiness = evaluateReadiness({ ...CLEAN, repo: { kind: "no-git", reason: "spawn git ENOENT" } });
+		expect(readiness.items.find((item) => item.id === "git")?.detail).toBe("git could not run: spawn git ENOENT");
+	});
+
 	test("an unborn repository asks for a commit, and a master default is named", () => {
 		const readiness = evaluateReadiness({
 			...CLEAN,
