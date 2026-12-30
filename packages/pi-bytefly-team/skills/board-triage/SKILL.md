@@ -23,7 +23,7 @@ order, and what the first wave is.
 
 ```text
 card({ action: "list", round: true })    # the census: lanes, owners, the tallies, and the cards in each
-team({ action: "state" })                # when joined: the seat's own lines: standing, owed, decide, more
+team({ action: "seat" })                 # when joined: the seat's own lines: standing, owed, decide, more
 ```
 
 The tallies are the census: a card's class comes from the one it is counted in, never from its
@@ -83,7 +83,7 @@ string or test they name:
 
 - **Duplicate** — one root cause, not one file: the same reproduction, error, or function cluster.
 - **Stale** — a landed commit or a file that shows the card no longer describes the tree.
-- **Decision** — an answer only a person can give; `team state`'s `decide` line usually carries it.
+- **Decision** — an answer only a person can give; `team seat`'s `decide` line usually carries it.
   An unowned card cannot enter `blocked`, so a decision is named rather than queued.
 
 A class that neither a tally nor a read supports is "read first", not a guess.
@@ -114,7 +114,7 @@ line per tally with its ids. A wave, not a plan file:
 
 | card | why | action | wave |
 |---|---|---|---|
-| #12 | `awaiting review`; holds one of five | leave it; the seat owes `card sign` | — |
+| #12 | `awaiting review`; holds one of five | leave it; the seat owes `card review` | — |
 | #24 | `ready`; claimable now | `card take`; a person signs it at `card present`, then `card resume` | W1 |
 | #31 | the same root cause as #24, one file | `card note` #24, `card drop` #31 | now |
 | #40 | `type: refactor` moves the lines #44 fixes | `card resume` first, then #44 | W0 |
@@ -163,7 +163,7 @@ instead of folding it into this session's sequence.
 ## Stop conditions
 
 - No board, or no open cards: say so and hand to `next`; there is no wave to plan.
-- `team` or `card` is not loaded: say so; this skill reads `card list`, `team state` and `card show`.
+- `team` or `card` is not loaded: say so; this skill reads `card list`, `team seat` and `card show`.
 - The request is one card: answer for that card and skip the wave plan.
 - The request is code structure — where the code is tangled: hand to `next` for a structural audit.
 - Every open card is either in flight or waiting on a person: say so, name the gate each holds

@@ -11,11 +11,16 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import {
+	failedResult,
+	textResult,
+	type ToolFailure,
+	type ToolResult,
+} from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import type { BoardSessionBase } from "../card/session-base.ts";
 import type { LeadFacts, LeadRead } from "./context.ts";
-import { refusal } from "../card/answer.ts";
 import type { BoardDetails } from "../card/answer.ts";
+import type { SeatFacts, SeatReadDetails } from "../tool/wire.ts";
 
 /**
  * What `state` says when the seat's read raised: the step it was in, and the error it got.
@@ -40,7 +45,7 @@ export function stateUnreadable(error: string): string {
  * this process is not.
  */
 export function stateStale(): string {
-	return "the seat's read answered a shape this build does not know — a session carrying half of one build, not a round with nothing on it. Restart the session, then `team state` again";
+	return "the seat's read answered a shape this build does not know — a session carrying half of one build, not a round with nothing on it. Restart the session, then `team seat` again";
 }
 
 /** What a stale answer narrows to, beside the two halves `leadFacts` answers in this build. */
@@ -123,11 +128,18 @@ export interface StateReadOptions {
 export async function readState(
 	input: StateInput,
 	options: StateReadOptions,
-): Promise<ReturnType<typeof textResult<BoardDetails>>> {
+): Promise<ToolResult<SeatReadDetails> | ToolFailure<SeatReadDetails>> {
 	const context = await options.load();
 	const answer = options.answer ?? ((module: typeof context) => module.leadFacts(input.runtime, input.ctx));
 	const read = stateAnswer(await answer(context));
-	if ("facts" in read) return textResult(context.leadState(read.facts), { action: "state", me: input.me });
-	if ("stale" in read) return refusal("state", input.me, stateStale());
-	return refusal("state", input.me, stateUnreadable(read.error));
+	if ("facts" in read) {
+		return textResult(context.leadState(read.facts), {
+			action: "seat",
+			me: input.me,
+			facts: read.facts as SeatFacts,
+		});
+	}
+	const message = "stale" in read ? stateStale() : stateUnreadable(read.error);
+	const details: SeatReadDetails = { action: "seat", me: input.me, error: message };
+	return failedResult(`Error: ${message}`, details);
 }

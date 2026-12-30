@@ -254,10 +254,10 @@ describe("the round's tool surface", () => {
 		registerMailTools(teamPi, bus);
 		const team = teamTools[0];
 		if (team === undefined) throw new Error("team was not registered");
-		const teamSuccess = await team.execute("call-2", { action: "status" }, undefined, undefined, ctx);
+		const teamSuccess = await team.execute("call-2", { action: "standing" }, undefined, undefined, ctx);
 		expect(teamSuccess.isError).toBeUndefined();
 		expect(Check(TeamOutput, teamSuccess.structuredContent)).toBe(true);
-		expect(teamSuccess.structuredContent).toMatchObject({ action: "status", status: { onBus: false } });
+		expect(teamSuccess.structuredContent).toMatchObject({ action: "standing", status: { onBus: false } });
 	});
 
 	test("both schemas publish one flat object", () => {

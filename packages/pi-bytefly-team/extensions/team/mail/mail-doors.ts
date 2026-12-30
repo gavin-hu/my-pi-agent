@@ -11,7 +11,7 @@
 import { rememberAsks, type ShownAsk } from "../inbox/mail.ts";
 import type { RosterState } from "../session/roster.ts";
 import type { PaneFacts } from "./own-record.ts";
-import { MAX_LIMIT, normalizeLimit, type ReadCursor, settleReadCursor } from "./protocol.ts";
+import { MAX_LIMIT, normalizeLimit, settleReadCursor } from "./protocol.ts";
 import type { BusStore } from "./store/bus.ts";
 import type { DiscardResult, InboxPeek, SessionRecord } from "./types.ts";
 
@@ -27,10 +27,6 @@ export interface MailDoorSeams {
 	member(): Promise<SessionRecord>;
 	/** One record as its heartbeat and process read it, for the ask a withdraw ends. */
 	stateOf(session: SessionRecord): RosterState;
-	/** The position this session's own read put in front of the model. */
-	pageFor(id: string): ReadCursor | undefined;
-	/** Move that position, or clear it when the page showed no row. */
-	remember(cursor: ReadCursor | undefined): void;
 	/** The asks this session may answer beyond its inbox. */
 	shownFor(id: string): ShownAsk[];
 	/** Take the asks one page handed over as the ones this session may answer from. */
@@ -49,6 +45,7 @@ export interface MailDoors {
 	discard(ids: readonly string[]): Promise<DiscardResult>;
 	withdraw(id: string): Promise<DiscardResult>;
 	read(limit?: number, after?: string, before?: string): Promise<InboxPeek>;
+	ack(ids: readonly string[]): Promise<string[]>;
 }
 
 /** A seam a door needs, or the sentence every door refuses with. */
@@ -90,39 +87,29 @@ export function createMailDoors(seams: MailDoorSeams, limit: number = MAX_LIMIT)
 			return withdrawAskOf({ store, self, stateOf: seams.stateOf }, id);
 		},
 
-		/**
-		 * Show the mail, count it told, and — when the section clears on read — end the notes it told.
-		 *
-		 * A read is a telling: the number a peer draws falls on it. The files stay unless `clearOnRead` is
-		 * stated, and then only a `message` and an `event` go; an `ask` and a `handoff` outlive it.
-		 */
+		/** A pure page of the inbox with an explicit cursor; nothing is marked, cleared or remembered. */
 		async read(pageLimit, after, before) {
 			const me = await seams.member();
 			const store = required(seams.store);
 			const settled = settleReadCursor({ after, before });
 			if ("error" in settled) throw new Error(settled.error);
-			// The remembered position rescues a cursor that named nothing; a bare read is the newest page.
-			const resume = after === undefined && before === undefined ? undefined : seams.pageFor(me.id);
 			const page = await store.peek(me.id, {
 				limit: normalizeLimit(pageLimit),
 				...(settled.cursor === undefined ? {} : { cursor: settled.cursor }),
-				...(resume === undefined ? {} : { resume }),
 			});
-			// The page is what this session may answer from: the asks are remembered before any file goes.
+			// The asks are remembered so a later `replyTo` can answer what the page showed; mail state stays untouched.
 			seams.rememberAsks(me.id, rememberAsks(seams.shownFor(me.id), page.mail));
-			const ids = page.mail.map((message) => message.id);
+			return page;
+		},
+
+		/** Mark shown ids told and apply `clearOnRead`; the explicit second half of a read. */
+		async ack(ids) {
+			const me = await seams.member();
+			const store = required(seams.store);
 			seams.markReported(ids);
 			const cleared = await store.clearTold({ ids, own: me.id });
-			// The position is the last row still on disk, because only the formatter knows which row the byte
-			// budget left the model with: a cursor into a file this call ended costs the one line a TTL-removed
-			// id does, and a page with nothing left has no position to keep.
-			const kept = cleared.length === 0 ? page.mail : page.mail.filter((message) => !cleared.includes(message.id));
-			const row = kept.at(-1)?.id;
-			seams.remember(
-				row === undefined ? undefined : { field: page.direction === "newer" ? "after" : "before", id: row },
-			);
 			if (cleared.length > 0) await seams.refresh();
-			return cleared.length === 0 ? page : { ...page, cleared };
+			return [...cleared];
 		},
 	};
 }

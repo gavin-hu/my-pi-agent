@@ -25,7 +25,7 @@ import { attempt } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { createDeliver, type Deliver } from "../session/client.ts";
 import type { ToolFailure, ToolResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
-import { type AnyVerb, normalize, VERBS, type Verbs } from "../tool/verbs.ts";
+import { type AnyVerb, normalize, type Verbs } from "../tool/verbs.ts";
 import { strayFieldOf } from "../tool/stray.ts";
 import type { Lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import { actorOf } from "../roster/who.ts";
@@ -99,6 +99,10 @@ export interface OpenedCall<Verb extends string, Args, Defer extends CallDeferre
 		root: string | undefined,
 		mode?: "present" | "reviewer",
 	): Promise<{ verified: Verification } | { error: string } | undefined>;
+	/** The absolute root a `verify`/`present`/`review` call names, resolved against the session cwd. */
+	verificationRoot(root?: string): string;
+	rememberVerification(card: string, verification: Verification, root?: string): void;
+	takeVerification(card: string, root?: string): Verification | undefined;
 	/** The instruction a close may carry, or the reason it is refused. */
 	closingInstruction(
 		rawCard: string | undefined,
@@ -153,6 +157,8 @@ export async function openCall<
 				unknown as AnyVerb,
 				{ label: verbs.tool },
 				`unknown action "${String(args.action)}"; use ${verbs.actions.join(", ")}.`,
+				undefined,
+				"unknown-action",
 			),
 		};
 	}
@@ -168,15 +174,7 @@ export async function openCall<
 	// verbs keep their membership checks; a card call only needs an actor and the store.
 	// Before the store and before any card: a refused call has done nothing, so it cannot have read a
 	// card, joined anything, or sent a message on its way to the refusal.
-	const strayField = strayFieldOf;
-	// The other tool's table is the sibling: a field this verb does not read may be that tool's verb's,
-	// and the refusal has to name the call that would take it — a split surface answering "belongs to
-	// no action" would send the caller looking for a bug in its own arguments.
-	const siblings = VERBS.filter((table) => table.tool !== verbs.tool).map((table) => ({
-		tool: table.tool,
-		fields: table.fields,
-	}));
-	const stray = await strayField(action, args as Record<string, unknown>, verbs.fields, siblings);
+	const stray = await strayFieldOf(action, args as Record<string, unknown>, verbs.fields);
 	if (stray !== undefined) return { ok: false, result: refusal(action as AnyVerb, me, stray) };
 	// The store is the round's ground: outside a git repository the open refuses with its sentence,
 	// and a call that reached a hidden tool learns why as a refusal rather than a thrown call.
@@ -208,6 +206,12 @@ export async function openCall<
 	const ownerLabel =
 		card !== undefined && verbs.kind[action as Verb] === "write" ? await runtime.holderLabel(ctx.cwd, card) : undefined;
 	const labelled = ownerLabel === undefined ? {} : { ownerLabel };
+	const verificationRoot = (root?: string): string => {
+		const base = effectiveCwdOf(ctx);
+		return root === undefined ? base : resolve(base, root);
+	};
+	const verificationKey = (cardId: string, root?: string): string =>
+		`${cardId}\u0000${me.id ?? me.label}\u0000${verificationRoot(root)}`;
 	// The crossing this call can make, bound to its context once.
 	const cross = (result: MutateResult) => runtime.cross(ctx, result).catch(() => undefined);
 	const op: OpenedCall<Verb, Args, Defer> = {
@@ -250,6 +254,11 @@ export async function openCall<
 				root,
 				mode,
 			),
+		verificationRoot,
+		rememberVerification: (cardId, verification, root) => {
+			runtime.rememberVerification(verificationKey(cardId, root), verification);
+		},
+		takeVerification: (cardId, root) => runtime.takeVerification(verificationKey(cardId, root)),
 		closingInstruction: async (rawCard, raw, lane, verdict) =>
 			await closingInstruction(store, rawCard, raw, me, lane, verdict, runtime.defer),
 		closingDeclaration: async (rawCard, raw, lane) =>

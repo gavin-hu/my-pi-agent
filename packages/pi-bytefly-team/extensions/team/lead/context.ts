@@ -484,7 +484,7 @@ function moreLine(facts: LeadFacts): string {
 		facts.peers.length === 0 ? "peers none" : `peers ${facts.peers.length}${mail > 0 ? ` (${mail} mail)` : ""}`,
 	);
 	parts.push(`pool ${facts.pool.length}${readyClause(facts)}`);
-	return `MORE: ${parts.join(" · ")} · \`team state\` · \`/lead drop\` gives it back.`;
+	return `MORE: ${parts.join(" · ")} · \`team seat\` · \`/lead drop\` gives it back.`;
 }
 
 /**

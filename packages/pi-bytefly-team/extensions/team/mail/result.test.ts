@@ -58,9 +58,10 @@ describe("the team block's call subject", () => {
 		expect(callText({ action: "unclaim", paths: ["src/api"] })).toContain("unclaim src/api");
 	});
 
-	test("carries the ask id for withdraw and the ids for discard", () => {
-		expect(callText({ action: "withdraw", id: "900-ask" })).toContain("withdraw 900-ask");
-		expect(callText({ action: "discard", ids: ["900-a", "900-b"] })).toContain("discard 900-a, 900-b");
+	test("carries the ask id for withdrawAsk and the ids for ack/discardMail", () => {
+		expect(callText({ action: "withdrawAsk", id: "900-ask" })).toContain("withdrawAsk 900-ask");
+		expect(callText({ action: "discardMail", ids: ["900-a", "900-b"] })).toContain("discardMail 900-a, 900-b");
+		expect(callText({ action: "ack", ids: ["900-a"] })).toContain("ack 900-a");
 	});
 
 	test("carries the cursor fields for read", () => {
@@ -101,20 +102,17 @@ describe("the team block's expanded rows", () => {
 		}
 	});
 
-	test("unclaim and leave draw their released paths", () => {
+	test("unclaim draws its released paths", () => {
 		const unclaim = render({ action: "unclaim", released: ["src/api"], notOwned: ["src/db"] }, true).join("\n");
 		expect(unclaim).toContain("Released");
 		expect(unclaim).toContain("src/api");
 		expect(unclaim).toContain("Not ours");
 		expect(unclaim).toContain("src/db");
-		const leave = render({ action: "leave", released: ["src/api"] }, true).join("\n");
-		expect(leave).toContain("Released");
-		expect(leave).toContain("src/api");
 	});
 
-	test("discard and withdraw draw ended ids and every kept reason", () => {
+	test("discardMail and withdrawAsk draw ended ids and every kept reason", () => {
 		const discarded: TeamToolDetails = {
-			action: "discard",
+			action: "discardMail",
 			discarded: ["900-orphan"],
 			kept: [
 				{ id: "900-held", reason: "held", holder: "backend" },
@@ -130,7 +128,7 @@ describe("the team block's expanded rows", () => {
 
 		const withdrawn = render(
 			{
-				action: "withdraw",
+				action: "withdrawAsk",
 				discarded: ["900-ask"],
 				kept: [{ id: "900-copy", reason: "held", holder: "api-core" }],
 			},

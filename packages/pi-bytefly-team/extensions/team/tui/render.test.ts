@@ -82,7 +82,7 @@ describe("the card block's expanded detail", () => {
 				approved: { by: "gavin", at: NOW },
 			},
 		});
-		const text = draw({ action: "sign", me: ME, card: signed });
+		const text = draw({ action: "review", me: ME, card: signed });
 		expect(text).toContain("goal: accept the webhook");
 		expect(text).toContain("approved: gavin");
 	});

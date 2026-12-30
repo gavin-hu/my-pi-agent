@@ -17,7 +17,7 @@ import type { SessionBus, SessionBusOptions, Unregistration } from "./bus-types.
 import { type BusLifecycle, createBusOperations } from "./bus-operations.ts";
 import { createMailWatch, recordWatch, storedWatchMode, type WatchingState } from "./mail-watch.ts";
 import { continues, mintRecord, type PaneFacts } from "./own-record.ts";
-import { MAX_LIMIT, NOT_ON_BUS, type ReadCursor, lapsedOwners, lapseNotice, shortId } from "./protocol.ts";
+import { MAX_LIMIT, NOT_ON_BUS, lapsedOwners, lapseNotice, shortId } from "./protocol.ts";
 import type { RecordWriter } from "./record.ts";
 import { labelOf } from "../roster/name.ts";
 import type { BusStore } from "./store/bus.ts";
@@ -69,22 +69,6 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 
 	/** The asks this session may answer beyond its inbox, or none when the record names another. */
 	const shownFor = (id: string): ShownAsk[] => (shown.id === id ? shown.asks : []);
-
-	/**
-	 * The position this session's own read put in front of the model, and the record it was read as.
-	 *
-	 * A cursor the model passes back is a hint, never the truth: the next read continues from what was
-	 * shown, walking the way that page walked. Scoped to the record like `shown`, and written nowhere.
-	 */
-	let lastPage: { id: string; cursor?: ReadCursor } = { id: "" };
-
-	/** The position this session's last page printed, or nothing when the record answering is another. */
-	const pageFor = (id: string): ReadCursor | undefined => (lastPage.id === id ? lastPage.cursor : undefined);
-
-	/** Move the position to the page's cursor, or to nothing when the page showed the model no row. */
-	const remember = (cursor: ReadCursor | undefined): void => {
-		if (record !== undefined) lastPage = { id: record.id, ...(cursor === undefined ? {} : { cursor }) };
-	};
 
 	/**
 	 * The record's one writer, and the rows a reader draws: both load when something needs them.
@@ -407,8 +391,6 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			writer: () => writer,
 			watch: mailWatch,
 			degraded: () => degraded,
-			remember,
-			pageFor,
 			shownFor,
 			rememberAsks: (id, asks) => {
 				shown = { id, asks };

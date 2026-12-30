@@ -397,7 +397,7 @@ function evidenceFor(
 		if (raw === undefined) {
 			const cmd = named ?? "the contract's verify";
 			return {
-				error: `${cardRef(card.id)}'s independent reviewer must run \`${cmd}\` itself: \`card sign ${card.id} root <path>\` runs it in the presented tree.`,
+				error: `${cardRef(card.id)}'s independent reviewer must run \`${cmd}\` itself: \`card verify ${card.id} root <path>\` runs it in the presented tree, then \`card review ${card.id}\`.`,
 			};
 		}
 		if (!isVerification(raw)) {
@@ -413,12 +413,12 @@ function evidenceFor(
 		if (isVerification(presented)) {
 			if (presented.sha !== undefined && raw.sha !== presented.sha) {
 				return {
-					error: `${cardRef(card.id)}'s reviewer run is not the tree the card presented: run \`card sign ${card.id} root <path>\` in the presented tree.`,
+					error: `${cardRef(card.id)}'s reviewer run is not the tree the card presented: run \`card verify ${card.id} root <path>\` in the presented tree, then \`card review ${card.id}\`.`,
 				};
 			}
 			if (presented.tree !== undefined && raw.tree !== presented.tree) {
 				return {
-					error: `${cardRef(card.id)}'s reviewer run is not the tree the card presented: run \`card sign ${card.id} root <path>\` in the presented tree.`,
+					error: `${cardRef(card.id)}'s reviewer run is not the tree the card presented: run \`card verify ${card.id} root <path>\` in the presented tree, then \`card review ${card.id}\`.`,
 				};
 			}
 		}

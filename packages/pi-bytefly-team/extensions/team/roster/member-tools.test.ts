@@ -5,6 +5,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { markBusLoaded } from "../session/client.ts";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { RosterSession } from "../session/roster.ts";
 import type { TeamWindow } from "../member/window.ts";
@@ -184,6 +185,7 @@ describe("registerMember boundaries", () => {
 			},
 			getAllTools: () => ["read", "card", "team"].map((name) => ({ name })),
 		} as unknown as ExtensionAPI;
+		markBusLoaded(pi);
 		const session = joinSession(state);
 		const window = {
 			...session,

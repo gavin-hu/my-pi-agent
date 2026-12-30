@@ -19,7 +19,7 @@ describe("the team policy contribution", () => {
 		expect(effectOf(CARD_TOOL, { action: "show", id: "1" }, TABLE)).toBe("none");
 		expect(effectOf(CARD_TOOL, { action: "add" }, TABLE)).toBe("record");
 		expect(effectOf(CARD_TOOL, { action: "take", id: "1" }, TABLE)).toBe("record");
-		expect(effectOf(TEAM_TOOL, { action: "status" }, TABLE)).toBe("none");
+		expect(effectOf(TEAM_TOOL, { action: "standing" }, TABLE)).toBe("none");
 		expect(effectOf(TEAM_TOOL, { action: "send" }, TABLE)).toBe("record");
 		expect(TABLE.verbs.map((verbs) => verbs.tool)).toEqual(["git", CARD_TOOL, TEAM_TOOL]);
 	});
@@ -32,8 +32,8 @@ describe("the team policy contribution", () => {
 
 	test("judges tree work from the contributed actions", () => {
 		expect(isWork(CARD_TOOL, undefined, { action: "land" }, TABLE)).toBe(true);
-		expect(isWork(CARD_TOOL, undefined, { action: "present", sign: "review" }, TABLE)).toBe(true);
-		expect(isWork(CARD_TOOL, undefined, { action: "present", sign: "approve" }, TABLE)).toBe(false);
+		expect(isWork(CARD_TOOL, undefined, { action: "verify" }, TABLE)).toBe(true);
+		expect(isWork(CARD_TOOL, undefined, { action: "present" }, TABLE)).toBe(false);
 		expect(isWork(CARD_TOOL, undefined, { action: "list" }, TABLE)).toBe(false);
 		expect(isWork(TEAM_TOOL, undefined, { action: "send" }, TABLE)).toBe(false);
 	});
@@ -53,12 +53,13 @@ describe("the team verb tables", () => {
 		expect(isReadAction(CARD_VERBS, "list")).toBe(true);
 		expect(isReadAction(CARD_VERBS, "show")).toBe(true);
 		expect(isReadAction(CARD_VERBS, "take")).toBe(false);
-		expect(isReadAction(TEAM_VERBS, "status")).toBe(true);
+		expect(isReadAction(TEAM_VERBS, "standing")).toBe(true);
 		expect(isReadAction(TEAM_VERBS, "send")).toBe(false);
 		for (const verb of TEAM_ACTIONS) expect(isWorkAction(TEAM_VERBS, verb), verb).toBe(false);
-		for (const verb of CARD_ACTIONS) expect(isWorkAction(CARD_VERBS, verb), verb).toBe(verb === "land");
-		expect(isWorkAction(CARD_VERBS, "present", { sign: "review" })).toBe(true);
-		expect(isWorkAction(CARD_VERBS, "present", { sign: "approve" })).toBe(false);
+		for (const verb of CARD_ACTIONS)
+			expect(isWorkAction(CARD_VERBS, verb), verb).toBe(verb === "land" || verb === "verify");
+		expect(isWorkAction(CARD_VERBS, "present", { sign: "review" })).toBe(false);
+		expect(isWorkAction(CARD_VERBS, "land")).toBe(true);
 		expect(isPresentedRun({ sign: "review" })).toBe(true);
 		expect(isPresentedRun({ sign: "approve" })).toBe(false);
 	});

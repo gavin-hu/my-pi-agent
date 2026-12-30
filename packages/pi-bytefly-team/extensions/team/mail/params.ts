@@ -1,17 +1,16 @@
 /**
- * The `team` tool's parameters and published words.
+ * The `team` tool's verb definitions and derived parameter schema.
  *
- * One action-shaped tool keeps the prompt surface small: the parameter schema, the description
- * built from the verb table, the one-line snippet, and the guidelines a model reads when the tool
- * is active. `tools.ts` registers the tool and runs the verbs; this leaf owns what the surface
- * declares.
+ * One entry per verb owns the fields, policy answers and one-line doc; `tool/define.ts` derives the
+ * published flat schema and the `TEAM_VERBS` table from this list.
  */
 
 import type { Static } from "typebox";
 import { Type } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
+import { verbHelp } from "@gavin-hu/pi-bytefly/lib/host/policy/verbs.ts";
 import { ROUND_SCOPE } from "../tool/round.ts";
-import { TEAM_ACTIONS, TEAM_VERBS, verbHelp } from "../tool/verbs.ts";
+import { verbSurface, type VerbDef } from "../tool/define.ts";
 import { MAX_MESSAGE_TEXT, MESSAGE_KINDS } from "../inbox/mail.ts";
 import {
 	MAX_CURSOR,
@@ -25,81 +24,161 @@ import {
 } from "./protocol.ts";
 import { ESCALATION_REASONS } from "../board/escalation.ts";
 
-/**
- * The reference rules, as the schema states them.
- *
- * A schema is not decoration: Pi validates a tool call's arguments against it before `execute`,
- * so `key` and `replyTo` are refused here — before any record is touched — with the same pattern
- * `normalizeKey`/`normalizeReplyTo` hold. `about` gets the length and nothing else, because its
- * alphabet belongs to whatever built the id.
- */
+/** The `team` tool's verbs: the round's people, its mail, and the seat. */
+export const TEAM_ACTIONS = [
+	"claim",
+	"unclaim",
+	"send",
+	"read",
+	"ack",
+	"discardMail",
+	"withdrawAsk",
+	"standing",
+	"seat",
+] as const;
+
+/** One `team` verb. */
+export type TeamAction = (typeof TEAM_ACTIONS)[number];
+
 const REFERENCE_SCHEMA = { maxLength: MAX_REFERENCE, pattern: REFERENCE_PATTERN.source } as const;
 
-export const TeamParams = Type.Object({
-	action: StringEnum(TEAM_ACTIONS, { description: "One of the verbs the description lists." }),
-	name: Type.Optional(
-		Type.String({
-			maxLength: MAX_LABEL,
-			description:
-				"`join`/`name`: the word this session answers to; must be one of the team's stated names (omit on `join` to draw a free one).",
-		}),
-	),
-	to: Type.Optional(
-		Type.String({
-			maxLength: MAX_LABEL,
-			description: '`send`: an address/id, `*` (only with `kind: "event"`), or a role: `lead`, `reviewer`, `person`.',
-		}),
-	),
-	text: Type.Optional(
-		Type.String({
-			maxLength: MAX_MESSAGE_TEXT,
-			description: "`send`: required except for `ask`, which may omit it for the default question.",
-		}),
-	),
-	kind: Type.Optional(
-		StringEnum(MESSAGE_KINDS, {
-			description:
-				"Default: message. `ask` needs an armed watch and is answered with `replyTo`; `event` is the only kind a `*` broadcast accepts; `handoff` needs `about`.",
-		}),
-	),
-	reason: Type.Optional(
-		Type.String({
-			description: `\`send\` to \`person\`: escalation reason (${ESCALATION_REASONS.join("|")}), required; refused for any other address.`,
-		}),
-	),
-	key: Type.Optional(
-		Type.String({
-			description:
-				"`send` for `message`/`event`/`handoff`: names the body; a resend folds in. `ask` mints its own key.",
-			...REFERENCE_SCHEMA,
-		}),
-	),
-	replyTo: Type.Optional(
-		Type.String({ description: '`send` with `kind: "message"`: an ask you saw.', ...REFERENCE_SCHEMA }),
-	),
-	about: Type.Optional(
-		Type.String({
-			description: "`send`: a card or phrase; required for a `handoff`.",
-			maxLength: MAX_REFERENCE,
-		}),
-	),
-	paths: Type.Optional(
-		Type.Array(Type.String(), {
-			minItems: MIN_PATHS,
-			maxItems: MAX_CLAIM_PATHS,
-			description: "`send`/`claim`/`unclaim`: repo-relative paths; a `claim` locks them.",
-		}),
-	),
-	limit: Type.Optional(Type.Integer({ minimum: 1, maximum: MAX_LIMIT, description: "`read`: page size (20)." })),
-	after: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`read`: newer; not with `before`." })),
-	before: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`read`: older; not with `after`." })),
-	id: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`withdraw`: the id `send` answered with." })),
-	ids: Type.Optional(
-		Type.Array(Type.String(), { maxItems: MAX_DISCARD, description: "`discard`: ids `status` or `read` printed." }),
-	),
+const TO = Type.String({
+	maxLength: MAX_LABEL,
+	description: '`send`: an address/id, `*` (only with `kind: "event"`), or a role: `lead`, `reviewer`, `person`.',
+});
+const TEXT = Type.String({
+	maxLength: MAX_MESSAGE_TEXT,
+	description: "`send`: required except for `ask`, which may omit it for the default question.",
+});
+const KIND = StringEnum(MESSAGE_KINDS, {
+	description:
+		"Default: message. `ask` needs an armed watch and is answered with `replyTo`; `event` is the only kind a `*` broadcast accepts; `handoff` needs `about`.",
+});
+const REASON = StringEnum(ESCALATION_REASONS, {
+	description: `\`send\` to \`person\`: escalation reason (${ESCALATION_REASONS.join("|")}), required; refused for any other address.`,
+});
+const KEY = Type.String({
+	description: "`send` for `message`/`event`/`handoff`: names the body; a resend folds in. `ask` mints its own key.",
+	...REFERENCE_SCHEMA,
+});
+const REPLY_TO = Type.String({ description: '`send` with `kind: "message"`: an ask you saw.', ...REFERENCE_SCHEMA });
+const ABOUT = Type.String({
+	description: "`send`: a card or phrase; required for a `handoff`.",
+	maxLength: MAX_REFERENCE,
+});
+const PATHS = Type.Array(Type.String(), {
+	minItems: MIN_PATHS,
+	maxItems: MAX_CLAIM_PATHS,
+	description: "`send`/`claim`/`unclaim`: repo-relative paths; a `claim` locks them.",
+});
+const LIMIT = Type.Integer({ minimum: 1, maximum: MAX_LIMIT, description: "`read`: page size (20)." });
+const AFTER = Type.String({ maxLength: MAX_CURSOR, description: "`read`: newer; not with `before`." });
+const BEFORE = Type.String({ maxLength: MAX_CURSOR, description: "`read`: older; not with `after`." });
+const ONE_ID = Type.String({ maxLength: MAX_CURSOR, description: "`withdrawAsk`: the id `send` answered with." });
+const MANY_IDS = Type.Array(Type.String(), {
+	maxItems: MAX_DISCARD,
+	description: "`ack`/`discardMail`: ids `standing` or `read` printed.",
 });
 
-export type SessionArgs = Static<typeof TeamParams>;
+const DEFS = [
+	{
+		action: "claim",
+		kind: "write",
+		effect: "state",
+		doc: "claims paths for this session, so two sessions agree not to edit one file",
+		params: { paths: PATHS },
+	},
+	{
+		action: "unclaim",
+		kind: "write",
+		effect: "state",
+		doc: "gives claimed paths back",
+		params: { paths: PATHS },
+	},
+	{
+		action: "send",
+		kind: "write",
+		effect: "state",
+		doc: "writes a message to a peer, a role, or every live one",
+		params: {
+			to: TO,
+			text: TEXT,
+			kind: KIND,
+			key: KEY,
+			replyTo: REPLY_TO,
+			about: ABOUT,
+			reason: REASON,
+			paths: PATHS,
+		},
+	},
+	{
+		action: "read",
+		kind: "read",
+		effect: "none",
+		doc: "pages the inbox without marking or clearing anything; explicit `after`/`before` cursors walk newer or older",
+		params: { limit: LIMIT, after: AFTER, before: BEFORE },
+	},
+	{
+		action: "ack",
+		kind: "write",
+		effect: "state",
+		doc: "marks the named shown ids told and lets the section clear them when it clears on read",
+		params: { ids: MANY_IDS },
+	},
+	{
+		action: "discardMail",
+		kind: "write",
+		effect: "state",
+		doc: "ends messages by id, this session's and copies no live session holds",
+		params: { ids: MANY_IDS },
+	},
+	{
+		action: "withdrawAsk",
+		kind: "write",
+		effect: "state",
+		doc: "removes an ask's copies that no live session holds",
+		params: { id: ONE_ID },
+	},
+	{
+		action: "standing",
+		kind: "read",
+		effect: "none",
+		doc: "prints this session's standing: its name, its mail and its watch",
+		params: {},
+	},
+	{
+		action: "seat",
+		kind: "read",
+		effect: "none",
+		doc: "the seat's four sections: what needs a decision, and what is owed a sign",
+		params: {},
+	},
+] as const satisfies readonly VerbDef<TeamAction>[];
+
+const surface = verbSurface("team", "the round", [...DEFS]);
+
+/** The `team` tool's derived verb table. */
+export const TEAM_VERBS = surface.verbs;
+
+/** The `team` tool's parameter schema. */
+export const TeamParams = surface.params;
+
+export interface SessionArgs {
+	action: TeamAction;
+	to?: Static<typeof TO>;
+	text?: Static<typeof TEXT>;
+	kind?: Static<typeof KIND>;
+	reason?: Static<typeof REASON>;
+	key?: Static<typeof KEY>;
+	replyTo?: Static<typeof REPLY_TO>;
+	about?: Static<typeof ABOUT>;
+	paths?: Static<typeof PATHS>;
+	limit?: Static<typeof LIMIT>;
+	after?: Static<typeof AFTER>;
+	before?: Static<typeof BEFORE>;
+	id?: Static<typeof ONE_ID>;
+	ids?: Static<typeof MANY_IDS>;
+}
 
 /**
  * The description is the round's sentence and the table, and nothing else.
@@ -114,7 +193,8 @@ export const TEAM_DESCRIPTION = `${ROUND_SCOPE} ${verbHelp(TEAM_VERBS)}`;
 /** The one line in the system prompt's tools list: the nouns, and no verb a reader has to check. */
 export const TEAM_SNIPPET = "The round: people, paths, mail, and the seat's read.";
 
-/** When, in what order, and what never to put on the wire. */ export const TEAM_GUIDELINES = [
+/** When, in what order, and what never to put on the wire. */
+export const TEAM_GUIDELINES = [
 	"Mail waits for the peer's next turn.",
 	"`event` for a change a peer needs; `ask` for an answer.",
 	"Never put credentials or secrets in a bus message.",

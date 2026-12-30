@@ -390,12 +390,11 @@ type CardRenderers = Required<
 	Pick<ToolDefinition<typeof CardParams, BoardDetails, Card>, "renderCall" | "renderResult">
 >;
 
-export const renderCardCall: CardRenderers["renderCall"] = (args, theme, context) => {
+export const renderCardCall: CardRenderers["renderCall"] = (rawArgs, theme, context) => {
+	const args = rawArgs as Record<string, unknown>;
 	const action = normalizeCardAction(args.action) ?? "show";
 	const subject =
-		action === "list" || action === "add" || action === "sweep"
-			? callSubject(action, args as Record<string, unknown>)
-			: cardSubject(action, args as Record<string, unknown>);
+		action === "list" || action === "add" || action === "sweep" ? callSubject(action, args) : cardSubject(action, args);
 	return callLine(theme, context.lastComponent, CARD_TOOL, subject, "end", context.argsComplete);
 };
 

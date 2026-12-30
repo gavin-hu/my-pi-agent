@@ -27,6 +27,7 @@ import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { PLANS_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import type { HostIdentity } from "../session/hosts.ts";
+import type { Verification } from "../board/verification.ts";
 import { readHostIdentity } from "../session/hosts.ts";
 import { presenceOf } from "../roster/who.ts";
 import type { BoardDeferred } from "../deferred.ts";
@@ -163,6 +164,8 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions)
 	let identity: Promise<HostIdentity | undefined> | undefined;
 	let standing: TeamState | undefined;
 	const agentDir = options.agentDir;
+	/** Fresh `card verify` runs, keyed by card/actor/root, consumed by `present` or `review`. */
+	const verifications = new Map<string, Verification>();
 	/** The real open, unless a suite supplied one: the store a call works on. */
 	const open =
 		options.open ??
@@ -204,6 +207,14 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions)
 			);
 		},
 		now: options.now ?? Date.now,
+		rememberVerification(key, verification) {
+			verifications.set(key, verification);
+		},
+		takeVerification(key) {
+			const run = verifications.get(key);
+			verifications.delete(key);
+			return run;
+		},
 		primeRules: async () => {
 			const { primeRuleGuard } = await options.defer.door.get();
 			await primeRuleGuard();

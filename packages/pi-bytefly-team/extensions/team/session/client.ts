@@ -35,7 +35,6 @@ import type { MessageKind } from "./mail.ts";
 import type { SessionDetails } from "./details.ts";
 import type { SessionRecord } from "./record.ts";
 import type { PeerRow } from "./roster.ts";
-import { TEAM_TOOL } from "../tool/names.ts";
 
 /** Whether a session is listening for mail, and whether it raises a turn. */
 export interface Watching {
@@ -278,14 +277,29 @@ function silence(): { unclaimed(): undefined; failed(): undefined; timedOut(): u
 }
 
 /**
- * Whether the round's tool is loaded at all — `team`, since #1607.
+ * The session bus's explicit capability marker.
+ *
+ * `registerMail` marks the extension's `pi` instance when the bus half registers; callers ask that
+ * fact instead of inspecting the model's tool roster, which is a visibility decision that can change
+ * without the bus existing or disappearing. A per-entry WeakSet keeps the marker on the instance the
+ * entry wired, with nothing left behind when that instance goes away.
+ */
+const BUS_LOADED = new WeakSet<object>();
+
+/** Mark this extension instance's session bus as registered. */
+export function markBusLoaded(pi: object): void {
+	BUS_LOADED.add(pi);
+}
+
+/**
+ * Whether this extension instance has the session bus registered.
  *
  * The difference a caller acts on: no bus is a sentence a board still works through, while a
- * bus that refused is a failure worth reporting. One probe, so the three callers that ask it
- * cannot disagree about what "not loaded" means.
+ * bus that refused is a failure worth reporting. One probe, so every caller cannot disagree about
+ * what "not loaded" means.
  */
-export function busLoaded(pi: Pick<ExtensionAPI, "getAllTools">): boolean {
-	return pi.getAllTools().some((tool) => tool.name === TEAM_TOOL);
+export function busLoaded(pi: object): boolean {
+	return BUS_LOADED.has(pi);
 }
 
 /**

@@ -23,6 +23,7 @@ import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { registerPendingChannel } from "@gavin-hu/pi-bytefly/lib/host/pending-source.ts";
 import { registerCommands } from "./commands.ts";
+import { markBusLoaded } from "../session/client.ts";
 import { createSessionBus, type SessionBus } from "./runtime.ts";
 import { registerRequests } from "./requests.ts";
 import { registerTools } from "./tools.ts";
@@ -46,6 +47,7 @@ export interface SessionBusDeps {
 
 export function registerMail(pi: ExtensionAPI, deps: SessionBusDeps = {}): void {
 	if (!isExtensionEnabled("session-bus")) return;
+	markBusLoaded(pi);
 	const bus = deps.bus ?? createSessionBus(pi);
 
 	// The turn, as the bus records it: a peer's Team tab reads "working" from this field rather
@@ -59,7 +61,7 @@ export function registerMail(pi: ExtensionAPI, deps: SessionBusDeps = {}): void 
 		void bus.turnSettled().catch(() => {});
 	});
 
-	registerTools(pi, bus, deps.doors, deps.activate);
+	registerTools(pi, bus, deps.doors);
 	registerCommands(pi, bus, deps.doors?.afterSend);
 	// the round reaches the bus only through these channels: its commands cannot call a tool, and
 	// the user's surface for the team is theirs, not this extension's. Joining, leaving,

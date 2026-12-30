@@ -18,6 +18,7 @@ import type { RosterState } from "../session/roster.ts";
 import type { RoleAddress, RoleOutcome } from "../role/role-address.ts";
 import type { HumanEntry } from "../human/human-queue.ts";
 import type { ClaimConflict, DeliveryFailure } from "../session/client.ts";
+import type { SeatFacts } from "../tool/wire.ts";
 
 /**
  * The record's own shapes, and the watch it names, come from the file layer.
@@ -290,30 +291,29 @@ export interface BoardSnapshot {
  */
 export interface TeamToolDetails {
 	action:
-		| "join"
-		| "leave"
-		| "name"
 		| "claim"
 		| "unclaim"
-		| "status"
-		| "state"
+		| "standing"
+		| "seat"
 		| "send"
 		| "read"
-		| "withdraw"
-		| "discard";
-	/** The serving session, with `join` and `state`: the word a line prints, and the seat it holds. */
+		| "ack"
+		| "withdrawAsk"
+		| "discardMail"
+		| "unknown";
+	/** The serving session, with `seat`: the word a line prints, and the seat it holds. */
 	me?: Actor;
-	/** With join and name: the word the record holds after the call. */
-	name?: string;
 	/** With claim: the paths the bus gave this session. */
 	claimed?: string[];
 	/** With claim: the paths held elsewhere, each spelled `path by owner`. */
 	held?: string[];
-	/** With leave and unclaim: the paths given back. */
+	/** With unclaim: the paths given back. */
 	released?: string[];
 	/** With unclaim: the paths a release found not ours. */
 	notOwned?: string[];
 	status?: SessionStatus;
+	/** With state/seat: the seat's four sections' facts, typed across the area seam. */
+	facts?: SeatFacts;
 	delivered?: string[];
 	/** With send: the recipients no message file could be written for. */
 	failed?: DeliveryFailure[];
@@ -332,9 +332,13 @@ export interface TeamToolDetails {
 	after?: string;
 	/** With read: the id an older page continues from, when the page walked back into history. */
 	before?: string;
-	/** With discard and withdraw: the ids this call ended. */
+	/** With ack: the ids the section cleared under `clearOnRead`. */
+	cleared?: string[];
+	/** With discardMail and withdrawAsk: the ids this call ended. */
 	discarded?: string[];
-	/** With discard and withdraw: the ids it kept, each with the reason it stayed. */
+	/** With discardMail and withdrawAsk: the ids it kept, each with the reason it stayed. */
 	kept?: KeptMail[];
 	error?: string;
+	/** Stable refusal category for the error mirror. */
+	code?: string;
 }
