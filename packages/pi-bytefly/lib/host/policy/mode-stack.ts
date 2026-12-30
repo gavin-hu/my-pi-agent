@@ -119,6 +119,7 @@ const CLASS_SENTENCE: Readonly<Record<EffectClass, string>> = {
 	tree: "writes the working tree",
 	remote: "leaves the machine",
 	process: "starts a command",
+	delegate: "runs a script whose nested calls are gated again",
 };
 
 /** The verb a call names, or undefined for a call with no `action`. */
@@ -135,6 +136,11 @@ function keyOf(toolName: string, action: string | undefined): string {
 /** The sentence a call the record refuses by class earns, before its mode's hatch. */
 export function notReadOnly(toolName: string): string {
 	return `"${toolName}" is not read-only.`;
+}
+
+/** The sentence a tool no row in the effect table classifies earns. */
+function unclassified(toolName: string): string {
+	return `"${toolName}" is not classified by the policy.`;
 }
 
 /** The sentence a work call earns when a rule tried to admit it into a mode that refuses the tree. */
@@ -200,7 +206,7 @@ export function stack(modes: readonly Mode[], options: { tools?: ToolLookup; tab
 			return { tier: mode.door, why: `\`${toolName}\` declares itself read-only.` };
 		return {
 			tier: "deny",
-			why: path ? `"${toolName}" takes a file path and is not a known reader.` : notReadOnly(toolName),
+			why: path ? `"${toolName}" takes a file path and is not a known reader.` : unclassified(toolName),
 		};
 	};
 
@@ -220,7 +226,7 @@ export function stack(modes: readonly Mode[], options: { tools?: ToolLookup; tab
 			const verdict = ofMode(mode, toolName, input);
 			if (best === undefined || TIER_ORDER[verdict.tier] > TIER_ORDER[best.verdict.tier]) best = { verdict, mode };
 		}
-		if (best === undefined) return { tier: "deny", why: notReadOnly(toolName) };
+		if (best === undefined) return { tier: "deny", why: unclassified(toolName) };
 		const prefix = best.mode.prefix;
 		if (best.verdict.tier !== "deny")
 			return prefix === undefined || best.verdict.tier === "allow" ? best.verdict : { ...best.verdict, prefix };

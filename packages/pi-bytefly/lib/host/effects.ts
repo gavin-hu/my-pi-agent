@@ -1,5 +1,5 @@
 /**
- * The surfaces a call can land on, as a vocabulary: the six classes a tool is filed under.
+ * The surfaces a call can land on, as a vocabulary: the seven classes a tool is filed under.
  *
  * Here rather than in `lib/policy.ts` because two different questions are built on it, and only one
  * of them is a policy: `policy.ts` decides *which grant admits a call*, and consults each tool's own
@@ -18,9 +18,10 @@
  * `none` is the model's own context and nothing else; `session` is this session's state outside that
  * context — a plan file, a memory store, the user's editor; `record` is the shared records in the
  * agent directory, base's own or a facet's; `tree` is a working tree, through a file tool or a
- * child; `remote` is a third party; `process` is a process this session starts.
+ * child; `remote` is a third party; `process` is a process this session starts; `delegate` runs
+ * other tools whose own calls are judged again by the same policy.
  */
-const EFFECT_CLASSES = ["none", "session", "record", "tree", "remote", "process"] as const;
+const EFFECT_CLASSES = ["none", "session", "record", "tree", "remote", "process", "delegate"] as const;
 
 /** One surface a call can land on. */
 export type EffectClass = (typeof EFFECT_CLASSES)[number];

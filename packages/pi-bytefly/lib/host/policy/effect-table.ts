@@ -13,6 +13,7 @@ import { GIT_VERBS, isWorkAction, normalize, VERBS, verbsOf, type Verbs } from "
 import {
 	BASH_TOOL,
 	CODE_TOOL,
+	CODEMODE_TOOL,
 	EDIT_TOOL,
 	GIT_TOOL,
 	GOAL_TOOL,
@@ -149,6 +150,9 @@ export const EFFECTS: Readonly<Record<string, Effect>> = {
 	[GOAL_TOOL]: { class: "none" },
 	[QUESTION_TOOL]: { class: "none" },
 	[TOOL_SEARCH_TOOL]: { class: "none" },
+	// A script container: nested tool calls are gated again, so the container is a delegate rather
+	// than a read or a process; modes choose how much weight to put on running the script itself.
+	[CODEMODE_TOOL]: { class: "delegate" },
 	// This session's state outside its context: the plan file, the memory store, the user's editor.
 	[PLAN_TOOL]: { class: "session" },
 	[MEMORY_TOOL]: { class: "session" },

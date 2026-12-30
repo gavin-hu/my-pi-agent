@@ -102,6 +102,12 @@ export const POWERSHELL_TOOL = "powershell";
 export const TOOL_SEARCH_TOOL = "tool_search";
 
 /**
+ * The host's script runner. Its outer call runs a container whose nested calls go through the same
+ * tool pipeline, so policy judges every tool the script invokes rather than the script text.
+ */
+export const CODEMODE_TOOL = "codemode";
+
+/**
  * The `git` tool. The `git` extension registers it, `lib/host/policy.ts` classifies it per verb, and two
  * policies admit it — the round's envelope beside `team` and `card`, and plan mode, which admits the ten
  * readers only — so the name lives here rather than in the extension alone.

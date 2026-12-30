@@ -6,7 +6,7 @@
 import { describe, expect, test } from "bun:test";
 import type { PathScope } from "@gavin-hu/pi-bytefly/lib/host/effects.ts";
 import { stack, type ToolInfo } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
-import { BASH_TOOL, JOB_TOOL, POWERSHELL_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { BASH_TOOL, CODEMODE_TOOL, JOB_TOOL, POWERSHELL_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { capabilityMode, selectorOf, shellOfTool, type CapabilityProfileOptions } from "./profile.ts";
 
 const scope = (path: string): PathScope => {
@@ -75,6 +75,14 @@ describe("the workspace profile", () => {
 			expect(answer.why, command).toContain(clause);
 			expect(answer.effects?.length, command).toBeGreaterThan(0);
 		}
+	});
+
+	test("allows a codemode script as a delegate whose nested calls are gated again", () => {
+		const answer = stack([capabilityMode(options("workspace"))]).verdict(CODEMODE_TOOL, {
+			code: "return await tools.git({ action: 'log' })",
+		});
+		expect(answer.tier).toBe("allow");
+		expect(answer.why).toContain("nested calls are gated again");
 	});
 
 	test("keeps PowerShell and cmd commands unknown until their grammar exists", () => {
@@ -153,8 +161,11 @@ describe("the strict profile", () => {
 		expect(read.tier).toBe("allow");
 	});
 
-	test("asks on network egress", () => {
+	test("asks on network egress and on a codemode script", () => {
 		expect(verdict("strict", "curl -s https://example.test").tier).toBe("ask");
+		const script = stack([capabilityMode(options("strict"))]).verdict(CODEMODE_TOOL, { code: "return 1" });
+		expect(script.tier).toBe("ask");
+		expect(script.key).toBe(CODEMODE_TOOL);
 	});
 });
 
