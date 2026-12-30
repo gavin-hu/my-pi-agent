@@ -54,8 +54,8 @@ describe("the contract", () => {
 		expect(lines.some((line) => line.startsWith("tools"))).toBe(false);
 	});
 
-	test("names the profile and explain doors", () => {
-		expect(text.includes("/capability profile")).toBe(true);
+	test("names the on/off toggle and explain doors", () => {
+		expect(text.includes("/capability on|off")).toBe(true);
 		expect(text.includes("/capability explain")).toBe(true);
 	});
 
