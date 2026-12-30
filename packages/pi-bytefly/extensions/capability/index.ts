@@ -1,16 +1,15 @@
 /**
- * The capability gate: the session's one policy gate over effects, open or closed by the profile.
+ * The capability gate: the session's one policy gate over effects, open or closed by its setting.
  *
- * Every tool call is composed through the shared policy stack — the capability profile mode plus any
+ * Every tool call is composed through the shared policy stack — the capability policy mode plus any
  * active mode another extension contributes (plan mode collects through the same bus) — and answers
  * `allow`, `ask` or `deny`. The ask tier uses the policy kit's gate: one dialog per call, a yes that
- * lives for the session on the branch, and a fail-closed refusal with no UI. The profile the user
+ * lives for the session on the branch, and a fail-closed refusal with no UI. The setting the user
  * chose rides the branch as a custom entry, so `/resume` and `/tree` follow it, while `process.env`
  * is only the derived value a child session inherits. The session's prompt carries this extension's
  * brief, retained to its newest copy; advisory tool guidance lives in `tool-guide`.
  */
 
-import { createHash } from "node:crypto";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine, stripControlChars } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { ENV_CAPABILITY_PROFILE, isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts";
@@ -18,12 +17,10 @@ import { retainNewest } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
 import { preferredShell } from "@gavin-hu/pi-bytefly/lib/host/platform.ts";
 import {
 	ASK_REPO_CHOICE,
-	allowedKeys,
 	buildPolicyTable,
 	collectPolicyContributions,
 	collectPolicyModes,
 	createAskGate,
-	deniedKeys,
 	registerPolicyGate,
 	stack,
 	type AskGate,
@@ -48,11 +45,8 @@ import {
 	denialForVerdict,
 	grantForVerdict,
 	loadCapabilityState,
-	removeCapabilityDenial,
-	removeCapabilityGrant,
 	type CapabilitySetting,
 } from "./config.ts";
-import { decisionLine, decisionRecords, resolveDecision } from "./decisions.ts";
 import { explainCommand, formatExplanation } from "./explain.ts";
 import { capabilityMode, type CapabilityRule } from "./profile.ts";
 import { restorableIn } from "./shell/restorable.ts";
@@ -70,17 +64,7 @@ export const CAPABILITY_ASK_ENTRY = "capability-ask";
 export const CAPABILITY_PROFILE_ENTRY = "capability-profile";
 
 /** The command's words, besides asking for the state. */
-const VERBS = ["on", "off", "status", "profile", "explain", "grants", "revoke", "pending", "approve"] as const;
-
-/** One headless ask recorded so a later `/capability approve` can answer it. */
-interface PendingAsk {
-	id: string;
-	subject: string;
-	why: string;
-	key?: string;
-	selector?: Readonly<Record<string, unknown>>;
-	prefix?: string;
-}
+const VERBS = ["on", "off", "explain"] as const;
 
 const PROFILE_SETTINGS: ReadonlySet<string> = new Set(["workspace", "off"]);
 
@@ -114,7 +98,7 @@ export default function capability(pi: ExtensionAPI): void {
 	let policyTable: PolicyTable = buildPolicyTable();
 	/** Effective rules loaded from bytefly.json: user rules, tightened project rules and repo grants. */
 	let rules: CapabilityRule[] = [];
-	/** Malformed config entries dropped while reading, shown by `/capability status`. */
+	/** Malformed config entries dropped while reading, shown by `/capability`. */
 	let rejected: string[] = [];
 	/** Whether an untrusted project's `.pi/bytefly.json` existed and was ignored. */
 	let projectIgnored = false;
@@ -123,8 +107,6 @@ export default function capability(pi: ExtensionAPI): void {
 	let profileEnvSaved = false;
 	let previousProfileEnv: string | undefined;
 	let sessionActive = false;
-	/** Headless asks waiting for `/capability approve`, cleared on session start and shutdown. */
-	let pending: PendingAsk[] = [];
 	const sessionPaths = (root: string) => {
 		const repoRoot = capabilityRepoRoot(root);
 		const platform = process.platform;
@@ -270,7 +252,6 @@ export default function capability(pi: ExtensionAPI): void {
 		cachedMode = undefined;
 		policyTable = buildPolicyTable(collectPolicyContributions(pi));
 		askGate = undefined;
-		pending = [];
 		claimGate();
 		restoreBranchProfile(ctx);
 	});
@@ -285,7 +266,6 @@ export default function capability(pi: ExtensionAPI): void {
 		stopGate?.();
 		stopGate = undefined;
 		askGate?.clear();
-		pending = [];
 		restoreProfileEnv();
 		environment.reset();
 		cachedPaths = undefined;
@@ -311,12 +291,8 @@ export default function capability(pi: ExtensionAPI): void {
 		const declined = await ask().allow(ctx, subject, verdict);
 		if (declined === undefined) return undefined;
 		if (!ctx.hasUI) {
-			const recorded = recordPending(pending, subject, verdict);
 			const hint = verdict.hint !== undefined ? `\n${verdict.hint}` : "";
-			return {
-				block: true,
-				reason: `${verdict.prefix ?? ""}${declined}${hint}\nPending approval ${recorded.id}: the human can run \`/capability pending\` then \`/capability approve ${recorded.id}\`.`,
-			};
+			return { block: true, reason: `${verdict.prefix ?? ""}${declined}${hint}` };
 		}
 		return { block: true, reason: `${verdict.prefix ?? ""}${declined}` };
 	});
@@ -343,40 +319,9 @@ export default function capability(pi: ExtensionAPI): void {
 
 	pi.registerCommand("capability", {
 		description:
-			"What this session can do: `/capability` prints the setting and index, `profile [workspace|off]` changes it, `explain <command>` reads a command's effects, `grants` lists repository grants and denials plus session decisions with short ids, `revoke <short-id>` removes one, `pending` lists headless asks waiting for approval, `approve <id> [repo]` answers one, and `on`/`off` stay as compatibility verbs.",
+			"What this session can do: `/capability` prints the setting and index, `on`/`off` toggles the gate, and `explain <command>` reads a command's effects.",
 		getArgumentCompletions: (prefix) => {
-			const space = prefix.search(/\s/);
-			if (space >= 0) {
-				const verb = prefix.slice(0, space).toLowerCase();
-				const arg = prefix
-					.slice(space + 1)
-					.trim()
-					.toLowerCase();
-				if (verb === "approve") {
-					if (arg.includes(" ")) return null;
-					const matches = pending.filter((entry) => entry.id.startsWith(arg));
-					return matches.length > 0
-						? matches.map((entry) => ({
-								value: entry.id,
-								label: `${entry.id}  ${entry.subject.replace(/\n/g, " ")}`,
-							}))
-						: null;
-				}
-				if (verb !== "revoke") return null;
-				if (arg.includes(" ")) return null;
-				const root = effectiveCwdOf({ cwd: process.cwd() });
-				const state = loadCapabilityState(root);
-				const records = decisionRecords(state, { allowed: [], denied: [] }).filter((record) => {
-					const id = record.id?.toLowerCase();
-					return record.shortId.toLowerCase().startsWith(arg) || (id !== undefined && id.startsWith(arg));
-				});
-				return records.length > 0
-					? records.map((record) => ({
-							value: record.shortId,
-							label: `${record.shortId}  ${record.summary}`,
-						}))
-					: null;
-			}
+			if (/\s/.test(prefix)) return null;
 			const text = prefix.trim().toLowerCase();
 			const options = VERBS.filter((verb) => verb.startsWith(text));
 			return options.length > 0 ? options.map((value) => ({ value, label: value })) : null;
@@ -390,19 +335,6 @@ export default function capability(pi: ExtensionAPI): void {
 				changeProfile("off");
 			} else if (verb === "on") {
 				if (profile === "off") changeProfile("workspace");
-			} else if (verb === "snippets") {
-				ctx.ui.notify(
-					`capability: \`snippets\` is a legacy no-op — shell forms are no longer blocked; use \`/capability profile\` or an allow answer.`,
-					"warning",
-				);
-			} else if (verb === "profile") {
-				const next = rest.toLowerCase();
-				if (next === "workspace" || next === "off") {
-					changeProfile(next);
-				} else {
-					ctx.ui.notify(`\`/capability profile\` takes workspace or off — not "${rest}".`, "warning");
-					return;
-				}
 			} else if (verb === "explain") {
 				if (rest === "") {
 					ctx.ui.notify("`/capability explain` needs a command.", "warning");
@@ -422,170 +354,13 @@ export default function capability(pi: ExtensionAPI): void {
 				});
 				ctx.ui.notify(`${rest}\n${formatExplanation(explanation)}`, "info");
 				return;
-			} else if (verb === "grants") {
-				const root = effectiveCwdOf(ctx);
-				const loaded = refreshConfig(root, projectTrustedOf(ctx));
-				const branch = ctx.sessionManager?.getBranch?.() ?? [];
-				const records = decisionRecords(loaded, {
-					allowed: [...allowedKeys(branch, CAPABILITY_ASK_ENTRY)],
-					denied: [...deniedKeys(branch, CAPABILITY_ASK_ENTRY)],
-				});
-				const lines = records.map(decisionLine);
-				if (lines.length === 0) {
-					ctx.ui.notify("capability: no repository grants, denials or session decisions.", "info");
-				} else {
-					ctx.ui.notify(lines.join("\n"), "info");
-				}
-				return;
-			} else if (verb === "revoke") {
-				if (rest === "") {
-					ctx.ui.notify("`/capability revoke` needs a decision id.", "warning");
-					return;
-				}
-				try {
-					const root = effectiveCwdOf(ctx);
-					const repo = capabilityRepoRoot(root);
-					const loaded = refreshConfig(root, projectTrustedOf(ctx));
-					const branch = ctx.sessionManager?.getBranch?.() ?? [];
-					const allowed = allowedKeys(branch, CAPABILITY_ASK_ENTRY);
-					const denied = deniedKeys(branch, CAPABILITY_ASK_ENTRY);
-					const records = decisionRecords(loaded, {
-						allowed: [...allowed],
-						denied: [...denied],
-					});
-					const resolution = resolveDecision(records, rest);
-					if (resolution.status === "none") {
-						ctx.ui.notify(`capability: no grant, denial or session decision named "${rest}".`, "warning");
-						return;
-					}
-					if (resolution.status === "ambiguous") {
-						const ids = resolution.matches.map((record) => record.shortId).join(", ");
-						ctx.ui.notify(
-							`capability: "${rest}" matches more than one decision (${ids}) — use a longer id.`,
-							"warning",
-						);
-						return;
-					}
-					const target = resolution.record;
-					const stored = target.rule ?? target.id;
-					let revoked = false;
-					if (target.kind === "grant" && stored !== undefined) {
-						revoked = removeCapabilityGrant(repo, stored);
-					} else if (target.kind === "deny" && stored !== undefined) {
-						revoked = removeCapabilityDenial(repo, stored);
-					} else if (target.kind === "session" || target.kind === "denied") {
-						if (target.id !== undefined && (allowed.has(target.id) || denied.has(target.id))) {
-							pi.appendEntry(CAPABILITY_ASK_ENTRY, { key: target.id, revoked: true });
-							revoked = true;
-						}
-					}
-					if (!revoked) {
-						ctx.ui.notify(`capability: no grant, denial or session decision named "${rest}".`, "warning");
-						return;
-					}
-					if (target.kind === "grant" || target.kind === "deny") refreshConfig(root, projectTrustedOf(ctx));
-					ctx.ui.notify(`capability: revoked ${target.shortId} (${target.summary}).`, "info");
-				} catch (error) {
-					const message = error instanceof Error ? error.message : String(error);
-					ctx.ui.notify(`capability: could not revoke ${rest}: ${message}`, "warning");
-				}
-				return;
-			} else if (verb === "pending") {
-				if (pending.length === 0) {
-					ctx.ui.notify("capability: no pending approvals.", "info");
-				} else {
-					const lines = pending.map(
-						(entry) => `pending   ${entry.id}  ${entry.subject.replace(/\n/g, " ")} — ${entry.why}`,
-					);
-					ctx.ui.notify(lines.join("\n"), "info");
-				}
-				return;
-			} else if (verb === "approve") {
-				const [query = "", ...flags] = rest.split(/\s+/).filter((part) => part !== "");
-				if (query === "") {
-					ctx.ui.notify("`/capability approve` needs a pending id.", "warning");
-					return;
-				}
-				const lower = query.toLowerCase();
-				const exact = pending.filter((entry) => entry.id.toLowerCase() === lower);
-				const matches = exact.length > 0 ? exact : pending.filter((entry) => entry.id.startsWith(lower));
-				if (matches.length !== 1) {
-					ctx.ui.notify(
-						matches.length === 0
-							? `capability: no pending approval named "${query}".`
-							: `capability: "${query}" matches more than one pending approval — use a longer id.`,
-						"warning",
-					);
-					return;
-				}
-				const entry = matches[0] as PendingAsk;
-				const wantRepo = flags.includes("repo");
-				try {
-					if (!wantRepo && entry.key !== undefined) {
-						pi.appendEntry(CAPABILITY_ASK_ENTRY, { key: entry.key });
-					} else {
-						if (entry.selector === undefined) {
-							ctx.ui.notify(
-								`capability: pending ${entry.id} has no selector to store as a repository grant — approve it interactively instead.`,
-								"warning",
-							);
-							return;
-						}
-						const root = effectiveCwdOf(ctx);
-						const grant = grantForVerdict(
-							{
-								tier: "ask",
-								why: entry.why,
-								selector: entry.selector,
-								...(entry.key === undefined ? {} : { key: entry.key }),
-								...(entry.prefix === undefined ? {} : { prefix: entry.prefix }),
-							},
-							capabilityRepoRoot(root),
-						);
-						if (grant === undefined) {
-							ctx.ui.notify(`capability: pending ${entry.id} cannot be stored as a repository grant.`, "warning");
-							return;
-						}
-						addCapabilityGrant(grant);
-						refreshConfig(root, projectTrustedOf(ctx));
-					}
-					pending = pending.filter((candidate) => candidate.id !== entry.id);
-					ctx.ui.notify(`capability: approved ${entry.id} (${entry.subject.replace(/\n/g, " ")}).`, "info");
-				} catch (error) {
-					const message = error instanceof Error ? error.message : String(error);
-					ctx.ui.notify(`capability: could not approve ${entry.id}: ${message}`, "warning");
-				}
-				return;
-			} else if (verb !== "" && verb !== "status") {
-				ctx.ui.notify(
-					`\`/capability\` takes on, off, status, profile, explain, grants, revoke, pending or approve — not "${verb}".`,
-					"warning",
-				);
+			} else if (verb !== "") {
+				ctx.ui.notify(`\`/capability\` takes on, off or explain — not "${verb}".`, "warning");
 				return;
 			}
 			ctx.ui.notify(statusBrief(await briefFor(ctx)), "info");
 		},
 	});
-}
-
-/** Record one headless ask so `/capability approve` can answer it; repeated calls share one entry. */
-function recordPending(pending: PendingAsk[], subject: string, verdict: Verdict): PendingAsk {
-	const id = createHash("sha256")
-		.update(`${subject}|${verdict.key ?? ""}|${verdict.why}|${JSON.stringify(verdict.selector ?? null)}`)
-		.digest("hex")
-		.slice(0, 8);
-	const existing = pending.find((entry) => entry.id === id);
-	if (existing !== undefined) return existing;
-	const entry: PendingAsk = {
-		id,
-		subject,
-		why: verdict.why,
-		...(verdict.key === undefined ? {} : { key: verdict.key }),
-		...(verdict.selector === undefined ? {} : { selector: verdict.selector }),
-		...(verdict.prefix === undefined ? {} : { prefix: verdict.prefix }),
-	};
-	pending.push(entry);
-	return entry;
 }
 
 /** Whether project-local capability policy may load; an older host without the probe stays trusted. */
