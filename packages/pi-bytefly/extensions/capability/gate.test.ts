@@ -36,6 +36,7 @@ interface Ctx {
 	cwd: string;
 	mode: string;
 	hasUI: boolean;
+	isProjectTrusted: () => boolean;
 	ui: {
 		select?: (title: string, choices: string[]) => Promise<string | undefined>;
 		notify: (text: string, level: string) => void;
@@ -128,6 +129,7 @@ function harness(select?: (title: string, choices: string[]) => Promise<string |
 		cwd: tempDir,
 		mode: "print",
 		hasUI: false,
+		isProjectTrusted: () => true,
 		ui: {
 			notify: (text, level) => {
 				notes.push({ text, level });
@@ -239,6 +241,55 @@ describe("the tool_call gate", () => {
 		]);
 	});
 
+	test("offers a repository trust grant for unknown argument syntax and reuses it in a new session", async () => {
+		const agentDir = mkdtempSync(join(tmpdir(), "bytefly-capability-trust-agent-"));
+		const workspace = mkdtempSync(join(tmpdir(), "bytefly-capability-trust-repo-"));
+		const previous = process.env.PI_CODING_AGENT_DIR;
+		process.env.PI_CODING_AGENT_DIR = agentDir;
+		try {
+			const first = harness(async (_title, choices) => choices.find((choice) => choice.startsWith("Trust ")));
+			const tui = first.ctx({ cwd: workspace, mode: "tui", hasUI: true });
+			await first.handler("session_start")(undefined, tui);
+			expect(await first.call(bash('git commit -m "$MSG"'), tui)).toBeUndefined();
+			expect(first.titles).toHaveLength(1);
+			expect(first.titles[0]?.title).toBe('Allow bash: git commit -m "$MSG"?');
+			expect(first.titles[0]?.choices).toEqual([
+				ASK_CHOICES[0],
+				ASK_CHOICES[1],
+				"Trust git commit in this repository",
+				ASK_CHOICES[2],
+			]);
+			expect(first.notes.some((note) => note.text.includes("allowed for this repository"))).toBe(true);
+			expect(first.entries).toEqual([]);
+			first.handler("session_shutdown")(undefined, tui);
+
+			const second = harness();
+			const secondCtx = second.ctx({ cwd: workspace });
+			await second.handler("session_start")(undefined, secondCtx);
+			expect(await second.call(bash('git commit -m "$MSG"'), secondCtx)).toBeUndefined();
+			expect(second.titles).toHaveLength(0);
+			await second.run("grants", secondCtx);
+			expect(second.notes.at(-1)?.text).toContain("capability:unknown:git:commit");
+			await second.run("revoke capability:unknown:git:commit", secondCtx);
+			expect(second.notes.at(-1)?.text).toContain("revoked");
+			second.handler("session_shutdown")(undefined, secondCtx);
+		} finally {
+			if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
+			else process.env.PI_CODING_AGENT_DIR = previous;
+			rmSync(workspace, { recursive: true, force: true });
+			rmSync(agentDir, { recursive: true, force: true });
+		}
+	});
+
+	test("keeps sink and pipe uncertainty asking without a repository trust choice", async () => {
+		const gate = harness(async () => undefined);
+		const tui = gate.ctx({ mode: "tui", hasUI: true });
+		for (const command of ["rm $TARGET", "echo hi > $FILE", "echo $FOO | sh"]) {
+			expect((await gate.call(bash(command), tui))?.block, command).toBe(true);
+			expect(gate.titles.at(-1)?.choices, command).toEqual([ASK_CHOICES[0], ASK_CHOICES[1], ASK_CHOICES[2]]);
+		}
+	});
+
 	test("names the command or path in the ask title", async () => {
 		const gate = harness(async () => ASK_CHOICES[2]);
 		const tui = gate.ctx({ mode: "tui", hasUI: true });
@@ -333,6 +384,37 @@ describe("the tool_call gate", () => {
 		} finally {
 			if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
 			else process.env.PI_CODING_AGENT_DIR = previous;
+			rmSync(agentDir, { recursive: true, force: true });
+		}
+	});
+
+	test("ignores a project's tightened profile when the project is untrusted", async () => {
+		const workspace = mkdtempSync(join(tmpdir(), "bytefly-capability-untrusted-"));
+		const agentDir = mkdtempSync(join(tmpdir(), "bytefly-capability-untrusted-agent-"));
+		const previous = process.env.PI_CODING_AGENT_DIR;
+		process.env.PI_CODING_AGENT_DIR = agentDir;
+		try {
+			mkdirSync(join(workspace, ".pi"), { recursive: true });
+			writeFileSync(join(workspace, ".pi", "bytefly.json"), JSON.stringify({ capability: { profile: "strict" } }));
+			const untrusted = harness();
+			const untrustedCtx = untrusted.ctx({ cwd: workspace, isProjectTrusted: () => false });
+			await untrusted.handler("session_start")(undefined, untrustedCtx);
+			expect(await untrusted.call(bash("cat file.ts"), untrustedCtx)).toBeUndefined();
+			await untrusted.run("", untrustedCtx);
+			expect(untrusted.notes.at(-1)?.text).toContain("project  untrusted — .pi/bytefly.json ignored");
+			untrusted.handler("session_shutdown")(undefined, untrustedCtx);
+
+			const trusted = harness();
+			const trustedCtx = trusted.ctx({ cwd: workspace, isProjectTrusted: () => true });
+			await trusted.handler("session_start")(undefined, trustedCtx);
+			const answer = await trusted.call(bash("cat file.ts"), trustedCtx);
+			expect(answer?.block).toBe(true);
+			expect(answer?.reason).toContain("starts `cat`");
+			trusted.handler("session_shutdown")(undefined, trustedCtx);
+		} finally {
+			if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
+			else process.env.PI_CODING_AGENT_DIR = previous;
+			rmSync(workspace, { recursive: true, force: true });
 			rmSync(agentDir, { recursive: true, force: true });
 		}
 	});

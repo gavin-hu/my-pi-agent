@@ -15,6 +15,7 @@ import { ENV_CAPABILITY_PROFILE, isExtensionEnabled } from "@gavin-hu/pi-bytefly
 import { retainNewest } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
 import { preferredShell } from "@gavin-hu/pi-bytefly/lib/host/platform.ts";
 import {
+	ASK_REPO_CHOICE,
 	allowedKeys,
 	buildPolicyTable,
 	collectPolicyContributions,
@@ -104,6 +105,8 @@ export default function capability(pi: ExtensionAPI): void {
 	let rules: CapabilityRule[] = [];
 	/** Malformed config entries dropped while reading, shown by `/capability status`. */
 	let rejected: string[] = [];
+	/** Whether an untrusted project's `.pi/bytefly.json` existed and was ignored. */
+	let projectIgnored = false;
 	let askGate: AskGate | undefined;
 	let stopGate: (() => void) | undefined;
 	let profileEnvSaved = false;
@@ -174,10 +177,11 @@ export default function capability(pi: ExtensionAPI): void {
 		const raw = process.env[ENV_CAPABILITY_PROFILE]?.trim().toLowerCase();
 		return raw === "workspace" || raw === "strict" || raw === "off" ? raw : undefined;
 	};
-	const refreshConfig = (root: string) => {
-		const loaded = loadCapabilityState(root);
+	const refreshConfig = (root: string, projectTrusted = true) => {
+		const loaded = loadCapabilityState(root, { projectTrusted });
 		rules = loaded.rules;
 		rejected = loaded.rejected;
+		projectIgnored = loaded.projectIgnored === true;
 		cachedMode = undefined;
 		return loaded;
 	};
@@ -186,13 +190,13 @@ export default function capability(pi: ExtensionAPI): void {
 			entry: CAPABILITY_ASK_ENTRY,
 			title: askTitle,
 			repository: {
-				label: "Allow for this repository",
+				label: trustLabel,
 				allow: (verdict, ctx) => {
 					const root = effectiveCwdOf(ctx);
 					const grant = grantForVerdict(verdict, capabilityRepoRoot(root));
 					if (grant === undefined) return false;
 					addCapabilityGrant(grant);
-					refreshConfig(root);
+					refreshConfig(root, projectTrustedOf(ctx));
 					ctx.ui.notify(`capability: allowed for this repository (${grant.ruleId ?? "grant"})`, "info");
 					return true;
 				},
@@ -232,11 +236,15 @@ export default function capability(pi: ExtensionAPI): void {
 		environment: await environment.lineFor(effectiveCwdOf(ctx)),
 		sandbox: collectSandboxBackend(pi),
 		rejected,
+		projectIgnored,
 	});
 
 	pi.on("session_start", (_event, ctx) => {
 		const cwd = (ctx as { cwd?: string } | undefined)?.cwd;
-		const loaded = refreshConfig(cwd === undefined ? process.cwd() : effectiveCwdOf({ cwd }));
+		const loaded = refreshConfig(
+			cwd === undefined ? process.cwd() : effectiveCwdOf({ cwd }),
+			projectTrustedOf(ctx as { isProjectTrusted?: () => boolean } | undefined),
+		);
 		baseProfile = inheritedProfile() ?? loaded.profile;
 		sessionActive = true;
 		environment.reset();
@@ -371,7 +379,7 @@ export default function capability(pi: ExtensionAPI): void {
 				return;
 			} else if (verb === "grants") {
 				const root = effectiveCwdOf(ctx);
-				const loaded = refreshConfig(root);
+				const loaded = refreshConfig(root, projectTrustedOf(ctx));
 				const branch = ctx.sessionManager?.getBranch?.() ?? [];
 				const sessions = [...allowedKeys(branch, CAPABILITY_ASK_ENTRY)];
 				const lines = [
@@ -396,7 +404,7 @@ export default function capability(pi: ExtensionAPI): void {
 					const root = effectiveCwdOf(ctx);
 					const repo = capabilityRepoRoot(root);
 					let revoked = removeCapabilityGrant(repo, rest);
-					if (revoked) refreshConfig(root);
+					if (revoked) refreshConfig(root, projectTrustedOf(ctx));
 					const branch = ctx.sessionManager?.getBranch?.() ?? [];
 					if (allowedKeys(branch, CAPABILITY_ASK_ENTRY).has(rest)) {
 						pi.appendEntry(CAPABILITY_ASK_ENTRY, { key: rest, revoked: true });
@@ -422,6 +430,21 @@ export default function capability(pi: ExtensionAPI): void {
 			ctx.ui.notify(statusBrief(await briefFor(ctx)), "info");
 		},
 	});
+}
+
+/** Whether project-local capability policy may load; an older host without the probe stays trusted. */
+function projectTrustedOf(ctx: { isProjectTrusted?: () => boolean } | undefined): boolean {
+	return typeof ctx?.isProjectTrusted === "function" ? ctx.isProjectTrusted() : true;
+}
+
+/** The repository-choice label: a trust wording for an unknown grant, the effect wording otherwise. */
+function trustLabel(verdict: Verdict): string {
+	const selector = verdict.selector;
+	if (selector?.effect === "unknown" && typeof selector.program === "string") {
+		const verb = typeof selector.verb === "string" ? ` ${selector.verb}` : "";
+		return `Trust ${selector.program}${verb} in this repository`;
+	}
+	return ASK_REPO_CHOICE;
 }
 
 /** The dialog title: plan-mode asks keep planning's own wording; every other ask names the call. */

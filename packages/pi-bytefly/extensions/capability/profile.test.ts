@@ -216,12 +216,21 @@ describe("repository grant selectors", () => {
 		expect(walk.hint).toBeUndefined();
 	});
 
-	test("scopes session keys to the command target when an atom has no concrete one", () => {
+	test("scopes session keys by program/verb for trustable unknown and by command for sinks", () => {
 		const first = verdict("workspace", "echo $FOO");
 		const second = verdict("workspace", "echo $BAR");
-		expect(first.key?.startsWith("capability:unknown:")).toBe(true);
-		expect(second.key?.startsWith("capability:unknown:")).toBe(true);
-		expect(first.key).not.toBe(second.key);
+		expect(first.key).toBe("capability:unknown:echo");
+		expect(second.key).toBe(first.key);
+		expect(first.selector).toEqual({ effect: "unknown", program: "echo" });
+		const commit = verdict("workspace", 'git commit -m "$MSG"');
+		expect(commit.tier).toBe("ask");
+		expect(commit.key).toBe("capability:unknown:git:commit");
+		expect(commit.selector).toEqual({ effect: "unknown", program: "git", verb: "commit" });
+		const sinkA = verdict("workspace", "rm $A");
+		const sinkB = verdict("workspace", "rm $B");
+		expect(sinkA.key?.startsWith("capability:unknown:")).toBe(true);
+		expect(sinkA.key).not.toBe(sinkB.key);
+		expect(sinkA.selector).toBeUndefined();
 		const packageA = verdict("workspace", "npx left-pad");
 		const packageB = verdict("workspace", "npx evil");
 		expect(packageA.key).not.toBe(packageB.key);
@@ -230,6 +239,42 @@ describe("repository grant selectors", () => {
 		const remoteB = verdict("workspace", "git push --force origin b");
 		expect(remoteA.key?.startsWith("capability:git.remote:forced:")).toBe(true);
 		expect(remoteA.key).not.toBe(remoteB.key);
+	});
+
+	test("a trust grant clears only argument uncertainty and leaves concrete risks asking", () => {
+		const trusted = verdict("workspace", 'git commit -m "$MSG"', [
+			{ effect: "unknown", tier: "allow", program: "git", verb: "commit", ruleId: "trust-git-commit" },
+		]);
+		expect(trusted.tier).toBe("allow");
+		expect(trusted.ruleId).toBeUndefined();
+		const forced = verdict("workspace", "git push --force $BRANCH", [
+			{ effect: "unknown", tier: "allow", program: "git", verb: "push", ruleId: "trust-git-push" },
+		]);
+		expect(forced.tier).toBe("ask");
+		expect(forced.why).toContain("force-updates a remote");
+	});
+
+	test("sink unknown stays ask with no selector even under a broad unknown rule", () => {
+		const sink = verdict("workspace", "rm $TARGET");
+		expect(sink.tier).toBe("ask");
+		expect(sink.selector).toBeUndefined();
+		const broad = verdict("workspace", "rm $TARGET", [
+			{ effect: "unknown", tier: "allow", program: "rm", ruleId: "broad" },
+		]);
+		expect(broad.tier).toBe("ask");
+	});
+
+	test("selects a program/verb for a trustable unknown and refuses sinks", () => {
+		expect(selectorOf({ kind: "unknown", why: "x", marker: "variable", program: "ls" })).toEqual({
+			effect: "unknown",
+			program: "ls",
+		});
+		expect(selectorOf({ kind: "unknown", why: "x", marker: "glob", program: "git", verb: "commit" })).toEqual({
+			effect: "unknown",
+			program: "git",
+			verb: "commit",
+		});
+		expect(selectorOf({ kind: "unknown", why: "x", program: "rm", sink: "fs.delete" })).toBeUndefined();
 	});
 
 	test("includes the package spec in a package grant selector", () => {

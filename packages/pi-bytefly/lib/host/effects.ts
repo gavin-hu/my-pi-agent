@@ -60,6 +60,16 @@ export const PROCESS_ORIGINS = [
 
 export type ProcessOrigin = (typeof PROCESS_ORIGINS)[number];
 
+/** Why a shell argument cannot be resolved statically. */
+export const UNKNOWN_MARKERS = ["variable", "substitution", "glob", "tilde-user"] as const;
+
+export type UnknownMarker = (typeof UNKNOWN_MARKERS)[number];
+
+/** What an unresolved unknown feeds: a file sink or a pipe into an interpreter. */
+export const UNKNOWN_SINKS = ["fs.read", "fs.write", "fs.delete", "pipe"] as const;
+
+export type UnknownSink = (typeof UNKNOWN_SINKS)[number];
+
 /** One effect a call has, named by what it touches and where. */
 export type EffectAtom =
 	| { kind: "fs.read" | "fs.write" | "fs.delete"; path: string; scope: PathScope }
@@ -69,7 +79,14 @@ export type EffectAtom =
 	| { kind: "git.remote"; forced?: boolean }
 	| { kind: "git.destructive"; verb: string }
 	| { kind: "resource.walk"; root: "disk" }
-	| { kind: "unknown"; why: string };
+	| {
+			kind: "unknown";
+			why: string;
+			marker?: UnknownMarker;
+			program?: string;
+			verb?: string;
+			sink?: UnknownSink;
+	  };
 
 /** The stable one-line spelling of an effect atom, for verdicts, explanations and deduplication. */
 export function atomLabel(atom: EffectAtom): string {

@@ -73,7 +73,7 @@ export interface AskGateOptions {
 	title?: (call: string, verdict: Verdict) => string;
 	/** Offer a repository-wide yes for a call whose verdict names a selector; false declines without allowing. */
 	repository?: {
-		label?: string;
+		label?: string | ((verdict: Verdict) => string);
 		allow: (verdict: Verdict, ctx: ExtensionContext) => Promise<boolean | void> | boolean | void;
 	};
 }
@@ -90,7 +90,7 @@ export function createAskGate(pi: ExtensionAPI, options: AskGateOptions = {}): A
 	const dialog = async (ctx: ExtensionContext, call: string, verdict: Verdict, key: string | undefined) => {
 		if (!ctx.hasUI) return unanswerableReason(verdict.why);
 		const repo = options.repository;
-		const repoLabel = repo?.label ?? ASK_REPO_CHOICE;
+		const repoLabel = typeof repo?.label === "function" ? repo.label(verdict) : (repo?.label ?? ASK_REPO_CHOICE);
 		const offersRepo = key !== undefined && repo !== undefined && verdict.selector !== undefined;
 		const choices = [
 			ASK_CHOICES[0],

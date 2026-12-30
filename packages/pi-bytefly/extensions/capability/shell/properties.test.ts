@@ -208,12 +208,14 @@ describe("deterministic shell effect properties", () => {
 		}
 	});
 
-	test("session keys stay distinct across different unknown and package commands", () => {
+	test("session keys stay stable for a trusted program and distinct for sinks and packages", () => {
 		const unknownA = gate.verdict(BASH_TOOL, { command: "echo $FOO" }).key;
 		const unknownB = gate.verdict(BASH_TOOL, { command: "echo $BAR" }).key;
-		expect(unknownA).toBeTruthy();
-		expect(unknownB).toBeTruthy();
-		expect(unknownA).not.toBe(unknownB);
+		expect(unknownA).toBe("capability:unknown:echo");
+		expect(unknownB).toBe(unknownA);
+		const sinkA = gate.verdict(BASH_TOOL, { command: "rm $A" }).key;
+		const sinkB = gate.verdict(BASH_TOOL, { command: "rm $B" }).key;
+		expect(sinkA).not.toBe(sinkB);
 		const packageA = gate.verdict(BASH_TOOL, { command: "npx left-pad" }).key;
 		const packageB = gate.verdict(BASH_TOOL, { command: "npx evil" }).key;
 		expect(packageA).not.toBe(packageB);
