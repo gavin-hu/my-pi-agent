@@ -48,6 +48,7 @@ import { worktreeCardRefusal } from "./worktree.ts";
 import {
 	BASH_TOOL,
 	CODE_TOOL,
+	CODEMODE_TOOL,
 	EDIT_TOOL,
 	GIT_TOOL,
 	GOAL_TOOL,
@@ -168,6 +169,7 @@ export const TOOL_LANES: Record<string, Verdict> = {
 	[GIT_TOOL]: { judge: "action", action: ACTION_JUDGED[GIT_TOOL] },
 
 	[TOOL_SEARCH_TOOL]: { exempt: "searches tool metadata and writes no tree" },
+	[CODEMODE_TOOL]: { exempt: "runs scripts whose nested tool calls the lane gate judges again" },
 	[PROJECT_TOOL]: { exempt: "initializes git or records the project check — repository setup, not card work" },
 	[WEB_FETCH_TOOL]: { exempt: "writes the fetch cache, outside the checkout the round governs" },
 	[WEB_SEARCH_TOOL]: { exempt: "reads the network and writes no tree" },

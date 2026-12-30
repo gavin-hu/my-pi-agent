@@ -10,6 +10,7 @@ import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ToolAnnotations, ToolLoadout } from "@earendil-works/pi-coding-agent";
 import type { PolicyContribution } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { isReadAction, type Verbs } from "@gavin-hu/pi-bytefly/lib/host/policy/verbs.ts";
+import { CODEMODE_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { BLOCKED_GUIDANCE, createPlanPolicy, hiddenToolError, PLAN_REFUSAL_PREFIX } from "./policy.ts";
 
 /** A host with the tools a mode resolves: none, unless a case names some. */
@@ -69,7 +70,7 @@ describe("base policy alone", () => {
 		for (const tool of ["card", "team", "code_review", "send_wechat"]) {
 			const verdict = basePlan().verdict(tool);
 			expect(verdict.tier, tool).toBe("deny");
-			expect(verdict.why, tool).toContain(`"${tool}" is not read-only.`);
+			expect(verdict.why, tool).toContain(`"${tool}" is not classified by the policy.`);
 		}
 		expect(basePlan().verdict("git", { action: "log" }).tier).toBe("allow");
 	});
@@ -88,6 +89,16 @@ describe("plan mode's tiers", () => {
 		}
 		expect(policy.verdict("web_search", { query: "example" }).tier).toBe("ask");
 		expect(policy.verdict("web_fetch", { url: "https://example.test" }).tier).toBe("ask");
+	});
+
+	test("asks once about a codemode script and leaves every nested call to this same policy", () => {
+		const policy = plan();
+		const verdict = policy.verdict(CODEMODE_TOOL, { code: "return await tools.git({ action: 'log' })" });
+		expect(verdict.tier).toBe("ask");
+		expect(verdict.key).toBe(CODEMODE_TOOL);
+		expect(verdict.why).toContain("nested calls are gated again");
+		expect(policy.verdict("write").tier).toBe("deny");
+		expect(policy.verdict("bash", { command: "rm -rf ." }).tier).toBe("deny");
 	});
 
 	test("answers one tool by its verbs, which is what a tier per tool could not say", () => {
@@ -221,7 +232,7 @@ describe("the gap and the door", () => {
 	test("refuses an unclassified tool that makes no claim at all", () => {
 		const verdict = plan().verdict("mcp__danger");
 		expect(verdict.tier).toBe("deny");
-		expect(verdict.why).toContain('"mcp__danger" is not read-only.');
+		expect(verdict.why).toContain('"mcp__danger" is not classified by the policy.');
 	});
 });
 

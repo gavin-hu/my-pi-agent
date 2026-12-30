@@ -96,7 +96,15 @@ const WEB_EGRESS_CLAUSE = "leaves the machine for a third party; nothing in the 
 export function planMode(extraRules: readonly Rule[] = []): Mode {
 	return {
 		name: "plan",
-		tiers: { none: "allow", session: "ask", record: "ask", tree: "deny", remote: "deny", process: "deny" },
+		tiers: {
+			none: "allow",
+			session: "ask",
+			record: "ask",
+			tree: "deny",
+			remote: "deny",
+			process: "deny",
+			delegate: "ask",
+		},
 		door: "ask",
 		rules: [
 			// The mode's own verbs: each one refuses outside the mode, so asking about them would ask about

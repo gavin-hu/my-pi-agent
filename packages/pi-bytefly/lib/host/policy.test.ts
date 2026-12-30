@@ -30,6 +30,7 @@ import {
 } from "./policy.ts";
 import {
 	BASH_TOOL,
+	CODEMODE_TOOL,
 	GIT_TOOL,
 	MEMORY_TOOL,
 	PROJECT_TOOL,
@@ -92,8 +93,10 @@ describe("the effect table", () => {
 		expect(isClassified(BASH_TOOL)).toBe(true);
 		expect(effectOf(PROJECT_TOOL)).toBe("tree");
 		expect(effectOf(TOOL_SEARCH_TOOL)).toBe("none");
+		expect(effectOf(CODEMODE_TOOL)).toBe("delegate");
 		expect(isClassified(PROJECT_TOOL)).toBe(true);
 		expect(isClassified(TOOL_SEARCH_TOOL)).toBe(true);
+		expect(isClassified(CODEMODE_TOOL)).toBe(true);
 		expect(isClassified("unknown")).toBe(false);
 	});
 
@@ -220,6 +223,12 @@ describe("the mode stack", () => {
 		});
 		expect(pathTaking.verdict("mystery").tier).toBe("deny");
 		expect(pathTaking.verdict("mystery").why).toContain("takes a file path");
+	});
+
+	test("names an unclassified tool as unclassified rather than calling it not read-only", () => {
+		const verdict = stack([reader]).verdict("mystery");
+		expect(verdict.tier).toBe("deny");
+		expect(verdict.why).toBe('"mystery" is not classified by the policy. HATCH');
 	});
 
 	test("lets a rule speak for one call, and takes the tightest mode", () => {

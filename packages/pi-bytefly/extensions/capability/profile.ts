@@ -470,7 +470,15 @@ export function capabilityMode(options: CapabilityProfileOptions): Mode {
 	const rules = options.rules ?? [];
 	const tiers =
 		options.profile === "strict"
-			? ({ none: "allow", session: "ask", record: "ask", tree: "ask", remote: "ask", process: "ask" } as const)
+			? ({
+					none: "allow",
+					session: "ask",
+					record: "ask",
+					tree: "ask",
+					remote: "ask",
+					process: "ask",
+					delegate: "ask",
+				} as const)
 			: ({
 					none: "allow",
 					session: "allow",
@@ -478,6 +486,7 @@ export function capabilityMode(options: CapabilityProfileOptions): Mode {
 					tree: "allow",
 					remote: "allow",
 					process: "allow",
+					delegate: "allow",
 				} as const);
 	return {
 		name: `capability:${options.profile}`,

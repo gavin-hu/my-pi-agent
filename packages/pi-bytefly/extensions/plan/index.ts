@@ -84,6 +84,7 @@ export function planModeContext(goal?: Goal | null): string {
 		// this line came to teach promise fields and `## Steps` that `write` refuses.
 		...contractBullets(),
 		"- Delegate exploration with subagent.",
+		"- `codemode` scripts ask once; every nested call is judged again, so a refused tool stays refused inside a script.",
 		"- While planning, `goal` and `todo` are refused: approval sets the goal and seeds the todo list.",
 		`- To choose between approaches, ask with ${QUESTION_TOOL} before finalizing.`,
 	];

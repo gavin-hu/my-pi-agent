@@ -176,9 +176,10 @@ function harness(select?: (title: string, choices: string[]) => Promise<string |
 const bash = (command: string) => ({ toolName: "bash", input: { command } });
 
 describe("the tool_call gate", () => {
-	test("allows the host search and project activation tools in the default workspace profile", async () => {
+	test("allows host search, codemode scripts and project activation in the default workspace profile", async () => {
 		const gate = harness();
 		expect(await gate.call({ toolName: "tool_search", input: { query: "project" } })).toBeUndefined();
+		expect(await gate.call({ toolName: "codemode", input: { code: "return 1" } })).toBeUndefined();
 		expect(await gate.call({ toolName: "project", input: { action: "git" } })).toBeUndefined();
 		expect(await gate.call({ toolName: "project", input: { action: "verify" } })).toBeUndefined();
 	});
