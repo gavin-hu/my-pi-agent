@@ -4,7 +4,8 @@
 
 import { Type, type Static } from "typebox";
 import { READ_DOC_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import type { FormatId } from "./formats.ts";
+import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
+import { FORMAT_IDS, type FormatId } from "./formats.ts";
 
 /** The tool's registered name, shared by the definition and its renderer. */
 export const TOOL_NAME = READ_DOC_TOOL;
@@ -38,7 +39,7 @@ export type ReadArgs = Static<typeof ReadParams>;
 
 export const ReadOutput = Type.Object({
 	path: Type.String(),
-	format: Type.String(),
+	format: StringEnum(FORMAT_IDS),
 	bytes: Type.Number(),
 	chars: Type.Number(),
 	startIndex: Type.Number(),

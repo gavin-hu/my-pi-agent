@@ -102,9 +102,9 @@ export function registerReadTool(pi: ExtensionAPI, deps: ReadToolDeps = {}): voi
 						`Unsupported file format for ${TOOL_NAME}. Supported extensions: ${supportedExtensions().join(", ")}.`,
 					);
 				}
-				if (!isFormatEnabled(config, format.id)) {
+				if (!isFormatEnabled(config, format)) {
 					throw new Error(
-						`${format.label} extraction is disabled in the bytefly.json file-read section (file-read.formats.${format.id} = false).`,
+						`${format.id.toUpperCase()} extraction is disabled in the bytefly.json file-read section (file-read.formats.${format.id} = false).`,
 					);
 				}
 
