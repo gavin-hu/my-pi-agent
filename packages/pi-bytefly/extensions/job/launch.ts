@@ -2,14 +2,15 @@
  * How the job daemon is started: the interpreter that can run its script, or the sentence saying why
  * none can.
  *
- * The daemon is a Bun program — it binds a socket, holds children and writes the store — so a session
- * needs a runtime for it. Reusing the interpreter Pi is already running on costs nothing when that is
- * Bun; otherwise a `bun` on PATH is found and named in full. There is no third answer on purpose: an
- * in-process supervisor is the second code path this design exists to delete, so a session with no
- * runtime refuses in one sentence that says what to install.
+ * The daemon is a TypeScript program — it binds a socket, holds children and writes the store — so a
+ * session needs a runtime for it. Reusing the interpreter Pi is already running on costs nothing:
+ * Bun runs the script directly, and a Node that supports type transformation (22.7+) runs it with
+ * `--experimental-transform-types`. Otherwise a `bun` on PATH is found and named in full. There is
+ * no in-process supervisor on purpose; a session with no runtime refuses in one sentence that says
+ * what to install.
  *
  * The world it reads is a seam — the interpreter, the PATH directories, the platform — so a suite
- * covers all three answers without installing anything.
+ * covers every answer without installing anything.
  */
 
 import { spawn } from "node:child_process";
@@ -32,21 +33,40 @@ export type Launch = LaunchPlan | LaunchRefusal;
 
 /** What the launcher may read about the world it starts in. */
 export interface LaunchRuntime {
-	/** `process.execPath` when this process runs on Bun, else undefined. */
+	/** The interpreter that can run the daemon script, or undefined when one must be searched for. */
 	interpreter: string | undefined;
+	/** Flags the interpreter needs before the script path, e.g. Node's type transform flag. */
+	interpreterArgs?: readonly string[];
 	/** The directories a bare `bun` is looked for in. */
 	path: readonly string[];
 	/** The platform, for the executable's suffix and its permission bit. */
 	platform: NodeJS.Platform;
 }
 
-/** The running process as a runtime: Bun when its own versions say so, and the PATH it has. */
+/** Whether a Node version can run the daemon's TypeScript through `--experimental-transform-types`. */
+export function nodeRunsTypeScript(version: string | undefined): version is string {
+	if (version === undefined) return false;
+	const [majorText, minorText] = version.split(".");
+	const major = Number(majorText);
+	const minor = Number(minorText);
+	if (!Number.isInteger(major) || !Number.isInteger(minor)) return false;
+	return major >= 23 || (major === 22 && minor >= 7);
+}
+
+/** The running process as a runtime: Bun, a Node that transforms types, or the PATH to search. */
 export function defaultLaunchRuntime(env: NodeJS.ProcessEnv = process.env): LaunchRuntime {
-	return {
-		interpreter: process.versions.bun === undefined ? undefined : process.execPath,
-		path: pathDirs(env),
-		platform: process.platform,
-	};
+	const path = pathDirs(env);
+	const platform = process.platform;
+	if (process.versions.bun !== undefined) return { interpreter: process.execPath, interpreterArgs: [], path, platform };
+	if (nodeRunsTypeScript(process.versions.node)) {
+		return {
+			interpreter: process.execPath,
+			interpreterArgs: ["--experimental-transform-types"],
+			path,
+			platform,
+		};
+	}
+	return { interpreter: undefined, path, platform };
 }
 
 /** The `bun` an entry of PATH names, or undefined: first match wins, as a shell would. */
@@ -60,13 +80,15 @@ export function bunOnPath(runtime: LaunchRuntime): string | undefined {
 
 /** The one command line that runs `scriptPath`: this interpreter, `bun` on PATH, or a refusal. */
 export function daemonLaunch(scriptPath: string, runtime: LaunchRuntime = defaultLaunchRuntime()): Launch {
-	if (runtime.interpreter !== undefined) return { command: runtime.interpreter, args: [scriptPath] };
+	if (runtime.interpreter !== undefined) {
+		return { command: runtime.interpreter, args: [...(runtime.interpreterArgs ?? []), scriptPath] };
+	}
 	const bun = bunOnPath(runtime);
 	if (bun !== undefined) return { command: bun, args: [scriptPath] };
 	return {
 		refusal:
-			`The job daemon cannot start: Pi is not running on Bun, and no \`bun\` is on PATH to run ${scriptPath}. ` +
-			"Install Bun from https://bun.sh, or start Pi with `bun`.",
+			`The job daemon cannot start: this Node runtime cannot run TypeScript programs, and no \`bun\` is on PATH to run ${scriptPath}. ` +
+			"Use Node 22.7 or newer, install Bun from https://bun.sh, or start Pi with `bun`.",
 	};
 }
 
