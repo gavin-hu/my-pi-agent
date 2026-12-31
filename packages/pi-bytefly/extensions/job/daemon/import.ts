@@ -279,8 +279,8 @@ async function importRecord(
 		const exit = exitOf(record, alive, now, statusFile);
 		if (exit !== null) {
 			await options.records.settle(record.id, exit);
-			// The store carries the code now. The old shell's file has no field in the new record —
-			// `rows.ts` words every row's `statusPath` as null — so it is read once and dropped.
+			// The store carries the code now, and the wire row has no statusPath field, so the
+			// old shell's file is read once and dropped.
 			await rm(statusFile, { force: true });
 		}
 	}

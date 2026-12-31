@@ -45,7 +45,7 @@ const DAEMON_SCRIPT = fileURLToPath(new URL("./daemon/main.ts", import.meta.url)
 const HANDSHAKE_MS = 2_000;
 
 /**
- * How long a reply may take before the link is settled.
+ * How long a reply may take before that call alone is rejected.
  *
  * Generous like `bus-request.ts`'s bound: a `start` writes a directory and spawns a process, and
  * a bound that fires while the daemon is working would turn a slow answer into a refusal. It is

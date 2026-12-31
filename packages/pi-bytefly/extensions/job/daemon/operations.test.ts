@@ -79,7 +79,10 @@ function conn(sessionId: string | null): Connection {
 	return { socket: {} as Connection["socket"], reader: { push: () => [] }, sessionId, chain: Promise.resolve() };
 }
 
-function setup(job: StoredJob, options: { holds?: boolean; signalled?: boolean } = {}): {
+function setup(
+	job: StoredJob,
+	options: { holds?: boolean; signalled?: boolean } = {},
+): {
 	operations: Operations;
 	sends: string[];
 	kills: NodeJS.Signals[];

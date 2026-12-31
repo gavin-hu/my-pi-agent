@@ -53,7 +53,10 @@ const limits: DaemonLimits = {
 	wakeOnFinish: false,
 };
 
-function setup(jobs: StoredJob[], leased: (sessionId: string) => boolean): {
+function setup(
+	jobs: StoredJob[],
+	leased: (sessionId: string) => boolean,
+): {
 	release(sessionId: string): Promise<void>;
 	killed: string[];
 } {

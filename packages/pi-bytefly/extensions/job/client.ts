@@ -31,6 +31,7 @@ import { createRowCache } from "./row-cache.ts";
 import { createStoreResolver } from "./store-dir.ts";
 import type {
 	ClaimResult,
+	ClearResult,
 	JobRecord,
 	JobsRuntime,
 	KillResult,
@@ -209,7 +210,13 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		const reply = await request<LogsResult>(link, { op: "logs", id, lines });
 		cache.set(reply.job);
 		const formatted = formatLogs(reply.job, reply.lines, LOG_MODEL_CHARS, reply.window);
-		return { job: reply.job, text: formatted.text, lines: reply.lines, truncated: formatted.truncated, more: reply.more };
+		return {
+			job: reply.job,
+			text: formatted.text,
+			lines: reply.lines,
+			truncated: formatted.truncated,
+			more: reply.more,
+		};
 	};
 
 	const send = async (id: string, sendOptions: SendOptions): Promise<SendResult> => {
@@ -259,7 +266,7 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		}
 	};
 
-	const clear = async (id: string | undefined, all: boolean): Promise<{ cleared: number; refused?: string }> => {
+	const clear = async (id: string | undefined, all: boolean): Promise<ClearResult> => {
 		const link = await connection();
 		try {
 			const reply = await request<{ cleared: number }>(link, { op: "clear", id, all });

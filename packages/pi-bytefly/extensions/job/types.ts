@@ -135,7 +135,7 @@ export interface JobDetails {
 	truncated?: boolean;
 	/** Number of jobs removed by `clear`. */
 	cleared?: number;
-	/** True when `kill` sent a signal but the process had not yet closed. */
+	/** True when `kill` actually sent a signal; false when the row was already settled or only adopted. */
 	signalled?: boolean;
 	/** Signal sent by `kill`; defaults to SIGTERM. */
 	signal?: KillSignal;
