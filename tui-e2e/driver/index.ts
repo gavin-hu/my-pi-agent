@@ -346,7 +346,7 @@ export default function driver(pi: ExtensionAPI): void {
 							id,
 							label: row.label,
 							mode: row.mode ?? "tui",
-							pid: 0,
+							pid: id === sessionId ? process.pid : 0,
 							cwd,
 							repoRoot: cwd,
 							startedAt: 50,

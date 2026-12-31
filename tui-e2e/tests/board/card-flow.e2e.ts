@@ -25,11 +25,13 @@ test("walks a card from backlog to done through the shipped gates", { timeout: C
 								args: {
 									action: "contract",
 									id: "$cards.flow",
-									path: "$planPath",
-									goal: FLOW_CONTRACT.goal,
-									acceptance: FLOW_CONTRACT.acceptance,
-									scopeOut: FLOW_CONTRACT.scopeOut,
-									verify: FLOW_CONTRACT.verify,
+									contract: {
+										path: "$planPath",
+										goal: FLOW_CONTRACT.goal,
+										acceptance: FLOW_CONTRACT.acceptance,
+										scopeOut: FLOW_CONTRACT.scopeOut,
+										verify: FLOW_CONTRACT.verify,
+									},
 								},
 							},
 						},
@@ -38,6 +40,10 @@ test("walks a card from backlog to done through the shipped gates", { timeout: C
 				{
 					prompt: "present the contract",
 					steps: [{ toolCall: { name: "card", args: { action: "present", id: "$cards.flow" } } }],
+				},
+				{
+					prompt: "verify the run",
+					steps: [{ toolCall: { name: "card", args: { action: "verify", id: "$cards.flow" } } }],
 				},
 				{
 					prompt: "present the run",
@@ -66,6 +72,8 @@ test("walks a card from backlog to done through the shipped gates", { timeout: C
 			await session.command("/board");
 			await session.expectText("Execute");
 			await session.expectText(`#${id}\\s+\\S+.*Export orders as CSV`, { regex: true });
+
+			await session.prompt("verify the run");
 
 			await session.prompt("present the run");
 			await session.command(`/board sign ${id}`);
