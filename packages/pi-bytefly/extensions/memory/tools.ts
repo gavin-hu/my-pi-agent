@@ -161,6 +161,15 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 							`A merge needs two different notes; "${first}" was named twice.`,
 						);
 					}
+					const notes = runtime.entries();
+					const head = findNote(notes[scope], first);
+					const tail = findNote(notes[scope], second);
+					if (head !== undefined && head === tail) {
+						return await memoryResult(
+							{ action, scope, ...rows(runtime), changed: false, entry: first, second },
+							`A merge needs two different notes; "${first}" and "${second}" name the same note.`,
+						);
+					}
 					const note = await runtime.merge(scope, first, second, merged);
 					if (note === undefined) {
 						return await memoryResult(

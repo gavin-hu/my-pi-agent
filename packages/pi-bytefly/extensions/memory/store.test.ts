@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { parseNoteLines } from "./record.ts";
-import { applyAdd, applyUpdate } from "./store.ts";
+import { applyAdd, applyClear, applyMerge, applyUpdate } from "./store.ts";
 import type { MemoryNote } from "./types.ts";
 
 const STAMP = { by: "jack", at: "2026-12-04T12:00:00.000Z" };
@@ -52,5 +52,29 @@ describe("status expiry", () => {
 		expect(firstNote(applyAdd(status, { text: "s moved", key: "k", ttlDays: 5 }, LATER).content)?.expires).toBe(
 			"2026-12-10T12:00:00.000Z",
 		);
+	});
+});
+
+describe("merge and clear", () => {
+	test("merge folds two notes into the first and removes the second", () => {
+		const content = "- one <!-- id: a1b2c3 -->\n- two <!-- id: d4e5f6 -->\n";
+		const result = applyMerge(content, "a1b2c3", "d4e5f6", "one and two", STAMP);
+		expect(result.changed).toBe(true);
+		expect(parseNoteLines(result.content).map((entry) => entry.note.text)).toEqual(["one and two"]);
+	});
+
+	test("merge naming one note by two selectors leaves it in place", () => {
+		const content = "- one <!-- id: a1b2c3 key: k -->\n- two <!-- id: d4e5f6 -->\n";
+		const result = applyMerge(content, "a1b2c3", "k", "merged", STAMP);
+		expect(result.changed).toBe(false);
+		expect(result.content).toBe(content);
+		expect(parseNoteLines(result.content).map((entry) => entry.note.text)).toEqual(["one", "two"]);
+	});
+
+	test("clear removes note bullets and keeps non-bullet prose and headings with prose", () => {
+		const content = "# Notes\nintro\n- one\n## Empty\n- two\n## Keep\nkept prose\n";
+		const result = applyClear(content);
+		expect(result.changed).toBe(true);
+		expect(result.content).toBe("# Notes\nintro\n## Keep\nkept prose\n");
 	});
 });

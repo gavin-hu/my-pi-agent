@@ -101,3 +101,16 @@ describe("memory update validation", () => {
 		expect(result.details.error).toContain('ttl applies only to a "status"');
 	});
 });
+
+describe("memory merge aliases", () => {
+	test("refuses two selectors that resolve to the same note and leaves it stored", async () => {
+		const seed = "- one <!-- id: a1b2c3 key: k -->\n- two <!-- id: d4e5f6 -->\n";
+		const h = harness(seed);
+		await h.load();
+		const result = await h.call({ action: "merge", first: "a1b2c3", second: "k", merged: "merged" });
+		expect(result.isError).toBe(true);
+		expect(result.details.error).toContain("name the same note");
+		h.runtime.refresh();
+		expect(h.runtime.entries().project.map((note) => note.text)).toEqual(["one", "two"]);
+	});
+});

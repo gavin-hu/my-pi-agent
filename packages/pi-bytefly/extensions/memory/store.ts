@@ -405,7 +405,9 @@ export function applyMerge(
 	const notes = places.map((place) => place.note);
 	const head = findNote(notes, first);
 	const tail = findNote(notes, second);
-	if (head === undefined || tail === undefined) return { content, changed: false };
+	// Two names for one note are not two notes: removing the tail after replacing the head
+	// would delete the only line the write was supposed to keep.
+	if (head === undefined || tail === undefined || head === tail) return { content, changed: false };
 	const note: MemoryNote = { ...head, text: merged };
 	if (stamp.by !== undefined) note.by = stamp.by;
 	if (stamp.at !== undefined) note.at = stamp.at;
@@ -419,7 +421,11 @@ export function applyMerge(
 	return { content: joined.endsWith("\n") ? joined : `${joined}\n`, changed: true, note };
 }
 
-/** Remove every note, keeping the header and any prose; a heading it emptied goes too. */
+/**
+ * Remove every note bullet, keeping the header and any non-bullet prose; a heading whose body
+ * went with its notes goes too. A bullet line is a record by the store's grammar, so a prose
+ * bullet list is not a separate kind of prose.
+ */
 export function applyClear(content: string): FileChange {
 	const lines = content.split(/\r?\n/);
 	const kept = lines.filter((line) => !isNoteLine(line));
@@ -446,8 +452,30 @@ export interface MutationResult {
 function overCapError(path: string, after: number): Error {
 	return new Error(
 		`The store would reach ${after} bytes, past the ${MAX_STORE_BYTES}-byte cap: ${path}. ` +
-			"Prune it first — `clear`, a `forget`, or a shorter `write` still lands.",
+			"Prune it first — `clear`, a `forget`, or a hand edit still lands.",
 	);
+}
+
+function entriesOf(content: string): MemoryNote[] {
+	return parseNoteLines(content).map((entry) => entry.note);
+}
+
+function mutationResult(entries: MemoryNote[], result: FileChange): MutationResult {
+	return {
+		entries,
+		changed: result.changed,
+		...(result.existing === undefined ? {} : { existing: result.existing }),
+		...(result.superseded === undefined ? {} : { superseded: result.superseded }),
+		...(result.note === undefined ? {} : { note: result.note }),
+	};
+}
+
+/** Read a store and refuse a version newer than this build before anything touches it. */
+function readCheckedFile(path: string): string {
+	const content = readMemoryFile(path);
+	const version = readVersion(content);
+	if (version > WRITE_VERSION) throw newerStoreError(version, path);
+	return content;
 }
 
 /**
@@ -465,36 +493,25 @@ function overCapError(path: string, after: number): Error {
  */
 export async function appendMemoryNote(path: string, input: AddInput, stamp: NoteStamp = {}): Promise<MutationResult> {
 	return withFileMutationQueue(path, async () => {
-		const content = readMemoryFile(path);
-		const version = readVersion(content);
-		if (version > WRITE_VERSION) throw newerStoreError(version, path);
+		const content = readCheckedFile(path);
 		const planned = applyAdd(content, input, stamp);
-		// The view is the file, not our read plus our line: a peer that appended between the two
-		// is in the store and belongs in this session's list. A peer that lands after this read
-		// is the window every `commit` already carries, whose stamp is taken from the file too.
-		const view = () => parseNoteLines(readMemoryFile(path)).map((entry) => entry.note);
-		const answer = (): MutationResult => ({
-			entries: view(),
-			changed: planned.changed,
-			...(planned.existing === undefined ? {} : { existing: planned.existing }),
-			...(planned.superseded === undefined ? {} : { superseded: planned.superseded }),
-			...(planned.note === undefined ? {} : { note: planned.note }),
-		});
-		if (!planned.changed) return answer();
+		if (!planned.changed) return mutationResult(entriesOf(content), planned);
 		const appended = planned.appended;
 		if (appended === undefined) {
 			const after = bytes(planned.content);
 			if (after > MAX_STORE_BYTES) throw overCapError(path, after);
 			writeTextAtomic(path, upgradedHeader(planned.content), { mode: FILE_MODE });
-			return answer();
+		} else {
+			// What lands, not what a rewrite would have collapsed: trailing blank lines stay.
+			const after = bytes(content) + bytes(appended);
+			if (after > MAX_STORE_BYTES) throw overCapError(path, after);
+			ensurePrivateDir(dirname(path));
+			appendFileSync(path, appended, { encoding: "utf-8", mode: FILE_MODE });
+			tightenMode(path);
 		}
-		// What lands, not what a rewrite would have collapsed: trailing blank lines stay.
-		const after = bytes(content) + bytes(appended);
-		if (after > MAX_STORE_BYTES) throw overCapError(path, after);
-		ensurePrivateDir(dirname(path));
-		appendFileSync(path, appended, { encoding: "utf-8", mode: FILE_MODE });
-		tightenMode(path);
-		return answer();
+		// The view is the file, not our read plus our line: a peer that appended between the two
+		// is in the store and belongs in this session's list.
+		return mutationResult(entriesOf(readMemoryFile(path)), planned);
 	});
 }
 
@@ -515,23 +532,18 @@ export async function mutateMemoryFile(
 	transform: (content: string) => FileChange,
 ): Promise<MutationResult> {
 	return withFileMutationQueue(path, async () => {
-		const content = readMemoryFile(path);
-		const version = readVersion(content);
-		if (version > WRITE_VERSION) throw newerStoreError(version, path);
+		const content = readCheckedFile(path);
 		const result = transform(content);
-		if (result.changed) {
-			const before = bytes(content);
-			const next = upgradedHeader(result.content);
-			const after = bytes(next);
-			if (after > MAX_STORE_BYTES && after >= before) throw overCapError(path, after);
-			writeTextAtomic(path, next, { mode: FILE_MODE });
-		} else tightenMode(path);
-		return {
-			entries: parseNoteLines(result.content).map((entry) => entry.note),
-			changed: result.changed,
-			...(result.existing === undefined ? {} : { existing: result.existing }),
-			...(result.superseded === undefined ? {} : { superseded: result.superseded }),
-			...(result.note === undefined ? {} : { note: result.note }),
-		};
+		if (!result.changed) {
+			tightenMode(path);
+			return mutationResult(entriesOf(result.content), result);
+		}
+		const before = bytes(content);
+		const next = upgradedHeader(result.content);
+		const after = bytes(next);
+		if (after > MAX_STORE_BYTES && after >= before) throw overCapError(path, after);
+		writeTextAtomic(path, next, { mode: FILE_MODE });
+		// Both mutation paths return the post-write file view, so a peer append is visible here too.
+		return mutationResult(entriesOf(readMemoryFile(path)), result);
 	});
 }
