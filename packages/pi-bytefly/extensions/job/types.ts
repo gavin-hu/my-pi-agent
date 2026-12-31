@@ -163,24 +163,29 @@ export interface ClaimResult {
 	refused?: string;
 }
 
-/**
- * One session's job surface, as the entry and its tools see it: the client's shape.
- *
- * The daemon holds the truth, so `logs`, `send`, `claim` and `clear` cross the socket and answer
- * later; `list`, `get`, `pendingCompletions` and `runningCount` read the cache `load`/`ready` primed.
- */
-export interface JobsRuntime {
-	readonly config: JobsConfig;
+/** Session-scoped listeners for job outcomes. */
+export interface JobListeners {
+	/** Called when a `wake` job finishes; the index triggers one turn. */
+	onFinish?(): void;
+	/**
+	 * Called when any job reaches a terminal state, however it settled. The index bridges it to
+	 * the event bus; the runtime itself never reaches for a listener.
+	 */
+	onComplete?(job: JobRecord): void;
+}
+
+/** The rows and session id every job surface reads from the cache. */
+export interface JobReads {
 	/** This session's id, so a caller can tell its own records from a peer's. */
 	readonly sessionId: string;
-	/** Effective working directory, honoring an active worktree root. */
-	effectiveCwd(ctx: ExtensionContext): string;
-	/** Prime the cache from the daemon and paint the UI; `ready` is the same work as a handle. */
-	load(ctx: ExtensionContext): Promise<void>;
-	ready(): Promise<void>;
-	start(options: StartOptions, ctx: ExtensionContext): Promise<JobRecord>;
 	list(): JobRecord[];
 	get(id: string): JobRecord | undefined;
+}
+
+/** Every operation the job surfaces call, whether answered from the cache or over the socket. */
+export interface JobActions {
+	ready(): Promise<void>;
+	start(options: StartOptions, ctx: ExtensionContext): Promise<JobRecord>;
 	logs(id: string, lines?: number): Promise<LogResult | undefined>;
 	/**
 	 * Write to a running job's stdin. Rejects with a model-readable error when the job is
@@ -201,20 +206,31 @@ export interface JobsRuntime {
 		onUpdate?: () => void,
 	): Promise<WaitResult | undefined>;
 	clear(id: string | undefined, all: boolean): Promise<ClearResult>;
-	/** Finished, unreported jobs for this session; does not mark them. */
-	pendingCompletions(): JobRecord[];
-	/** Mark jobs as reported to the model. */
-	markReported(ids: Iterable<string>): void;
-	runningCount(): number;
+}
+
+/** What the model-facing job tool reads and calls. */
+export type JobToolRuntime = JobReads &
+	Pick<JobActions, "ready" | "start" | "logs" | "send" | "kill" | "wait" | "clear">;
+
+/** What `/jobs` and its screen call. */
+export type JobCommandRuntime = JobReads & Pick<JobActions, "ready" | "logs" | "kill" | "claim" | "clear">;
+
+/** The session lifecycle the entry and the pending channel drive. */
+export interface JobSession {
+	readonly config: JobsConfig;
+	/** Prime the cache from the daemon and paint the UI. */
+	load(ctx: ExtensionContext): Promise<void>;
 	/** Publish the footer status chips. */
 	setStatus(ctx: ExtensionContext): void;
 	/** Close this session's lease; the daemon applies `detached` to what it held. */
 	shutdown(): Promise<void>;
-	/** Called when a `wake` job finishes; the index triggers one turn. */
-	onFinish?: (job: JobRecord) => void;
-	/**
-	 * Called when any job reaches a terminal state, however it settled. The index bridges
-	 * it to the event bus; the runtime itself never reaches for a listener.
-	 */
-	onComplete?: (job: JobRecord) => void;
+	/** Finished, unreported jobs for this session; does not mark them. */
+	pendingCompletions(): JobRecord[];
+	/** Mark jobs as reported to the model. */
+	markReported(ids: Iterable<string>): void;
+	/** Register this session's outcome listeners; returns the unsubscribe for that registration. */
+	subscribe(listeners: JobListeners): () => void;
 }
+
+/** One session's complete job surface: the client's shape. */
+export type JobsRuntime = JobReads & JobActions & JobSession;

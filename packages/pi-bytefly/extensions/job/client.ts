@@ -1,10 +1,13 @@
 /**
- * A session's job client: its cache of the store's rows, and the surface its tools read.
+ * A session's job client: its cache of the store's rows, the delivery of outcomes, and the surface
+ * its tools read.
  *
- * The surface is `JobsRuntime`'s, so the entry swaps one for the other. What moved is where the truth
- * lives: the daemon holds the children and writes the store, so a job is a row pushed over the socket
- * rather than an object this process mutates. Three calls therefore cross the wire and answer later —
- * `logs`, `send` and `clear` — while `list`, `get` and `runningCount` read the cache synchronously.
+ * The surface is `JobsRuntime`'s, so the entry swaps one for the other. What moved is where the
+ * truth lives: the daemon holds the children and writes the store, so a job is a row pushed over
+ * the socket rather than an object this process mutates. Calls that need the daemon cross the wire
+ * and answer later — `logs`, `send`, `kill`, `claim`, `clear` — while `list` and `get` read the
+ * cache synchronously. The row cache and the announce-once delivery live in `row-cache.ts` and
+ * `announcements.ts`.
  *
  * The link itself is `dial.ts`'s, reached through `import()` when a call first needs it: connecting,
  * the retries behind a missing daemon, and the deadlines that end a handshake or a reply are one
@@ -17,12 +20,14 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import type { ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
+import { createAnnouncer } from "./announcements.ts";
 import { DEFAULT_CONFIG, daemonLimitsOf, loadConfig, type JobsConfig } from "./config.ts";
-import type { ClientRequest, DialBounds, Dialer, Link } from "./dial.ts";
 import type { LogsResult } from "./daemon/logs.ts";
+import type { ClientRequest, DialBounds, Dialer, Link } from "./dial.ts";
+import { formatLogs } from "./format.ts";
 import type { DaemonSpawn } from "./launch.ts";
-import { compareJobs, formatLogs } from "./format.ts";
 import type { JobEvent } from "./protocol.ts";
+import { createRowCache } from "./row-cache.ts";
 import { createStoreResolver } from "./store-dir.ts";
 import type {
 	ClaimResult,
@@ -71,12 +76,11 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 	/** The last context a load was given, so a failed one can be tried again by `ready`. */
 	let lastCtx: ExtensionContext | undefined;
 
-	const rows = new Map<string, JobRecord>();
-	/** Jobs the daemon says this session has not been told about. */
-	const unreported = new Set<string>();
+	const cache = createRowCache();
+	const announcer = createAnnouncer();
 	const waiters = createWaiters();
 	const ui = createUiController({
-		getJobs: () => rows.values(),
+		getJobs: () => cache.values(),
 		getConfig: () => config,
 		getSessionId: () => sessionId,
 	});
@@ -85,67 +89,28 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 	let links: Promise<Dialer> | undefined;
 	let loading: Promise<void> = Promise.resolve();
 
-	let onCompleteHandler: ((job: JobRecord) => void) | undefined;
-	let onFinishHandler: ((job: JobRecord) => void) | undefined;
-	/** Settled before its listener was armed, and replayed by it. */
-	let heldCompletions: JobRecord[] = [];
-	let heldWakes: JobRecord[] = [];
-	/** Jobs already announced once, so a reconnect's replay does not announce them again. */
-	const announced = new Set<string>();
-
 	/** The working directory's store, resolved once per client by `store-dir.ts`. */
 	const storeDirFor = createStoreResolver(() => config.registryDir, options.pi);
-
-	/** Run one listener without letting it break the connection's bookkeeping. */
-	const safely = (listener: (job: JobRecord) => void, job: JobRecord): void => {
-		try {
-			listener(job);
-		} catch {
-			// A completion or wake listener is the caller's; its failure is not a lost frame.
-		}
-	};
-
-	/**
-	 * Fire one job's completion, and the wake turn it asked for, once.
-	 *
-	 * A settle frame and a replay can both name the same job — a reconnect replays what this session has
-	 * not reported — so the caller's listener hears each id once per process.
-	 */
-	const announce = (job: JobRecord): void => {
-		if (disposed || announced.has(job.id)) return;
-		announced.add(job.id);
-		if (onCompleteHandler === undefined) heldCompletions.push(job);
-		else safely(onCompleteHandler, job);
-		if (!job.wake) return;
-		if (onFinishHandler === undefined) heldWakes.push(job);
-		else safely(onFinishHandler, job);
-	};
 
 	/** One push, applied to the cache: what this session is owed, one row, or one outcome. */
 	const apply = (event: JobEvent): void => {
 		if (event.event === "replay") {
-			for (const job of event.jobs) {
-				// A replay is addressed. A row for another session here is a daemon this build does
-				// not trust, and it is not this session's outcome to deliver.
-				if (job.sessionId !== sessionId) continue;
-				rows.set(job.id, job);
-				unreported.add(job.id);
-				announce(job);
+			for (const job of cache.replay(event.jobs, sessionId)) {
+				if (!disposed) announcer.announce(job);
 			}
 			return;
 		}
 		if (event.event === "row") {
 			// Every subscriber may cache a row, which is what ends a `wait` on a peer's job.
-			rows.set(event.job.id, event.job);
+			cache.row(event.job);
 			waiters.resolve(event.job.id);
 			ui.setStatus();
 			return;
 		}
 		// The outcome is the delivery, and its address is the whole of who may receive it.
-		if (event.job.sessionId !== sessionId) return;
-		rows.set(event.job.id, event.job);
-		unreported.add(event.job.id);
-		announce(event.job);
+		const job = cache.outcome(event.job, sessionId);
+		if (job === undefined) return;
+		if (!disposed) announcer.announce(job);
 		ui.setStatus();
 	};
 
@@ -173,15 +138,7 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 
 	/** Replace the cache with the store's rows, keeping a row a replay pushed that the list has not named. */
 	const refresh = async (link: Link): Promise<void> => {
-		const listed = await request<JobRecord[]>(link, { op: "list" });
-		const named = new Set<string>();
-		for (const job of listed) {
-			rows.set(job.id, job);
-			named.add(job.id);
-		}
-		for (const id of [...rows.keys()]) {
-			if (!named.has(id) && !unreported.has(id)) rows.delete(id);
-		}
+		cache.replaceListed(await request<JobRecord[]>(link, { op: "list" }));
 	};
 
 	const effectiveCwd = (ctx: ExtensionContext): string => effectiveCwdOf(ctx);
@@ -189,17 +146,13 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 	const load = async (ctx: ExtensionContext): Promise<void> => {
 		lastCtx = ctx;
 		disposed = false;
-		announced.clear();
-		unreported.clear();
-		heldCompletions = [];
-		heldWakes = [];
+		announcer.reset();
+		cache.reset();
 		config = options.config ?? (await loadConfig(ctx.cwd));
 		sessionId = options.sessionId ?? ctx.sessionManager.getSessionId();
 		if (!config.enabled) {
-			rows.clear();
-			unreported.clear();
-			heldCompletions = [];
-			heldWakes = [];
+			cache.clearAll();
+			announcer.reset();
 			ui.detach();
 			return;
 		}
@@ -229,12 +182,6 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		}
 	};
 
-	const pendingCompletions = (): JobRecord[] =>
-		[...unreported].flatMap((id) => {
-			const row = rows.get(id);
-			return row === undefined ? [] : [row];
-		});
-
 	const start = async (startOptions: StartOptions, ctx: ExtensionContext): Promise<JobRecord> => {
 		await ensureLoaded();
 		if (!config.enabled) throw new Error("jobs are disabled.");
@@ -252,7 +199,7 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 			stdin: startOptions.stdin,
 			timeoutMs: startOptions.timeoutMs,
 		});
-		rows.set(row.id, row);
+		cache.set(row);
 		ui.setStatus();
 		return row;
 	};
@@ -260,10 +207,9 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 	const logs = async (id: string, lines?: number): Promise<LogResult | undefined> => {
 		const link = await connection();
 		const reply = await request<LogsResult>(link, { op: "logs", id, lines });
-		rows.set(reply.job.id, reply.job);
-		const job = reply.job;
-		const formatted = formatLogs(job, reply.lines, LOG_MODEL_CHARS, reply.window);
-		return { job, text: formatted.text, lines: reply.lines, truncated: formatted.truncated, more: reply.more };
+		cache.set(reply.job);
+		const formatted = formatLogs(reply.job, reply.lines, LOG_MODEL_CHARS, reply.window);
+		return { job: reply.job, text: formatted.text, lines: reply.lines, truncated: formatted.truncated, more: reply.more };
 	};
 
 	const send = async (id: string, sendOptions: SendOptions): Promise<SendResult> => {
@@ -275,7 +221,7 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 			newline: sendOptions.newline,
 			eof: sendOptions.eof,
 		});
-		rows.set(reply.job.id, reply.job);
+		cache.set(reply.job);
 		return { job: reply.job, sent: reply.sent, closed: reply.closed };
 	};
 
@@ -286,7 +232,7 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 			id,
 			signal,
 		});
-		rows.set(reply.job.id, reply.job);
+		cache.set(reply.job);
 		ui.setStatus();
 		return {
 			job: reply.job,
@@ -304,8 +250,8 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		const link = await connection();
 		try {
 			const reply = await request<{ job: JobRecord }>(link, { op: "claim", id });
-			rows.set(reply.job.id, reply.job);
-			unreported.delete(reply.job.id);
+			cache.set(reply.job);
+			cache.forgetUnreported(reply.job.id);
 			ui.setStatus();
 			return { job: reply.job };
 		} catch (error) {
@@ -313,27 +259,15 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		}
 	};
 
-	/** Drop the rows a `clear` removed, by the same rule the daemon applied to the store. */
-	const forgetCleared = (id: string | undefined, all: boolean): void => {
-		if (id !== undefined) {
-			rows.delete(id);
-			waiters.resolve(id);
-			return;
-		}
-		for (const [key, row] of [...rows]) {
-			if (row.status === "running") continue;
-			if (all || row.sessionId === sessionId) {
-				rows.delete(key);
-				waiters.resolve(key);
-			}
-		}
-	};
-
 	const clear = async (id: string | undefined, all: boolean): Promise<{ cleared: number; refused?: string }> => {
 		const link = await connection();
 		try {
 			const reply = await request<{ cleared: number }>(link, { op: "clear", id, all });
-			if (reply.cleared > 0) forgetCleared(id, all);
+			if (reply.cleared > 0) {
+				const removed = cache.clear(id, all, sessionId);
+				if (id !== undefined) waiters.resolve(id);
+				else for (const key of removed) waiters.resolve(key);
+			}
 			ui.setStatus();
 			return reply;
 		} catch (error) {
@@ -348,32 +282,25 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		signal: AbortSignal | undefined,
 		onUpdate?: () => void,
 	): Promise<WaitResult | undefined> => {
-		const row = rows.get(id);
+		const row = cache.get(id);
 		if (row === undefined) return undefined;
 		if (row.status !== "running") return { job: row, timedOut: false, cancelled: false };
 		onUpdate?.();
 		const outcome = await waitFor(waiters, id, { timeoutMs, signal });
 		// The settle frame updated the row before it woke the waiter, so this is the job as it ended.
-		return { job: rows.get(id) ?? row, ...outcome };
+		return { job: cache.get(id) ?? row, ...outcome };
 	};
 
 	const markReported = (ids: Iterable<string>): void => {
 		const marked = [...ids];
 		if (marked.length === 0) return;
-		for (const id of marked) {
-			unreported.delete(id);
-			const row = rows.get(id);
-			if (row !== undefined) rows.set(id, { ...row, seen: true });
-		}
+		cache.markReported(marked);
 		// The marker is the daemon's to write, and the cache stops naming these now. A write that fails is
 		// not a lost report: the next replay names them again and the caller is told at the next turn.
 		void connection()
 			.then((link) => request<{ reported: number }>(link, { op: "markReported", ids: marked }))
 			.catch(() => undefined);
 	};
-
-	const runningCount = (): number =>
-		[...rows.values()].filter((row) => row.status === "running" && row.sessionId === sessionId).length;
 
 	const setStatus = (ctx: ExtensionContext): void => {
 		ui.attach(ctx);
@@ -400,42 +327,21 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		get sessionId() {
 			return sessionId;
 		},
-		effectiveCwd,
 		load: (ctx) => (loading = load(ctx)),
 		ready,
 		start,
-		list: () => [...rows.values()].sort((a, b) => compareJobs(a, b, sessionId)),
-		get: (id) => rows.get(id),
+		list: () => cache.list(sessionId),
+		get: (id) => cache.get(id),
 		logs,
 		send,
 		kill,
 		claim,
 		wait,
 		clear,
-		pendingCompletions,
+		pendingCompletions: () => cache.pending(),
 		markReported,
-		runningCount,
+		subscribe: (listeners) => announcer.subscribe(listeners),
 		setStatus,
 		shutdown,
-		get onFinish() {
-			return onFinishHandler;
-		},
-		set onFinish(handler: ((job: JobRecord) => void) | undefined) {
-			onFinishHandler = handler;
-			if (handler === undefined) return;
-			const held = heldWakes;
-			heldWakes = [];
-			for (const job of held) safely(handler, job);
-		},
-		get onComplete() {
-			return onCompleteHandler;
-		},
-		set onComplete(handler: ((job: JobRecord) => void) | undefined) {
-			onCompleteHandler = handler;
-			if (handler === undefined) return;
-			const held = heldCompletions;
-			heldCompletions = [];
-			for (const job of held) safely(handler, job);
-		},
 	};
 }

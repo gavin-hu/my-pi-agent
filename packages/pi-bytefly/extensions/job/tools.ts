@@ -38,7 +38,7 @@ import {
 import { JobParams, normalizeCall, type JobArgs, type JobCall } from "./schema.ts";
 import { jobTail, type JobResultInput } from "./render.ts";
 import { JobToolResult, toJobStructured } from "./result.ts";
-import { JOB_ACTIONS, type JobDetails, type JobRecord, type JobsRuntime } from "./types.ts";
+import { JOB_ACTIONS, type JobDetails, type JobRecord, type JobToolRuntime } from "./types.ts";
 
 export const TOOL_NAME = JOB_TOOL;
 
@@ -65,7 +65,7 @@ const GUIDELINES = [
 	"Use `job kill` to stop a running job and `job clear` to drop finished ones; `all: true` also drops other sessions' finished jobs, while a running job is refused until killed.",
 ];
 
-export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
+export function registerTools(pi: ExtensionAPI, runtime: JobToolRuntime): void {
 	pi.registerTool({
 		name: TOOL_NAME,
 		label: "Job",
@@ -88,7 +88,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 			}
 
 			try {
-				// The cache `list`, `get` and `runningCount` read is primed by the session's load.
+				// The cache `list` and `get` read is primed by the session's load.
 				await runtime.ready();
 				switch (call.action) {
 					case "start": {

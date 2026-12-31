@@ -14,7 +14,7 @@ import { JOB_FINISHED, type JobFinishedEvent, type PendingBurst } from "@gavin-h
 import { registerPendingChannel } from "@gavin-hu/pi-bytefly/lib/host/pending-source.ts";
 import { ensureDeferredToolSearch } from "@gavin-hu/pi-bytefly/lib/host/tool-search.ts";
 import { registerCommands } from "./commands.ts";
-import { createJobsClient } from "./daemon.ts";
+import { createJobsClient } from "./client.ts";
 import { formatCompletion, jobOutcome, shortLabel } from "./format.ts";
 import { registerTools } from "./tools.ts";
 import type { JobRecord, JobsRuntime } from "./types.ts";
@@ -71,6 +71,7 @@ export interface JobsDeps {
 export default function jobs(pi: ExtensionAPI, deps: JobsDeps = {}): void {
 	if (!isExtensionEnabled("job")) return;
 	const runtime = deps.runtime ?? createJobsClient({ pi });
+	let unlisten: (() => void) | undefined;
 
 	registerTools(pi, runtime);
 	registerCommands(pi, runtime);
@@ -91,20 +92,23 @@ export default function jobs(pi: ExtensionAPI, deps: JobsDeps = {}): void {
 		// Armed after the drain's listeners, so a completion replays into a channel
 		// that answers rather than into one that is still being wired.
 		onSessionStart: (_ctx, trigger) => {
-			runtime.onFinish = () => trigger.nudge();
-			// Notify-listening extensions follow completions on the shared bus; the
-			// runtime only knows the callback, never the channel.
-			runtime.onComplete = (job) => {
-				try {
-					JOB_FINISHED.emit(pi, toFinishedEvent(job));
-				} catch {
-					// The event bus is optional.
-				}
-			};
+			unlisten?.();
+			unlisten = runtime.subscribe({
+				onFinish: () => trigger.nudge(),
+				// Notify-listening extensions follow completions on the shared bus; the
+				// runtime only knows the listener, never the channel.
+				onComplete: (job) => {
+					try {
+						JOB_FINISHED.emit(pi, toFinishedEvent(job));
+					} catch {
+						// The event bus is optional.
+					}
+				},
+			});
 		},
 		onSessionShutdown: () => {
-			runtime.onFinish = undefined;
-			runtime.onComplete = undefined;
+			unlisten?.();
+			unlisten = undefined;
 		},
 	});
 }

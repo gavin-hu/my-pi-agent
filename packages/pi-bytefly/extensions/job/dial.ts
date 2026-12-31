@@ -14,7 +14,7 @@
  * in between is found by the probe. The one thing never repeated here is a *request*: a `start`
  * that was written must not spawn twice, so only the handshake is retried.
  *
- * Reached through `import()` from `daemon.ts`: a session that never runs a job does not load it,
+ * Reached through `import()` from `client.ts`: a session that never runs a job does not load it,
  * and the entry's registration graph does not pay for it.
  */
 

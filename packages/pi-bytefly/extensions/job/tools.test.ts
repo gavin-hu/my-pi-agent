@@ -1,8 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { DEFAULT_CONFIG } from "./config.ts";
 import { registerTools } from "./tools.ts";
-import type { JobRecord, JobsRuntime, WaitResult } from "./types.ts";
+import type { JobRecord, JobToolRuntime, WaitResult } from "./types.ts";
 
 interface RegisteredTool {
 	execute: (
@@ -42,22 +41,19 @@ function record(overrides: Partial<JobRecord> = {}): JobRecord {
 	};
 }
 
-function setup(runtime: Partial<JobsRuntime>): RegisteredTool {
+function setup(runtime: Partial<JobToolRuntime>): RegisteredTool {
 	const tools: RegisteredTool[] = [];
 	const pi = {
 		registerTool: (tool: RegisteredTool) => {
 			tools.push(tool);
 		},
 	} as unknown as ExtensionAPI;
-	const base: Partial<JobsRuntime> = {
+	const base: Partial<JobToolRuntime> = {
 		sessionId: "me",
-		config: DEFAULT_CONFIG,
 		ready: async () => undefined,
-		pendingCompletions: () => [],
-		runningCount: () => 0,
 		...runtime,
 	};
-	registerTools(pi, base as unknown as JobsRuntime);
+	registerTools(pi, base as unknown as JobToolRuntime);
 	const tool = tools[0];
 	if (tool === undefined) throw new Error("job tool was not registered");
 	return tool;
