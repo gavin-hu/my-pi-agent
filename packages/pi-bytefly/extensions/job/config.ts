@@ -33,6 +33,30 @@ export interface JobsConfig {
 	registryDir: string | undefined;
 }
 
+/** One bound of a numeric job limit, shared by the section clamp and the daemon envelope parser. */
+export interface LimitBound {
+	min: number;
+	max: number;
+}
+
+/** The bounds every numeric job limit is clamped to, in the order the section states them. */
+export const LIMIT_BOUNDS = {
+	maxRunning: { min: 1, max: 32 },
+	maxJobs: { min: 1, max: 500 },
+	maxLogLines: { min: 1, max: 5000 },
+	maxLogBytes: { min: 0, max: 1024 * 1024 * 1024 },
+	killGraceMs: { min: 0, max: 60_000 },
+	daemonIdleMs: { min: 5_000, max: 600_000 },
+} as const satisfies Record<string, LimitBound>;
+
+export type NumericLimit = keyof typeof LIMIT_BOUNDS;
+
+/** The boolean job limits the daemon reads from the envelope. */
+export const LIMIT_FLAGS = ["detachedByDefault", "wakeOnFinish"] as const;
+
+/** The policy one daemon applies to its store. */
+export type DaemonLimits = Pick<JobsConfig, NumericLimit | (typeof LIMIT_FLAGS)[number]>;
+
 export const DEFAULT_CONFIG: JobsConfig = {
 	enabled: true,
 	showStatus: true,
@@ -47,8 +71,21 @@ export const DEFAULT_CONFIG: JobsConfig = {
 	registryDir: undefined,
 };
 
+/** Clamp one numeric limit into its shared bounds, keeping the base when the value is absent. */
+export function clampLimit(key: NumericLimit, value: unknown, fallback: number): number {
+	const { min, max } = LIMIT_BOUNDS[key];
+	return clampInteger(value, fallback, min, max);
+}
+
+/** A valid integer inside a limit's shared bounds, or undefined when the envelope value is unusable. */
+export function validLimit(key: NumericLimit, value: unknown): number | undefined {
+	const { min, max } = LIMIT_BOUNDS[key];
+	if (typeof value !== "number" || !Number.isInteger(value) || value < min || value > max) return undefined;
+	return value;
+}
+
 /** The subset of the section the daemon runs with, as its launcher hands it over. */
-export function daemonLimitsOf(config: JobsConfig): Record<string, unknown> {
+export function daemonLimitsOf(config: JobsConfig): DaemonLimits {
 	return {
 		maxRunning: config.maxRunning,
 		maxJobs: config.maxJobs,
@@ -70,12 +107,12 @@ export function normalizeConfig(raw: Record<string, unknown> | undefined, base: 
 		showStatus: typeof raw.showStatus === "boolean" ? raw.showStatus : base.showStatus,
 		wakeOnFinish: typeof raw.wakeOnFinish === "boolean" ? raw.wakeOnFinish : base.wakeOnFinish,
 		detachedByDefault: typeof raw.detachedByDefault === "boolean" ? raw.detachedByDefault : base.detachedByDefault,
-		maxJobs: clampInteger(raw.maxJobs, base.maxJobs, 1, 500),
-		maxLogLines: clampInteger(raw.maxLogLines, base.maxLogLines, 1, 5000),
-		maxLogBytes: clampInteger(raw.maxLogBytes, base.maxLogBytes, 0, 1024 * 1024 * 1024),
-		killGraceMs: clampInteger(raw.killGraceMs, base.killGraceMs, 0, 60_000),
-		maxRunning: clampInteger(raw.maxRunning, base.maxRunning, 1, 32),
-		daemonIdleMs: clampInteger(raw.daemonIdleMs, base.daemonIdleMs, 5_000, 600_000),
+		maxJobs: clampLimit("maxJobs", raw.maxJobs, base.maxJobs),
+		maxLogLines: clampLimit("maxLogLines", raw.maxLogLines, base.maxLogLines),
+		maxLogBytes: clampLimit("maxLogBytes", raw.maxLogBytes, base.maxLogBytes),
+		killGraceMs: clampLimit("killGraceMs", raw.killGraceMs, base.killGraceMs),
+		maxRunning: clampLimit("maxRunning", raw.maxRunning, base.maxRunning),
+		daemonIdleMs: clampLimit("daemonIdleMs", raw.daemonIdleMs, base.daemonIdleMs),
 		registryDir: registryDir || undefined,
 	};
 }

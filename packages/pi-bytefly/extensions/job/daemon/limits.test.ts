@@ -26,6 +26,20 @@ describe("the launcher's limits", () => {
 		expect(limits.maxJobs).toBe(DAEMON_LIMITS.maxJobs);
 	});
 
+	test("rejects values outside the section's bounds and keeps the fallback", () => {
+		const limits = limitsFromEnv({
+			[LIMITS_ENV]: JSON.stringify({
+				maxRunning: 0,
+				maxJobs: 501,
+				maxLogLines: 0,
+				maxLogBytes: 2 ** 40,
+				killGraceMs: -1,
+				daemonIdleMs: 4_999,
+			}),
+		});
+		expect(limits).toEqual(DAEMON_LIMITS);
+	});
+
 	test("carries the log-line bound and the two booleans the section sets", () => {
 		const limits = limitsFromEnv({
 			[LIMITS_ENV]: JSON.stringify({

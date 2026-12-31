@@ -7,6 +7,15 @@
  */
 
 import { defaultTimer, type ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
+import {
+	DEFAULT_CONFIG,
+	LIMIT_BOUNDS,
+	LIMIT_FLAGS,
+	daemonLimitsOf,
+	validLimit,
+	type DaemonLimits,
+	type NumericLimit,
+} from "../config.ts";
 import { LIMITS_ENV } from "../protocol.ts";
 import {
 	type KillTreeFn,
@@ -19,43 +28,12 @@ import {
 	startTokenOf,
 } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 
-/** The numbers a daemon runs with when its launcher says nothing. */
-export const DAEMON_LIMITS: DaemonLimits = {
-	maxRunning: 8,
-	maxJobs: 20,
-	maxLogLines: 100,
-	maxLogBytes: 8 * 1024 * 1024,
-	killGraceMs: 5000,
-	daemonIdleMs: 60_000,
-	detachedByDefault: false,
-	wakeOnFinish: false,
-};
+export type { DaemonLimits } from "../config.ts";
 
-/** The policy one daemon applies to its store. */
-export interface DaemonLimits {
-	/** Live jobs at which a `start` is refused. */
-	maxRunning: number;
-	/** Settled jobs the store keeps before the oldest go. */
-	maxJobs: number;
-	/** Lines a `logs` reply carries when the request names no count. */
-	maxLogLines: number;
-	/** Bytes one log segment may reach before a trim; 0 keeps it unbounded. */
-	maxLogBytes: number;
-	/** Grace before a SIGTERM escalates to SIGKILL. */
-	killGraceMs: number;
-	/** Quiet time with no job and no connection, after which the daemon leaves. */
-	daemonIdleMs: number;
-	/** Whether a `start` that does not say outlives the session that asked for it. */
-	detachedByDefault: boolean;
-	/** Wake the agent with one triggered turn when a job finishes, unless the call says otherwise. */
-	wakeOnFinish: boolean;
-}
+/** The numbers a daemon runs with when its launcher says nothing, derived from the section defaults. */
+export const DAEMON_LIMITS: DaemonLimits = daemonLimitsOf(DEFAULT_CONFIG);
 
-/** The fields a launcher may hand over through `LIMITS_ENV`, in the order the section states them. */
-const LIMIT_KEYS = ["maxRunning", "maxJobs", "maxLogLines", "maxLogBytes", "killGraceMs", "daemonIdleMs"] as const;
-
-/** The fields a launcher may hand over as booleans. */
-const LIMIT_FLAGS = ["detachedByDefault", "wakeOnFinish"] as const;
+const LIMIT_KEYS = Object.keys(LIMIT_BOUNDS) as NumericLimit[];
 
 /** The limits from a launcher's JSON: a field that is missing or unusable keeps `DAEMON_LIMITS`. */
 export function limitsFromEnv(env: NodeJS.ProcessEnv): DaemonLimits {
@@ -71,8 +49,8 @@ export function limitsFromEnv(env: NodeJS.ProcessEnv): DaemonLimits {
 	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return limits;
 	const record = parsed as Record<string, unknown>;
 	for (const key of LIMIT_KEYS) {
-		const value = record[key];
-		if (typeof value === "number" && Number.isInteger(value) && value >= 0) limits[key] = value;
+		const value = validLimit(key, record[key]);
+		if (value !== undefined) limits[key] = value;
 	}
 	for (const key of LIMIT_FLAGS) {
 		const value = record[key];
