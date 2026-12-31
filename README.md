@@ -43,7 +43,7 @@ Requires a working [Pi](https://pi.dev) installation. Install one of these five 
 all of them:
 
 ```bash
-pi install npm:@gavin-hu/my-pi-agent         # all four packs in one install — nineteen extensions, seven skills and six themes.
+pi install npm:@gavin-hu/my-pi-agent         # all four packs in one install — twenty extensions, seven skills and six themes.
 pi install npm:@gavin-hu/pi-bytefly          # the alternative itself: the core loop, the shared library and the chrome.
 pi install npm:@gavin-hu/pi-bytefly-code     # browse and review the repository as a page.
 pi install npm:@gavin-hu/pi-bytefly-team     # the board, the cards and the mail between sessions, with the board-triage skill.
@@ -72,7 +72,7 @@ prints the full read-only checklist. `pi config` manages extensions and skills.
 
 ## What you get
 
-Nineteen extensions, seven packaged skills, and six themes, grouped by the package that ships
+Twenty extensions, seven packaged skills, and six themes, grouped by the package that ships
 them:
 
 | Package | Its job |
