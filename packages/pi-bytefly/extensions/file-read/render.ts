@@ -3,14 +3,14 @@
  *
  * Theme-aware formatting only: the tool definitions in `tool.ts` wire these to
  * `renderCall` / `renderResult`. The call line carries the path (body colour,
- * `~`-shortened, OSC-8 linked when the terminal supports it); the result line
+ * `~`-shortened, with an absolute path OSC-8 linked when the terminal supports it); the result line
  * leads with the format and the exact character range, so the path is never
  * repeated. The expanded view appends the full sanitized extracted text. Every
  * field is sanitized before a theme colour is applied.
  */
 
 import { homedir } from "node:os";
-import { isAbsolute, resolve } from "node:path";
+import { isAbsolute } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { getCapabilities, hyperlink } from "@earendil-works/pi-tui";
@@ -28,16 +28,17 @@ import {
 import { summarizeRead } from "./paging.ts";
 import type { ReadArgs, ReadResult } from "./schema.ts";
 
-/** Render the argument path: body colour, spelled short, OSC-8 linked when supported. */
+/** Render the argument path: body colour, spelled short, with an absolute path OSC-8 linked when supported. */
 export function renderReadPath(rawPath: string | undefined, theme: Theme, cwd: string, argsComplete = true): string {
 	if (!argsComplete && (rawPath === undefined || (typeof rawPath === "string" && rawPath.trim() === ""))) return "";
 	if (typeof rawPath !== "string") return paint(theme, "bad", "[invalid arg]");
 	const value = sanitizeLine(rawPath);
 	if (!value) return paint(theme, "toolOutput", "…");
 	const styled = paint(theme, "label", displayPath(value, cwd, homedir()));
-	if (!getCapabilities().hyperlinks) return styled;
-	const abs = isAbsolute(value) ? value : resolve(cwd, value);
-	return hyperlink(styled, pathToFileURL(abs).href);
+	// A relative path resolves against the executor's effective root, which the renderer does
+	// not know in a worktree session; only an absolute path has an unambiguous link target.
+	if (!getCapabilities().hyperlinks || !isAbsolute(value)) return styled;
+	return hyperlink(styled, pathToFileURL(value).href);
 }
 
 /** The extracted text as sanitized rows, tabs expanded and trailing blanks trimmed. */
