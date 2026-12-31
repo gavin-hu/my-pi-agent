@@ -14,7 +14,6 @@ const record: JobRecord = {
 	startedAt: 1000,
 	finishedAt: null,
 	logPath: "/logs/j1.log",
-	droppedBytes: 0,
 	detached: false,
 	wake: true,
 	stdin: false,
@@ -22,8 +21,6 @@ const record: JobRecord = {
 	seen: false,
 	held: false,
 	lastLine: "building",
-	statusPath: "/logs/j1.exit",
-	startToken: "abc",
 };
 
 describe("job structuredContent", () => {
@@ -42,7 +39,6 @@ describe("job structuredContent", () => {
 				startedAt: 1000,
 				finishedAt: null,
 				logPath: "/logs/j1.log",
-				droppedBytes: 0,
 				detached: false,
 				wake: true,
 				stdin: false,
@@ -50,8 +46,6 @@ describe("job structuredContent", () => {
 				seen: false,
 				held: false,
 				lastLine: "building",
-				statusPath: "/logs/j1.exit",
-				startToken: "abc",
 			},
 		});
 	});

@@ -26,7 +26,6 @@ import type { JobEvent } from "./protocol.ts";
 import { createStoreResolver } from "./store-dir.ts";
 import type {
 	ClaimResult,
-	Job,
 	JobRecord,
 	JobsRuntime,
 	KillResult,
@@ -96,9 +95,6 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 
 	/** The working directory's store, resolved once per client by `store-dir.ts`. */
 	const storeDirFor = createStoreResolver(() => config.registryDir, options.pi);
-
-	/** A row as the `Job` the surfaces read: the client holds no handle, so nothing is owned. */
-	const asJob = (row: JobRecord): Job => ({ ...row, owned: false });
 
 	/** Run one listener without letting it break the connection's bookkeeping. */
 	const safely = (listener: (job: JobRecord) => void, job: JobRecord): void => {
@@ -239,7 +235,7 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 			return row === undefined ? [] : [row];
 		});
 
-	const start = async (startOptions: StartOptions, ctx: ExtensionContext): Promise<Job> => {
+	const start = async (startOptions: StartOptions, ctx: ExtensionContext): Promise<JobRecord> => {
 		await ensureLoaded();
 		if (!config.enabled) throw new Error("jobs are disabled.");
 		// A start before any load takes the store its own working directory names, as the runtime did.
@@ -258,14 +254,14 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		});
 		rows.set(row.id, row);
 		ui.setStatus();
-		return asJob(row);
+		return row;
 	};
 
 	const logs = async (id: string, lines?: number): Promise<LogResult | undefined> => {
 		const link = await connection();
 		const reply = await request<LogsResult>(link, { op: "logs", id, lines });
 		rows.set(reply.job.id, reply.job);
-		const job = asJob(reply.job);
+		const job = reply.job;
 		const formatted = formatLogs(job, reply.lines, LOG_MODEL_CHARS, reply.window);
 		return { job, text: formatted.text, lines: reply.lines, truncated: formatted.truncated, more: reply.more };
 	};
@@ -280,7 +276,7 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 			eof: sendOptions.eof,
 		});
 		rows.set(reply.job.id, reply.job);
-		return { job: asJob(reply.job), sent: reply.sent, closed: reply.closed };
+		return { job: reply.job, sent: reply.sent, closed: reply.closed };
 	};
 
 	const kill = async (id: string, signal: KillSignal = "SIGTERM"): Promise<KillResult> => {
@@ -293,7 +289,7 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		rows.set(reply.job.id, reply.job);
 		ui.setStatus();
 		return {
-			job: asJob(reply.job),
+			job: reply.job,
 			signalled: reply.signalled,
 			...(reply.signal === undefined ? {} : { signal: reply.signal }),
 		};
@@ -311,7 +307,7 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 			rows.set(reply.job.id, reply.job);
 			unreported.delete(reply.job.id);
 			ui.setStatus();
-			return { job: asJob(reply.job) };
+			return { job: reply.job };
 		} catch (error) {
 			return { refused: messageOf(error) };
 		}
@@ -354,11 +350,11 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 	): Promise<WaitResult | undefined> => {
 		const row = rows.get(id);
 		if (row === undefined) return undefined;
-		if (row.status !== "running") return { job: asJob(row), timedOut: false, cancelled: false };
+		if (row.status !== "running") return { job: row, timedOut: false, cancelled: false };
 		onUpdate?.();
 		const outcome = await waitFor(waiters, id, { timeoutMs, signal });
 		// The settle frame updated the row before it woke the waiter, so this is the job as it ended.
-		return { job: asJob(rows.get(id) ?? row), ...outcome };
+		return { job: rows.get(id) ?? row, ...outcome };
 	};
 
 	const markReported = (ids: Iterable<string>): void => {
@@ -409,10 +405,7 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		ready,
 		start,
 		list: () => [...rows.values()].sort((a, b) => compareJobs(a, b, sessionId)),
-		get: (id) => {
-			const row = rows.get(id);
-			return row === undefined ? undefined : asJob(row);
-		},
+		get: (id) => rows.get(id),
 		logs,
 		send,
 		kill,

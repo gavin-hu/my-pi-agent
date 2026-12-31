@@ -79,7 +79,7 @@ function setup(jobs: StoredJob[], leased: (sessionId: string) => boolean): {
 		killTree: () => undefined,
 		now: () => 1000,
 		arm: () => () => undefined,
-		startToken: () => null,
+		startToken: () => undefined,
 		env: {},
 		cwd: () => "/repo",
 		alive: () => true,

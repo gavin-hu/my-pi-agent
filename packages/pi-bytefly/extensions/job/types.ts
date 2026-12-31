@@ -1,9 +1,8 @@
 /**
  * Shared types for the jobs extension.
  *
- * A job is one background shell command owned by a session. Its durable form (`JobRecord`) is
- * what the daemon writes in the job's own directory; the `Job` a surface carries adds `owned`,
- * which no session's copy ever sets — the daemon holds the child.
+ * A job is one background shell command owned by a session. `JobRecord` is the row the daemon
+ * derives from the job's store directory and sends to the session's surfaces.
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -38,8 +37,6 @@ export interface JobRecord {
 	finishedAt: number | null;
 	/** Absolute path of the append-only log file. */
 	logPath: string;
-	/** Bytes this job's log dropped, so `logs` can say so once the live handle is gone. */
-	droppedBytes: number;
 	/** Leave running when the session ends, so a later session can reattach. */
 	detached: boolean;
 	/** Wake the agent with one triggered turn when the job finishes. */
@@ -54,21 +51,6 @@ export interface JobRecord {
 	held: boolean;
 	/** Cached, sanitized most recent output line (never the whole log). */
 	lastLine: string;
-	/** Absolute path of the file the job writes its exit code to (POSIX only). */
-	statusPath: string | null;
-	/** Best-effort OS start-time token, used to detect pid reuse before signaling. */
-	startToken: string | null;
-}
-
-/** A row as the surfaces read it: the durable record plus a handle flag no session sets. */
-export interface Job extends JobRecord {
-	owned: boolean;
-}
-
-/** Strip the runtime flag: a tool's `details` carry the record, never a handle claim. */
-export function toRecord(job: JobRecord & { owned?: boolean }): JobRecord {
-	const { owned: _owned, ...record } = job;
-	return record;
 }
 
 export interface StartOptions {
@@ -90,7 +72,7 @@ export interface WaitCap {
 }
 
 export interface WaitResult {
-	job: Job;
+	job: JobRecord;
 	timedOut: boolean;
 	cancelled: boolean;
 	/** Present when the timeout won after the block was capped. */
@@ -99,7 +81,7 @@ export interface WaitResult {
 
 /** A job's log as `logs` returns it: the model-facing render plus the raw tail. */
 export interface LogResult {
-	job: Job;
+	job: JobRecord;
 	/** Model-facing render of the tail, including status header/truncation note. */
 	text: string;
 	/** Sanitized tail lines, for the `/jobs` log pane. */
@@ -119,7 +101,7 @@ export interface SendOptions {
 }
 
 export interface SendResult {
-	job: Job;
+	job: JobRecord;
 	/** Characters of `input` written, excluding any newline this call added. */
 	sent: number;
 	/** True when this call ended the job's stdin. */
@@ -128,7 +110,7 @@ export interface SendResult {
 
 /** What a `kill` answered: the row as it reads now, and whether a signal went out. */
 export interface KillResult {
-	job: Job;
+	job: JobRecord;
 	/** False when the row was already settled or only adopted, so no signal was sent. */
 	signalled: boolean;
 	/** Signal sent, present only when one was sent. */
@@ -176,7 +158,7 @@ export interface JobDetails {
 /** What a claim answered: the row this session now owns, or the sentence saying why not. */
 export interface ClaimResult {
 	/** Present when this session now owns the job. */
-	job?: Job;
+	job?: JobRecord;
 	/** The daemon's refusal, when it would not move the address. */
 	refused?: string;
 }
@@ -196,9 +178,9 @@ export interface JobsRuntime {
 	/** Prime the cache from the daemon and paint the UI; `ready` is the same work as a handle. */
 	load(ctx: ExtensionContext): Promise<void>;
 	ready(): Promise<void>;
-	start(options: StartOptions, ctx: ExtensionContext): Promise<Job>;
+	start(options: StartOptions, ctx: ExtensionContext): Promise<JobRecord>;
 	list(): JobRecord[];
-	get(id: string): Job | undefined;
+	get(id: string): JobRecord | undefined;
 	logs(id: string, lines?: number): Promise<LogResult | undefined>;
 	/**
 	 * Write to a running job's stdin. Rejects with a model-readable error when the job is

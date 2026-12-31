@@ -6,7 +6,7 @@
  */
 
 import type { JsonValue } from "@earendil-works/pi-ai";
-import { Type } from "typebox";
+import { Type, type Static } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import { JOB_ACTIONS, JOB_STATUSES, KILL_SIGNALS, type JobDetails, type JobRecord } from "./types.ts";
 
@@ -22,7 +22,6 @@ const JobRecordResult = Type.Object({
 	startedAt: Type.Integer(),
 	finishedAt: Type.Union([Type.Integer(), Type.Null()]),
 	logPath: Type.String(),
-	droppedBytes: Type.Integer(),
 	detached: Type.Boolean(),
 	wake: Type.Boolean(),
 	stdin: Type.Boolean(),
@@ -30,9 +29,17 @@ const JobRecordResult = Type.Object({
 	seen: Type.Boolean(),
 	held: Type.Boolean(),
 	lastLine: Type.String(),
-	statusPath: Type.Union([Type.String(), Type.Null()]),
-	startToken: Type.Union([Type.String(), Type.Null()]),
 });
+
+type Exact<A, B> = [A] extends [B]
+	? [B] extends [A]
+		? [keyof A] extends [keyof B]
+			? [keyof B] extends [keyof A]
+				? A
+				: never
+			: never
+		: never
+	: never;
 
 const WaitCapResult = Type.Object({
 	askedMs: Type.Integer(),
@@ -59,29 +66,10 @@ export const JobToolResult = Type.Object({
 });
 
 function recordContent(job: JobRecord): Record<string, JsonValue> {
-	return {
-		id: job.id,
-		label: job.label,
-		command: job.command,
-		cwd: job.cwd,
-		pid: job.pid,
-		status: job.status,
-		exitCode: job.exitCode,
-		signal: job.signal,
-		startedAt: job.startedAt,
-		finishedAt: job.finishedAt,
-		logPath: job.logPath,
-		droppedBytes: job.droppedBytes,
-		detached: job.detached,
-		wake: job.wake,
-		stdin: job.stdin,
-		sessionId: job.sessionId,
-		seen: job.seen,
-		held: job.held,
-		lastLine: job.lastLine,
-		statusPath: job.statusPath,
-		startToken: job.startToken,
-	};
+	// The exactness check is the schema's guarantee: a field added to one side and not the other
+	// fails type checking before `details` and `structuredContent` can drift apart.
+	const exact: Exact<JobRecord, Static<typeof JobRecordResult>> = job;
+	return { ...exact };
 }
 
 /** JSON-safe mirror of the details for `structuredContent`. */

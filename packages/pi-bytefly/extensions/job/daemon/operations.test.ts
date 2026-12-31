@@ -44,7 +44,6 @@ function record(job: StoredJob): JobRecord {
 		startedAt: job.facts.startedAt,
 		finishedAt: job.exit?.finishedAt ?? null,
 		logPath: `/repo/jobs/${job.facts.id}/log`,
-		droppedBytes: 0,
 		detached: job.facts.detached,
 		wake: job.facts.wake,
 		stdin: job.facts.stdin,
@@ -52,8 +51,6 @@ function record(job: StoredJob): JobRecord {
 		seen: job.acked,
 		held: false,
 		lastLine: "",
-		statusPath: null,
-		startToken: job.facts.startToken,
 	};
 }
 
@@ -151,7 +148,7 @@ function setup(job: StoredJob, options: { holds?: boolean; signalled?: boolean }
 			killTree: () => undefined,
 			now: () => 1000,
 			arm: () => () => undefined,
-			startToken: () => null,
+			startToken: () => undefined,
 			env: {},
 			cwd: () => "/repo",
 			alive: () => true,

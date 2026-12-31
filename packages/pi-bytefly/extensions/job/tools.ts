@@ -38,7 +38,7 @@ import {
 import { JobParams, normalizeCall, type JobArgs, type JobCall } from "./schema.ts";
 import { jobTail, type JobResultInput } from "./render.ts";
 import { JobToolResult, toJobStructured } from "./result.ts";
-import { JOB_ACTIONS, toRecord, type JobDetails, type JobRecord, type JobsRuntime } from "./types.ts";
+import { JOB_ACTIONS, type JobDetails, type JobRecord, type JobsRuntime } from "./types.ts";
 
 export const TOOL_NAME = JOB_TOOL;
 
@@ -106,7 +106,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 						);
 						return textResult(
 							`Started ${job.id} (pid ${job.pid ?? "?"}): ${job.command}\nPoll with \`job status ${job.id}\`, or \`job wait ${job.id}\`.`,
-							{ action: "start", job: toRecord(job) } satisfies JobDetails,
+							{ action: "start", job } satisfies JobDetails,
 						);
 					}
 
@@ -124,7 +124,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 						if (!job) return refusal("status", `no job "${call.id}".`);
 						return textResult(formatJobStatus(job, Date.now(), runtime.sessionId), {
 							action: "status",
-							job: toRecord(job),
+							job,
 							sessionId: runtime.sessionId,
 						} satisfies JobDetails);
 					}
@@ -134,7 +134,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 						if (!result) return refusal("logs", `no job "${call.id}".`);
 						return textResult(result.text, {
 							action: "logs",
-							job: toRecord(result.job),
+							job: result.job,
 							logs: result.lines.join("\n"),
 							truncated: result.truncated,
 						} satisfies JobDetails);
@@ -155,7 +155,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 								: `Closed ${job.id}'s stdin.`;
 						return textResult(text, {
 							action: "send",
-							job: toRecord(job),
+							job,
 							sent: result.sent,
 							stdinClosed: result.closed,
 						} satisfies JobDetails);
@@ -168,7 +168,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 						if (before.status !== "running") {
 							return textResult(`${before.id} already ${before.status}; nothing to kill.`, {
 								action: "kill",
-								job: toRecord(before),
+								job: before,
 								signalled: false,
 								signal,
 							} satisfies JobDetails);
@@ -178,7 +178,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 						if (!result.signalled) {
 							return textResult(`${job.id} already ${job.status}; nothing to kill.`, {
 								action: "kill",
-								job: toRecord(job),
+								job,
 								signalled: false,
 								signal,
 							} satisfies JobDetails);
@@ -186,7 +186,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 						const sent = result.signal ?? signal;
 						return textResult(`Sent ${sent} to ${job.id} (${job.label}).`, {
 							action: "kill",
-							job: toRecord(job),
+							job,
 							signalled: true,
 							signal: sent,
 						} satisfies JobDetails);
@@ -206,7 +206,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 						const state = waitState(result);
 						return textResult(`${formatCompletion(job)}${state ? ` (${state})` : ""}`, {
 							action: "wait",
-							job: toRecord(job),
+							job,
 							timedOut,
 							cancelled,
 							...(capped ? { capped } : {}),

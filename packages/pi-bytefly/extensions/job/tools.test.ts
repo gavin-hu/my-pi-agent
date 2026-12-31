@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { DEFAULT_CONFIG } from "./config.ts";
 import { registerTools } from "./tools.ts";
-import type { Job, JobRecord, JobsRuntime, WaitResult } from "./types.ts";
+import type { JobRecord, JobsRuntime, WaitResult } from "./types.ts";
 
 interface RegisteredTool {
 	execute: (
@@ -31,7 +31,6 @@ function record(overrides: Partial<JobRecord> = {}): JobRecord {
 		startedAt: 1000,
 		finishedAt: null,
 		logPath: "/repo/jobs/j1/log",
-		droppedBytes: 0,
 		detached: false,
 		wake: false,
 		stdin: false,
@@ -39,8 +38,6 @@ function record(overrides: Partial<JobRecord> = {}): JobRecord {
 		seen: false,
 		held: false,
 		lastLine: "",
-		statusPath: null,
-		startToken: null,
 		...overrides,
 	};
 }
@@ -73,10 +70,10 @@ describe("job tool execute", () => {
 		let killed = false;
 		const settled = record({ status: "exited", exitCode: 0, finishedAt: 1500 });
 		const tool = setup({
-			get: () => settled as Job,
+			get: () => settled,
 			kill: async () => {
 				killed = true;
-				return { job: settled as Job, signalled: true, signal: "SIGTERM" as const };
+				return { job: settled, signalled: true, signal: "SIGTERM" as const };
 			},
 		});
 		const result = await tool.execute("call", { action: "kill", id: "j1" }, undefined, undefined, ctx);
@@ -90,8 +87,8 @@ describe("job tool execute", () => {
 		const running = record();
 		const killed = record({ status: "killed", signal: "SIGTERM", finishedAt: 1200 });
 		const tool = setup({
-			get: () => running as Job,
-			kill: async () => ({ job: killed as Job, signalled: true, signal: "SIGTERM" as const }),
+			get: () => running,
+			kill: async () => ({ job: killed, signalled: true, signal: "SIGTERM" as const }),
 		});
 		const result = await tool.execute(
 			"call",
@@ -109,8 +106,8 @@ describe("job tool execute", () => {
 		const running = record();
 		const adopted = record({ status: "unknown", finishedAt: 1200 });
 		const tool = setup({
-			get: () => running as Job,
-			kill: async () => ({ job: adopted as Job, signalled: false }),
+			get: () => running,
+			kill: async () => ({ job: adopted, signalled: false }),
 		});
 		const result = await tool.execute("call", { action: "kill", id: "j1" }, undefined, undefined, ctx);
 		expect(result.isError).toBeUndefined();
@@ -125,7 +122,7 @@ describe("job tool execute", () => {
 			finishedAt: 2200,
 			lastLine: "hello",
 		});
-		const waited: WaitResult = { job: done as Job, timedOut: false, cancelled: false };
+		const waited: WaitResult = { job: done, timedOut: false, cancelled: false };
 		const tool = setup({ wait: async () => waited });
 		const result = await tool.execute("call", { action: "wait", id: "j1" }, undefined, undefined, ctx);
 		const text = result.content[0]?.text ?? "";
