@@ -1,13 +1,16 @@
 /**
  * The `read_doc` tool.
  *
- * Reads a local `.pdf`, `.docx`, or `.xlsx` file and
- * returns its extracted text, pageable with `startIndex`/`maxChars`. The format
- * table in `formats.ts` decides which in-process extractor runs; no external
- * tools are required. A relative path resolves against the effective working
- * root and an absolute one may sit anywhere, so a file another extension wrote
- * outside the checkout is readable; the parser always receives the
- * symlink-resolved path.
+ * Reads a local `.pdf`, `.docx`, or `.xlsx` file and returns its extracted text,
+ * pageable with `startIndex`/`maxChars`. The format table in `formats.ts` decides
+ * which extractor runs in the extraction worker; no external tools are required.
+ * A relative path resolves against the effective working root and an absolute one
+ * may sit anywhere, so a file another extension wrote outside the checkout is
+ * readable; the worker always receives the symlink-resolved path.
+ *
+ * Extracted text is cached in this extension's closure by resolved path and stat
+ * stamp, so paging through one file parses it once and a rewritten file is read
+ * again.
  */
 
 import { stat } from "node:fs/promises";
@@ -21,19 +24,11 @@ import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 import { elapsedSuffix, startToolProgress, syncElapsedTimer } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool-clock.ts";
 import { reuseCallText, reuseLines } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { isFormatEnabled, loadConfig } from "./config.ts";
-import type { FormatExtractor } from "./extract/file.ts";
-import { detectFormat, supportedExtensions, unsupportedHint, type FormatId } from "./formats.ts";
+import { extractInWorker } from "./extract/worker-client.ts";
+import { detectFormat, supportedExtensions, unsupportedHint, type ReadFormat } from "./formats.ts";
 import { formatPage } from "./paging.ts";
 import { formatReadCall, formatReadResult } from "./render.ts";
-import {
-	ReadParams,
-	ReadToolOutput,
-	MAX_CHARS,
-	MIN_CHARS,
-	TOOL_NAME,
-	type ReadArgs,
-	type ReadResult,
-} from "./schema.ts";
+import { ReadParams, ReadToolOutput, TOOL_NAME, type ReadArgs, type ReadResult } from "./schema.ts";
 
 /** Resolve a request path against `root`, canonicalized so the parser reads the real file. */
 function resolveReadPath(root: string, rawPath: string): { display: string; abs: string } {
@@ -45,8 +40,14 @@ function resolveReadPath(root: string, rawPath: string): { display: string; abs:
 	return { display: sanitizeLine(trimmed), abs: realPathOfNearest(candidate) };
 }
 
+interface FileInfo {
+	size: number;
+	/** Identity of this file content as `stat` reports it; a changed value invalidates the cache. */
+	stamp: string;
+}
+
 /** Stat the file and raise a model-readable error for a missing/unreadable target. */
-async function statFile(abs: string, display: string, maxFileBytes: number, tool: string): Promise<number> {
+async function statFile(abs: string, display: string, maxFileBytes: number, tool: string): Promise<FileInfo> {
 	let info: Awaited<ReturnType<typeof stat>>;
 	try {
 		info = await stat(abs);
@@ -60,17 +61,80 @@ async function statFile(abs: string, display: string, maxFileBytes: number, tool
 	if (info.size > maxFileBytes) {
 		throw new Error(`File is ${info.size} bytes, larger than the ${maxFileBytes}-byte limit for ${tool}.`);
 	}
-	return info.size;
+	return {
+		size: info.size,
+		stamp: `${info.dev}:${info.ino}:${info.size}:${info.mtimeMs}:${info.ctimeMs}`,
+	};
 }
 
-/** Per-format extractor overrides, for tests; the format table supplies the rest. */
+/** One extraction request, as a test seam sees it. */
+export interface ExtractionRequest {
+	format: ReadFormat;
+	/** Absolute, symlink-resolved file path. */
+	path: string;
+	/** Path as the model wrote it, sanitized for messages. */
+	display: string;
+	timeoutMs: number;
+	signal?: AbortSignal;
+}
+
+export type ExtractionRunner = (request: ExtractionRequest) => Promise<string>;
+
+/** Test seams: replace the extraction runner or the configured `file-read.extractTimeoutMs`. */
 export interface ReadToolDeps {
-	extractors?: Partial<Record<FormatId, FormatExtractor>>;
-	/** Test seam: replace the configured `file-read.extractTimeoutMs`. */
+	extract?: ExtractionRunner;
 	timeoutMs?: number;
 }
 
+const MAX_CACHE_ENTRIES = 4;
+const MAX_CACHE_CHARS = 8_000_000;
+
+interface CachedText {
+	stamp: string;
+	text: string;
+}
+
 export function registerReadTool(pi: ExtensionAPI, deps: ReadToolDeps = {}): void {
+	const cache = new Map<string, CachedText>();
+	let cachedChars = 0;
+	const recall = (abs: string, stamp: string): string | undefined => {
+		const hit = cache.get(abs);
+		if (!hit) return undefined;
+		if (hit.stamp !== stamp) {
+			cache.delete(abs);
+			cachedChars -= hit.text.length;
+			return undefined;
+		}
+		cache.delete(abs);
+		cache.set(abs, hit);
+		return hit.text;
+	};
+	const remember = (abs: string, stamp: string, text: string): void => {
+		const previous = cache.get(abs);
+		if (previous) {
+			cache.delete(abs);
+			cachedChars -= previous.text.length;
+		}
+		if (text.length > MAX_CACHE_CHARS) return;
+		cache.set(abs, { stamp, text });
+		cachedChars += text.length;
+		for (const [key, entry] of cache) {
+			if (cache.size <= MAX_CACHE_ENTRIES && cachedChars <= MAX_CACHE_CHARS) break;
+			cache.delete(key);
+			cachedChars -= entry.text.length;
+		}
+	};
+	const extract: ExtractionRunner =
+		deps.extract ??
+		((request) =>
+			extractInWorker(request.format.id, request.path, {
+				timeoutMs: request.timeoutMs,
+				timeoutMessage:
+					`Extraction of ${request.display} did not finish within ${request.timeoutMs} ms (file-read.extractTimeoutMs). ` +
+					`The ${request.format.id.toUpperCase()} parser was stopped; raise the limit or read a smaller file.`,
+				signal: request.signal,
+			}));
+
 	pi.registerTool({
 		name: TOOL_NAME,
 		label: "Read document",
@@ -78,8 +142,8 @@ export function registerReadTool(pi: ExtensionAPI, deps: ReadToolDeps = {}): voi
 			"Read a local PDF, DOCX, or XLSX file and return its extracted text, pageable with startIndex/maxChars. " +
 			"Text only: tables, images, and formatting are dropped, an .xlsx read emits one [Sheet] heading per " +
 			"worksheet followed by tab-separated displayed values, and a scanned or image-only PDF has no text " +
-			"layer (there is no OCR). Extraction runs in process, so no external tools are needed; a read that " +
-			"outlasts file-read.extractTimeoutMs fails with the limit named.",
+			"layer (there is no OCR). Extraction runs in a worker thread, so no external tools are needed; a read " +
+			"that outlasts file-read.extractTimeoutMs stops the worker and fails with the limit named.",
 		promptSnippet: "Read a PDF, DOCX, or XLSX as text, paged with startIndex/maxChars.",
 		promptGuidelines: [routeRule(TOOL_NAME)],
 		parameters: ReadParams,
@@ -102,34 +166,28 @@ export function registerReadTool(pi: ExtensionAPI, deps: ReadToolDeps = {}): voi
 						`Unsupported file format for ${TOOL_NAME}. Supported extensions: ${supportedExtensions().join(", ")}.`,
 					);
 				}
-				if (!isFormatEnabled(config, format.id)) {
+				if (!isFormatEnabled(config, format)) {
 					throw new Error(
-						`${format.label} extraction is disabled in the bytefly.json file-read section (file-read.formats.${format.id} = false).`,
+						`${format.id.toUpperCase()} extraction is disabled in the bytefly.json file-read section (file-read.formats.${format.id} = false).`,
 					);
 				}
 
-				const size = await statFile(abs, display, config.maxFileBytes, TOOL_NAME);
-				const extractor = deps.extractors?.[format.id] ?? format.extract;
+				const info = await statFile(abs, display, config.maxFileBytes, TOOL_NAME);
 				const timeoutMs = deps.timeoutMs ?? config.extractTimeoutMs;
-				startToolProgress(onUpdate);
-				const { withDeadline } = await import("@gavin-hu/pi-bytefly/lib/host/budget.ts");
-				const text = await withDeadline(() => extractor({ path: abs, signal }), {
-					timeoutMs,
-					signal,
-					timeoutMessage:
-						`Extraction of ${display} did not finish within ${timeoutMs} ms (file-read.extractTimeoutMs). ` +
-						`The ${format.label} parser was abandoned; raise the limit or read a smaller file.`,
-				});
+				let text = recall(abs, info.stamp);
+				if (text === undefined) {
+					startToolProgress(onUpdate);
+					text = await extract({ format, path: abs, display, timeoutMs, signal });
+					remember(abs, info.stamp, text);
+				}
 
-				const startIndex = typeof args.startIndex === "number" ? Math.max(0, Math.round(args.startIndex)) : 0;
-				const requested = typeof args.maxChars === "number" ? args.maxChars : config.maxChars;
-				const maxChars = Math.min(config.maxChars, MAX_CHARS, Math.max(MIN_CHARS, Math.round(requested)));
-
+				const startIndex = args.startIndex ?? 0;
+				const maxChars = Math.min(config.maxChars, args.maxChars ?? config.maxChars);
 				const formatted = formatPage({
 					tool: TOOL_NAME,
 					path: display,
 					format: format.id,
-					bytes: size,
+					bytes: info.size,
 					text,
 					startIndex,
 					maxChars,
@@ -138,7 +196,7 @@ export function registerReadTool(pi: ExtensionAPI, deps: ReadToolDeps = {}): voi
 				const result: ReadResult = {
 					path: display,
 					format: format.id,
-					bytes: size,
+					bytes: info.size,
 					chars: formatted.chars,
 					startIndex,
 					nextIndex: formatted.nextIndex,
@@ -152,6 +210,7 @@ export function registerReadTool(pi: ExtensionAPI, deps: ReadToolDeps = {}): voi
 					structuredContent: result,
 				};
 			} catch (error) {
+				if (signal?.aborted) throw error;
 				const message = error instanceof Error ? error.message : String(error);
 				return failedResult(`Error: ${message}`, { error: message }, { error: message });
 			}
