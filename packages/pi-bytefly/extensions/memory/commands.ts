@@ -9,7 +9,8 @@
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { formatListing, injectionPlan } from "./format.ts";
+import { formatListing } from "./format.ts";
+import { injectionPlan } from "./recall.ts";
 import type { MemoryRuntime } from "./runtime.ts";
 
 /** How often the open picker re-checks the stores for an external edit. */
@@ -22,10 +23,10 @@ function notify(ctx: ExtensionCommandContext, message: string, kind: "info" | "w
 	ctx.ui.notify(plainDoor(message), kind);
 }
 
-/** The listing outside the TUI: the warning every other read would swallow, then the notes. */
+/** The listing outside the TUI: the warning from the explicit refresh, then the notes. */
 function printListing(runtime: MemoryRuntime, ctx: ExtensionCommandContext): void {
-	// `entries()` refreshes first but keeps what it learned to itself, so a store that failed
-	// to re-read — or a line now over the cap — has no other surface to say so on.
+	// The refresh owns re-reading the stores and returns their warning; entries() is the
+	// refreshed cache, so this is the one disk read and the one place to report it.
 	const result = runtime.refresh();
 	if (result.warning) notify(ctx, `Memory: ${result.warning}`, "warning");
 	const config = runtime.config();
@@ -59,7 +60,7 @@ async function openPicker(pi: ExtensionAPI, runtime: MemoryRuntime, ctx: Extensi
 					trusted: () => runtime.trusted(),
 					now: () => runtime.now(),
 					add: (scope, text) => runtime.add(scope, { text }),
-					update: async (scope, from, to) => (await runtime.update(scope, from, { to })) !== undefined,
+					update: (scope, from, to) => runtime.update(scope, from, { to }),
 					forget: (scope, entry) => runtime.forget(scope, entry),
 					clear: (scope) => runtime.clear(scope),
 				},
@@ -92,6 +93,7 @@ export function registerCommands(pi: ExtensionAPI, runtime: MemoryRuntime): void
 				printListing(runtime, ctx);
 				return;
 			}
+			runtime.refresh();
 			await openPicker(pi, runtime, ctx);
 		},
 	});

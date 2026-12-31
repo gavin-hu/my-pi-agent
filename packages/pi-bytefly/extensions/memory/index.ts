@@ -15,7 +15,7 @@ import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts
 import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { registerCommands } from "./commands.ts";
 import { loadMemoryConfig } from "./config.ts";
-import { buildInjection, MEMORY_CONTEXT_MARKER } from "./format.ts";
+import { buildInjection, MEMORY_CONTEXT_MARKER } from "./recall.ts";
 import { createMemoryRuntime } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
 import { MEMORY_CONTEXT_TYPE } from "./types.ts";
@@ -51,16 +51,16 @@ export default function memory(pi: ExtensionAPI): void {
 	// through `ready`, so one turn no longer pays for a scan the session may never need.
 	pi.on("session_start", (_event, ctx) => {
 		runtime.setConfig(loadMemoryConfig(ctx.cwd));
-		// Started beside the read: a write waits for the label, and the label waits for one git
-		// call and one roster read, neither of which a session that only reads notes needs.
-		runtime.setActor(labelOfSession(pi, ctx));
+		// Resolved on the first write: the label waits for one git call and one roster read,
+		// neither of which a session that only reads notes ever needs.
+		runtime.setActor(() => labelOfSession(pi, ctx));
 		runtime.load(ctx.cwd, ctx.isProjectTrusted()).then(
 			(warning) => {
 				if (warning && ctx.hasUI) ctx.ui.notify(plainDoor(`memory: ${warning}`), "warning");
 			},
 			() => {
-				// A failed read still leaves an empty store behind: the notes are optional, and
-				// the tool reports the store itself when it is asked.
+				// `load` catches resolution and per-store read failures into its warning; an
+				// unexpected rejection still leaves the empty runtime ready and the tool answers.
 			},
 		);
 	});
@@ -71,6 +71,7 @@ export default function memory(pi: ExtensionAPI): void {
 		await runtime.ready();
 		const config = runtime.config();
 		if (!config.inject) return undefined;
+		runtime.refresh();
 		const body = buildInjection(runtime.entries(), {
 			maxBytes: config.maxInjectBytes,
 			now: runtime.now(),

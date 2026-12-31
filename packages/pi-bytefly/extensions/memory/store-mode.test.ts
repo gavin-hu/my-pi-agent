@@ -1,6 +1,6 @@
 /**
- * Who can read a note store: the one property of the file that decides whether a note is
- * the owner's alone. Its own capability suite because `store.test.ts` is at the suite bar.
+ * Who can read a note store: the one property of the file that decides whether a note is the
+ * owner's alone. Its own capability suite, beside `store.test.ts`'s transform and pipeline cases.
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";

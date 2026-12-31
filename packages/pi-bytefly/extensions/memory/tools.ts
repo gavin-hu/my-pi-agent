@@ -8,7 +8,6 @@
  * with what it replaced; an `add` that duplicates a note is a no-op that names it.
  */
 
-import type { JsonValue } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { MEMORY_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
@@ -21,7 +20,7 @@ import {
 	toolDetails,
 	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
-import { messageOf } from "./errors.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { formatCallText, formatResultText, noteRow, scopeLabel } from "./format.ts";
 import { findNote } from "./record.ts";
 import type { MemoryRuntime } from "./runtime.ts";
@@ -36,8 +35,9 @@ import {
 	normalizeScope,
 	normalizeTtl,
 	type MemoryArgs,
+	type MemoryDetails,
 } from "./schema.ts";
-import { ACTION_FIELDS, type MemoryDetails, type MemoryNote, type MemoryScope } from "./types.ts";
+import { ACTION_FIELDS, type MemoryNote, type MemoryScope } from "./types.ts";
 
 /** The shared row splitter, with each line sanitized before it is drawn. */
 function textRows(text: string, fold: "clip" | "wrap"): WidthLine[] {
@@ -52,42 +52,21 @@ function rows(runtime: MemoryRuntime): { project: string[]; global: string[] } {
 	return { project: entries.project.map(noteRow), global: entries.global.map(noteRow) };
 }
 
-/** JSON-safe mirror of the details for `structuredContent`. */
-function toStructuredContent(details: MemoryDetails): Record<string, JsonValue> {
-	const content: Record<string, JsonValue> = {
-		action: details.action,
-		scope: details.scope,
-		project: details.project,
-		global: details.global,
-		changed: details.changed,
-	};
-	if (details.entry !== undefined) content.entry = details.entry;
-	if (details.to !== undefined) content.to = details.to;
-	if (details.second !== undefined) content.second = details.second;
-	if (details.id !== undefined) content.id = details.id;
-	if (details.key !== undefined) content.key = details.key;
-	if (details.kind !== undefined) content.kind = details.kind;
-	if (details.expires !== undefined) content.expires = details.expires;
-	if (details.existing !== undefined) content.existing = details.existing;
-	if (details.error !== undefined) content.error = details.error;
-	if (details.superseded !== undefined) {
-		const superseded: Record<string, JsonValue> = { key: details.superseded.key, text: details.superseded.text };
-		if (details.superseded.id !== undefined) superseded.id = details.superseded.id;
-		if (details.superseded.by !== undefined) superseded.by = details.superseded.by;
-		content.superseded = superseded;
-	}
-	return content;
-}
+let toolResultModule: Promise<typeof import("@gavin-hu/pi-bytefly/lib/host/tool-result.ts")> | undefined;
+let strayFieldModule: Promise<typeof import("@gavin-hu/pi-bytefly/lib/host/stray-fields.ts")> | undefined;
+
+const loadToolResult = () => (toolResultModule ??= import("@gavin-hu/pi-bytefly/lib/host/tool-result.ts"));
+const loadStrayField = () => (strayFieldModule ??= import("@gavin-hu/pi-bytefly/lib/host/stray-fields.ts"));
 
 /**
  * Build the tool result for one call. A rejected call carries the unchanged
  * notes and is marked `isError`; nothing was written.
  */
 async function memoryResult(details: MemoryDetails, error?: string) {
-	const { failedResult, textResult } = await import("@gavin-hu/pi-bytefly/lib/host/tool-result.ts");
+	const { failedResult, mirrorOf, textResult } = await loadToolResult();
 	const full: MemoryDetails = error === undefined ? details : { ...details, error };
 	const text = formatResultText(full, true);
-	const structuredContent = toStructuredContent(full);
+	const structuredContent = mirrorOf(full);
 	return error === undefined ? textResult(text, full, structuredContent) : failedResult(text, full, structuredContent);
 }
 
@@ -124,6 +103,7 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 			// The notes in hand before the action reads them: a tool call can arrive before the
 			// session's store read has landed, and an empty store would read as "no notes".
 			await runtime.ready();
+			runtime.refresh();
 			const args = params as MemoryArgs;
 			let action: MemoryDetails["action"];
 			let scope: MemoryScope;
@@ -138,7 +118,7 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 			}
 			// Before the store is read or written: a field this action never reads would otherwise be
 			// dropped in silence, and the caller could not tell what was recorded from what was ignored.
-			const { strayField } = await import("@gavin-hu/pi-bytefly/lib/host/stray-fields.ts");
+			const { strayField } = await loadStrayField();
 			const stray = strayField(action, args, ACTION_FIELDS);
 			if (stray !== undefined) {
 				return await memoryResult({ action, scope, ...rows(runtime), changed: false }, stray);
@@ -158,6 +138,15 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 						return await memoryResult(
 							{ action, scope, ...rows(runtime), changed: false, entry: first, second },
 							`A merge needs two different notes; "${first}" was named twice.`,
+						);
+					}
+					const notes = runtime.entries();
+					const head = findNote(notes[scope], first);
+					const tail = findNote(notes[scope], second);
+					if (head !== undefined && head === tail) {
+						return await memoryResult(
+							{ action, scope, ...rows(runtime), changed: false, entry: first, second },
+							`A merge needs two different notes; "${first}" and "${second}" name the same note.`,
 						);
 					}
 					const note = await runtime.merge(scope, first, second, merged);
@@ -211,18 +200,22 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 					const kind = normalizeKind(args.kind);
 					const ttlDays = normalizeTtl(args.ttl);
 					const notes = runtime.entries();
-					// Equal text says nothing about the store, so the read decides: "already set"
-					// is only true for a note this scope holds, and the store may hold it in the
-					// other scope or lack it entirely.
-					if (text === to && findNote(notes[scope], text) !== undefined) {
-						return await memoryResult({ action, scope, ...rows(runtime), changed: false, entry: text, to });
+					const target = findNote(notes[scope], text);
+					if (ttlDays !== undefined && (kind ?? target?.kind ?? "fact") !== "status") {
+						return await memoryResult(
+							{ action, scope, ...rows(runtime), changed: false, entry: text, to },
+							'ttl applies only to a "status" note; name both, or neither.',
+						);
 					}
-					const note = await runtime.update(scope, text, {
+					const result = await runtime.update(scope, text, {
 						to,
 						...(kind === undefined ? {} : { kind }),
 						...(ttlDays === undefined ? {} : { ttlDays }),
 					});
-					if (note === undefined) {
+					if (!result.changed) {
+						if (result.existing !== undefined) {
+							return await memoryResult({ action, scope, ...rows(runtime), changed: false, entry: text, to });
+						}
 						// `update` refuses an untrusted project before it writes, so a miss that
 						// reaches here is real: name the other scope when that is why it missed.
 						const other: MemoryScope = scope === "project" ? "global" : "project";
@@ -240,7 +233,7 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 						changed: true,
 						entry: text,
 						to,
-						...wrote(note),
+						...wrote(result.note),
 					});
 				}
 				const changed = await runtime.forget(scope, text);

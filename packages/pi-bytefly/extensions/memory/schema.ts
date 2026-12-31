@@ -1,8 +1,8 @@
 /**
  * Parameter schema and validation for the `memory` tool.
  *
- * Pure: no host APIs, no terminal. Invalid input throws a model-readable
- * `Error` before any state changes, so the tool can return an error result
+ * No I/O and no terminal: only schema construction and pure base helpers. Invalid input throws
+ * a model-readable `Error` before any state changes, so the tool can return an error result
  * carrying the unchanged notes instead of half-applying a call.
  */
 
@@ -10,7 +10,6 @@ import { Type, type Static } from "typebox";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
-import { slugKey, MAX_KEY_CHARS } from "./record.ts";
 import {
 	MEMORY_ACTIONS,
 	MEMORY_KINDS,
@@ -22,6 +21,20 @@ import {
 
 /** Maximum length of one note, in characters. */
 export const MAX_ENTRY_CHARS = 500;
+
+/** The longest a `key` may be, in characters. */
+export const MAX_KEY_CHARS = 40;
+
+/** A key as it is stored: lower-case, hyphenated, at most `MAX_KEY_CHARS`. */
+export function slugKey(raw: string): string | undefined {
+	const slug = sanitizeLine(raw)
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-+/, "")
+		.slice(0, MAX_KEY_CHARS)
+		.replace(/-+$/, "");
+	return slug === "" ? undefined : slug;
+}
 
 /** Shortest and longest life a `status` may be given, in days. */
 export const MIN_TTL_DAYS = 1;
@@ -89,6 +102,9 @@ export const MemoryResult = Type.Object({
 	),
 	error: Type.Optional(Type.String()),
 });
+
+/** Structured result carried in the tool's `details` and `structuredContent`: derived from its schema. */
+export type MemoryDetails = Static<typeof MemoryResult>;
 
 function isOneOf<T extends string>(values: readonly T[], value: string): value is T {
 	return (values as readonly string[]).includes(value);
