@@ -1,5 +1,5 @@
 /**
- * The in-process extractor contract for `read_doc`.
+ * The extractor contract for `read_doc`, run inside the extraction worker.
  *
  * Each format is extracted by a JavaScript library that reads the file itself.
  * This module owns the file read, the abort check, and the
@@ -29,7 +29,7 @@ export async function readFormatBytes(input: ExtractInput): Promise<Uint8Array> 
 	input.signal?.throwIfAborted();
 	const bytes = await readFile(input.path);
 	input.signal?.throwIfAborted();
-	return new Uint8Array(bytes);
+	return bytes;
 }
 
 /**
