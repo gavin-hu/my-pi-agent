@@ -15,6 +15,7 @@
 import { resolve } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import type { ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { DEFAULT_CONFIG, daemonLimitsOf, loadConfig, type JobsConfig } from "./config.ts";
 import type { ClientRequest, DialBounds, Dialer, Link } from "./dial.ts";
@@ -59,6 +60,8 @@ export interface JobsClientOptions {
 	spawnDaemon?: DaemonSpawn;
 	/** The link's deadlines, for a suite that proves a bound fires without waiting for one. */
 	bounds?: () => DialBounds;
+	/** The timer those deadlines arm, for a suite that fires one by hand. */
+	timer?: ArmTimer;
 }
 
 export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
@@ -158,6 +161,7 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 				sessionId: () => sessionId,
 				disposed: () => disposed,
 				limits: () => daemonLimitsOf(config),
+				arm: options.timer,
 				receive: apply,
 				spawnDaemon: options.spawnDaemon,
 				bounds: options.bounds,
