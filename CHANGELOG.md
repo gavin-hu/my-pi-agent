@@ -6,17 +6,21 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [0.40.0] - 2026-12-29
+## [0.40.0] - 2026-12-30
 
 ### Added
 
 - `rewind`: `/rewind <id>` restores any stored snapshot and `/rewind --undo` restores the newest pre-restore safety snapshot, both code-only through the shared plan, subset, confirm and safety-snapshot flow; a cancelled conversation rewind names the undo when code already moved.
 
-- `code`: a deferred, read-only `code` tool wraps the local CodeGraph CLI (`explore`, `node`, `search`, `files`, `callers`, `callees`, `impact`, `implementations`, `affected`, `cycles`, `status`) with typed argv, structured output, capped progress and refusals; index init and sync are lazy and opt-in through `code.autoIndex` (`ask`/`on`/`off`) and `code.autoSync`, follow the active worktree, and are skipped in plan mode and read-only children, and the tool joins capability routing, the read-only subagent roster and the pack manifests.
+- `code`: a deferred, read-only `code` tool wraps the local CodeGraph CLI (`explore`, `node`, `search`, `files`, `callers`, `callees`, `impact`, `implementations`, `affected`, `cycles`, `status`) with typed argv, structured output, capped progress and refusals; index init and sync are lazy and opt-in through `code.autoIndex` (`ask`/`on`/`off`) and `code.autoSync`, follow the active worktree, and are skipped in plan mode and read-only children, and the tool joins tool-guide routing, the read-only subagent roster and the pack manifests.
 
 - `git`: the tool gains a `merge` action and safe local branch deletion (`branch` with `delete: true`), `status` lists every untracked file, and actionable failures carry a structured `hint` naming the next step.
 
-- `team`: dispatch closes its loop — candidates respect `wip.perOwner`, a lost or quiet target is re-targeted from durable ledger state, parked role asks are re-filed from a dead target's inbox, and exhausted chains escalate — and an independent reviewer must be a team member whose sign records its own fresh verification run instead of reusing the presented one.
+- `team`: dispatch closes its loop — candidates respect `wip.perOwner`, a lost or quiet target is re-targeted from durable ledger state, parked role asks are re-filed from a dead target's inbox, and exhausted chains escalate — and an independent reviewer must be a team member whose review records its own fresh verification run instead of reusing the presented one.
+
+- `tool-guide`: a new advisory extension replaces the capability gate — it injects deferred-tool routing rules while their host guideline cannot render, carries a session rule against inline interpreter code in `bash` (preferring `codemode` while active), reminds once per session when an inline interpreter runs, and appends one reminder per offered route tool per session to a bash result whose command a tool owns, with no call blocked.
+
+- `team`: `card` and `team` expose typed schemas with stable error codes and clean action labels; `card` splits verification, approval and review into `verify`, `approve` and `review`, mail reads are pure with `ack` marking shown ids, and `/team rename` renames a joined session.
 
 - `todo`: the tool accepts `action` `add` and `update` over `replace`, appending rows or replacing those matched by content and validating the merged list without touching the stored list on refusal; `planStep` leaves the model input while results keep the full list.
 
@@ -40,7 +44,23 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `team`: the team package is regrouped by subject with its oversized factories and modules split, its browser client loaded from JS source modules, its static entry graph and line budgets ratcheted, and its mail, entry, notice and Mails surfaces covered by beside-path suites without behavior change.
 
+- `team`: `/team join` is the only entry to team mode and `/team leave` the only exit — both `card` and `team`, `/board`, `/next` and `/mails` activate on join and withdraw on leave, a single session can join alone, solo uses base's plan, todo, goal and worktree loop, and a second session gets one hint instead of an automatic join offer.
+
 - `bytefly`: the package's shared seams are consolidated (one shell grammar, one process-env overlay around exec, injected per-registration worktree runtime, one atomic write path), the job daemon and plan/git leaf modules are split, and the served plan client shares one canonical DOM contract.
+
+- `bytefly`: host platform access routes through one descriptor — openers, notifier, job PATH, WSL and shell flavour share it, Windows child processes hide consoles and use a start token and named-pipe daemon address, file modes follow the profile's inherited ACLs with a shared rename retry, and Windows-gated real-process checks run in CI.
+
+- `bytefly`: tool blocks use a policy table and typed row state, host tool outcomes parse through one helper, host capability probes live in the one extension that reads them, worktree bindings are scoped per session, and one shell lexical walk backs every grammar helper.
+
+- `plan`: landing, gating and tool ticks move out of the extension entry, tool actions load statically, checkbox rewrites and inline text read through shared parsers, storage splits from ledger writes, and the review store is read lazily at registration.
+
+- `packages`: typed event-bus channels, a static deferred-import gate, a page-source hole-token gate and an internal layer gate extended to team and codebase replace ad-hoc checks, while base, record and host share one path spelling, markdown block, store move and flat-store layout rule.
+
+- `web`: the kit hardens states, edges and targets, route paths and breakpoints leave the look modules, team lane dots and fold marks move to the small text step, plan page edges and codebase diff threads and toast rule under their items, and browse tables stay fixed.
+
+- `tui`: DockListScreen splits into a list core and detail layer with snapshotted rows and aligned detail keys, RenderCache tags lines and keyed memos by mode, Field releases editor ownership on Esc, LinePane copies lines for in-place updates, framing converges on placeScreen, and process slots share one typed host helper.
+
+- `docs`: both entry READMEs state that board and mail belong to team mode, list the twenty extensions, and note that Windows file modes follow inherited ACLs, while the base README documents `tool-guide` in place of capability.
 
 - `codebase`: review routing and client code are de-duplicated, config and legacy sections are read in one pass, and browse and review clients are served from source files with one DOM contract and one request envelope.
 
@@ -49,6 +69,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `packages`: import-cycle and renamed-helper-copy gates widen to every pack, the base lib inventory and subpath targets are enforced, and shared numeric, result and text helpers are deduplicated.
 
 - `docs`: the base README documents rewind scopes, snapshot undo and config, and both entry READMEs name the `codegraph` PATH prerequisite for the `code` tool.
+
+### Removed
+
+- `capability`: the extension, its effect gate and shell policy, `/capability` command, settings row and configuration keys are removed, with advisory routing, inline-code guidance and route nudges moved to `tool-guide`.
+
+- `bytefly`: the footer drops its unpriced chip and the once-per-session unpriced notice; CNY leaves unmatched records out of the total and USD keeps Pi's recorded cost.
 
 ### Fixed
 
@@ -72,11 +98,25 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `git`: `branch` delete refusals name the accepted fields clearly.
 
+- `plan`: every open review page is protected from delete and sweep, the refine dialog stays on screen, presentation-only shapes stay out of the write gate, and plan entry consent is outcome-named with an explicit no and fail-closed answers.
+
+- `bytefly`: tool rows count hidden entries from the rendered body and fit terminal columns, call lines rewrite without mutating host text, unexpected renderer failures are reported, and running-call timers and render caches clean up.
+
+- `tool-guide`: a route reminder appends to the last text block in place, preserving image and other content parts, printed text and `structuredContent`, and emits no patch when the reminder is already present.
+
+- `lib`: prototype-safe lookup tables, one scan signature, hex validation, one path spelling, a discriminated markdown block, and hardened splice, markup and script boundaries; `resolveGoal` is the whole goal write gate, plan note bounds and body parsing align with aliases, unreadable stores surface, hardlink publishes fall back, and marks serialize.
+
+- `host`: bus requests settle and cancel their timer when payload or emit throws, pinned refusals keep their mode's hatch and prefix, and ask answers stay scoped to their turn epoch.
+
+- `git`: malformed tracking is rejected and binary merge rewrites detected, baseline commits stay empty and existing repositories are refused, and linked worktree checkouts resolve from subdirectories.
+
+- `code`: the WSL index path resolves with POSIX rules, and the codebase review client stays served under transpiling hosts.
+
 ### Security
 
 - `rewind`: `refNamespace` is clamped under `refs/pi/`, unmarked refs are never swept, and `max` clamps to at least one snapshot, so a malformed config cannot list or delete branches.
 
-- `capability`: the shell gate and worktree guard share one shell grammar and wrapper table that unwraps `doas`, `builtin`, `stdbuf` and `caffeinate`, closing wrapper-smuggled commands.
+- `bytefly`: the worktree guard and tool-guide share one shell grammar and wrapper table that unwraps `doas`, `builtin`, `stdbuf` and `caffeinate`, and lexical heredoc parsing ignores quoted and commented markers while keeping unquoted substitutions visible.
 
 - `code`: `init` suppresses the CLI's noninteractive watch fallback so it cannot install git hooks outside the index directory.
 
