@@ -11,6 +11,7 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { fileStamp, sameStamp, type FileStamp } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { createBeliefWatch } from "./belief.ts";
 import { DEFAULT_MEMORY_CONFIG, type MemoryConfig } from "./config.ts";
 import { noteProblemText, type MemoryEntries, scopeLabel } from "./format.ts";
 import { type NoteLine, type NoteProblem, noteProblems, parseNoteLines } from "./record.ts";
@@ -122,10 +123,7 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 	let resolvedActor: Promise<string | undefined> | undefined;
 	/** The label once it resolved, for a report that cannot await one. */
 	let actorLabel: string | undefined;
-	/** The assertion each belief carried when this session last looked, by key. */
-	let seen = new Map<string, string>();
-	/** Beliefs a peer reasserted, waiting to be named in the next block. */
-	let moved: ChangedBelief[] = [];
+	const beliefs = createBeliefWatch();
 
 	const pathFor = (scope: MemoryScope): string => {
 		if (!paths) throw new Error("memory is not initialized yet.");
@@ -220,35 +218,6 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 		return named.join("; ");
 	};
 
-	/**
-	 * What each belief in the project store says now, by key.
-	 *
-	 * The value is the assertion *and* the text it asserts: two writes in one millisecond carry
-	 * the same moment, and a belief that changed hands in that millisecond is still a change.
-	 */
-	const beliefSnapshot = (): Map<string, string> => {
-		const snapshot = new Map<string, string>();
-		for (const note of entries.project) {
-			if (note.key !== undefined) snapshot.set(note.key, `${note.at ?? ""}|${note.text}`);
-		}
-		return snapshot;
-	};
-
-	/**
-	 * Record that this session asserted a belief, so its own write is never news to it.
-	 *
-	 * The value is the assertion **as stored**, read back from what the write committed: the store
-	 * mints `at`, and a supersede keeps the label the note already carried, so a mark built from
-	 * the composed note can differ from the row by a millisecond or a name — the mismatch that used
-	 * to report a pane its own write. Only the project store is tracked, because it is the one panes
-	 * share; a loose note has no key to track.
-	 */
-	const markWritten = (scope: MemoryScope, note: MemoryNote | undefined): void => {
-		if (scope !== "project" || note?.key === undefined) return;
-		const stored = entries.project.find((candidate) => candidate.key === note.key);
-		if (stored?.key !== undefined) seen.set(stored.key, `${stored.at ?? ""}|${stored.text}`);
-	};
-
 	const refresh = (): MemoryRefreshResult => {
 		const changed: MemoryScope[] = [];
 		const warnings: string[] = [];
@@ -303,8 +272,7 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 			entries = { project: [], global: [] };
 			problems = { project: [], global: [] };
 			stamps = { project: undefined, global: undefined };
-			seen = new Map();
-			moved = [];
+			beliefs.clear();
 			return `Memory store could not be resolved: ${errorText(error)}`;
 		}
 		// A shutdown reset the view while this read was waiting: nothing from the ended session
@@ -332,8 +300,7 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 		};
 		stamps = { project: trusted ? stampOf("project") : undefined, global: stampOf("global") };
 		// What this session starts from is what it has seen: a peer's later assertion is news.
-		seen = beliefSnapshot();
-		moved = [];
+		beliefs.reset(entries.project);
 		const warning = [warnings.join(" "), problemsWarning(problems)].filter((part) => part !== "").join(" ");
 		return warning === "" ? undefined : warning;
 	}
@@ -367,27 +334,7 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 			};
 		},
 		refresh,
-		changedBeliefs: () => {
-			const fresh = beliefSnapshot();
-			const me = actorLabel;
-			for (const [key, assertion] of fresh) {
-				// A belief that appeared is not one that moved: the block already carries its line, so
-				// naming it as a peer's reassertion would report the reader's own news back at it.
-				if (!seen.has(key)) continue;
-				if (seen.get(key) === assertion) continue;
-				const note = entries.project.find((candidate) => candidate.key === key);
-				if (note === undefined || note.by === me) continue;
-				moved.push({
-					key,
-					...(note.by === undefined ? {} : { by: note.by }),
-					...(note.at === undefined ? {} : { at: note.at }),
-				});
-			}
-			seen = fresh;
-			const answer = moved;
-			moved = [];
-			return answer;
-		},
+		changedBeliefs: () => beliefs.take(entries.project, actorLabel),
 		async add(scope, input) {
 			requireTrusted(scope);
 			const written = await stamp();
@@ -401,7 +348,7 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 			if (expires !== undefined) note.expires = expires;
 			const result = await appendMemoryNote(pathFor(scope), note, written);
 			commit(scope, result.entries);
-			markWritten(scope, result.note);
+			beliefs.markWritten(entries.project, scope, result.note);
 			return result;
 		},
 		async forget(scope, entry) {
@@ -426,7 +373,7 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 				),
 			);
 			commit(scope, result.entries);
-			if (result.changed) markWritten(scope, result.note);
+			if (result.changed) beliefs.markWritten(entries.project, scope, result.note);
 			return result.changed ? result.note : undefined;
 		},
 		async clear(scope) {
@@ -442,7 +389,7 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 				applyMerge(content, first, second, merged, written),
 			);
 			commit(scope, result.entries);
-			if (result.changed) markWritten(scope, result.note);
+			if (result.changed) beliefs.markWritten(entries.project, scope, result.note);
 			return result.changed ? result.note : undefined;
 		},
 		reset: () => {
@@ -456,8 +403,7 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 			actorProvider = undefined;
 			resolvedActor = undefined;
 			actorLabel = undefined;
-			seen = new Map();
-			moved = [];
+			beliefs.clear();
 		},
 	};
 }
