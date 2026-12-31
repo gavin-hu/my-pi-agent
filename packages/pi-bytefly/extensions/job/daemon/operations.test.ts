@@ -128,7 +128,7 @@ function setup(job: StoredJob, options: { holds?: boolean; signalled?: boolean }
 		announce: () => undefined,
 		endAll: () => undefined,
 	} satisfies Connections;
-	const rowOf: RowReader = (job) => record(job);
+	const rowOf: RowReader = async (job) => record(job);
 	const optionsForOps: OperationsOptions = {
 		dir: "/repo",
 		limits: {

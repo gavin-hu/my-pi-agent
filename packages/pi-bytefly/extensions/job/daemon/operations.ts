@@ -50,7 +50,8 @@ export function createOperations(options: OperationsOptions): Operations {
 	/** The settled jobs this session is owed: addressed to it, and unacknowledged. */
 	const pendingFor = async (sessionId: string): Promise<JobRecord[]> => {
 		const jobs = await records.list();
-		return jobs.filter((job) => job.exit !== null && !job.acked && job.owner === sessionId).map((job) => rowOf(job));
+		const owed = jobs.filter((job) => job.exit !== null && !job.acked && job.owner === sessionId);
+		return Promise.all(owed.map((job) => rowOf(job)));
 	};
 
 	const startJob = async (conn: Connection, request: Extract<JobRequest, { op: "start" }>): Promise<Outcome> => {
@@ -118,7 +119,7 @@ export function createOperations(options: OperationsOptions): Operations {
 		await lifecycle.flushExit(id);
 		const stored = await records.read(id);
 		if (stored === undefined) return { ok: false, refusal: `${id} ended before its record was written.` };
-		const row = rowOf(stored);
+		const row = await rowOf(stored);
 		connections.broadcastRow(row);
 		return { ok: true, result: row };
 	};
@@ -134,13 +135,13 @@ export function createOperations(options: OperationsOptions): Operations {
 			if (adopted.exit === null) {
 				return { ok: false, refusal: `job ${request.id} is not running in this daemon.` };
 			}
-			return { ok: true, result: { job: rowOf(adopted), signalled: false } };
+			return { ok: true, result: { job: await rowOf(adopted), signalled: false } };
 		}
 		const signal = request.signal ?? "SIGTERM";
 		const signalled = processes.kill(request.id, signal);
 		return {
 			ok: true,
-			result: { job: rowOf(stored), signalled, ...(signalled ? { signal } : {}) },
+			result: { job: await rowOf(stored), signalled, ...(signalled ? { signal } : {}) },
 		};
 	};
 
@@ -183,11 +184,11 @@ export function createOperations(options: OperationsOptions): Operations {
 			case "start":
 				return startJob(conn, request);
 			case "list":
-				return { ok: true, result: (await records.list()).map((job) => rowOf(job)) };
+				return { ok: true, result: await Promise.all((await records.list()).map((job) => rowOf(job))) };
 			case "status": {
 				const stored = await records.read(request.id);
 				if (stored === undefined) return { ok: false, refusal: `no job ${request.id} in this store.` };
-				return { ok: true, result: rowOf(stored) };
+				return { ok: true, result: await rowOf(stored) };
 			}
 			case "logs":
 				return logsOf(
@@ -215,7 +216,7 @@ export function createOperations(options: OperationsOptions): Operations {
 				if (!outcome.ok) return { ok: false, refusal: outcome.refusal };
 				const current = await records.read(request.id);
 				if (current === undefined) return { ok: false, refusal: `no job ${request.id} in this store.` };
-				return { ok: true, result: { job: rowOf(current), sent: outcome.sent, closed: outcome.closed } };
+				return { ok: true, result: { job: await rowOf(current), sent: outcome.sent, closed: outcome.closed } };
 			}
 			case "kill":
 				return killJob(request);

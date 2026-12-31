@@ -88,7 +88,7 @@ export function createLifecycle(options: LifecycleOptions): Lifecycle {
 		}
 		processes.forget(id);
 		const stored = await records.read(id);
-		if (stored !== undefined) options.announce(options.rowOf(stored));
+		if (stored !== undefined) options.announce(await options.rowOf(stored));
 		// A prune that cannot write is a row kept one settle longer, not this reap's failure to report.
 		await records.prune(limits.maxJobs).catch(() => []);
 		scheduleIdle();

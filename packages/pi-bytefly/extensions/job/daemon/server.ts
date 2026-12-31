@@ -70,13 +70,17 @@ export function createDaemon(options: DaemonOptions): Daemon {
 
 	const adopt = () => adoptOptions(dir, seams.alive, seams.startToken, seams.now());
 	/** Settle one row no handle here can reap, and tell the store's readers when it settled. */
-	const settleUnheld = adoptHandler(adopt, records, (adopted) => connections.announce(rowOf(adopted)));
+	const settleUnheld = adoptHandler(adopt, records, async (adopted) => {
+		connections.announce(await rowOf(adopted));
+	});
 	/** Settle the rows no handle here closes, each second, while any row still reads `running`. */
 	const settler = createSettler({
 		options: adopt,
 		records,
 		holds: processes.holds,
-		settled: (adopted) => connections.announce(rowOf(adopted)),
+		settled: async (adopted) => {
+			connections.announce(await rowOf(adopted));
+		},
 		arm: seams.arm,
 		maxJobs: limits.maxJobs,
 		now: seams.now,
