@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildInjection, injectionPlan, MEMORY_CONTEXT_MARKER } from "./format.ts";
+import { buildInjection, injectionPlan, MEMORY_CONTEXT_MARKER } from "./recall.ts";
 import type { MemoryNote } from "./types.ts";
 
 /** The moment every recall case reads ages and expiries against. */
@@ -116,7 +116,7 @@ describe("the policy reserve", () => {
 
 		expect(plan?.overBudget).toBe(true);
 		expect(plan?.lines?.filter((line) => line.startsWith("- policy")).length).toBe(12);
-		expect(plan?.lines.join("\n")).toMatch(/the policy block alone is \d+ B, past the 512 B cap/);
+		expect(plan?.lines.join("\n")).toMatch(/the header and policy block alone is \d+ B, past the 512 B cap/);
 	});
 
 	test("a body that fits its cap with its policies stays inside it", () => {
@@ -125,6 +125,49 @@ describe("the policy reserve", () => {
 		);
 		const text = body({ project: entries, global: [] }, 1024);
 		expect(Buffer.byteLength(text, "utf-8")).toBeLessThanOrEqual(1024);
+	});
+
+	test("an over-budget policy block still names the oldest omitted notes", () => {
+		const policies = Array.from({ length: 12 }, (_, index) =>
+			note(`policy ${index} ${"x".repeat(60)}`, { kind: "policy" }),
+		);
+		const facts = [
+			note("old fact", { at: "2026-10-01T00:00:00.000Z" }),
+			note("new fact", { at: "2026-12-01T00:00:00.000Z" }),
+		];
+		const plan = injectionPlan({ project: [...policies, ...facts], global: [] }, { maxBytes: 512, now: NOW });
+
+		expect(plan?.overBudget).toBe(true);
+		expect(plan?.omitted.project).toBe(2);
+		expect(plan?.lines.join("\n")).toContain('- 2 notes not shown: "old fact"');
+	});
+
+	test("the body stays inside its cap with an expired tail and changed beliefs", () => {
+		const entries = Array.from({ length: 20 }, (_, index) =>
+			note(`note ${index} ${"x".repeat(50)}`, { at: `2026-11-${String(index + 1).padStart(2, "0")}T00:00:00.000Z` }),
+		);
+		entries.push(note("stale", { kind: "status", expires: "2026-12-01T00:00:00.000Z" }));
+		const changes = [
+			{ key: "a", by: "jack", at: "2026-12-04T11:00:00.000Z" },
+			{ key: "b", at: "2026-12-04T10:00:00.000Z" },
+		];
+		const text = buildInjection({ project: entries, global: [] }, { maxBytes: 512, now: NOW, changes }) ?? "";
+		expect(Buffer.byteLength(text, "utf-8")).toBeLessThanOrEqual(512);
+		expect(text).toContain("expired");
+		expect(text).toContain("changed since this session loaded");
+	});
+
+	test("a policy block under the cap is not reported as past it", () => {
+		const plan = injectionPlan(
+			{
+				project: [note("landing is a merge", { kind: "policy" }), ...Array.from({ length: 20 }, (_, index) => note(`fact ${index} ${"x".repeat(50)}`))],
+				global: [],
+			},
+			{ maxBytes: 512, now: NOW },
+		);
+		expect(plan?.overBudget).toBe(false);
+		expect(plan?.lines.join("\n")).not.toContain("past the 512 B cap");
+		expect(plan?.omitted.project).toBeGreaterThan(0);
 	});
 });
 
@@ -217,7 +260,7 @@ describe("what a peer moved", () => {
 		const text = buildInjection({ project: [note("p1")], global: [] }, { maxBytes: 8192, now: NOW, changes }) ?? "";
 
 		expect(text).toContain(
-			"- changed since this session loaded: test-command (gavin, 2h), landing (3h), seat (mike, 4h), +1 more",
+			"- changed since this session loaded: bar-margin (jack, 3m), test-command (gavin, 2h), landing (3h), +1 more",
 		);
 	});
 

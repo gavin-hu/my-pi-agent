@@ -13,7 +13,7 @@ import { fileStamp, sameStamp, type FileStamp } from "@gavin-hu/pi-bytefly/lib/h
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { createBeliefWatch } from "./belief.ts";
 import { DEFAULT_MEMORY_CONFIG, type MemoryConfig } from "./config.ts";
-import { noteProblemText, type MemoryEntries, scopeLabel } from "./format.ts";
+import { noteProblemText, scopeLabel } from "./format.ts";
 import { type NoteLine, type NoteProblem, noteProblems, parseNoteLines } from "./record.ts";
 import { MAX_ENTRY_CHARS } from "./schema.ts";
 import {
@@ -31,6 +31,7 @@ import {
 import {
 	MEMORY_SCOPES,
 	type ChangedBelief,
+	type MemoryEntries,
 	type MemoryKind,
 	type MemoryNote,
 	type MemoryScope,

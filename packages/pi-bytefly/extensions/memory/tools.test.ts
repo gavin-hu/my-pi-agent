@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { createMemoryRuntime } from "./runtime.ts";
 import { registerTools, TOOL_NAME } from "./tools.ts";
-import type { MemoryDetails } from "./types.ts";
+import type { MemoryDetails } from "./schema.ts";
 
 const NOW = Date.parse("2026-12-04T12:00:00.000Z");
 

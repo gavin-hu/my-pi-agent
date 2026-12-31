@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { formatResultText } from "./format.ts";
-import type { MemoryDetails } from "./types.ts";
+import type { MemoryDetails } from "./schema.ts";
 
 /** An add result with the fields a duplicate branch reads. */
 function add(over: Partial<MemoryDetails>): MemoryDetails {

@@ -9,7 +9,8 @@
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { formatListing, injectionPlan } from "./format.ts";
+import { formatListing } from "./format.ts";
+import { injectionPlan } from "./recall.ts";
 import type { MemoryRuntime } from "./runtime.ts";
 
 /** How often the open picker re-checks the stores for an external edit. */

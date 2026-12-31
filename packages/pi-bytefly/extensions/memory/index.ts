@@ -15,7 +15,7 @@ import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/environment.ts
 import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { registerCommands } from "./commands.ts";
 import { loadMemoryConfig } from "./config.ts";
-import { buildInjection, MEMORY_CONTEXT_MARKER } from "./format.ts";
+import { buildInjection, MEMORY_CONTEXT_MARKER } from "./recall.ts";
 import { createMemoryRuntime } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
 import { MEMORY_CONTEXT_TYPE } from "./types.ts";

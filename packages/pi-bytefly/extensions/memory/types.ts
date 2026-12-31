@@ -81,35 +81,10 @@ export interface SupersededNote {
 	by?: string;
 }
 
-/** Structured result carried in the tool's `details` and `structuredContent`. */
-export interface MemoryDetails {
-	action: MemoryAction;
-	/** The scope the call targeted. */
-	scope: MemoryScope;
-	/** Notes after the call; empty for `project` when the project is untrusted. */
-	project: string[];
-	global: string[];
-	changed: boolean;
-	/** The note added, forgotten, or replaced (the previous text, for `update`). */
-	entry?: string;
-	/** The replacement note, for `update`; the note the pair became, for `merge`. */
-	to?: string;
-	/** The second note a `merge` folded away, for the details. */
-	second?: string;
-	/** The record the call landed on or created, by id. */
-	id?: string;
-	/** The belief the call wrote, when it named one. */
-	key?: string;
-	/** Where the record now sits in recall. */
-	kind?: MemoryKind;
-	/** The instant the record stops being recalled, for a `status`. */
-	expires?: string;
-	/** The stored note an `add` matched as a duplicate, when it did. */
-	existing?: string;
-	/** The value an `add` replaced, when it landed on a live key. */
-	superseded?: SupersededNote;
-	/** Model-readable validation message when the call was rejected. */
-	error?: string;
+/** Notes read from both stores, as runtime and recall pass them around. */
+export interface MemoryEntries {
+	project: MemoryNote[];
+	global: MemoryNote[];
 }
 
 /**

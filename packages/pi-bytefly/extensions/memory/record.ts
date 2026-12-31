@@ -116,6 +116,23 @@ export function parseNote(line: string): MemoryNote | undefined {
 	return { text, ...trailer?.fields };
 }
 
+/** UTF-8 bytes, which is the unit every cap and byte count in the extension speaks. */
+export function bytes(text: string): number {
+	return new TextEncoder().encode(text).byteLength;
+}
+
+/**
+ * Truncation in code points and nothing else in the pure text path.
+ *
+ * Not `clip` from the TUI kit: that one carries terminal styling, and an escape code in a
+ * header has no renderer to interpret it — the injected text would carry `\u001b[0m` into a
+ * line a reader is meant to read.
+ */
+export function plainClip(text: string, width: number): string {
+	const glyphs = [...text];
+	return glyphs.length <= width ? text : `${glyphs.slice(0, width - 1).join("")}…`;
+}
+
 /** Every note in a store's text, in file order, with the line each came from. */
 export function parseNoteLines(content: string): NoteLine[] {
 	const notes: NoteLine[] = [];

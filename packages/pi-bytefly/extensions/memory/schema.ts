@@ -103,6 +103,9 @@ export const MemoryResult = Type.Object({
 	error: Type.Optional(Type.String()),
 });
 
+/** Structured result carried in the tool's `details` and `structuredContent`: derived from its schema. */
+export type MemoryDetails = Static<typeof MemoryResult>;
+
 function isOneOf<T extends string>(values: readonly T[], value: string): value is T {
 	return (values as readonly string[]).includes(value);
 }

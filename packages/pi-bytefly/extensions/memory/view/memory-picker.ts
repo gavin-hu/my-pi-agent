@@ -29,11 +29,11 @@ import { placeLabel, stepPlace, TAB_HINT, type TabPlace } from "@gavin-hu/pi-byt
 import { editorTheme, paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import { mutationNotice, scopeLabel, type MemoryEntries } from "../format.ts";
+import { mutationNotice, scopeLabel } from "../format.ts";
 import { daysUntil, isExpired, kindOf } from "../record.ts";
 import { MAX_ENTRY_CHARS } from "../schema.ts";
 import { noteLabel } from "../types.ts";
-import type { MemoryScope } from "../types.ts";
+import type { MemoryEntries, MemoryScope } from "../types.ts";
 import { type MemoryTab, memoryPlaces, tabEmpty, tabsFor, untrustedAttention, writeScope } from "./tabs.ts";
 
 /** The live store and the mutations the picker drives. */

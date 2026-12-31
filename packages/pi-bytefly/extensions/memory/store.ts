@@ -22,8 +22,8 @@ import {
 import { ensurePrivateDir, FILE_MODE, tightenMode, writeTextAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import { DEFAULT_MEMORY_CONFIG } from "./config.ts";
-import { bytes } from "./format.ts";
 import {
+	bytes,
 	duplicateKey,
 	expiresAt,
 	findNote,
