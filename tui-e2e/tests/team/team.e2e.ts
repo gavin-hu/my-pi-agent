@@ -27,7 +27,6 @@ test("prints the team round with cards, owners and the roster rows the Team tab 
 	await withBoard(
 		{
 			caseName: "team-round",
-			mail: true,
 			board: {
 				roster: [
 					{ id: "s-lead", label: "billing-lead" },
@@ -49,7 +48,6 @@ test("reports the seat and the queued asks", { timeout: CASE_TIMEOUT_MS }, async
 	await withBoard(
 		{
 			caseName: "team-seat-asks",
-			mail: true,
 			board: {
 				seat: true,
 				roster: [{ id: "$session", label: "billing-core" }],
@@ -94,7 +92,7 @@ test("joins the team, writes the record and reports the notice, then leaves", {
 	await withBoard(
 		{
 			caseName: "team-join-leave",
-			mail: true,
+			joined: false,
 		},
 		async (session, facts) => {
 			await session.command("/team join billing-core");
@@ -124,7 +122,6 @@ test("names the card facts the Team tab reads: an unsigned contract and a gone o
 	await withBoard(
 		{
 			caseName: "team-card-facts",
-			mail: true,
 			board: {
 				extraCards: [
 					{

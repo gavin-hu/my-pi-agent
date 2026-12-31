@@ -43,13 +43,16 @@ export const TEAM_CONFIG = {
 	},
 } as const;
 
+/** The name the fixture's session joins under; the board and `/team` belong to team mode. */
+export const MEMBER_LABEL = "e2e-billing";
+
 export interface BoardFixtureOptions {
 	readonly turns?: DriverTurn[];
 	readonly board?: Record<string, unknown>;
 	readonly sessionId?: string;
 	readonly extensions?: ExtensionName[];
-	/** Keep the mail half (session-bus) loaded; board cases run the solo board without it. */
-	readonly mail?: boolean;
+	/** Leave the session solo; the default joins it under {@link MEMBER_LABEL} before the case runs. */
+	readonly joined?: boolean;
 	readonly caseName: string;
 }
 
@@ -89,7 +92,6 @@ export async function withBoard<T>(
 					fixture: { board: { preset: "paired", ...(options.board ?? {}) } },
 					turns: options.turns ?? [],
 				},
-				env: options.mail === true ? {} : { PI_DISABLED_EXTENSIONS: "session-bus" },
 			},
 			async (session) => {
 				const vars = session.state.vars();
@@ -107,6 +109,10 @@ export async function withBoard<T>(
 						done: cards.done ?? "",
 					},
 				};
+				if (options.joined !== false) {
+					await session.command(`/team join ${MEMBER_LABEL}`);
+					await session.waitText(`team: on the team as ${MEMBER_LABEL}`);
+				}
 				return await fn(session, facts);
 			},
 		);
