@@ -76,7 +76,7 @@ describe("job tool execute", () => {
 			get: () => settled as Job,
 			kill: async () => {
 				killed = true;
-				return settled as Job;
+				return { job: settled as Job, signalled: true, signal: "SIGTERM" as const };
 			},
 		});
 		const result = await tool.execute("call", { action: "kill", id: "j1" }, undefined, undefined, ctx);
@@ -89,7 +89,10 @@ describe("job tool execute", () => {
 	test("kill on a running job still signals it and says so", async () => {
 		const running = record();
 		const killed = record({ status: "killed", signal: "SIGTERM", finishedAt: 1200 });
-		const tool = setup({ get: () => running as Job, kill: async () => killed as Job });
+		const tool = setup({
+			get: () => running as Job,
+			kill: async () => ({ job: killed as Job, signalled: true, signal: "SIGTERM" as const }),
+		});
 		const result = await tool.execute(
 			"call",
 			{ action: "kill", id: "j1", signal: "SIGTERM" },
@@ -100,6 +103,19 @@ describe("job tool execute", () => {
 		expect(result.isError).toBeUndefined();
 		expect(result.details).toMatchObject({ action: "kill", signalled: true, signal: "SIGTERM" });
 		expect(result.content[0]?.text).toContain("Sent SIGTERM to j1");
+	});
+
+	test("kill reports no signal when the daemon only settled a stale running row", async () => {
+		const running = record();
+		const adopted = record({ status: "unknown", finishedAt: 1200 });
+		const tool = setup({
+			get: () => running as Job,
+			kill: async () => ({ job: adopted as Job, signalled: false }),
+		});
+		const result = await tool.execute("call", { action: "kill", id: "j1" }, undefined, undefined, ctx);
+		expect(result.isError).toBeUndefined();
+		expect(result.details).toMatchObject({ action: "kill", signalled: false });
+		expect(result.content[0]?.text).toBe("j1 already unknown; nothing to kill.");
 	});
 
 	test("wait prints the last line once, not twice", async () => {

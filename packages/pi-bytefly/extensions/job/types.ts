@@ -126,6 +126,21 @@ export interface SendResult {
 	closed: boolean;
 }
 
+/** What a `kill` answered: the row as it reads now, and whether a signal went out. */
+export interface KillResult {
+	job: Job;
+	/** False when the row was already settled or only adopted, so no signal was sent. */
+	signalled: boolean;
+	/** Signal sent, present only when one was sent. */
+	signal?: KillSignal;
+}
+
+/** What a `clear` answered: how many rows left, or the sentence saying why not. */
+export interface ClearResult {
+	cleared: number;
+	refused?: string;
+}
+
 /** Structured result carried in the tool's `details`. */
 export interface JobDetails {
 	action: JobAction;
@@ -190,7 +205,7 @@ export interface JobsRuntime {
 	 * gone, was started without `stdin: true`, or belongs to another session.
 	 */
 	send(id: string, options: SendOptions): Promise<SendResult>;
-	kill(id: string, signal?: KillSignal): Promise<Job | undefined>;
+	kill(id: string, signal?: KillSignal): Promise<KillResult>;
 	/**
 	 * Take a held or detached job for this session. The daemon compares the claim against the
 	 * store, so an owner that still holds a lease is refused; the reply carries the row, which is
@@ -203,7 +218,7 @@ export interface JobsRuntime {
 		signal: AbortSignal | undefined,
 		onUpdate?: () => void,
 	): Promise<WaitResult | undefined>;
-	clear(id: string | undefined, all: boolean): Promise<{ cleared: number; refused?: string }>;
+	clear(id: string | undefined, all: boolean): Promise<ClearResult>;
 	/** Finished, unreported jobs for this session; does not mark them. */
 	pendingCompletions(): JobRecord[];
 	/** Mark jobs as reported to the model. */

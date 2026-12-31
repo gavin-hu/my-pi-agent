@@ -28,6 +28,7 @@ import type {
 	Job,
 	JobRecord,
 	JobsRuntime,
+	KillResult,
 	KillSignal,
 	LogResult,
 	SendOptions,
@@ -278,12 +279,20 @@ export function createJobsClient(options: JobsClientOptions = {}): JobsRuntime {
 		return { job: asJob(reply.job), sent: reply.sent, closed: reply.closed };
 	};
 
-	const kill = async (id: string, signal: KillSignal = "SIGTERM"): Promise<Job | undefined> => {
+	const kill = async (id: string, signal: KillSignal = "SIGTERM"): Promise<KillResult> => {
 		const link = await connection();
-		const reply = await request<{ job: JobRecord; signal: KillSignal }>(link, { op: "kill", id, signal });
+		const reply = await request<{ job: JobRecord; signalled: boolean; signal?: KillSignal }>(link, {
+			op: "kill",
+			id,
+			signal,
+		});
 		rows.set(reply.job.id, reply.job);
 		ui.setStatus();
-		return asJob(reply.job);
+		return {
+			job: asJob(reply.job),
+			signalled: reply.signalled,
+			...(reply.signal === undefined ? {} : { signal: reply.signal }),
+		};
 	};
 
 	/**

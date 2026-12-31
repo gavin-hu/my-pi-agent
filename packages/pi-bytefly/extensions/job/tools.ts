@@ -173,13 +173,22 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 								signal,
 							} satisfies JobDetails);
 						}
-						const job = await runtime.kill(call.id, signal);
-						if (!job) return refusal("kill", `no job "${call.id}".`);
-						return textResult(`Sent ${signal} to ${job.id} (${job.label}).`, {
+						const result = await runtime.kill(call.id, signal);
+						const job = result.job;
+						if (!result.signalled) {
+							return textResult(`${job.id} already ${job.status}; nothing to kill.`, {
+								action: "kill",
+								job: toRecord(job),
+								signalled: false,
+								signal,
+							} satisfies JobDetails);
+						}
+						const sent = result.signal ?? signal;
+						return textResult(`Sent ${sent} to ${job.id} (${job.label}).`, {
 							action: "kill",
 							job: toRecord(job),
 							signalled: true,
-							signal,
+							signal: sent,
 						} satisfies JobDetails);
 					}
 

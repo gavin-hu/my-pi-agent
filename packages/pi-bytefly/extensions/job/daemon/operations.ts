@@ -134,11 +134,14 @@ export function createOperations(options: OperationsOptions): Operations {
 			if (adopted.exit === null) {
 				return { ok: false, refusal: `job ${request.id} is not running in this daemon.` };
 			}
-			return { ok: true, result: { job: rowOf(adopted), signal: request.signal ?? "SIGTERM" } };
+			return { ok: true, result: { job: rowOf(adopted), signalled: false } };
 		}
 		const signal = request.signal ?? "SIGTERM";
-		processes.kill(request.id, signal);
-		return { ok: true, result: { job: rowOf(stored), signal } };
+		const signalled = processes.kill(request.id, signal);
+		return {
+			ok: true,
+			result: { job: rowOf(stored), signalled, ...(signalled ? { signal } : {}) },
+		};
 	};
 
 	/**
@@ -198,14 +201,21 @@ export function createOperations(options: OperationsOptions): Operations {
 					request,
 				);
 			case "send": {
+				const sessionId = conn.sessionId;
+				if (sessionId === null) return { ok: false, refusal: "send needs a session: subscribe first." };
+				const stored = await records.read(request.id);
+				if (stored === undefined) return { ok: false, refusal: `no job ${request.id} in this store.` };
+				if (stored.owner !== sessionId) {
+					return { ok: false, refusal: `job ${request.id} belongs to another session; claim it first.` };
+				}
 				const outcome = processes.send(request.id, request.input ?? "", {
 					newline: request.newline,
 					eof: request.eof,
 				});
 				if (!outcome.ok) return { ok: false, refusal: outcome.refusal };
-				const stored = await records.read(request.id);
-				if (stored === undefined) return { ok: false, refusal: `no job ${request.id} in this store.` };
-				return { ok: true, result: { job: rowOf(stored), sent: outcome.sent, closed: outcome.closed } };
+				const current = await records.read(request.id);
+				if (current === undefined) return { ok: false, refusal: `no job ${request.id} in this store.` };
+				return { ok: true, result: { job: rowOf(current), sent: outcome.sent, closed: outcome.closed } };
 			}
 			case "kill":
 				return killJob(request);
