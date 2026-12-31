@@ -92,6 +92,7 @@ export function registerCommands(pi: ExtensionAPI, runtime: MemoryRuntime): void
 				printListing(runtime, ctx);
 				return;
 			}
+			runtime.refresh();
 			await openPicker(pi, runtime, ctx);
 		},
 	});

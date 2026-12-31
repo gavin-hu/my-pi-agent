@@ -124,6 +124,7 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 			// The notes in hand before the action reads them: a tool call can arrive before the
 			// session's store read has landed, and an empty store would read as "no notes".
 			await runtime.ready();
+			runtime.refresh();
 			const args = params as MemoryArgs;
 			let action: MemoryDetails["action"];
 			let scope: MemoryScope;

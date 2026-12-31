@@ -51,9 +51,9 @@ export default function memory(pi: ExtensionAPI): void {
 	// through `ready`, so one turn no longer pays for a scan the session may never need.
 	pi.on("session_start", (_event, ctx) => {
 		runtime.setConfig(loadMemoryConfig(ctx.cwd));
-		// Started beside the read: a write waits for the label, and the label waits for one git
-		// call and one roster read, neither of which a session that only reads notes needs.
-		runtime.setActor(labelOfSession(pi, ctx));
+		// Resolved on the first write: the label waits for one git call and one roster read,
+		// neither of which a session that only reads notes ever needs.
+		runtime.setActor(() => labelOfSession(pi, ctx));
 		runtime.load(ctx.cwd, ctx.isProjectTrusted()).then(
 			(warning) => {
 				if (warning && ctx.hasUI) ctx.ui.notify(plainDoor(`memory: ${warning}`), "warning");
@@ -71,6 +71,7 @@ export default function memory(pi: ExtensionAPI): void {
 		await runtime.ready();
 		const config = runtime.config();
 		if (!config.inject) return undefined;
+		runtime.refresh();
 		const body = buildInjection(runtime.entries(), {
 			maxBytes: config.maxInjectBytes,
 			now: runtime.now(),
