@@ -52,6 +52,13 @@ interface AddResult {
 	superseded?: SupersededNote;
 	note?: MemoryNote;
 }
+
+/** What an `update` did: whether it wrote, the note, or the label of the unchanged note. */
+export interface UpdateResult {
+	changed: boolean;
+	note?: MemoryNote;
+	existing?: string;
+}
 /** What a write carries besides the note: the belief it names, and how long a `status` lives. */
 export interface WriteInput {
 	text: string;
@@ -93,7 +100,7 @@ export interface MemoryRuntime {
 	 * unresolved or failing one writes an unattributed note rather than inventing a name.
 	 */
 	setActor(actor: () => Promise<string | undefined> | string | undefined): void;
-	update(scope: MemoryScope, from: string, patch: UpdatePatch): Promise<MemoryNote | undefined>;
+	update(scope: MemoryScope, from: string, patch: UpdatePatch): Promise<UpdateResult>;
 	forget(scope: MemoryScope, entry: string): Promise<boolean>;
 	clear(scope: MemoryScope): Promise<boolean>;
 	/** Merge two notes in `scope` into one, in a single write. */
@@ -166,13 +173,6 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 		const by = sanitizeLine((await resolveActor()) ?? "");
 		const at = new Date(now()).toISOString();
 		return by === "" ? { at } : { by, at };
-	};
-
-	/** The instant a `status` written under this call stops being recalled. */
-	const expiresFor = (kind: MemoryKind | undefined, at: string, ttlDays: number | undefined): string | undefined => {
-		if (kind !== "status") return undefined;
-		const days = ttlDays ?? config.statusTtlDays;
-		return new Date(Date.parse(at) + days * 86_400_000).toISOString();
 	};
 
 	const stampOf = (scope: MemoryScope): FileStamp | undefined => {
@@ -338,14 +338,13 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 		async add(scope, input) {
 			requireTrusted(scope);
 			const written = await stamp();
-			const at = written.at;
 			const note: AddInput = {
 				text: input.text,
 				...(input.key === undefined ? {} : { key: input.key }),
 				...(input.kind === undefined ? {} : { kind: input.kind }),
+				...(input.ttlDays === undefined ? {} : { ttlDays: input.ttlDays }),
+				statusTtlDays: config.statusTtlDays,
 			};
-			const expires = expiresFor(input.kind ?? "fact", at, input.ttlDays);
-			if (expires !== undefined) note.expires = expires;
 			const result = await appendMemoryNote(pathFor(scope), note, written);
 			commit(scope, result.entries);
 			beliefs.markWritten(entries.project, scope, result.note);
@@ -360,21 +359,26 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 		async update(scope, from, patch) {
 			requireTrusted(scope);
 			const written = await stamp();
-			const at = written.at;
-			const existing = entries[scope].find((note) => note.key === from || note.id === from || note.text === from);
-			const kind = patch.kind ?? existing?.kind;
-			const expires = expiresFor(kind, at, patch.ttlDays);
 			const result = await mutateMemoryFile(pathFor(scope), (content) =>
 				applyUpdate(
 					content,
 					from,
-					{ to: patch.to, ...(kind === undefined ? {} : { kind }), ...(expires === undefined ? {} : { expires }) },
+					{
+						to: patch.to,
+						...(patch.kind === undefined ? {} : { kind: patch.kind }),
+						...(patch.ttlDays === undefined ? {} : { ttlDays: patch.ttlDays }),
+						statusTtlDays: config.statusTtlDays,
+					},
 					written,
 				),
 			);
 			commit(scope, result.entries);
 			if (result.changed) beliefs.markWritten(entries.project, scope, result.note);
-			return result.changed ? result.note : undefined;
+			return {
+				changed: result.changed,
+				...(result.note === undefined ? {} : { note: result.note }),
+				...(result.existing === undefined ? {} : { existing: result.existing }),
+			};
 		},
 		async clear(scope) {
 			requireTrusted(scope);

@@ -212,18 +212,22 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 					const kind = normalizeKind(args.kind);
 					const ttlDays = normalizeTtl(args.ttl);
 					const notes = runtime.entries();
-					// Equal text says nothing about the store, so the read decides: "already set"
-					// is only true for a note this scope holds, and the store may hold it in the
-					// other scope or lack it entirely.
-					if (text === to && findNote(notes[scope], text) !== undefined) {
-						return await memoryResult({ action, scope, ...rows(runtime), changed: false, entry: text, to });
+					const target = findNote(notes[scope], text);
+					if (ttlDays !== undefined && (kind ?? target?.kind ?? "fact") !== "status") {
+						return await memoryResult(
+							{ action, scope, ...rows(runtime), changed: false, entry: text, to },
+							'ttl applies only to a "status" note; name both, or neither.',
+						);
 					}
-					const note = await runtime.update(scope, text, {
+					const result = await runtime.update(scope, text, {
 						to,
 						...(kind === undefined ? {} : { kind }),
 						...(ttlDays === undefined ? {} : { ttlDays }),
 					});
-					if (note === undefined) {
+					if (!result.changed) {
+						if (result.existing !== undefined) {
+							return await memoryResult({ action, scope, ...rows(runtime), changed: false, entry: text, to });
+						}
 						// `update` refuses an untrusted project before it writes, so a miss that
 						// reaches here is real: name the other scope when that is why it missed.
 						const other: MemoryScope = scope === "project" ? "global" : "project";
@@ -241,7 +245,7 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 						changed: true,
 						entry: text,
 						to,
-						...wrote(note),
+						...wrote(result.note),
 					});
 				}
 				const changed = await runtime.forget(scope, text);

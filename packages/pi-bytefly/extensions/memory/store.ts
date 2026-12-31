@@ -21,9 +21,11 @@ import {
 } from "@earendil-works/pi-coding-agent";
 import { ensurePrivateDir, FILE_MODE, tightenMode, writeTextAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
+import { DEFAULT_MEMORY_CONFIG } from "./config.ts";
 import { bytes } from "./format.ts";
 import {
 	duplicateKey,
+	expiresAt,
 	findNote,
 	idsOf,
 	isNoteLine,
@@ -156,19 +158,41 @@ export interface FileChange {
 	appended?: string;
 }
 
-/** What `add` writes: the value, and the belief it is the current value of. */
+/** What `add` writes: the value, the belief it names, and how long a status lives. */
 export interface AddInput {
 	text: string;
 	key?: string;
 	kind?: MemoryKind;
-	expires?: string;
+	ttlDays?: number;
+	statusTtlDays?: number;
 }
 
 /** What `update` writes: the new value, and any field the caller moves with it. */
 export interface UpdateInput {
 	to: string;
 	kind?: MemoryKind;
-	expires?: string;
+	ttlDays?: number;
+	statusTtlDays?: number;
+}
+
+/**
+ * The expiry a write gives a note, decided in one place from the kind and the fresh record.
+ *
+ * A status becoming a status (or a new status) takes its ttl, else the configured default. A
+ * status that stays a status keeps its existing expiry unless the caller named a ttl; a note
+ * that leaves status drops one. No assertion moment means no new expiry can be minted.
+ */
+function expiryFor(
+	target: MemoryNote | undefined,
+	kind: MemoryKind,
+	at: string | undefined,
+	ttlDays: number | undefined,
+	statusTtlDays: number,
+): string | undefined {
+	if (kind !== "status") return undefined;
+	if (target?.kind === "status" && ttlDays === undefined) return target.expires;
+	if (at === undefined) return target?.kind === "status" ? target.expires : undefined;
+	return expiresAt(at, ttlDays ?? statusTtlDays);
 }
 
 function endWithNewline(text: string): string {
@@ -251,9 +275,17 @@ export function applyAdd(content: string, input: AddInput, stamp: NoteStamp = {}
 	if (found !== undefined) return { content, changed: false, existing: noteLabel(found) };
 	const near = notes.find((note) => duplicateKey(note.text) === duplicateKey(input.text));
 	if (near !== undefined) return { content, changed: false, existing: noteLabel(near) };
-	const note: MemoryNote = { text: input.text, id: mintId(idsOf(notes)), kind: input.kind ?? "fact" };
+	const kind = input.kind ?? "fact";
+	const note: MemoryNote = { text: input.text, id: mintId(idsOf(notes)), kind };
 	if (input.key !== undefined) note.key = input.key;
-	if (input.expires !== undefined) note.expires = input.expires;
+	const expires = expiryFor(
+		undefined,
+		kind,
+		stamp.at,
+		input.ttlDays,
+		input.statusTtlDays ?? DEFAULT_MEMORY_CONFIG.statusTtlDays,
+	);
+	if (expires !== undefined) note.expires = expires;
 	if (stamp.by !== undefined) note.by = stamp.by;
 	if (stamp.at !== undefined) note.at = stamp.at;
 	const trimmed = content.replace(/\s+$/, "");
@@ -273,8 +305,14 @@ function supersede(
 	input: AddInput,
 	stamp: NoteStamp,
 ): FileChange {
-	const kind = input.kind ?? live.kind;
-	const expires = kind === "status" ? (input.expires ?? live.expires) : undefined;
+	const kind = input.kind ?? live.kind ?? "fact";
+	const expires = expiryFor(
+		live,
+		kind,
+		stamp.at,
+		input.ttlDays,
+		input.statusTtlDays ?? DEFAULT_MEMORY_CONFIG.statusTtlDays,
+	);
 	const note: MemoryNote = { ...live, text: input.text, kind };
 	if (expires === undefined) delete note.expires;
 	else note.expires = expires;
@@ -326,8 +364,14 @@ export function applyUpdate(content: string, from: string, input: UpdateInput, s
 		from,
 	);
 	if (target === undefined) return { content, changed: false };
-	const kind = input.kind ?? target.kind;
-	const expires = kind === "status" ? (input.expires ?? target.expires) : undefined;
+	const kind = input.kind ?? target.kind ?? "fact";
+	const expires = expiryFor(
+		target,
+		kind,
+		stamp.at,
+		input.ttlDays,
+		input.statusTtlDays ?? DEFAULT_MEMORY_CONFIG.statusTtlDays,
+	);
 	const note: MemoryNote = { ...target, text: input.to, kind };
 	if (expires === undefined) delete note.expires;
 	else note.expires = expires;
