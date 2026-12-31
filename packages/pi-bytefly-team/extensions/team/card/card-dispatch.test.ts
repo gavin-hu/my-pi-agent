@@ -202,6 +202,61 @@ describe("runCard", () => {
 		expect((result.details as { cards?: Array<{ id: string }> }).cards?.map((card) => card.id)).toEqual(["1"]);
 	});
 
+	test("the holder runs verify for its own card and presents that run", async () => {
+		const { dir, store } = scratch();
+		const author = { id: "s-core", label: "api-core" };
+		await store.create({ title: "One", paths: [] }, author, NOW);
+		const apply = async (
+			op: Parameters<typeof store.mutate>[1],
+			at: number,
+			actor: Parameters<typeof store.mutate>[2] = author,
+		) => {
+			const written = await store.mutate("1", op, actor, at);
+			if (!written.ok) throw new Error(written.error);
+		};
+		await apply({ kind: "claim" }, NOW + 1);
+		await apply(
+			{
+				kind: "contract",
+				artifact: { record: "plan.md" },
+				goal: "g",
+				acceptance: "a",
+				scopeOut: "s",
+				verify: "bun run check",
+			},
+			NOW + 2,
+		);
+		await apply({ kind: "present", sign: "approve", artifact: { record: "plan.md" } }, NOW + 3);
+		await apply({ kind: "approve", artifact: { record: "plan.md" } }, NOW + 4, personActor());
+		let runs = 0;
+		const runtime = runtimeFor(store, dir);
+		const deps = seams({
+			verify: async () => {
+				runs++;
+				return { exit: 0, output: "", killed: false };
+			},
+		});
+		const verified = await runCard({
+			pi: piStub(),
+			runtime,
+			ctx: ctxStub(dir),
+			deps,
+			args: { action: "verify", id: "1" } as never,
+		});
+		expect(failed(verified)).toBe(false);
+		expect(textOf(verified)).toContain("Verified #1");
+		expect(runs).toBe(1);
+		const presented = await runCard({
+			pi: piStub(),
+			runtime,
+			ctx: ctxStub(dir),
+			deps,
+			args: { action: "present", id: "1" } as never,
+		});
+		expect(failed(presented)).toBe(false);
+		expect(runs).toBe(1);
+	});
+
 	test("a member reviewer runs and records its own verification", async () => {
 		const { dir, store } = scratch();
 		const author = { id: "s-core", label: "api-core" };

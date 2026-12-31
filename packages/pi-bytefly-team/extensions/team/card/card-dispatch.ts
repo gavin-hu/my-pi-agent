@@ -16,7 +16,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { cardArg, cardRef, type Card } from "../board/card.ts";
+import { cardArg, cardRef, type Card, holds } from "../board/card.ts";
 import { signNext } from "../board/contract.ts";
 import { penHand, signMark } from "../board/sign.ts";
 import { parkEscalation } from "../escalation/ledger.ts";
@@ -586,7 +586,10 @@ async function verifyCard(call: CardCall, raw: string, args: CardArgs): Promise<
 	if (card.contract?.verify === undefined) {
 		return refusal(call.action, call.me, `${cardRef(card.id)} has no contract verify command to run.`, card);
 	}
-	const evidence = await call.verifiedFor(call.store, raw, args.root, "reviewer");
+	// The holder or the seat verifies the run it presents; a peer runs its own as the
+	// independent reviewer, whose gate is the review's and whose evidence is its own.
+	const mode = holds(card, call.me) || call.me.seat !== undefined ? "present" : "reviewer";
+	const evidence = await call.verifiedFor(call.store, raw, args.root, mode);
 	if (evidence === undefined) {
 		return refusal(call.action, call.me, `${cardRef(card.id)} has no contract verify command to run.`, card);
 	}
