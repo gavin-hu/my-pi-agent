@@ -11,6 +11,7 @@ import { join } from "node:path";
 import {
 	DAEMON_PID_NAME,
 	DAEMON_SOCKET_NAME,
+	isLegacyRegistryFile,
 	jobdPidPath,
 	jobdSocketPath,
 	sessionHash,
@@ -45,6 +46,14 @@ describe("job store paths", () => {
 		expect(pipe).toBe(`\\\\.\\pipe\\pi-jobs-${sessionHash(store)}`);
 		expect(pipe).toMatch(/^\\\\\.\\pipe\\pi-jobs-[0-9a-f]{16}$/);
 		expect(jobdSocketPath(store, "linux")).not.toBe(pipe);
+	});
+
+	test("recognises only the legacy registry files", () => {
+		expect(isLegacyRegistryFile("registry.json")).toBe(true);
+		expect(isLegacyRegistryFile("registry-abc123.json")).toBe(true);
+		expect(isLegacyRegistryFile("registry-abc123.imported")).toBe(false);
+		expect(isLegacyRegistryFile("registry.json.tmp")).toBe(false);
+		expect(isLegacyRegistryFile("meta.json")).toBe(false);
 	});
 
 	test("names the pid, session marker and status files", () => {

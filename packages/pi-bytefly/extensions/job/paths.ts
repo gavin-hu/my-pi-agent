@@ -16,6 +16,14 @@ export const SOCKET_PATH_LIMIT = 100;
 /** The daemon's address beside a store that fits one. */
 export const DAEMON_SOCKET_NAME = "jobd.sock";
 
+/** The shared registry file the legacy job store wrote before directories per job. */
+export const LEGACY_REGISTRY_FILE = "registry.json";
+
+/** Whether a file name is a registry-era job store document the one-shot import takes across. */
+export function isLegacyRegistryFile(name: string): boolean {
+	return name === LEGACY_REGISTRY_FILE || /^registry-.+\.json$/.test(name);
+}
+
 /** The daemon's record of itself: its pid, the version it speaks, and the address it took. */
 export const DAEMON_PID_NAME = "jobd.pid";
 
