@@ -185,7 +185,8 @@ function staticClosureOf(entry: string, packs: readonly Pack[]): string[] {
  * replaced the per-extension OS branches and is reached through `host/files.ts`. Raised by five
  * for `file-read` when the schema took the shared `tool-schema.ts`, the extraction moved to
  * `extract/worker-client.ts` over `host/budget.ts` and its `host/timer.ts`, and the XLSX
- * formatter split into `extract/xlsx-format.ts`.
+ * formatter split into `extract/xlsx-format.ts`. Raised by one for `memory` when recall planning
+ * moved out of `format.ts` into `recall.ts`.
  */
 const BASELINE: Readonly<Record<string, number>> = {
 	"packages/pi-bytefly-code/extensions/codebase/index.ts": 40,
@@ -201,7 +202,8 @@ const BASELINE: Readonly<Record<string, number>> = {
 	"packages/pi-bytefly/extensions/git/index.ts": 88,
 	"packages/pi-bytefly/extensions/goal/index.ts": 26,
 	"packages/pi-bytefly/extensions/job/index.ts": 42,
-	"packages/pi-bytefly/extensions/memory/index.ts": 30,
+	// memory: +1 for recall.ts, the pure injection planning split out of format.ts.
+	"packages/pi-bytefly/extensions/memory/index.ts": 31,
 	"packages/pi-bytefly/extensions/pending/index.ts": 15,
 	"packages/pi-bytefly/extensions/plan/index.ts": 83,
 	"packages/pi-bytefly/extensions/question/index.ts": 19,

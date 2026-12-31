@@ -22,8 +22,7 @@
 import type { EmptyState } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
 import type { ScreenHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
 import { type PlaceTable, placeEmpty, type TabPlace, tabPlaces } from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
-import type { MemoryEntries } from "../format.ts";
-import type { MemoryScope } from "../types.ts";
+import type { MemoryEntries, MemoryScope } from "../types.ts";
 
 /** The scopes, in the order a reader asks for them: everything, then one store at a time. */
 export type MemoryTab = "all" | "project" | "global";

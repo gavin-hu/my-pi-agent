@@ -21,9 +21,11 @@ import {
 } from "@earendil-works/pi-coding-agent";
 import { ensurePrivateDir, FILE_MODE, tightenMode, writeTextAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
-import { bytes } from "./format.ts";
+import { DEFAULT_MEMORY_CONFIG } from "./config.ts";
 import {
+	bytes,
 	duplicateKey,
+	expiresAt,
 	findNote,
 	idsOf,
 	isNoteLine,
@@ -156,19 +158,41 @@ export interface FileChange {
 	appended?: string;
 }
 
-/** What `add` writes: the value, and the belief it is the current value of. */
+/** What `add` writes: the value, the belief it names, and how long a status lives. */
 export interface AddInput {
 	text: string;
 	key?: string;
 	kind?: MemoryKind;
-	expires?: string;
+	ttlDays?: number;
+	statusTtlDays?: number;
 }
 
 /** What `update` writes: the new value, and any field the caller moves with it. */
 export interface UpdateInput {
 	to: string;
 	kind?: MemoryKind;
-	expires?: string;
+	ttlDays?: number;
+	statusTtlDays?: number;
+}
+
+/**
+ * The expiry a write gives a note, decided in one place from the kind and the fresh record.
+ *
+ * A status becoming a status (or a new status) takes its ttl, else the configured default. A
+ * status that stays a status keeps its existing expiry unless the caller named a ttl; a note
+ * that leaves status drops one. No assertion moment means no new expiry can be minted.
+ */
+function expiryFor(
+	target: MemoryNote | undefined,
+	kind: MemoryKind,
+	at: string | undefined,
+	ttlDays: number | undefined,
+	statusTtlDays: number,
+): string | undefined {
+	if (kind !== "status") return undefined;
+	if (target?.kind === "status" && ttlDays === undefined) return target.expires;
+	if (at === undefined) return target?.kind === "status" ? target.expires : undefined;
+	return expiresAt(at, ttlDays ?? statusTtlDays);
 }
 
 function endWithNewline(text: string): string {
@@ -251,9 +275,17 @@ export function applyAdd(content: string, input: AddInput, stamp: NoteStamp = {}
 	if (found !== undefined) return { content, changed: false, existing: noteLabel(found) };
 	const near = notes.find((note) => duplicateKey(note.text) === duplicateKey(input.text));
 	if (near !== undefined) return { content, changed: false, existing: noteLabel(near) };
-	const note: MemoryNote = { text: input.text, id: mintId(idsOf(notes)), kind: input.kind ?? "fact" };
+	const kind = input.kind ?? "fact";
+	const note: MemoryNote = { text: input.text, id: mintId(idsOf(notes)), kind };
 	if (input.key !== undefined) note.key = input.key;
-	if (input.expires !== undefined) note.expires = input.expires;
+	const expires = expiryFor(
+		undefined,
+		kind,
+		stamp.at,
+		input.ttlDays,
+		input.statusTtlDays ?? DEFAULT_MEMORY_CONFIG.statusTtlDays,
+	);
+	if (expires !== undefined) note.expires = expires;
 	if (stamp.by !== undefined) note.by = stamp.by;
 	if (stamp.at !== undefined) note.at = stamp.at;
 	const trimmed = content.replace(/\s+$/, "");
@@ -273,8 +305,14 @@ function supersede(
 	input: AddInput,
 	stamp: NoteStamp,
 ): FileChange {
-	const kind = input.kind ?? live.kind;
-	const expires = kind === "status" ? (input.expires ?? live.expires) : undefined;
+	const kind = input.kind ?? live.kind ?? "fact";
+	const expires = expiryFor(
+		live,
+		kind,
+		stamp.at,
+		input.ttlDays,
+		input.statusTtlDays ?? DEFAULT_MEMORY_CONFIG.statusTtlDays,
+	);
 	const note: MemoryNote = { ...live, text: input.text, kind };
 	if (expires === undefined) delete note.expires;
 	else note.expires = expires;
@@ -326,8 +364,14 @@ export function applyUpdate(content: string, from: string, input: UpdateInput, s
 		from,
 	);
 	if (target === undefined) return { content, changed: false };
-	const kind = input.kind ?? target.kind;
-	const expires = kind === "status" ? (input.expires ?? target.expires) : undefined;
+	const kind = input.kind ?? target.kind ?? "fact";
+	const expires = expiryFor(
+		target,
+		kind,
+		stamp.at,
+		input.ttlDays,
+		input.statusTtlDays ?? DEFAULT_MEMORY_CONFIG.statusTtlDays,
+	);
 	const note: MemoryNote = { ...target, text: input.to, kind };
 	if (expires === undefined) delete note.expires;
 	else note.expires = expires;
@@ -361,7 +405,9 @@ export function applyMerge(
 	const notes = places.map((place) => place.note);
 	const head = findNote(notes, first);
 	const tail = findNote(notes, second);
-	if (head === undefined || tail === undefined) return { content, changed: false };
+	// Two names for one note are not two notes: removing the tail after replacing the head
+	// would delete the only line the write was supposed to keep.
+	if (head === undefined || tail === undefined || head === tail) return { content, changed: false };
 	const note: MemoryNote = { ...head, text: merged };
 	if (stamp.by !== undefined) note.by = stamp.by;
 	if (stamp.at !== undefined) note.at = stamp.at;
@@ -375,7 +421,11 @@ export function applyMerge(
 	return { content: joined.endsWith("\n") ? joined : `${joined}\n`, changed: true, note };
 }
 
-/** Remove every note, keeping the header and any prose; a heading it emptied goes too. */
+/**
+ * Remove every note bullet, keeping the header and any non-bullet prose; a heading whose body
+ * went with its notes goes too. A bullet line is a record by the store's grammar, so a prose
+ * bullet list is not a separate kind of prose.
+ */
 export function applyClear(content: string): FileChange {
 	const lines = content.split(/\r?\n/);
 	const kept = lines.filter((line) => !isNoteLine(line));
@@ -402,8 +452,30 @@ export interface MutationResult {
 function overCapError(path: string, after: number): Error {
 	return new Error(
 		`The store would reach ${after} bytes, past the ${MAX_STORE_BYTES}-byte cap: ${path}. ` +
-			"Prune it first — `clear`, a `forget`, or a shorter `write` still lands.",
+			"Prune it first — `clear`, a `forget`, or a hand edit still lands.",
 	);
+}
+
+function entriesOf(content: string): MemoryNote[] {
+	return parseNoteLines(content).map((entry) => entry.note);
+}
+
+function mutationResult(entries: MemoryNote[], result: FileChange): MutationResult {
+	return {
+		entries,
+		changed: result.changed,
+		...(result.existing === undefined ? {} : { existing: result.existing }),
+		...(result.superseded === undefined ? {} : { superseded: result.superseded }),
+		...(result.note === undefined ? {} : { note: result.note }),
+	};
+}
+
+/** Read a store and refuse a version newer than this build before anything touches it. */
+function readCheckedFile(path: string): string {
+	const content = readMemoryFile(path);
+	const version = readVersion(content);
+	if (version > WRITE_VERSION) throw newerStoreError(version, path);
+	return content;
 }
 
 /**
@@ -421,36 +493,25 @@ function overCapError(path: string, after: number): Error {
  */
 export async function appendMemoryNote(path: string, input: AddInput, stamp: NoteStamp = {}): Promise<MutationResult> {
 	return withFileMutationQueue(path, async () => {
-		const content = readMemoryFile(path);
-		const version = readVersion(content);
-		if (version > WRITE_VERSION) throw newerStoreError(version, path);
+		const content = readCheckedFile(path);
 		const planned = applyAdd(content, input, stamp);
-		// The view is the file, not our read plus our line: a peer that appended between the two
-		// is in the store and belongs in this session's list. A peer that lands after this read
-		// is the window every `commit` already carries, whose stamp is taken from the file too.
-		const view = () => parseNoteLines(readMemoryFile(path)).map((entry) => entry.note);
-		const answer = (): MutationResult => ({
-			entries: view(),
-			changed: planned.changed,
-			...(planned.existing === undefined ? {} : { existing: planned.existing }),
-			...(planned.superseded === undefined ? {} : { superseded: planned.superseded }),
-			...(planned.note === undefined ? {} : { note: planned.note }),
-		});
-		if (!planned.changed) return answer();
+		if (!planned.changed) return mutationResult(entriesOf(content), planned);
 		const appended = planned.appended;
 		if (appended === undefined) {
 			const after = bytes(planned.content);
 			if (after > MAX_STORE_BYTES) throw overCapError(path, after);
 			writeTextAtomic(path, upgradedHeader(planned.content), { mode: FILE_MODE });
-			return answer();
+		} else {
+			// What lands, not what a rewrite would have collapsed: trailing blank lines stay.
+			const after = bytes(content) + bytes(appended);
+			if (after > MAX_STORE_BYTES) throw overCapError(path, after);
+			ensurePrivateDir(dirname(path));
+			appendFileSync(path, appended, { encoding: "utf-8", mode: FILE_MODE });
+			tightenMode(path);
 		}
-		// What lands, not what a rewrite would have collapsed: trailing blank lines stay.
-		const after = bytes(content) + bytes(appended);
-		if (after > MAX_STORE_BYTES) throw overCapError(path, after);
-		ensurePrivateDir(dirname(path));
-		appendFileSync(path, appended, { encoding: "utf-8", mode: FILE_MODE });
-		tightenMode(path);
-		return answer();
+		// The view is the file, not our read plus our line: a peer that appended between the two
+		// is in the store and belongs in this session's list.
+		return mutationResult(entriesOf(readMemoryFile(path)), planned);
 	});
 }
 
@@ -471,23 +532,18 @@ export async function mutateMemoryFile(
 	transform: (content: string) => FileChange,
 ): Promise<MutationResult> {
 	return withFileMutationQueue(path, async () => {
-		const content = readMemoryFile(path);
-		const version = readVersion(content);
-		if (version > WRITE_VERSION) throw newerStoreError(version, path);
+		const content = readCheckedFile(path);
 		const result = transform(content);
-		if (result.changed) {
-			const before = bytes(content);
-			const next = upgradedHeader(result.content);
-			const after = bytes(next);
-			if (after > MAX_STORE_BYTES && after >= before) throw overCapError(path, after);
-			writeTextAtomic(path, next, { mode: FILE_MODE });
-		} else tightenMode(path);
-		return {
-			entries: parseNoteLines(result.content).map((entry) => entry.note),
-			changed: result.changed,
-			...(result.existing === undefined ? {} : { existing: result.existing }),
-			...(result.superseded === undefined ? {} : { superseded: result.superseded }),
-			...(result.note === undefined ? {} : { note: result.note }),
-		};
+		if (!result.changed) {
+			tightenMode(path);
+			return mutationResult(entriesOf(result.content), result);
+		}
+		const before = bytes(content);
+		const next = upgradedHeader(result.content);
+		const after = bytes(next);
+		if (after > MAX_STORE_BYTES && after >= before) throw overCapError(path, after);
+		writeTextAtomic(path, next, { mode: FILE_MODE });
+		// Both mutation paths return the post-write file view, so a peer append is visible here too.
+		return mutationResult(entriesOf(readMemoryFile(path)), result);
 	});
 }
