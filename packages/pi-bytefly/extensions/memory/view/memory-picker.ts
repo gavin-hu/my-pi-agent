@@ -22,7 +22,6 @@ import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
 import { type DetailContents, DockListScreen } from "@gavin-hu/pi-bytefly/lib/surface/tui/dock-screen.ts";
 import { screenHint, type ScreenHint, type ViewportRowsSource } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
-import { placeScreen } from "@gavin-hu/pi-bytefly/lib/surface/tui/screen.ts";
 import { clip } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import { listRow, type EmptyState } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
 import { placeLabel, stepPlace, TAB_HINT, type TabPlace } from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
@@ -33,7 +32,7 @@ import { mutationNotice, scopeLabel } from "../format.ts";
 import { daysUntil, isExpired, kindOf } from "../record.ts";
 import { MAX_ENTRY_CHARS } from "../schema.ts";
 import { noteLabel } from "../types.ts";
-import type { MemoryEntries, MemoryScope } from "../types.ts";
+import type { MemoryEntries, MemoryNote, MemoryScope } from "../types.ts";
 import { type MemoryTab, memoryPlaces, tabEmpty, tabsFor, untrustedAttention, writeScope } from "./tabs.ts";
 
 /** The live store and the mutations the picker drives. */
@@ -44,28 +43,19 @@ export interface MemoryPickerCallbacks {
 	trusted(): boolean;
 	/** The moment a status's remaining days are counted from; absent reads the wall clock. */
 	now?(): number;
-	add(scope: MemoryScope, text: string): Promise<{ changed: boolean; existing?: string }>;
-	update(scope: MemoryScope, from: string, to: string): Promise<boolean>;
+	add(scope: MemoryScope, text: string): Promise<{ changed: boolean; existing?: string; note?: MemoryNote }>;
+	update(
+		scope: MemoryScope,
+		from: string,
+		to: string,
+	): Promise<{ changed: boolean; existing?: string; note?: MemoryNote }>;
 	forget(scope: MemoryScope, entry: string): Promise<boolean>;
 	/** Empty one store; returns whether it held anything to remove. */
 	clear(scope: MemoryScope): Promise<boolean>;
 }
 
 /** One note in the flat, filtered list. */
-interface Note {
-	scope: MemoryScope;
-	text: string;
-	/** Six lower-case hex, minted on first write; absent on a line nothing has rewritten. */
-	id?: string;
-	/** The belief this note is the live value of; absent on a loose note. */
-	key?: string;
-	/** Where recall puts it. */
-	kind?: "policy" | "fact" | "status";
-	/** When a `status` stops being recalled. */
-	expires?: string;
-	/** The session label that wrote it, when the store records one. */
-	by?: string;
-}
+type Note = MemoryNote & { scope: MemoryScope };
 
 /** Identity of a note: its handle when it has one, else its scope and exact text. */
 function noteKey(note: Note): string {
@@ -122,23 +112,13 @@ export class MemoryPickerComponent extends DockListScreen<Note> {
 				: [this.tab];
 		const notes: Note[] = [];
 		for (const scope of scopes) {
-			for (const note of entries[scope]) {
-				notes.push({
-					scope,
-					text: note.text,
-					...(note.id === undefined ? {} : { id: note.id }),
-					...(note.key === undefined ? {} : { key: note.key }),
-					...(note.kind === undefined ? {} : { kind: note.kind }),
-					...(note.expires === undefined ? {} : { expires: note.expires }),
-					...(note.by === undefined ? {} : { by: note.by }),
-				});
-			}
+			for (const note of entries[scope]) notes.push({ ...note, scope });
 		}
 		return notes;
 	}
 
 	/** Put the cursor back on a note the store still holds, after a write moved the list. */
-	private refocus(note: Note | undefined): void {
+	protected refocus(note: Note | undefined): void {
 		if (note === undefined) return;
 		this.cursor.id = noteKey(note);
 		this.resort();
@@ -271,7 +251,7 @@ export class MemoryPickerComponent extends DockListScreen<Note> {
 		const summary = this.editing === undefined ? `New ${scope} note` : "Editing the focused note";
 		const body: string[] = [];
 		for (const line of this.field.openEditor?.render(Math.max(1, w - 2)) ?? []) body.push(`${pad}${line}`);
-		return placeScreen(
+		return this.draw(
 			{
 				title: `Memory · ${verb} ${scope}`,
 				summaryLine: clip(`  ${paint(this.theme, "meta", summary)}`, w),
@@ -279,7 +259,8 @@ export class MemoryPickerComponent extends DockListScreen<Note> {
 				hint: screenHint(this.theme, w, ["Enter save", "Esc cancel"]),
 			},
 			{ theme: this.theme, width: w, height: this.options.viewportRowsSource },
-		).lines;
+			() => 0,
+		);
 	}
 
 	private startEdit(note: Note | undefined): void {
@@ -332,19 +313,25 @@ export class MemoryPickerComponent extends DockListScreen<Note> {
 					this.notify("Unchanged.");
 					return;
 				}
-				const changed = await this.callbacks.update(scope, selectorOf(editing), text);
-				this.notify(mutationNotice("update", changed, scope));
-				if (changed) this.refocus({ scope, text });
+				const result = await this.callbacks.update(scope, selectorOf(editing), text);
+				this.notify(mutationNotice("update", result.changed, scope));
+				if (result.changed) this.refocus(this.writtenNote(scope, result.note, text));
 				return;
 			}
 			const result = await this.callbacks.add(scope, text);
 			if (result.changed) {
 				this.notify(`Added ${scopeLabel(scope)} note.`);
-				this.refocus({ scope, text });
+				this.refocus(this.writtenNote(scope, result.note, text));
 			} else {
 				this.notify(`Already remembered: ${result.existing ?? text}`);
 			}
 		});
+	}
+
+	/** The row a write created or changed, preserving its id and kind for the cursor anchor. */
+	private writtenNote(scope: MemoryScope, note: MemoryNote | undefined, text: string): Note | undefined {
+		if (note !== undefined) return { ...note, scope };
+		return this.notes().find((candidate) => candidate.scope === scope && candidate.text === text);
 	}
 
 	private forgetNote(note: Note): void {
@@ -396,7 +383,7 @@ export class MemoryPickerComponent extends DockListScreen<Note> {
 	}
 
 	/** The trailing cell: the kind, and for a status how many days recall has left, or that it has none. */
-	private kindCell(note: Note): string {
+	protected kindCell(note: Note): string {
 		const kind = kindOf(note);
 		if (kind !== "status") return kind;
 		const now = this.callbacks.now?.() ?? Date.now();
@@ -404,12 +391,13 @@ export class MemoryPickerComponent extends DockListScreen<Note> {
 		// and `x` informed rather than a guess at a negative day count.
 		if (isExpired(note, now)) return `${kind} expired`;
 		const days = daysUntil(note, now);
-		return days === undefined ? kind : `${kind} ${days}d`;
+		return days === undefined ? `${kind} no expiry` : `${kind} ${days}d`;
 	}
 
-	private confirmPrompt(note: Note): string {
+	protected confirmPrompt(note: Note): string {
 		const label = sanitizeLine(noteLabel(note));
-		const clipped = label.length > 40 ? `${label.slice(0, 39)}…` : label;
+		const glyphs = [...label];
+		const clipped = glyphs.length > 40 ? `${glyphs.slice(0, 39).join("")}…` : label;
 		return `Forget ${scopeLabel(note.scope)} note "${clipped}"? y/N`;
 	}
 
