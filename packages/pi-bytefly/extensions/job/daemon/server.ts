@@ -97,6 +97,7 @@ export function createDaemon(options: DaemonOptions): Daemon {
 		records,
 		processes,
 		connectionCount: () => connections.count,
+		leased: (sessionId) => connections.leased(sessionId),
 		rowOf,
 		announce: (job) => connections.announce(job),
 		onIdle: options.onIdle,

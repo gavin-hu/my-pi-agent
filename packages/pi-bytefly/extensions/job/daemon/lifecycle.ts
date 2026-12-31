@@ -20,6 +20,8 @@ export interface LifecycleOptions {
 	records: JobRecords;
 	processes: Processes;
 	connectionCount(): number;
+	/** Whether a connection still holds this session's lease, so closing one socket does not release it. */
+	leased(sessionId: string): boolean;
 	rowOf: RowReader;
 	announce(job: JobRecord): void;
 	onIdle?: () => void;
@@ -120,6 +122,12 @@ export function createLifecycle(options: LifecycleOptions): Lifecycle {
 		cancelIdle,
 		async release(sessionId: string | null): Promise<void> {
 			if (sessionId === null) {
+				scheduleIdle();
+				return;
+			}
+			// A reload opens its replacement connection before the old socket closes: a lease still
+			// held for this session is the session still here, so its jobs are not released.
+			if (options.leased(sessionId)) {
 				scheduleIdle();
 				return;
 			}
