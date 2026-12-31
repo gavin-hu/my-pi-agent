@@ -21,7 +21,7 @@ export interface ClaimDeps {
 	/** Whether a connection here holds this session's lease. */
 	leased(sessionId: string): boolean;
 	/** One stored job as the wire row a client reads. */
-	rowOf(stored: StoredJob): JobRecord;
+	rowOf(stored: StoredJob): Promise<JobRecord>;
 }
 
 /** What one claim answered: the row it moved, or the sentence saying why not. */
@@ -51,5 +51,5 @@ export async function claimJob(deps: ClaimDeps, sessionId: string | null, id: st
 	if (stored.exit !== null) await deps.records.markReported(id, sessionId);
 	const claimed = await deps.records.read(id);
 	if (claimed === undefined) return { ok: false, refusal: `no job ${id} in this store.` };
-	return { ok: true, result: { job: deps.rowOf(claimed) } };
+	return { ok: true, result: { job: await deps.rowOf(claimed) } };
 }

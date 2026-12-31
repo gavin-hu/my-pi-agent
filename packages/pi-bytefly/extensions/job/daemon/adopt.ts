@@ -94,10 +94,10 @@ export async function adoptStored(
 	options: AdoptOptions,
 	records: JobRecords,
 	stored: StoredJob,
-	settled?: (job: StoredJob) => void,
+	settled?: (job: StoredJob) => void | Promise<void>,
 ): Promise<StoredJob> {
 	const adopted = await adoptRow(records, stored, adoptRule(options));
-	if (adopted.exit !== null) settled?.(adopted);
+	if (adopted.exit !== null) await settled?.(adopted);
 	return adopted;
 }
 
@@ -105,7 +105,7 @@ export async function adoptStored(
 export function adoptHandler(
 	options: () => AdoptOptions,
 	records: JobRecords,
-	settled: (job: StoredJob) => void,
+	settled: (job: StoredJob) => void | Promise<void>,
 ): (stored: StoredJob) => Promise<StoredJob> {
 	return (stored) => adoptStored(options(), records, stored, settled);
 }
@@ -139,7 +139,7 @@ export interface SettleSeams {
 	/** Whether a live child is held here, whose own close event settles its row. */
 	holds(id: string): boolean;
 	/** An exit this tick wrote, once the store has it. */
-	settled(job: StoredJob): void;
+	settled(job: StoredJob): void | Promise<void>;
 	/** Arm one tick; the returned function cancels it. */
 	arm: ArmTimer;
 	/** Settled jobs the store keeps before the oldest go. */
@@ -221,7 +221,7 @@ export function createSettler(seams: SettleSeams): Settler {
 			else {
 				signalled.delete(stored.facts.id);
 				wrote = true;
-				seams.settled(row);
+				await seams.settled(row);
 			}
 		}
 		if (wrote) await seams.records.prune(seams.maxJobs).catch(() => []);

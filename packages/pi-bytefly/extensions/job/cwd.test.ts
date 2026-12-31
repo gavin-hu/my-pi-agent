@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { join, resolve } from "node:path";
-import { resolveJobCwd } from "./daemon.ts";
+import { resolveJobCwd } from "./client.ts";
 
 const base = resolve("/repo/worktree");
 

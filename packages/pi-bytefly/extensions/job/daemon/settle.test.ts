@@ -76,7 +76,9 @@ describe("settler deadlines after a daemon restart", () => {
 			options: () => ({ dir: "/repo", alive: () => alive, owns: () => true, readCode: () => 143, now }),
 			records,
 			holds: () => false,
-			settled: (job) => settled.push(job.facts.id),
+			settled: (job) => {
+				settled.push(job.facts.id);
+			},
 			arm: timer.arm,
 			maxJobs: 20,
 			now: () => now,

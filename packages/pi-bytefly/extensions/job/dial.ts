@@ -14,7 +14,7 @@
  * in between is found by the probe. The one thing never repeated here is a *request*: a `start`
  * that was written must not spawn twice, so only the handshake is retried.
  *
- * Reached through `import()` from `daemon.ts`: a session that never runs a job does not load it,
+ * Reached through `import()` from `client.ts`: a session that never runs a job does not load it,
  * and the entry's registration graph does not pay for it.
  */
 
@@ -22,7 +22,7 @@ import { unlinkSync } from "node:fs";
 import { connect as connectToAddress, type Socket } from "node:net";
 import { fileURLToPath } from "node:url";
 import { hasErrorCode, messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import { abortableSleep, defaultTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
+import { abortableSleep, defaultTimer, type ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { daemonLaunch, readPidFile, spawnDaemon, type DaemonSpawn } from "./launch.ts";
 import { jobdPidPath, jobdSocketPath } from "./paths.ts";
 import {
@@ -45,7 +45,7 @@ const DAEMON_SCRIPT = fileURLToPath(new URL("./daemon/main.ts", import.meta.url)
 const HANDSHAKE_MS = 2_000;
 
 /**
- * How long a reply may take before the link is settled.
+ * How long a reply may take before that call alone is rejected.
  *
  * Generous like `bus-request.ts`'s bound: a `start` writes a directory and spawns a process, and
  * a bound that fires while the daemon is working would turn a slow answer into a refusal. It is
@@ -106,6 +106,8 @@ export interface DialOptions {
 	limits(): Record<string, unknown>;
 	/** The deadlines this link runs under; production takes {@link DEFAULT_BOUNDS}. */
 	bounds?(): DialBounds;
+	/** How a deadline is armed; a suite hands a manual timer. */
+	arm?: ArmTimer;
 	/** One push from the daemon: a row for the cache, or an outcome to deliver. */
 	receive(event: JobEvent): void;
 	/** How the daemon is started; a suite stands in for it. */
@@ -127,6 +129,7 @@ export interface Dialer {
 
 export function createDialer(options: DialOptions): Dialer {
 	const spawnJobDaemon = options.spawnDaemon ?? spawnDaemon;
+	const arm = options.arm ?? defaultTimer;
 	const bounds = (): DialBounds => options.bounds?.() ?? DEFAULT_BOUNDS;
 	const storeDir = (): string => options.storeDir();
 	let current: Link | undefined;
@@ -188,7 +191,7 @@ export function createDialer(options: DialOptions): Dialer {
 			const path = socketPath();
 			const socket = connectToAddress(path);
 			let answered = false;
-			const cancel = defaultTimer(bounds().handshakeMs, () => {
+			const cancel = arm(bounds().handshakeMs, () => {
 				if (answered) return;
 				answered = true;
 				socket.destroy();
@@ -286,7 +289,7 @@ export function createDialer(options: DialOptions): Dialer {
 		return waitForSocket();
 	};
 
-	/** One call on a link: answered, refused, or settled when the deadline passes. */
+	/** One call on a link: answered, refused, or rejected when its own deadline passes. */
 	const request = <T>(link: Link, frame: ClientRequest): Promise<T> =>
 		new Promise<T>((resolve, reject) => {
 			if (link.settled) {
@@ -294,9 +297,12 @@ export function createDialer(options: DialOptions): Dialer {
 				return;
 			}
 			const seq = ++sequence;
-			const cancel = defaultTimer(bounds().replyMs, () =>
-				settle(link, `the job daemon did not answer a \`${frame.op}\` within ${bounds().replyMs} ms.`),
-			);
+			const cancel = arm(bounds().replyMs, () => {
+				const call = link.calls.get(seq);
+				if (call === undefined) return;
+				link.calls.delete(seq);
+				call.reject(new Error(`the job daemon did not answer a \`${frame.op}\` within ${bounds().replyMs} ms.`));
+			});
 			link.calls.set(seq, {
 				resolve: (value) => {
 					cancel();

@@ -23,7 +23,6 @@ function record(overrides: Partial<JobRecord> = {}): JobRecord {
 		startedAt: 10,
 		finishedAt: null,
 		logPath: "/repo/jobs/j1/log",
-		droppedBytes: 0,
 		detached: false,
 		wake: false,
 		stdin: false,
@@ -31,8 +30,6 @@ function record(overrides: Partial<JobRecord> = {}): JobRecord {
 		seen: false,
 		held: false,
 		lastLine: "",
-		statusPath: null,
-		startToken: null,
 		...overrides,
 	};
 }
@@ -94,6 +91,19 @@ describe("job protocol", () => {
 		expect(decodeFrame(encodeFrame(answered))).toEqual({ kind: "reply", reply: answered });
 		const refused = { v: PROTOCOL_VERSION, seq: 4, ok: false, refusal: "job j1 is not running." } as const;
 		expect(decodeFrame(encodeFrame(refused))).toEqual({ kind: "reply", reply: refused });
+	});
+
+	test("a push carrying a malformed job row is refused, not cached", () => {
+		const broken = { ...record(), status: "sideways" };
+		expect(refusalOf(JSON.stringify({ v: PROTOCOL_VERSION, event: "row", job: broken }))).toContain(
+			"a row event needs a valid job",
+		);
+		expect(refusalOf(JSON.stringify({ v: PROTOCOL_VERSION, event: "outcome", job: { id: "j1" } }))).toContain(
+			"an outcome event needs a valid job",
+		);
+		expect(
+			refusalOf(JSON.stringify({ v: PROTOCOL_VERSION, event: "replay", jobs: [record(), { id: "j2" }] })),
+		).toContain("a replay carries an invalid job row");
 	});
 
 	test("the three pushes decode as events, not as answers", () => {

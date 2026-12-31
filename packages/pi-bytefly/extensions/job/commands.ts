@@ -7,7 +7,7 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { formatCompletion, formatJobList } from "./format.ts";
-import type { ClaimResult, JobsRuntime } from "./types.ts";
+import type { ClaimResult, JobCommandRuntime } from "./types.ts";
 
 /** How often the open log pane re-reads the log file. */
 const LOG_POLL_MS = 500;
@@ -28,7 +28,7 @@ function claimLine(id: string, result: ClaimResult): { text: string; severity: "
 	return { text: result.refused ?? `could not claim ${id}.`, severity: "warning" };
 }
 
-export function registerCommands(pi: ExtensionAPI, runtime: JobsRuntime): void {
+export function registerCommands(pi: ExtensionAPI, runtime: JobCommandRuntime): void {
 	pi.registerCommand("jobs", {
 		description: "Show and manage background jobs",
 		getArgumentCompletions: (prefix) => {

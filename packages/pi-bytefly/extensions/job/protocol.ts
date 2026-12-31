@@ -13,17 +13,17 @@
  * a caller can carry to the model, which is what "refused" means at this boundary.
  */
 
-import { KILL_SIGNALS, type JobRecord, type KillSignal } from "./types.ts";
+import { JOB_STATUSES, KILL_SIGNALS, type JobRecord, type JobStatus, type KillSignal } from "./types.ts";
 
 /**
  * The one protocol version this build speaks; a peer on another is refused, never guessed at.
  *
  * Version 2 moved what the pushes mean: a `replay` carries only the rows addressed to the
  * subscribing session, a `row` is any subscriber's cache update, and an `outcome` is the one
- * addressed delivery. A version-1 daemon hands every subscriber its peers' completions, so it is
- * replaced rather than spoken to.
+ * addressed delivery. Version 3 trimmed the row's legacy fields and validates every event row's
+ * shape instead of casting it. A peer on another version is replaced rather than spoken to.
  */
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 
 /**
  * How a launcher names one store to the daemon it starts.
@@ -151,6 +151,32 @@ const isText = (value: unknown): value is string => typeof value === "string";
 const isFlag = (value: unknown): value is boolean => typeof value === "boolean";
 const isPositiveCount = (value: unknown): value is number =>
 	typeof value === "number" && Number.isInteger(value) && value > 0;
+const isFiniteNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+const isNullableNumber = (value: unknown): value is number | null => value === null || isFiniteNumber(value);
+const isNullableText = (value: unknown): value is string | null => value === null || isText(value);
+const isStatus = (value: unknown): value is JobStatus => JOB_STATUSES.some((status) => status === value);
+
+/** Every field of a wire row, checked as the boundary parses it. */
+const JOB_RECORD_CHECKS: { [K in keyof JobRecord]: (value: unknown) => boolean } = {
+	id: isText,
+	label: isText,
+	command: isText,
+	cwd: isText,
+	pid: isNullableNumber,
+	status: isStatus,
+	exitCode: isNullableNumber,
+	signal: isNullableText,
+	startedAt: isFiniteNumber,
+	finishedAt: isNullableNumber,
+	logPath: isText,
+	detached: isFlag,
+	wake: isFlag,
+	stdin: isFlag,
+	sessionId: isText,
+	seen: isFlag,
+	held: isFlag,
+	lastLine: isText,
+};
 const isSeq = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0;
 /** `signal` read as one of the three the tool surface offers, or undefined for anything else. */
 const asKillSignal = (value: unknown): KillSignal | undefined => KILL_SIGNALS.find((signal) => signal === value);
@@ -326,26 +352,40 @@ function parseReply(frame: Record<string, unknown>, seq: number): DecodedFrame {
 	return { kind: "reply", reply: { v: PROTOCOL_VERSION, seq, ok: false, refusal: frame.refusal } };
 }
 
+/** One wire row, or undefined when any field is missing or the wrong shape. */
+function parseJobRecord(value: unknown): JobRecord | undefined {
+	if (!isObject(value)) return undefined;
+	for (const [key, check] of Object.entries(JOB_RECORD_CHECKS)) {
+		if (!check(value[key])) return undefined;
+	}
+	return value as unknown as JobRecord;
+}
+
 /**
  * A push: a replay of what this session is owed, an ending's row for any subscriber, or one
- * outcome addressed to this session.
- *
- * A job row is trusted as a `JobRecord` once the version matches, because the daemon that wrote it
- * is this package's own build; only the container is checked here. A version bump is what says the
- * row's shape moved.
+ * outcome addressed to this session. Every row is validated field by field; a malformed one is a
+ * refusal, never a cached row the surfaces would draw.
  */
 function parseEvent(frame: Record<string, unknown>): DecodedFrame {
 	if (frame.event === "replay") {
 		if (!Array.isArray(frame.jobs)) return refusalFrame("a replay needs a list of jobs");
-		return { kind: "event", event: { v: PROTOCOL_VERSION, event: "replay", jobs: frame.jobs as JobRecord[] } };
+		const jobs: JobRecord[] = [];
+		for (const candidate of frame.jobs) {
+			const job = parseJobRecord(candidate);
+			if (job === undefined) return refusalFrame("a replay carries an invalid job row");
+			jobs.push(job);
+		}
+		return { kind: "event", event: { v: PROTOCOL_VERSION, event: "replay", jobs } };
 	}
 	if (frame.event === "row") {
-		if (!isObject(frame.job)) return refusalFrame("a row event needs a job");
-		return { kind: "event", event: { v: PROTOCOL_VERSION, event: "row", job: frame.job as unknown as JobRecord } };
+		const job = parseJobRecord(frame.job);
+		if (job === undefined) return refusalFrame("a row event needs a valid job");
+		return { kind: "event", event: { v: PROTOCOL_VERSION, event: "row", job } };
 	}
 	if (frame.event === "outcome") {
-		if (!isObject(frame.job)) return refusalFrame("an outcome event needs a job");
-		return { kind: "event", event: { v: PROTOCOL_VERSION, event: "outcome", job: frame.job as unknown as JobRecord } };
+		const job = parseJobRecord(frame.job);
+		if (job === undefined) return refusalFrame("an outcome event needs a valid job");
+		return { kind: "event", event: { v: PROTOCOL_VERSION, event: "outcome", job } };
 	}
 	return refusalFrame(`unknown event ${JSON.stringify(frame.event)}; expected replay, row or outcome`);
 }

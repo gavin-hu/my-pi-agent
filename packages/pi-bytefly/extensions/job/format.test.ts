@@ -15,7 +15,6 @@ function record(overrides: Partial<JobRecord> = {}): JobRecord {
 		startedAt: 1000,
 		finishedAt: null,
 		logPath: "/repo/jobs/j1/log",
-		droppedBytes: 0,
 		detached: false,
 		wake: false,
 		stdin: false,
@@ -23,8 +22,6 @@ function record(overrides: Partial<JobRecord> = {}): JobRecord {
 		seen: false,
 		held: false,
 		lastLine: "",
-		statusPath: null,
-		startToken: null,
 		...overrides,
 	};
 }

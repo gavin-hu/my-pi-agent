@@ -35,7 +35,7 @@ import { DIR_MODE, JSON_SUFFIX, publishNew, readJsonResult } from "@gavin-hu/pi-
 import { sanitizeUntrustedLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { asNumber } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
 import { isPidAlive, type LivenessFn } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
-import { sessionMarkerPath } from "../paths.ts";
+import { LEGACY_REGISTRY_FILE, isLegacyRegistryFile, sessionMarkerPath } from "../paths.ts";
 import { readExitStatus } from "../status.ts";
 import { JOB_STATUSES, type JobStatus } from "../types.ts";
 import { jobDir, jobIdNumber } from "./ids.ts";
@@ -47,12 +47,6 @@ export const LEGACY_SESSION = "legacy";
 
 /** What a registry file is renamed to once its records are in the store. */
 const IMPORTED = ".imported";
-
-/** `registry-<hash>.json`: one session's file, the shape every session wrote. */
-const SESSION_FILE = /^registry-.+\.json$/;
-
-/** `registry.json`: the one shared file, written before a session had a file of its own. */
-const SHARED_FILE = "registry.json";
 
 /** A file the import would not read, as it is named in the store, and why not. */
 export interface ImportRefusal {
@@ -285,8 +279,8 @@ async function importRecord(
 		const exit = exitOf(record, alive, now, statusFile);
 		if (exit !== null) {
 			await options.records.settle(record.id, exit);
-			// The store carries the code now. The old shell's file has no field in the new record —
-			// `rows.ts` words every row's `statusPath` as null — so it is read once and dropped.
+			// The store carries the code now, and the wire row has no statusPath field, so the
+			// old shell's file is read once and dropped.
 			await rm(statusFile, { force: true });
 		}
 	}
@@ -300,7 +294,7 @@ async function legacyFiles(dir: string): Promise<string[]> {
 	return entries
 		.filter((entry) => entry.isFile())
 		.map((entry) => entry.name)
-		.filter((name) => name === SHARED_FILE || SESSION_FILE.test(name))
+		.filter(isLegacyRegistryFile)
 		.sort();
 }
 
@@ -335,7 +329,8 @@ export async function importLegacy(options: ImportOptions): Promise<ImportResult
 		}
 		// The shared file belongs to no session, so it is read under the sentinel a reader of it
 		// always used; a session's own file names its owner, and its name is the fallback.
-		const sessionId = file === SHARED_FILE ? LEGACY_SESSION : (legacyText(parsed.value.sessionId) ?? LEGACY_SESSION);
+		const sessionId =
+			file === LEGACY_REGISTRY_FILE ? LEGACY_SESSION : (legacyText(parsed.value.sessionId) ?? LEGACY_SESSION);
 		try {
 			for (const raw of listed) {
 				const record = legacyRecordOf(raw, sessionId);

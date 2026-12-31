@@ -226,7 +226,6 @@ function jobRecord(index: number, patch: Partial<JobRecord> = {}): JobRecord {
 		startedAt: 1000,
 		finishedAt: 2200,
 		logPath: `/tmp/j${index}.log`,
-		droppedBytes: 0,
 		detached: false,
 		wake: false,
 		stdin: false,
@@ -234,8 +233,6 @@ function jobRecord(index: number, patch: Partial<JobRecord> = {}): JobRecord {
 		seen: false,
 		held: false,
 		lastLine: "",
-		statusPath: null,
-		startToken: null,
 		...patch,
 	};
 }

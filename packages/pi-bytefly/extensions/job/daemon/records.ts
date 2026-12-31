@@ -12,10 +12,9 @@
  * Neither is rewritten on a prune or a report: the directories only ever leave whole.
  */
 
-import { existsSync } from "node:fs";
-import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { DIR_MODE, publishNew, readJson, writeJsonAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { DIR_MODE, publishNew, writeJsonAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { sessionHash } from "../paths.ts";
 import { jobDir, jobIdNumber, reserveJobId } from "./ids.ts";
 
@@ -186,25 +185,49 @@ export interface JobRecords {
 	pathOf(id: string): string;
 }
 
+/** One JSON object from disk, or undefined when it is absent, unreadable, or not an object. */
+async function readJsonFile(path: string): Promise<Record<string, unknown> | undefined> {
+	try {
+		const parsed: unknown = JSON.parse(await readFile(path, "utf-8"));
+		if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return undefined;
+		return parsed as Record<string, unknown>;
+	} catch {
+		return undefined;
+	}
+}
+
+/** Whether a path is there, without blocking the daemon's event loop. */
+async function pathExists(path: string): Promise<boolean> {
+	try {
+		await access(path);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
 export function createRecords(dir: string): JobRecords {
 	const read = async (id: string): Promise<StoredJob | undefined> => {
 		if (jobIdNumber(id) === undefined) return undefined;
-		const facts = parseFacts(readJson(metaPath(dir, id)));
+		const [rawFacts, rawOwner, rawExit] = await Promise.all([
+			readJsonFile(metaPath(dir, id)),
+			readJsonFile(ownerPath(dir, id)),
+			readJsonFile(exitPath(dir, id)),
+		]);
+		const facts = parseFacts(rawFacts);
 		// The directory name is the id, so a `meta.json` naming another job is not this
 		// directory's record: it is a file to leave alone, not facts to relabel.
 		if (facts === undefined || facts.id !== id) return undefined;
-		const owner = parseOwner(readJson(ownerPath(dir, id)))?.sessionId ?? facts.sessionId;
-		const exit = parseExit(readJson(exitPath(dir, id))) ?? null;
-		return { facts, exit, owner, acked: existsSync(markerPath(dir, id, owner)) };
+		const owner = parseOwner(rawOwner)?.sessionId ?? facts.sessionId;
+		const exit = parseExit(rawExit) ?? null;
+		return { facts, exit, owner, acked: await pathExists(markerPath(dir, id, owner)) };
 	};
 
 	const list = async (): Promise<StoredJob[]> => {
 		const names = await readdir(dir).catch(() => []);
-		const jobs: StoredJob[] = [];
-		for (const name of names) {
-			const job = await read(name);
-			if (job !== undefined) jobs.push(job);
-		}
+		const jobs = (await Promise.all(names.map((name) => read(name)))).filter(
+			(job): job is StoredJob => job !== undefined,
+		);
 		return jobs.sort((left, right) => left.facts.startedAt - right.facts.startedAt);
 	};
 
@@ -214,10 +237,10 @@ export function createRecords(dir: string): JobRecords {
 		writeMeta: (facts) => writeJsonAtomic(metaPath(dir, facts.id), facts),
 		list,
 		read,
-		settle: (id, exit) => {
+		settle: async (id, exit) => {
 			// A settle for a job that is not there must not create its directory: `publishNew`
 			// makes the parent, so the guard is the job's own facts file.
-			if (!existsSync(metaPath(dir, id))) return Promise.resolve(false);
+			if (!(await pathExists(metaPath(dir, id)))) return false;
 			return publishNew(exitPath(dir, id), exit);
 		},
 		markReported: async (id, sessionId) => {

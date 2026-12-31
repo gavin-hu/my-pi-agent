@@ -4,13 +4,14 @@
  *
  * The child inherits the descriptor, so output keeps landing on the same inode after the daemon
  * is gone and the daemon never reads a pipe. Trimming is therefore not a rotation: the retained
- * tail is copied into `log.1` and the live segment is truncated *through the kept descriptor*,
- * so appends continue at the front with no rename and no reopen. Bytes appended between the copy
- * and the truncate are lost — the price of not queueing every chunk — and the `logs` header states
- * the window once instead of a running ledger of the same loss.
+ * tail is copied into `log.1` and the live segment is truncated by name, so appends continue at
+ * the front with no rename and no reopen. Bytes appended between the copy and the truncate are
+ * lost — the price of not queueing every chunk — and the `logs` header states the window once
+ * instead of a running ledger of the same loss.
  */
 
-import { closeSync, existsSync, openSync, readSync, statSync, truncateSync, writeSync } from "node:fs";
+import { closeSync, existsSync, openSync } from "node:fs";
+import { access, open, stat, truncate, type FileHandle } from "node:fs/promises";
 import { join } from "node:path";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { sanitizeUntrustedText } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
@@ -60,44 +61,45 @@ export interface JobLog {
 	/** Whether a trim has left a retained segment, so the header states a real loss. */
 	trimmed(): boolean;
 	/** Trim when the live segment passed the cap: the window used, or 0 when nothing was trimmed. */
-	trim(): number;
+	trim(): Promise<number>;
 	/** The sanitized tail, filled from `log.1` first when the live segment is short. */
-	tail(lines: number): LogTail;
+	tail(lines: number): Promise<LogTail>;
 	/** Close the descriptor; idempotent. */
 	close(): void;
 }
 
 /** Move `length` bytes from `start` in one descriptor to the front of another. */
-function copyRange(source: number, target: number, start: number, length: number): void {
+async function copyRange(source: FileHandle, target: FileHandle, start: number, length: number): Promise<void> {
 	const buffer = Buffer.alloc(Math.min(COPY_CHUNK_BYTES, Math.max(1, length)));
 	let position = start;
 	let remaining = length;
 	while (remaining > 0) {
-		const read = readSync(source, buffer, 0, Math.min(buffer.length, remaining), position);
+		const { bytesRead: read } = await source.read(buffer, 0, Math.min(buffer.length, remaining), position);
 		if (read <= 0) return;
 		let written = 0;
-		while (written < read) written += writeSync(target, buffer, written, read - written);
+		while (written < read) {
+			const { bytesWritten } = await target.write(buffer, written, read - written);
+			if (bytesWritten <= 0) return;
+			written += bytesWritten;
+		}
 		position += read;
 		remaining -= read;
 	}
 }
 
 /** The last `lines` of one segment, sanitized; a missing or unreadable segment reads empty. */
-function readSegment(path: string, lines: number): LogTail {
+async function readSegment(path: string, lines: number): Promise<LogTail> {
 	if (lines <= 0) return { lines: [], more: false };
 	let text = "";
 	let size = 0;
+	let handle: FileHandle | undefined;
 	try {
-		size = statSync(path).size;
+		handle = await open(path, "r");
+		size = (await handle.stat()).size;
 		const from = Math.max(0, size - TAIL_WINDOW_BYTES);
-		const fd = openSync(path, "r");
-		try {
-			const buffer = Buffer.alloc(size - from);
-			const got = readSync(fd, buffer, 0, buffer.length, from);
-			text = buffer.subarray(0, got).toString("utf8");
-		} finally {
-			closeSync(fd);
-		}
+		const buffer = Buffer.alloc(size - from);
+		const { bytesRead } = await handle.read(buffer, 0, buffer.length, from);
+		text = buffer.subarray(0, bytesRead).toString("utf8");
 		if (from > 0) {
 			// The window can start inside a line, and half a UTF-8 character reads as a
 			// replacement mark: dropping that partial line is the honest tail.
@@ -106,6 +108,8 @@ function readSegment(path: string, lines: number): LogTail {
 		}
 	} catch {
 		return { lines: [], more: false };
+	} finally {
+		await handle?.close();
 	}
 	const sanitized = sanitizeUntrustedText(text);
 	let end = sanitized.length;
@@ -126,36 +130,36 @@ export function openJobLog(dir: string, maxLogBytes: () => number): JobLog {
 	const fd = openSync(path, "a", FILE_MODE);
 	let closed = false;
 
-	const trim = (): number => {
+	const trim = async (): Promise<number> => {
 		const cap = maxLogBytes();
 		const window = trimWindow(cap);
 		if (window <= 0) return 0;
 		let size: number;
 		try {
-			size = statSync(path).size;
+			size = (await stat(path)).size;
 		} catch {
 			return 0;
 		}
 		if (size <= cap) return 0;
 		const start = size - window;
 		try {
-			const source = openSync(path, "r");
+			const source = await open(path, "r");
 			try {
-				const target = openSync(rotated, "w", FILE_MODE);
+				const target = await open(rotated, "w", FILE_MODE);
 				try {
-					copyRange(source, target, start, size - start);
+					await copyRange(source, target, start, size - start);
 				} finally {
-					closeSync(target);
+					await target.close();
 				}
 			} finally {
-				closeSync(source);
+				await source.close();
 			}
 			// Truncated by name rather than through the append descriptor: on Windows an `O_APPEND`
 			// handle carries `FILE_APPEND_DATA` and not the write access `SetEndOfFile` needs, so a
 			// truncate by descriptor is refused there and the catch below reports nothing was trimmed.
 			// The child's own handle appends at the end of file on both platforms, so the emptied
 			// segment is where its next write lands.
-			truncateSync(path, 0);
+			await truncate(path, 0);
 		} catch {
 			return 0;
 		}
@@ -169,10 +173,10 @@ export function openJobLog(dir: string, maxLogBytes: () => number): JobLog {
 		window: () => trimWindow(maxLogBytes()),
 		trimmed: () => existsSync(rotated),
 		trim,
-		tail: (lines) => {
-			const live = readSegment(path, lines);
+		tail: async (lines) => {
+			const live = await readSegment(path, lines);
 			if (live.lines.length >= lines || !existsSync(rotated)) return live;
-			const previous = readSegment(rotated, lines - live.lines.length);
+			const previous = await readSegment(rotated, lines - live.lines.length);
 			return { lines: [...previous.lines, ...live.lines], more: live.more || previous.more };
 		},
 		close: () => {
@@ -198,7 +202,7 @@ export interface LogsDeps {
 	/** The live descriptor the daemon holds for a running job, if any. */
 	openLog(id: string): JobLog | undefined;
 	/** One stored job as the wire row a client reads. */
-	rowOf(stored: StoredJob): JobRecord;
+	rowOf(stored: StoredJob): Promise<JobRecord>;
 	/** Lines one reply carries when the request names none. */
 	maxLogLines: number;
 	/** Bytes a fresh read of a settled log trims to. */
@@ -218,10 +222,10 @@ export async function logsOf(
 	const count = request.lines ?? deps.maxLogLines;
 	const held = deps.openLog(request.id);
 	if (held !== undefined) {
-		held.trim();
-		const tail = held.tail(count);
+		await held.trim();
+		const tail = await held.tail(count);
 		const result: LogsResult = {
-			job: deps.rowOf(stored),
+			job: await deps.rowOf(stored),
 			lines: tail.lines,
 			more: tail.more,
 			window: held.trimmed() ? held.window() : 0,
@@ -229,8 +233,13 @@ export async function logsOf(
 		return { ok: true, result };
 	}
 	// A settled job's log may be gone; reading must not create an empty file in its directory.
-	if (!existsSync(join(deps.records.pathOf(request.id), LOG_NAME))) {
-		return { ok: true, result: { job: deps.rowOf(stored), lines: [], more: false, window: 0 } };
+	const logPath = join(deps.records.pathOf(request.id), LOG_NAME);
+	const present = await access(logPath).then(
+		() => true,
+		() => false,
+	);
+	if (!present) {
+		return { ok: true, result: { job: await deps.rowOf(stored), lines: [], more: false, window: 0 } };
 	}
 	let fresh: JobLog;
 	try {
@@ -239,10 +248,10 @@ export async function logsOf(
 		return { ok: false, refusal: `could not read ${request.id}'s log: ${messageOf(error)}` };
 	}
 	try {
-		fresh.trim();
-		const tail = fresh.tail(count);
+		await fresh.trim();
+		const tail = await fresh.tail(count);
 		const result: LogsResult = {
-			job: deps.rowOf(stored),
+			job: await deps.rowOf(stored),
 			lines: tail.lines,
 			more: tail.more,
 			window: fresh.trimmed() ? fresh.window() : 0,

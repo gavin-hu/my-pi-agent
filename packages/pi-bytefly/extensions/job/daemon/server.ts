@@ -18,13 +18,13 @@
  * with no real child.
  */
 
-import { jobdPidPath, jobdSocketPath } from "../paths.ts";
+import { readdir } from "node:fs/promises";
+import { isLegacyRegistryFile, jobdPidPath, jobdSocketPath } from "../paths.ts";
 import { PROTOCOL_VERSION, decodeFrame } from "../protocol.ts";
 import { claimAddress, type AddressOptions, type DaemonAddress } from "./address.ts";
 import { adoptHandler, adoptOptions, adoptRunning, createSettler } from "./adopt.ts";
 import { DAEMON_LIMITS, defaultDaemonSeams, type DaemonLimits, type DaemonOptions, type Daemon } from "./config.ts";
 import { type Connection, createConnections } from "./connections.ts";
-import { importLegacy } from "./import.ts";
 import { createLifecycle, type Lifecycle } from "./lifecycle.ts";
 import { createOperations } from "./operations.ts";
 import { createProcesses } from "./processes.ts";
@@ -70,13 +70,17 @@ export function createDaemon(options: DaemonOptions): Daemon {
 
 	const adopt = () => adoptOptions(dir, seams.alive, seams.startToken, seams.now());
 	/** Settle one row no handle here can reap, and tell the store's readers when it settled. */
-	const settleUnheld = adoptHandler(adopt, records, (adopted) => connections.announce(rowOf(adopted)));
+	const settleUnheld = adoptHandler(adopt, records, async (adopted) => {
+		connections.announce(await rowOf(adopted));
+	});
 	/** Settle the rows no handle here closes, each second, while any row still reads `running`. */
 	const settler = createSettler({
 		options: adopt,
 		records,
 		holds: processes.holds,
-		settled: (adopted) => connections.announce(rowOf(adopted)),
+		settled: async (adopted) => {
+			connections.announce(await rowOf(adopted));
+		},
 		arm: seams.arm,
 		maxJobs: limits.maxJobs,
 		now: seams.now,
@@ -97,6 +101,7 @@ export function createDaemon(options: DaemonOptions): Daemon {
 		records,
 		processes,
 		connectionCount: () => connections.count,
+		leased: (sessionId) => connections.leased(sessionId),
 		rowOf,
 		announce: (job) => connections.announce(job),
 		onIdle: options.onIdle,
@@ -157,9 +162,17 @@ export function createDaemon(options: DaemonOptions): Daemon {
 		(socket) => connections.attach(socket),
 	);
 
+	/** Take a legacy registry across, loading the one-shot importer only when the store has one. */
+	const importLegacyIfPresent = async (): Promise<void> => {
+		const names = await readdir(dir).catch(() => []);
+		if (!names.some(isLegacyRegistryFile)) return;
+		const { importLegacy } = await import("./import.ts");
+		await importLegacy({ dir, records, alive: seams.alive, now: seams.now() });
+	};
+
 	const listen = async (): Promise<void> => {
 		// The legacy store and the rows a crash left running are settled before the bind answers.
-		await importLegacy({ dir, records, alive: seams.alive, now: seams.now() });
+		await importLegacyIfPresent();
 		await adoptRunning(adopt());
 		await settler.watch();
 		await address.open();

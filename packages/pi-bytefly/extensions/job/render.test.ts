@@ -52,7 +52,6 @@ function record(patch: Partial<JobRecord> = {}): JobRecord {
 		startedAt: 1000,
 		finishedAt: 2200,
 		logPath: "/logs/j1.log",
-		droppedBytes: 0,
 		detached: false,
 		wake: false,
 		stdin: false,
@@ -60,8 +59,6 @@ function record(patch: Partial<JobRecord> = {}): JobRecord {
 		seen: false,
 		held: false,
 		lastLine: "",
-		statusPath: "/logs/j1.exit",
-		startToken: "abc",
 		...patch,
 	};
 }
