@@ -12,7 +12,7 @@ describe("format table", () => {
 		for (const format of FORMATS) {
 			expect(format.extensions.length).toBeGreaterThan(0);
 			expect(typeof format.extract).toBe("function");
-			for (const extension of format.extensions) expect(extension).toBe(extension.toLowerCase());
+			for (const extension of format.extensions) expect(extension === extension.toLowerCase()).toBe(true);
 		}
 	});
 

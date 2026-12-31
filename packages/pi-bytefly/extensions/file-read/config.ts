@@ -32,10 +32,7 @@ export const DEFAULT_CONFIG: ReadConfig = {
 
 const KNOWN_FORMATS = new Set<string>(FORMATS.map((format) => format.id));
 
-function normalizeFormats(
-	raw: unknown,
-	base: Partial<Record<FormatId, boolean>>,
-): Partial<Record<FormatId, boolean>> {
+function normalizeFormats(raw: unknown, base: Partial<Record<FormatId, boolean>>): Partial<Record<FormatId, boolean>> {
 	const formats = { ...base };
 	if (raw && typeof raw === "object" && !Array.isArray(raw)) {
 		for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {

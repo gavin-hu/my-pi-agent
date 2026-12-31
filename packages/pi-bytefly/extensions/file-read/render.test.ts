@@ -45,7 +45,7 @@ describe("read_doc render", () => {
 		});
 		expect(text).toContain("read_doc");
 		expect(text).toContain("report.pdf");
-		expect(text).toContain("from 2,000, max 500");
+		expect(text).toContain("from 2.0k, max 500");
 	});
 
 	test("only absolute paths get an OSC-8 hyperlink", () => {

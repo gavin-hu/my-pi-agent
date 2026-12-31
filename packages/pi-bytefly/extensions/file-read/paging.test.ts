@@ -127,12 +127,12 @@ describe("summarizeRead", () => {
 			detail: "no text at 10 of 10 chars",
 			truncated: false,
 		});
-		expect(summarizeRead({ format: "pdf", chars: 1_200, startIndex: 0, nextIndex: 1_200, truncated: false })).toEqual(
-			{ format: "PDF", detail: "1,200 chars", truncated: false },
-		);
-		expect(
-			summarizeRead({ format: "pdf", chars: 42_478, startIndex: 0, nextIndex: 40_000, truncated: true }),
-		).toEqual({
+		expect(summarizeRead({ format: "pdf", chars: 1_200, startIndex: 0, nextIndex: 1_200, truncated: false })).toEqual({
+			format: "PDF",
+			detail: "1,200 chars",
+			truncated: false,
+		});
+		expect(summarizeRead({ format: "pdf", chars: 42_478, startIndex: 0, nextIndex: 40_000, truncated: true })).toEqual({
 			format: "PDF",
 			detail: "chars 1–40,000 of 42,478",
 			note: "next at 40,000",
@@ -150,11 +150,19 @@ describe("summarizeRead", () => {
 
 	test("the model text and the summary derive their state from the same page", () => {
 		const text = "a😀b中c".repeat(50);
-		const input = { tool: "read_doc", path: "a.pdf", format: "pdf" as const, bytes: 1, text, startIndex: 0, maxChars: 10 };
+		const input = {
+			tool: "read_doc",
+			path: "a.pdf",
+			format: "pdf" as const,
+			bytes: 1,
+			text,
+			startIndex: 0,
+			maxChars: 10,
+		};
 		const page = formatPage(input);
 		expect(page.chars).toBe(250);
 		expect(page.nextIndex).toBe(10);
-		const summary = summarizeRead({ format: input.format, ...page });
+		const summary = summarizeRead({ format: input.format, startIndex: input.startIndex, ...page });
 		expect(summary).toEqual({ format: "PDF", detail: "chars 1–10 of 250", note: "next at 10", truncated: true });
 	});
 });

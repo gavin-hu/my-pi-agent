@@ -88,13 +88,7 @@ describe("read_doc execute", () => {
 		writeFileSync(join(root, "doc.pdf"), "pdf bytes");
 		const text = "a".repeat(250);
 		const { tool, requests } = captureTool({ timeoutMs: 1_234, extract: async () => text });
-		const result = await tool.execute(
-			"call",
-			{ path: "doc.pdf", maxChars: 200 },
-			undefined,
-			undefined,
-			ctxOf(root),
-		);
+		const result = await tool.execute("call", { path: "doc.pdf", maxChars: 200 }, undefined, undefined, ctxOf(root));
 		expect(result.isError).toBeUndefined();
 		expect(result.details).toEqual({
 			path: "doc.pdf",
@@ -124,13 +118,7 @@ describe("read_doc execute", () => {
 		);
 		writeFileSync(join(root, "doc.pdf"), "pdf");
 		const { tool, requests } = captureTool({ extract: async () => "b".repeat(500) });
-		const result = await tool.execute(
-			"call",
-			{ path: "doc.pdf", maxChars: 400 },
-			undefined,
-			undefined,
-			ctxOf(root),
-		);
+		const result = await tool.execute("call", { path: "doc.pdf", maxChars: 400 }, undefined, undefined, ctxOf(root));
 		expect(result.details).toMatchObject({ chars: 500, startIndex: 0, nextIndex: 200, truncated: true });
 		expect((result.details?.text as string).length).toBe(200);
 		expect(requests[0].timeoutMs).toBe(4_500);
@@ -228,8 +216,8 @@ describe("read_doc execute", () => {
 			},
 		});
 		controller.abort(new Error("turn aborted"));
-		await expect(
-			tool.execute("call", { path: "doc.pdf" }, controller.signal, undefined, ctxOf(root)),
-		).rejects.toThrow("cancelled by turn");
+		await expect(tool.execute("call", { path: "doc.pdf" }, controller.signal, undefined, ctxOf(root))).rejects.toThrow(
+			"cancelled by turn",
+		);
 	});
 });

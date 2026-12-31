@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Worker } from "node:worker_threads";
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, jest, test } from "bun:test";
 import { extractDocxText } from "./docx.ts";
 import { normalizeBodyText, readFormatBytes } from "./file.ts";
 import { extractPdfDocument } from "./pdf.ts";
@@ -388,7 +388,14 @@ describe("extractors", () => {
 		expect(sheetsToText("not sheets")).toBe("");
 		expect(
 			sheetsToText([
-				{ sheet: "Data", data: [["a", 1, "", ""], ["", "", ""], ["b", "c"]] },
+				{
+					sheet: "Data",
+					data: [
+						["a", 1, "", ""],
+						["", "", ""],
+						["b", "c"],
+					],
+				},
 				{ sheet: "Empty", data: [["", ""]] },
 				{ sheet: "Next", data: [["d"]] },
 			]),

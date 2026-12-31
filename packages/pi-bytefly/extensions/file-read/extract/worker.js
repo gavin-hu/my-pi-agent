@@ -20,7 +20,7 @@ if (typeof process.versions.bun === "undefined") {
 	});
 }
 
-const { FORMATS } = await import("./formats.ts");
+const { FORMATS } = await import(new URL("../formats.ts", import.meta.url).href);
 
 const data = workerData ?? {};
 const format = FORMATS.find((entry) => entry.id === data.formatId);

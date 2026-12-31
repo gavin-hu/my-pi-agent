@@ -182,7 +182,10 @@ function staticClosureOf(entry: string, packs: readonly Pack[]): string[] {
  * `tool-guide` when the advisory hooks split into their own extension, and raised by two for its
  * `command.ts` and `advisory.ts` pure modules. Raised by one for the entries reaching
  * `host/platform.ts`, the one host-platform descriptor that
- * replaced the per-extension OS branches and is reached through `host/files.ts`.
+ * replaced the per-extension OS branches and is reached through `host/files.ts`. Raised by five
+ * for `file-read` when the schema took the shared `tool-schema.ts`, the extraction moved to
+ * `extract/worker-client.ts` over `host/budget.ts` and its `host/timer.ts`, and the XLSX
+ * formatter split into `extract/xlsx-format.ts`.
  */
 const BASELINE: Readonly<Record<string, number>> = {
 	"packages/pi-bytefly-code/extensions/codebase/index.ts": 40,
@@ -194,7 +197,7 @@ const BASELINE: Readonly<Record<string, number>> = {
 	"packages/pi-bytefly/extensions/code/index.ts": 42,
 	"packages/pi-bytefly/extensions/context/index.ts": 9,
 	"packages/pi-bytefly/extensions/file-open/index.ts": 18,
-	"packages/pi-bytefly/extensions/file-read/index.ts": 35,
+	"packages/pi-bytefly/extensions/file-read/index.ts": 40,
 	"packages/pi-bytefly/extensions/git/index.ts": 88,
 	"packages/pi-bytefly/extensions/goal/index.ts": 26,
 	"packages/pi-bytefly/extensions/job/index.ts": 42,

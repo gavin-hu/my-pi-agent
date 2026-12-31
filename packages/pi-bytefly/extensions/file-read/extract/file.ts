@@ -29,7 +29,8 @@ export async function readFormatBytes(input: ExtractInput): Promise<Uint8Array> 
 	input.signal?.throwIfAborted();
 	const bytes = await readFile(input.path);
 	input.signal?.throwIfAborted();
-	return bytes;
+	// A Buffer view over the same bytes is a plain Uint8Array, which PDF.js requires without a copy.
+	return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 }
 
 /**
