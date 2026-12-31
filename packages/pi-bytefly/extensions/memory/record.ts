@@ -303,4 +303,3 @@ export function ageOf(note: MemoryNote, now: number): string | undefined {
 	if (months < 24) return `${months}mo`;
 	return `${Math.floor(days / 365)}y`;
 }
-

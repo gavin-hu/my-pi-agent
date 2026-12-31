@@ -182,7 +182,8 @@ function staticClosureOf(entry: string, packs: readonly Pack[]): string[] {
  * `tool-guide` when the advisory hooks split into their own extension, and raised by two for its
  * `command.ts` and `advisory.ts` pure modules. Raised by one for the entries reaching
  * `host/platform.ts`, the one host-platform descriptor that
- * replaced the per-extension OS branches and is reached through `host/files.ts`.
+ * replaced the per-extension OS branches and is reached through `host/files.ts`. Raised by one for
+ * `memory` when recall planning moved out of `format.ts` into `recall.ts`.
  */
 const BASELINE: Readonly<Record<string, number>> = {
 	"packages/pi-bytefly-code/extensions/codebase/index.ts": 40,
@@ -198,7 +199,8 @@ const BASELINE: Readonly<Record<string, number>> = {
 	"packages/pi-bytefly/extensions/git/index.ts": 88,
 	"packages/pi-bytefly/extensions/goal/index.ts": 26,
 	"packages/pi-bytefly/extensions/job/index.ts": 42,
-	"packages/pi-bytefly/extensions/memory/index.ts": 30,
+	// memory: +1 for recall.ts, the pure injection planning split out of format.ts.
+	"packages/pi-bytefly/extensions/memory/index.ts": 31,
 	"packages/pi-bytefly/extensions/pending/index.ts": 15,
 	"packages/pi-bytefly/extensions/plan/index.ts": 83,
 	"packages/pi-bytefly/extensions/question/index.ts": 19,

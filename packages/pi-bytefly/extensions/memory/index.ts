@@ -59,8 +59,8 @@ export default function memory(pi: ExtensionAPI): void {
 				if (warning && ctx.hasUI) ctx.ui.notify(plainDoor(`memory: ${warning}`), "warning");
 			},
 			() => {
-				// A failed read still leaves an empty store behind: the notes are optional, and
-				// the tool reports the store itself when it is asked.
+				// `load` catches resolution and per-store read failures into its warning; an
+				// unexpected rejection still leaves the empty runtime ready and the tool answers.
 			},
 		);
 	});

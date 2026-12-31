@@ -1,7 +1,31 @@
-import { describe, expect, test } from "bun:test";
-import { parseNoteLines } from "./record.ts";
-import { applyAdd, applyClear, applyMerge, applyUpdate } from "./store.ts";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { parseNoteLines, STORE_HEADER } from "./record.ts";
+import {
+	appendMemoryNote,
+	applyAdd,
+	applyClear,
+	applyForget,
+	applyMerge,
+	applyUpdate,
+	MAX_READ_BYTES,
+	MAX_STORE_BYTES,
+	mutateMemoryFile,
+	readMemoryFile,
+} from "./store.ts";
 import type { MemoryNote } from "./types.ts";
+
+let dir = "";
+
+beforeEach(() => {
+	dir = mkdtempSync(join(tmpdir(), "pi-memory-store-"));
+});
+
+afterEach(() => {
+	rmSync(dir, { recursive: true, force: true });
+});
 
 const STAMP = { by: "jack", at: "2026-12-04T12:00:00.000Z" };
 const LATER = { by: "gavin", at: "2026-12-05T12:00:00.000Z" };
@@ -76,5 +100,70 @@ describe("merge and clear", () => {
 		const result = applyClear(content);
 		expect(result.changed).toBe(true);
 		expect(result.content).toBe("# Notes\nintro\n## Keep\nkept prose\n");
+	});
+});
+
+describe("store files", () => {
+	test("append keeps the inode and a duplicate leaves the file alone", async () => {
+		const path = join(dir, "nested", "memory.md");
+		const first = await appendMemoryNote(path, { text: "one" }, STAMP);
+		expect(first.entries.map((note) => note.text)).toEqual(["one"]);
+		const before = readFileSync(path, "utf-8");
+		const inode = statSync(path).ino;
+
+		const duplicate = await appendMemoryNote(path, { text: "one" }, STAMP);
+		expect(duplicate.changed).toBe(false);
+		expect(duplicate.entries.map((note) => note.text)).toEqual(["one"]);
+		expect(readFileSync(path, "utf-8")).toBe(before);
+
+		const added = await appendMemoryNote(path, { text: "two" }, STAMP);
+		expect(added.entries.map((note) => note.text)).toEqual(["one", "two"]);
+		if (process.platform !== "win32") expect(statSync(path).ino).toBe(inode);
+	});
+
+	test("a rewrite returns the post-write view and forget removes matching notes", async () => {
+		const path = join(dir, "memory.md");
+		await appendMemoryNote(path, { text: "one" }, STAMP);
+		await appendMemoryNote(path, { text: "two" }, STAMP);
+		const result = await mutateMemoryFile(path, (content) => applyForget(content, "one"));
+		expect(result.changed).toBe(true);
+		expect(result.entries.map((note) => note.text)).toEqual(["two"]);
+	});
+
+	test("a newer store version is refused before either write path", async () => {
+		const path = join(dir, "memory.md");
+		const content = "<!-- Pi memory v3: future -->\n- one\n";
+		writeFileSync(path, content, "utf-8");
+		await expect(appendMemoryNote(path, { text: "two" }, STAMP)).rejects.toThrow(/version 3/);
+		await expect(mutateMemoryFile(path, (current) => applyForget(current, "one"))).rejects.toThrow(/version 3/);
+		expect(readFileSync(path, "utf-8")).toBe(content);
+	});
+
+	test("growth past the write cap is refused while a shrink lands", async () => {
+		const path = join(dir, "memory.md");
+		const lines = Array.from({ length: 650 }, (_, index) => `- note ${index} ${"x".repeat(400)}`);
+		const large = `${lines.join("\n")}\n`;
+		expect(Buffer.byteLength(large, "utf-8")).toBeGreaterThan(MAX_STORE_BYTES);
+		writeFileSync(path, large, "utf-8");
+
+		await expect(appendMemoryNote(path, { text: "new" }, STAMP)).rejects.toThrow(/past the/);
+		const cleared = await mutateMemoryFile(path, applyClear);
+		expect(cleared.changed).toBe(true);
+		expect(readFileSync(path, "utf-8")).toBe(`${STORE_HEADER}\n`);
+	});
+
+	test("a file past the read cap is refused", () => {
+		const path = join(dir, "memory.md");
+		writeFileSync(path, "x".repeat(MAX_READ_BYTES + 1), "utf-8");
+		expect(() => readMemoryFile(path)).toThrow(/larger than/);
+	});
+
+	test.skipIf(process.platform === "win32")("a symlinked store is refused for reads and writes", async () => {
+		const target = join(dir, "target.md");
+		const path = join(dir, "memory.md");
+		writeFileSync(target, "- one\n", "utf-8");
+		symlinkSync(target, path);
+		expect(() => readMemoryFile(path)).toThrow(/symlinked/);
+		await expect(mutateMemoryFile(path, applyClear)).rejects.toThrow(/symlinked/);
 	});
 });

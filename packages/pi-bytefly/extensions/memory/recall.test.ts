@@ -160,7 +160,10 @@ describe("the policy reserve", () => {
 	test("a policy block under the cap is not reported as past it", () => {
 		const plan = injectionPlan(
 			{
-				project: [note("landing is a merge", { kind: "policy" }), ...Array.from({ length: 20 }, (_, index) => note(`fact ${index} ${"x".repeat(50)}`))],
+				project: [
+					note("landing is a merge", { kind: "policy" }),
+					...Array.from({ length: 20 }, (_, index) => note(`fact ${index} ${"x".repeat(50)}`)),
+				],
 				global: [],
 			},
 			{ maxBytes: 512, now: NOW },

@@ -137,6 +137,7 @@ describe("action-shaped stray fields", () => {
 		const { pi, tools } = capturePi();
 		const runtime = {
 			ready: async () => {},
+			refresh: () => ({ changed: [] }),
 			entries: () => ({ project: [], global: [] }),
 		} as unknown as MemoryRuntime;
 		registerMemoryTools(pi, runtime);
@@ -497,6 +498,7 @@ describe("successful results match their schemas", () => {
 		const { pi, tools } = capturePi();
 		const memory = {
 			ready: async () => {},
+			refresh: () => ({ changed: [] }),
 			entries: () => ({ project: [], global: [] }),
 		} as unknown as MemoryRuntime;
 		registerMemoryTools(pi, memory);

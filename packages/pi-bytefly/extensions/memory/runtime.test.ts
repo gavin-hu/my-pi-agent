@@ -53,6 +53,15 @@ describe("memory runtime loading", () => {
 		await runtime.load(dir, false);
 		expect(runtime.entries()).toEqual({ project: [], global: [{ text: "kept" }] });
 	});
+
+	test("an over-cap note becomes a load warning naming its line and length", async () => {
+		const paths = pathsOf(dir);
+		writeFileSync(paths.project, `- ${"x".repeat(501)}\n`, "utf-8");
+		const runtime = runtimeOf();
+		const warning = await runtime.load(dir, true);
+		expect(warning).toContain("project line 1 is 501 characters");
+		expect(runtime.entries().project).toHaveLength(1);
+	});
 });
 
 describe("memory runtime refresh", () => {

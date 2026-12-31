@@ -2,10 +2,10 @@
  * Session-scoped memory state for the memory extension.
  *
  * Resolves the two store paths once per session, reads the notes, and keeps them
- * in memory so the injected context and the tool read a consistent view. That
- * cache is validated against a per-store file stamp before every read, so an
- * external edit lands without a restart. The project store is loaded and written
- * only while the project is trusted.
+ * in memory so the injected context and the tool read a consistent view. `refresh()`
+ * validates the cache against each store's file stamp at explicit turn/tool/command/poll
+ * boundaries, so an external edit lands without a restart. The project store is loaded and
+ * written only while the project is trusted.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -91,7 +91,7 @@ export interface MemoryRuntime {
 	now(): number;
 	/** Re-read any store whose file changed on disk; never throws. */
 	refresh(): MemoryRefreshResult;
-	/** Beliefs a peer reasserted since this session last looked; each one is reported once. */
+	/** Beliefs a peer reasserted since this session last looked; refresh first, each is reported once. */
 	changedBeliefs(): ChangedBelief[];
 	/** Add a note, or supersede the value a live key already holds. */
 	add(scope: MemoryScope, input: WriteInput): Promise<AddResult>;
@@ -313,7 +313,11 @@ export function createMemoryRuntime(pi: Pick<ExtensionAPI, "exec">, options: Mem
 			reading.catch(() => {});
 			return reading;
 		},
-		ready: () => reading.then(() => undefined, () => undefined),
+		ready: () =>
+			reading.then(
+				() => undefined,
+				() => undefined,
+			),
 		setActor: (next) => {
 			actorProvider = next;
 			resolvedActor = undefined;

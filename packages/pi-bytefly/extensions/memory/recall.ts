@@ -192,7 +192,12 @@ export function injectionPlan(entries: MemoryEntries, options: RecallOptions): I
 		}
 	}
 
-	const assemble = (admitted: readonly Candidate[], omitted: readonly Candidate[], nameLimit: number, tail: boolean): Built => {
+	const assemble = (
+		admitted: readonly Candidate[],
+		omitted: readonly Candidate[],
+		nameLimit: number,
+		tail: boolean,
+	): Built => {
 		const lines = [MEMORY_CONTEXT_MARKER, INTRO];
 		const emitted: Record<MemoryScope, string[]> = { project: [], global: [] };
 		for (const scope of ["project", "global"] as const) {

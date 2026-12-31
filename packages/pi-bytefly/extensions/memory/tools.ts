@@ -55,10 +55,8 @@ function rows(runtime: MemoryRuntime): { project: string[]; global: string[] } {
 let toolResultModule: Promise<typeof import("@gavin-hu/pi-bytefly/lib/host/tool-result.ts")> | undefined;
 let strayFieldModule: Promise<typeof import("@gavin-hu/pi-bytefly/lib/host/stray-fields.ts")> | undefined;
 
-const loadToolResult = () =>
-	(toolResultModule ??= import("@gavin-hu/pi-bytefly/lib/host/tool-result.ts"));
-const loadStrayField = () =>
-	(strayFieldModule ??= import("@gavin-hu/pi-bytefly/lib/host/stray-fields.ts"));
+const loadToolResult = () => (toolResultModule ??= import("@gavin-hu/pi-bytefly/lib/host/tool-result.ts"));
+const loadStrayField = () => (strayFieldModule ??= import("@gavin-hu/pi-bytefly/lib/host/stray-fields.ts"));
 
 /**
  * Build the tool result for one call. A rejected call carries the unchanged

@@ -23,10 +23,10 @@ function notify(ctx: ExtensionCommandContext, message: string, kind: "info" | "w
 	ctx.ui.notify(plainDoor(message), kind);
 }
 
-/** The listing outside the TUI: the warning every other read would swallow, then the notes. */
+/** The listing outside the TUI: the warning from the explicit refresh, then the notes. */
 function printListing(runtime: MemoryRuntime, ctx: ExtensionCommandContext): void {
-	// `entries()` refreshes first but keeps what it learned to itself, so a store that failed
-	// to re-read — or a line now over the cap — has no other surface to say so on.
+	// The refresh owns re-reading the stores and returns their warning; entries() is the
+	// refreshed cache, so this is the one disk read and the one place to report it.
 	const result = runtime.refresh();
 	if (result.warning) notify(ctx, `Memory: ${result.warning}`, "warning");
 	const config = runtime.config();

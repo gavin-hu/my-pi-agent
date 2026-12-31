@@ -43,9 +43,7 @@ describe("memory belief watch", () => {
 			note("new", { key: "a", by: "jane", at: "2026-12-04T11:00:00.000Z" }),
 			note("fresh", { key: "b", by: "jane", at: "2026-12-04T11:00:00.000Z" }),
 		];
-		expect(watch.take(changed, "jack")).toEqual([
-			{ key: "a", by: "jane", at: "2026-12-04T11:00:00.000Z" },
-		]);
+		expect(watch.take(changed, "jack")).toEqual([{ key: "a", by: "jane", at: "2026-12-04T11:00:00.000Z" }]);
 	});
 
 	test("ignores writes outside the project store and loose notes", () => {

@@ -93,8 +93,8 @@ export interface MemoryEntries {
  * The parameters are one flat object, so every field is published to every action at once and
  * only this table stops one reaching an action that would drop it. `scope` is here for all five
  * because `list` is scoped too — it is the store the listing reads, not only the one a write
- * touches. `lib/stray-fields.ts` words the refusal, and `tools.test.ts` holds the other
- * direction so a published field cannot go unclaimed.
+ * touches. `lib/stray-fields.ts` words the refusal, and `../action-fields.test.ts` holds the
+ * other direction so a published field cannot go unclaimed.
  */
 export const ACTION_FIELDS: Record<MemoryAction, readonly string[]> = {
 	add: ["scope", "note", "key", "kind", "ttl"],
