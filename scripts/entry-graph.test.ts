@@ -201,7 +201,8 @@ const BASELINE: Readonly<Record<string, number>> = {
 	"packages/pi-bytefly/extensions/file-read/index.ts": 40,
 	"packages/pi-bytefly/extensions/git/index.ts": 88,
 	"packages/pi-bytefly/extensions/goal/index.ts": 26,
-	"packages/pi-bytefly/extensions/job/index.ts": 42,
+	// job: +1 for the client's row-cache/announcements split out of the session client.
+	"packages/pi-bytefly/extensions/job/index.ts": 43,
 	// memory: +1 for recall.ts, the pure injection planning split out of format.ts.
 	"packages/pi-bytefly/extensions/memory/index.ts": 31,
 	"packages/pi-bytefly/extensions/pending/index.ts": 15,
