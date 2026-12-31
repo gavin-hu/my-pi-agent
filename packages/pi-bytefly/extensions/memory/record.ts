@@ -7,18 +7,11 @@
  * `id` is minted the first time something rewrites it.
  */
 
-import { randomBytes } from "node:crypto";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { noteLabel, type MemoryKind, type MemoryNote, type NoteStamp } from "./types.ts";
+import { MEMORY_KINDS, noteLabel, type MemoryKind, type MemoryNote } from "./types.ts";
 
 /** The header a store written by this build carries; `readVersion` reads the `v2` off it. */
 export const STORE_HEADER = "<!-- Pi memory v2: one record per bullet; written by the memory tool and /memory -->";
-
-/** The longest a `key` may be, in characters. */
-export const MAX_KEY_CHARS = 40;
-
-/** A header from before this grammar, which reads as version 1. */
-const V1_HEADER = /^<!--\s*Pi memory:/;
 
 /** A header that names its version, so a newer store is refused rather than mangled. */
 const VERSIONED_HEADER = /^<!--\s*Pi memory v(\d+):/;
@@ -35,15 +28,22 @@ const OPEN = "<!--";
 /** One trailing comment, anchored at the line's end so a `>` inside a field cannot close it early. */
 const TRAILER = /^<!--\s*([^>]*?)\s*-->\s*$/;
 
-/** A trailer only counts when it opens with a field this grammar writes, as `noteLine` writes them. */
-const TRAILER_START = /^(?:id|key|kind|expires|at|by):/;
+/** The one field-name table the writer and the reader both spell their metadata from. */
+const FIELD_NAMES = { id: "id", key: "key", kind: "kind", expires: "expires", by: "by", at: "at" } as const;
 
-const FIELD_ID = /(?:^|\s)id:\s*([0-9a-f]{6})(?=\s|$)/;
-const FIELD_KEY = /(?:^|\s)key:\s*([a-z0-9][a-z0-9-]*)(?=\s|$)/;
-const FIELD_KIND = /(?:^|\s)kind:\s*(policy|fact|status)(?=\s|$)/;
-const FIELD_EXPIRES = /(?:^|\s)expires:\s*(\S+?)(?=\s|$)/;
-const FIELD_AT = /(?:^|\s)at:\s*(\S+?)(?=\s|$)/;
-const FIELD_AUTHOR = /(?:^|\s)by:\s*(.+?)\s*@\s*(\S+)\s*$/;
+function fieldOf(name: string, value: string): RegExp {
+	return new RegExp(`(?:^|\\s)${name}:\\s*${value}(?=\\s|$)`);
+}
+
+/** A trailer only counts when it opens with a field this grammar writes, as `noteLine` writes them. */
+const TRAILER_START = new RegExp(`^(?:${Object.values(FIELD_NAMES).join("|")}):`);
+
+const FIELD_ID = fieldOf(FIELD_NAMES.id, "([0-9a-f]{6})");
+const FIELD_KEY = fieldOf(FIELD_NAMES.key, "([a-z0-9][a-z0-9-]*)");
+const FIELD_KIND = fieldOf(FIELD_NAMES.kind, `(${MEMORY_KINDS.join("|")})`);
+const FIELD_EXPIRES = fieldOf(FIELD_NAMES.expires, "(\\S+?)");
+const FIELD_AT = fieldOf(FIELD_NAMES.at, "(\\S+?)");
+const FIELD_AUTHOR = new RegExp(`(?:^|\\s)${FIELD_NAMES.by}:\\s*(.+?)\\s*@\\s*(\\S+)\\s*$`);
 
 /** A note with the line it was written on, 1-based, as a reader of the file counts. */
 export interface NoteLine {
@@ -83,7 +83,8 @@ function parseTrailer(body: string): Trailer | undefined {
 		const fields = trailer[1];
 		const author = FIELD_AUTHOR.exec(fields);
 		// A `by:` trailer without a label is not one: the note reads as text and keeps its words.
-		if (fields.startsWith("by:") && (author === null || sanitizeLine(author[1]) === "")) return undefined;
+		if (fields.startsWith(`${FIELD_NAMES.by}:`) && (author === null || sanitizeLine(author[1]) === ""))
+			return undefined;
 		const note: Partial<MemoryNote> = {};
 		const id = FIELD_ID.exec(fields)?.[1];
 		const key = FIELD_KEY.exec(fields)?.[1];
@@ -125,11 +126,6 @@ export function parseNoteLines(content: string): NoteLine[] {
 	return notes;
 }
 
-/** Every note in a store's text, in file order. */
-export function parseNotes(content: string): MemoryNote[] {
-	return parseNoteLines(content).map((entry) => entry.note);
-}
-
 /** The notes a write through the tool could not have produced: over the per-note cap. */
 export function noteProblems(lines: readonly NoteLine[], cap: number): NoteProblem[] {
 	const problems: NoteProblem[] = [];
@@ -140,15 +136,29 @@ export function noteProblems(lines: readonly NoteLine[], cap: number): NoteProbl
 	return problems;
 }
 
+/** The field order `noteLine` writes, named from the same table `parseTrailer` reads. */
+const TRAILER_WRITERS: readonly { name: string; write: (note: MemoryNote) => string | undefined }[] = [
+	{ name: FIELD_NAMES.id, write: (note) => note.id },
+	{ name: FIELD_NAMES.key, write: (note) => note.key },
+	{ name: FIELD_NAMES.kind, write: (note) => note.kind },
+	{ name: FIELD_NAMES.expires, write: (note) => note.expires },
+	{
+		name: FIELD_NAMES.by,
+		write: (note) => (note.by !== undefined && note.at !== undefined ? `${note.by} @ ${note.at}` : undefined),
+	},
+	{
+		name: FIELD_NAMES.at,
+		write: (note) => (note.by === undefined && note.at !== undefined ? note.at : undefined),
+	},
+];
+
 /** The bullet a note is written as, with the fields it carries in one trailer. */
 export function noteLine(note: MemoryNote, marker = "- "): string {
 	const fields: string[] = [];
-	if (note.id !== undefined) fields.push(`id: ${note.id}`);
-	if (note.key !== undefined) fields.push(`key: ${note.key}`);
-	if (note.kind !== undefined) fields.push(`kind: ${note.kind}`);
-	if (note.expires !== undefined) fields.push(`expires: ${note.expires}`);
-	if (note.by !== undefined && note.at !== undefined) fields.push(`by: ${note.by} @ ${note.at}`);
-	else if (note.at !== undefined) fields.push(`at: ${note.at}`);
+	for (const field of TRAILER_WRITERS) {
+		const value = field.write(note);
+		if (value !== undefined) fields.push(`${field.name}: ${value}`);
+	}
 	const trailer = fields.length === 0 ? "" : ` <!-- ${fields.join(" ")} -->`;
 	return `${marker}${note.text}${trailer}`;
 }
@@ -175,7 +185,8 @@ export function duplicateKey(text: string): string {
 /** A fresh handle: six lower-case hex, checked against what the store already holds. */
 export function mintId(taken: ReadonlySet<string>): string {
 	for (let attempt = 0; attempt < 64; attempt += 1) {
-		const id = randomBytes(3).toString("hex");
+		const bytes = crypto.getRandomValues(new Uint8Array(3));
+		const id = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 		if (!taken.has(id)) return id;
 	}
 	throw new Error("Could not mint a free memory id: the store holds every one this build can make.");
@@ -186,17 +197,6 @@ export function idsOf(notes: readonly MemoryNote[]): Set<string> {
 	const ids = new Set<string>();
 	for (const note of notes) if (note.id !== undefined) ids.add(note.id);
 	return ids;
-}
-
-/** A key as it is stored: lower-case, hyphenated, at most `MAX_KEY_CHARS`. */
-export function slugKey(raw: string): string | undefined {
-	const slug = sanitizeLine(raw)
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-+/, "")
-		.slice(0, MAX_KEY_CHARS)
-		.replace(/-+$/, "");
-	return slug === "" ? undefined : slug;
 }
 
 /** Where a note sits in recall; a note from an older build is a fact. */
@@ -233,8 +233,7 @@ export function noteIsNamed(note: MemoryNote, named: string): boolean {
 export function readVersion(content: string): number {
 	const first = content.split(/\r?\n/, 1)[0] ?? "";
 	const versioned = VERSIONED_HEADER.exec(first);
-	if (versioned !== null) return Number(versioned[1]);
-	return V1_HEADER.test(first) ? 1 : 1;
+	return versioned === null ? 1 : Number(versioned[1]);
 }
 
 /** The refusal a write gets from a store a newer build wrote. */
@@ -288,10 +287,3 @@ export function ageOf(note: MemoryNote, now: number): string | undefined {
 	return `${Math.floor(days / 365)}y`;
 }
 
-/** The note as a write stamps it: the assertion's moment, and who asserted it. */
-export function stamped(note: MemoryNote, stamp: NoteStamp): MemoryNote {
-	const next: MemoryNote = { ...note };
-	if (stamp.by !== undefined) next.by = stamp.by;
-	if (stamp.at !== undefined) next.at = stamp.at;
-	return next;
-}

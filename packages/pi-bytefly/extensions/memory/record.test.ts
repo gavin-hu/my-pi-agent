@@ -9,7 +9,6 @@ import {
 	idsOf,
 	isExpired,
 	isNoteLine,
-	MAX_KEY_CHARS,
 	mintId,
 	newerStoreError,
 	noteHandle,
@@ -18,17 +17,27 @@ import {
 	noteProblems,
 	parseNote,
 	parseNoteLines,
-	parseNotes,
 	readVersion,
-	slugKey,
 } from "./record.ts";
-import { MAX_ENTRY_CHARS, MAX_TTL_DAYS, normalizeKey, normalizeKind, normalizeTtl } from "./schema.ts";
+import {
+	MAX_ENTRY_CHARS,
+	MAX_KEY_CHARS,
+	MAX_TTL_DAYS,
+	normalizeKey,
+	normalizeKind,
+	normalizeTtl,
+	slugKey,
+} from "./schema.ts";
 import type { MemoryNote } from "./types.ts";
 
 /** A moment every age and expiry case reads against. */
 const NOW = Date.parse("2026-12-04T12:00:00.000Z");
 
 const v1Header = "<!-- Pi memory: one note per bullet; written by the memory tool and /memory -->";
+
+function notesOf(content: string): MemoryNote[] {
+	return parseNoteLines(content).map((entry) => entry.note);
+}
 
 describe("parseNote", () => {
 	test("reads a bullet as its text and ignores every other line", () => {
@@ -147,7 +156,7 @@ describe("notation", () => {
 });
 
 describe("naming", () => {
-	const store = parseNotes(["- plain", "- keyed <!-- id: a1b2c3 key: bar-margin -->", "- bar-margin"].join("\n"));
+	const store = notesOf(["- plain", "- keyed <!-- id: a1b2c3 key: bar-margin -->", "- bar-margin"].join("\n"));
 
 	test("findNote takes the handle, then the belief, then the text", () => {
 		expect(findNote(store, "a1b2c3")?.text).toBe("keyed");
@@ -172,7 +181,7 @@ describe("identity", () => {
 	});
 
 	test("idsOf collects the handles a store already uses", () => {
-		expect([...idsOf(parseNotes("- a <!-- id: a1b2c3 -->\n- b"))]).toEqual(["a1b2c3"]);
+		expect([...idsOf(notesOf("- a <!-- id: a1b2c3 -->\n- b"))]).toEqual(["a1b2c3"]);
 	});
 
 	test("a key is slugged, and one that holds nothing is refused", () => {

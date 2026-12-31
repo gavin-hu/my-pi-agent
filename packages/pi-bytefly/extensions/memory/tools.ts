@@ -21,7 +21,7 @@ import {
 	toolDetails,
 	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
-import { messageOf } from "./errors.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { formatCallText, formatResultText, noteRow, scopeLabel } from "./format.ts";
 import { findNote } from "./record.ts";
 import type { MemoryRuntime } from "./runtime.ts";

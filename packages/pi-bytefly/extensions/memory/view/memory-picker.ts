@@ -28,7 +28,7 @@ import { listRow, type EmptyState } from "@gavin-hu/pi-bytefly/lib/surface/tui/r
 import { placeLabel, stepPlace, TAB_HINT, type TabPlace } from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
 import { editorTheme, paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
-import { messageOf } from "../errors.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { mutationNotice, scopeLabel, type MemoryEntries } from "../format.ts";
 import { daysUntil, isExpired, kindOf } from "../record.ts";
 import { MAX_ENTRY_CHARS } from "../schema.ts";
