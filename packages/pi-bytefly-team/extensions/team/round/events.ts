@@ -9,6 +9,7 @@ import type { Claims } from "../card/claims.ts";
 import type { BoardSession } from "../card/session.ts";
 import type { BoardDeferred } from "../deferred.ts";
 import type { BoardPage } from "../page/lifecycle.ts";
+import { boardWorkspacePages } from "../page/workspace.ts";
 import type { RoundGate } from "./gate.ts";
 import type { RoundLeadWiring } from "./lead.ts";
 
@@ -38,6 +39,9 @@ export function registerRoundEvents(input: RoundEventsDeps): void {
 		read = false;
 		staleTold = false;
 		gate.resetCaches();
+		// A page left alive by a replaced session takes this module's implementation and the
+		// current session's viewer/notifier; no shared entry means no page module load here.
+		if (boardWorkspacePages().list().length > 0) await page.refresh(ctx).catch(() => undefined);
 		if ((await outsideGit(ctx)) !== undefined) return;
 		if (!(await gate.memberForGate(ctx))) return;
 		// The rules' baseline is taken here rather than at the first write, which is where the guard used to

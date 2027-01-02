@@ -14,6 +14,8 @@ import {
 	type WorkspacePageValue,
 	type WorkspacePages,
 } from "@gavin-hu/pi-bytefly/lib/host/workspace-pages.ts";
+import type { HttpMount } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
+import type { BoardServer } from "../transport/server.ts";
 import type { BoardPageStatus } from "./types.ts";
 
 /** One board page serving a repository, as a replacement session reaches it. */
@@ -24,6 +26,11 @@ export interface SharedBoardPage extends WorkspacePageValue {
 	url: string;
 	repo: string;
 	where: string;
+	/** The note token and mount this page owns, kept across a handler rebuild. */
+	token: string;
+	mount: HttpMount;
+	/** The live server runtime; retired before a replacement implementation takes the mount. */
+	server: BoardServer;
 	watchers: () => number;
 	/** Close this page and clear its note; idempotent. */
 	close: () => Promise<boolean>;

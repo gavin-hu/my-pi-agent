@@ -5,10 +5,15 @@
  * builds the server from the session, settles the note beside the cards, and answers whether the
  * caller now serves the page, attached to somebody else's, or failed. The caller passes its close
  * seam so a server this call created is always given back when the note does not land here.
+ *
+ * Rebuilding over an existing mount uses the same snapshot builder and server options: the fresh
+ * session's module supplies the snapshot, viewer and notifier, and `serve` swaps the handler while
+ * the port and note stay put.
  */
 
 import { join } from "node:path";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { HttpMount } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import type { IdleReason } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { CARDS_DIR_NAME } from "../board/path.ts";
 import { PAGE_FILE } from "../board/root.ts";
@@ -16,8 +21,8 @@ import type { BoardStore } from "../card/door.ts";
 import { BOARD_BASE, type PagePointer, settlePointer, urlOf } from "../card/page-pointer.ts";
 import type { BoardSession } from "../card/session.ts";
 import { readTeam } from "../session/roster-read.ts";
-import { createSnapshot, stampBus } from "./snapshot.ts";
-import { type BoardServer, createBoardServer } from "../transport/server.ts";
+import { createSnapshot, type Snapshot, stampBus } from "./snapshot.ts";
+import { type BoardServer, type BoardServerOptions, createBoardServer } from "../transport/server.ts";
 import { BOARD_CLIENT_JS, BOARD_DESK_JS } from "../view/client.ts";
 import { renderBoardPage } from "../view/page.ts";
 import { BOARD_CSS } from "../view/styles.ts";
@@ -55,66 +60,120 @@ export interface ServeBoardPageInput {
 	onIdle: (reason: IdleReason) => void;
 }
 
+/** What rebuilding a workspace page over its existing mount needs. */
+export interface RebindBoardPageInput {
+	runtime: BoardSession;
+	deps: BoardPageDeps;
+	ctx: ExtensionContext;
+	store: BoardStore;
+	token: string;
+	mount: HttpMount;
+	onError: (error: unknown) => void;
+	onIdle: (reason: IdleReason) => void;
+}
+
+interface BoardSnapshotParts {
+	snapshot: Snapshot;
+	busDir: string;
+}
+
+/** Resolve the session-derived reads and build the snapshot this module serves. */
+async function snapshotParts(input: {
+	runtime: BoardSession;
+	deps: BoardPageDeps;
+	ctx: ExtensionContext;
+	store: BoardStore;
+}): Promise<BoardSnapshotParts> {
+	const { runtime, deps, ctx, store } = input;
+	// The seat's two functions come off one module resolved here rather than lazily per frame: the
+	// seam was `import()`ed once per read, and a page's ticker asks it once a second for its life.
+	const seatLease = await deps.defer.seatLease.get();
+	// Resolve every session-derived read now: the workspace page outlives this session, so
+	// its frame builder must not call the replaced `pi` or `ctx` action methods later.
+	const who = await runtime.who(ctx, ctx.cwd).catch(() => undefined);
+	const self = who?.id ?? (deps.session() || undefined);
+	const [busDir, host, planDir, teammate] = await Promise.all([
+		runtime.busDir(ctx.cwd),
+		runtime.host(),
+		runtime.planDir(ctx.cwd),
+		deps.defer.teammate.get(),
+	]);
+	const snapshot = createSnapshot({
+		store,
+		// The page's current session: refreshed when a replacement adopts the page, so the band
+		// and asks follow the session reading rather than the one that first opened it.
+		...(self === undefined ? {} : { self }),
+		now: () => runtime.now(),
+		bus: () => readTeam(busDir, host === undefined ? {} : { host }),
+		host: () => Promise.resolve(host),
+		planDir: () => Promise.resolve(planDir),
+		readSeat: seatLease.readSeat,
+		seatPlaceOf: seatLease.seatPlaceOf,
+		namedRows: async (rows) => teammate.namedRows(rows),
+	});
+	return { snapshot, busDir };
+}
+
+/** Build the server options shared by a fresh mount and a rebuild over an existing handle. */
+async function serverOptions(input: {
+	runtime: BoardSession;
+	deps: BoardPageDeps;
+	ctx: ExtensionContext;
+	store: BoardStore;
+	token: string;
+	onError: (error: unknown) => void;
+	onIdle: (reason: IdleReason) => void;
+	mount?: BoardServerOptions["mount"];
+	mountHandle?: HttpMount;
+}): Promise<BoardServerOptions> {
+	const { runtime, deps, ctx, store, token, onError, onIdle } = input;
+	const { snapshot, busDir } = await snapshotParts({ runtime, deps, ctx, store });
+	return {
+		...(input.mount === undefined ? {} : { mount: input.mount }),
+		...(input.mountHandle === undefined ? {} : { mountHandle: input.mountHandle }),
+		session: deps.session(),
+		workspace: store.dir,
+		cwd: ctx.cwd,
+		token,
+		// One watched pile: a card is a file here, and the archive, the roster, and the plan
+		// stats are the sweep's — the page draws cards, so the cards' directory is the news.
+		dirs: [join(store.dir, CARDS_DIR_NAME)],
+		// The bus is the frame's other half and no watch announces it, so the tick asks its
+		// cheap question: the mailbox walk happens only when a stamp moved.
+		stamp: () => stampBus(busDir),
+		...(deps.interval === undefined ? {} : { interval: deps.interval }),
+		...(deps.timer === undefined ? {} : { timer: deps.timer }),
+		onError,
+		idleMs: deps.idleMs ?? IDLE_STOP_MS,
+		firstIdleMs: deps.firstIdleMs ?? IDLE_FIRST_MS,
+		onIdle,
+		page: async (view, snapshot) =>
+			renderBoardPage(
+				{ view, base: BOARD_BASE, repo: store.name(), root: store.root(), where: store.where() },
+				snapshot,
+			),
+		script: BOARD_CLIENT_JS,
+		css: BOARD_CSS,
+		deskScript: BOARD_DESK_JS,
+		view: () => snapshot.view(),
+	};
+}
+
 export async function serveBoardPage(input: ServeBoardPageInput): Promise<ServeOutcome> {
 	const { runtime, deps, ctx, store, token, onError, fail, onRunning, onClose, onIdle } = input;
 	try {
-		// One snapshot for this page's life: the watch pushes on every event, so the pile it holds is
-		// read again only when `cards/` moved, and the cache goes with the page. A teammate's name is on
-		// its record since #1099, so the frame reads no directory for one.
-		// The seat's two functions come off one module resolved here rather than lazily per frame: the
-		// seam was `import()`ed once per read, and a page's ticker asks it once a second for its life.
-		const seatLease = await deps.defer.seatLease.get();
-		// Resolve every session-derived read now: the workspace page outlives this session, so
-		// its frame builder must not call the replaced `pi` or `ctx` action methods later.
-		const who = await runtime.who(ctx, ctx.cwd).catch(() => undefined);
-		const self = who?.id ?? (deps.session() || undefined);
-		const [busDir, host, planDir, teammate] = await Promise.all([
-			runtime.busDir(ctx.cwd),
-			runtime.host(),
-			runtime.planDir(ctx.cwd),
-			deps.defer.teammate.get(),
-		]);
-		const snapshot = createSnapshot({
-			store,
-			// The page's own session: what the band titles itself by, and the asks it draws are this
-			// session's inbox. Handed in once, at the mount, so no frame asks who is reading.
-			...(self === undefined ? {} : { self }),
-			now: () => runtime.now(),
-			bus: () => readTeam(busDir, host === undefined ? {} : { host }),
-			host: () => Promise.resolve(host),
-			planDir: () => Promise.resolve(planDir),
-			readSeat: seatLease.readSeat,
-			seatPlaceOf: seatLease.seatPlaceOf,
-			namedRows: async (rows) => teammate.namedRows(rows),
-		});
-		const started = await createBoardServer({
-			mount: deps.mount,
-			session: deps.session(),
-			workspace: store.dir,
-			cwd: ctx.cwd,
-			token,
-			// One watched pile: a card is a file here, and the archive, the roster, and the plan
-			// stats are the sweep's — the page draws cards, so the cards' directory is the news.
-			dirs: [join(store.dir, CARDS_DIR_NAME)],
-			// The bus is the frame's other half and no watch announces it, so the tick asks its
-			// cheap question: the mailbox walk happens only when a stamp moved.
-			stamp: () => stampBus(busDir),
-			...(deps.interval === undefined ? {} : { interval: deps.interval }),
-			...(deps.timer === undefined ? {} : { timer: deps.timer }),
-			onError,
-			idleMs: deps.idleMs ?? IDLE_STOP_MS,
-			firstIdleMs: deps.firstIdleMs ?? IDLE_FIRST_MS,
-			onIdle,
-			page: async (view, snapshot) =>
-				renderBoardPage(
-					{ view, base: BOARD_BASE, repo: store.name(), root: store.root(), where: store.where() },
-					snapshot,
-				),
-			script: BOARD_CLIENT_JS,
-			css: BOARD_CSS,
-			deskScript: BOARD_DESK_JS,
-			view: () => snapshot.view(),
-		});
+		const started = await createBoardServer(
+			await serverOptions({
+				runtime,
+				deps,
+				ctx,
+				store,
+				token,
+				onError,
+				onIdle,
+				mount: deps.mount,
+			}),
+		);
 		if (started.kind === "refused") {
 			ctx.ui.notify(`board: the page did not start (${started.reason})`, "error");
 			return { kind: "failed", reason: started.reason };
@@ -164,5 +223,35 @@ export async function serveBoardPage(input: ServeBoardPageInput): Promise<ServeO
 		// so the prefix is free and the page is nobody's for the next `/board`.
 		await onClose();
 		return fail(error);
+	}
+}
+
+/**
+ * Rebuild a running board server's implementation over its existing mount.
+ *
+ * The caller retires the old runtime before asking; this builds the new snapshot from the current
+ * session's module and replaces the handler on the same port, token and note.
+ */
+export async function rebindBoardPage(
+	input: RebindBoardPageInput,
+): Promise<{ kind: "served"; server: BoardServer } | { kind: "refused"; reason: string }> {
+	const { runtime, deps, ctx, store, token, mount, onError, onIdle } = input;
+	try {
+		const started = await createBoardServer(
+			await serverOptions({
+				runtime,
+				deps,
+				ctx,
+				store,
+				token,
+				onError,
+				onIdle,
+				mountHandle: mount,
+			}),
+		);
+		if (started.kind === "refused") return { kind: "refused", reason: started.reason };
+		return { kind: "served", server: started.server };
+	} catch (error) {
+		return { kind: "refused", reason: error instanceof Error ? error.message : String(error) };
 	}
 }

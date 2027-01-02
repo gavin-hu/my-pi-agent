@@ -24,7 +24,12 @@
  */
 
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
-import type { HttpMount, MountOutcome, MountRequest } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
+import type {
+	HttpMount,
+	MountOutcome,
+	MountRequest,
+	MountReplaceOptions,
+} from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import type { Mount, ServedMount, ServedServer } from "./serve.ts";
 
 type Scope = "session" | "workspace";
@@ -264,10 +269,10 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 			base: mounted.base,
 			origin: served.server.origin,
 			port: served.server.port,
-			replaceHandler(handler) {
+			replaceHandler(handler: Parameters<HttpMount["replaceHandler"]>[0], options?: MountReplaceOptions) {
 				const held = served.mounts.get(mounted.base);
 				if (held === undefined || held.mount !== mounted) return false;
-				return mounted.replace(handler);
+				return mounted.replace(handler, options);
 			},
 			release: () => release(key, served, mounted.base, mounted),
 		};

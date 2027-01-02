@@ -32,7 +32,7 @@ import type { BoardStore } from "../card/door.ts";
 import { type PagePointer, clearPointer } from "../card/page-pointer.ts";
 import type { BoardSession } from "../card/session.ts";
 import { createPageAttachment } from "./attach.ts";
-import { type ServedPage, serveBoardPage } from "./serve.ts";
+import { rebindBoardPage, type ServedPage, serveBoardPage } from "./serve.ts";
 import {
 	type BoardPage,
 	type BoardPageDeps,
@@ -238,6 +238,9 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 						url: page.server.url,
 						repo: store.name(),
 						where: store.where(),
+						token,
+						mount: page.server.mount,
+						server: page.server,
 						watchers: () => page.server.watchers(),
 						close: () => closePage(page),
 						status: statusOf,
@@ -273,6 +276,68 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		);
 	};
 
+	/**
+	 * Rebuild a shared board page with this session's module and identity, keeping its port and note.
+	 *
+	 * A replacement session or reload starts a new module instance; the old runtime is retired and
+	 * its handler swapped on the same mount, so no stale context or closure stays behind the page.
+	 */
+	const refresh = async (ctx: ExtensionContext): Promise<void> => {
+		let store: BoardStore;
+		let entry: ReturnType<typeof shared.get>;
+		try {
+			store = await storeOf(ctx);
+			entry = shared.get(store.dir);
+			if (entry === undefined) return;
+			await store.ensure();
+		} catch {
+			return;
+		}
+		if (entry === undefined) return;
+		const previous = entry.value;
+		const notify = notifierOf(ctx);
+		let blind = false;
+		const warnBlind = (error: unknown): void => {
+			if (blind) return;
+			blind = true;
+			notify(`board: the page cannot read the board (${messageOf(error)}) — it will keep trying`, "warning");
+		};
+		previous.server.retire();
+		const outcome = await rebindBoardPage({
+			runtime,
+			deps,
+			ctx,
+			store,
+			token: previous.token,
+			mount: previous.mount,
+			onError: warnBlind,
+			onIdle: (reason) => void stopIdle(reason),
+		});
+		if (outcome.kind === "refused") {
+			await previous.close().catch(() => undefined);
+			shared.remove(entry);
+			notify(`board: the page could not be refreshed (${outcome.reason})`, "warning");
+			return;
+		}
+		const page: ServedPage = { server: outcome.server, store, token: previous.token };
+		running = page;
+		const value: SharedBoardPage = {
+			dir: store.dir,
+			port: page.server.port,
+			url: page.server.url,
+			repo: store.name(),
+			where: store.where(),
+			token: previous.token,
+			mount: previous.mount,
+			server: page.server,
+			watchers: () => page.server.watchers(),
+			close: () => closePage(page),
+			status: statusOf,
+			notify,
+		};
+		shared.replace(entry, value);
+	};
+
 	const describe = (state: ServedPage): PageStart => ({
 		kind: "served",
 		port: state.server.port,
@@ -306,6 +371,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 
 	return {
 		start,
+		refresh,
 		stop,
 		status,
 		dropStale,

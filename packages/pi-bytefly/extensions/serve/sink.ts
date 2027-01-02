@@ -93,6 +93,8 @@ export interface SinkRegistry {
 	 * Unlike `endAll`, this does not retire the grace: the last stream leaving arms it normally.
 	 */
 	disconnect(): void;
+	/** Replace the idle policy, cancelling any grace armed for the old handler. */
+	setIdle(idle: IdleGrace | undefined): void;
 }
 
 /**
@@ -105,6 +107,7 @@ function retryHint(attempt: number, base: number): number {
 
 export function createSinks(deps: SinkDeps = {}): SinkRegistry {
 	const streams = new Set<EventSink>();
+	let idle = deps.idle;
 	const retry = deps.retryMs ?? RETRY_MS;
 	const timer = deps.timer ?? defaultTimer;
 	const beat = deps.interval ?? defaultInterval;
@@ -128,7 +131,7 @@ export function createSinks(deps: SinkDeps = {}): SinkRegistry {
 	/** Arm `ms` from now, unless a stream or request is active or a grace already runs. */
 	const arm = (ms: number, reason: IdleReason): void => {
 		if (
-			deps.idle === undefined ||
+			idle === undefined ||
 			retired ||
 			(!started && !sawStream) ||
 			streams.size > 0 ||
@@ -136,17 +139,17 @@ export function createSinks(deps: SinkDeps = {}): SinkRegistry {
 			cancelIdle !== undefined
 		)
 			return;
+		const current = idle;
 		cancelIdle = timer(ms, () => {
 			cancelIdle = undefined;
 			// A tab that attached while the grace ran has already stood it down, but a
 			// second look costs nothing and keeps a race from closing a page being read.
-			if (streams.size === 0 && activeRequests === 0) deps.idle?.onIdle(reason);
+			if (streams.size === 0 && activeRequests === 0) current.onIdle(reason);
 		});
 	};
 
 	/** The grace a quiet mount takes: the last-tab one once a stream existed, else the first one. */
 	const armQuiet = (): void => {
-		const idle = deps.idle;
 		if (idle === undefined) return;
 		if (sawStream) {
 			arm(idle.ms, "last");
@@ -184,7 +187,6 @@ export function createSinks(deps: SinkDeps = {}): SinkRegistry {
 			};
 		},
 		start() {
-			const idle = deps.idle;
 			if (idle?.firstMs === undefined || started || sawStream) return;
 			started = true;
 			arm(idle.firstMs, "first");
@@ -198,6 +200,11 @@ export function createSinks(deps: SinkDeps = {}): SinkRegistry {
 		},
 		disconnect() {
 			for (const sink of [...streams]) sink.end();
+		},
+		setIdle(next) {
+			idle = next;
+			standDown();
+			armQuiet();
 		},
 	};
 }

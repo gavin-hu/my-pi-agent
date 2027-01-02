@@ -126,6 +126,25 @@ describe("a mount's idle grace", () => {
 		expect(idle).toEqual(["last"]);
 	});
 
+	test("setIdle replaces the grace callback and cancels the old timer", () => {
+		const clock = timer();
+		const first: string[] = [];
+		const second: string[] = [];
+		const sinks = createSinks({
+			idle: { ms: 100, firstMs: 300, onIdle: (reason) => first.push(reason) },
+			timer: clock.arm,
+			interval: quietBeat(),
+		});
+		sinks.start();
+		expect(clock.armed).toEqual([300]);
+		sinks.setIdle({ ms: 100, firstMs: 200, onIdle: (reason) => second.push(reason) });
+		expect(clock.cancelled()).toBe(1);
+		expect(clock.armed).toEqual([300, 200]);
+		clock.fire();
+		expect(first).toEqual([]);
+		expect(second).toEqual(["first"]);
+	});
+
 	test("a request before the first stream leaves the first grace in charge", () => {
 		const clock = timer();
 		const idle: string[] = [];

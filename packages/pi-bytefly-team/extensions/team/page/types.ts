@@ -107,6 +107,8 @@ export type StaleDrop = "dropped" | "live" | "gone";
 /** The page as `/board` and `session_shutdown` drive it. */
 export interface BoardPage {
 	start: (ctx: ExtensionContext, view?: PageView) => Promise<PageStart>;
+	/** Rebuild a shared page's implementation for a new session/reload, keeping its port and note. */
+	refresh: (ctx: ExtensionContext) => Promise<void>;
 	/**
 	 * Give the page back. With a context, a replacement session can stop the workspace page
 	 * another session opened: the board is one repository page, not one transcript's.

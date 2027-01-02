@@ -134,4 +134,32 @@ describe("the board page's workspace lifetime", () => {
 		expect(host.released()).toBe(1);
 		expect(existsSync(join(dir, "page.json"))).toBe(false);
 	});
+
+	test("a replacement session refreshes the shared runtime without rebinding", async () => {
+		const first = harness(dir, "s1");
+		const pageFirst = createBoardPage(first.runtime, first.deps);
+		const started = await pageFirst.start(first.ctx);
+		expect(started.kind).toBe("served");
+		const url = started.kind === "failed" ? "" : started.url;
+		await pageFirst.closeAll(first.ctx, "new");
+
+		const second = harness(dir, "s2");
+		const pageSecond = createBoardPage(second.runtime, second.deps);
+		await pageSecond.refresh(second.ctx);
+		expect(second.mounts).toHaveLength(0);
+		expect(first.released()).toBe(0);
+		const entry = boardWorkspacePages().get(dir);
+		expect(entry).toBeDefined();
+		expect(entry?.value.url).toBe(url);
+		entry?.value.notify?.("after refresh", "info");
+		expect(second.notices.some((notice) => notice.line === "after refresh")).toBe(true);
+		expect(first.notices.some((notice) => notice.line === "after refresh")).toBe(false);
+		const status = await pageSecond.status(second.ctx);
+		expect(status.running).toBe(true);
+		expect(status.url).toBe(url);
+
+		await expect(pageSecond.stop(second.ctx)).resolves.toBe(true);
+		expect(first.released()).toBe(1);
+		expect(boardWorkspacePages().get(dir)).toBeUndefined();
+	});
 });
