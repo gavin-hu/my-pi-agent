@@ -6,8 +6,8 @@ The questions `init` may ask, the set it asks for a given evidence sheet, and th
 
 | Header | Shape | Ask | Options from |
 |---|---|---|---|
-| Target | Single-select: Keep the loaded file and edit it in place; Consolidate into `AGENTS.md` and remove the shadowed file | Which instruction file should `init` maintain? | the loaded root file and `AGENTS.md`, each `path:line` |
-| Current file | Single-select: Review and update in place; Keep it and add only gaps; Rewrite from the sheet and these answers | How should the current instruction file be handled? | the file's `path:line` and length |
+| Target | Single-select: Keep the loaded file and edit it in place; Consolidate into `AGENTS.md` and remove the loaded file | Which instruction file should `init` maintain? | the loaded root file and `AGENTS.md`, each `path:line` |
+| Current file | Single-select: Review and update in place; Keep it and add only gaps | How should the current instruction file be handled? | the file's `path:line` and length |
 | Stack | Free-form | What are you building, and with what language or framework? | `stack`, the manifest description |
 | Commands | Free-form | Which install, build, test, lint and typecheck commands do you intend to use? | nothing: an empty repository has none |
 | Verify | Multi-select: the detected check command; the detected test command; one file's test command; no reliable command yet | Which command should an agent trust to verify a change? | `check`, `test` |
@@ -17,7 +17,7 @@ The questions `init` may ask, the set it asks for a given evidence sheet, and th
 | Traps | Free-form | What has broken here before, or what do you keep correcting? | `traps`, open TODOs, fix subjects |
 | Related docs | Single-select: Link to them and add only gaps; Consolidate them into the target; Leave them alone | How should the target relate to the other instruction files? | `related` |
 | Sensitive | Free-form | Which files, directories or workflows are off-limits? | `generated`, `vendored`, `.gitignore` |
-| Commits | Single-select: Conventional Commits with type and scope; Plain descriptive messages; This repository's own convention; No preference | What commit convention should agents follow? | `CONTRIBUTING`, recent subjects |
+| Commits | Single-select: Conventional Commits with type and scope; Plain descriptive messages; This repository's own convention; No preference | What commit convention should agents follow? | `commits`, `CONTRIBUTING`, recent subjects |
 | Dependencies | Single-select: Add dependencies when needed; Ask before adding; No new dependencies and no network | May an agent add dependencies or use the network? | `deps`, lockfile, CI steps |
 | Preserve | Free-form | Which current instructions must stay? | the existing file's headings |
 | Scope | Single-select: Repository root only; Follow the nested instruction files that exist | Where should the instruction file apply? | `boundaries`, nested instruction files |
@@ -32,15 +32,15 @@ order written, skipping repeats; the first four collected headers are the set to
 
 | The sheet says | Ask, in this order |
 |---|---|
-| A root file other than `AGENTS.md` is the first loaded (`AGENTS.override.md`, `AGENTS.MD`, `CLAUDE.md`, `CLAUDE.MD`), `Target` unknown | Target, Current file, Traps, Isolation |
+| A root file other than `AGENTS.md` is the first loaded (`AGENTS.override.md`, `AGENTS.MD`, `CLAUDE.md`, `CLAUDE.MD`) | Target, Current file, Traps, Isolation |
 | Monorepo or nested packages, `boundaries` unknown | Scope, Isolation, Done, Verify |
 | Local services or setup needed, `install` unknown | Environment, Verify, Commands, Done |
 | Generated, vendored or secret-shaped paths, `generated` or `vendored` unknown | Sensitive, Isolation, Done, Traps |
-| A contributor guide exists, commit convention unknown | Commits, Isolation, Traps, Done |
+| A contributor guide exists, `commits` unknown | Commits, Isolation, Traps, Done |
 | A manifest exists, `deps` unknown | Dependencies, Isolation, Done, Traps |
 | Commands conflict, or `check` or `test` unknown | Verify, Done, Isolation, Traps |
 | Published or versioned project, `release` unknown | Release, Traps, Isolation, Done |
-| Related instruction files present, `related` unknown | Related docs, Current file, Traps, Isolation |
+| Related instruction files present beside an existing root instruction file, `related` unknown | Related docs, Current file, Traps, Isolation |
 | Class `stale`, stale sections named | Current file, Preserve, Isolation, Done |
 | Class `stale`, its sections unclear | Current file, Preserve, Traps, Isolation |
 | Class `new`, `purpose` unknown | Purpose, Traps, Verify, Isolation |
