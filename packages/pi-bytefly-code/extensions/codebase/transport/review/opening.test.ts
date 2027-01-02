@@ -53,6 +53,42 @@ describe("the shared opening resolver", () => {
 		expect(calls).toEqual([]);
 	});
 
+	test("a preset that names both sides opens without a detectable base and never asks for one", async () => {
+		const cases = [
+			["worktree", { from: { kind: "index" }, to: { kind: "tree" } }],
+			["staged", { from: { kind: "rev", ref: "HEAD" }, to: { kind: "index" } }],
+			["uncommitted", { from: { kind: "rev", ref: "HEAD" }, to: { kind: "tree" } }],
+			["last", { from: { kind: "rev", ref: "HEAD^" }, to: { kind: "rev", ref: "HEAD" } }],
+		] as const;
+		for (const [preset, scope] of cases) {
+			const calls: string[] = [];
+			const resolved = await resolveOpening(current({ kind: "failed", message: "no base" }, calls), { scope: preset });
+			expect(resolved).toEqual({ kind: "scope", scope, preset });
+			expect(calls).toEqual([]);
+		}
+	});
+
+	test("change and branch still refuse when the base cannot be resolved, and so does an open left side", async () => {
+		const missing = current({ kind: "failed", message: "no base" });
+		expect(await resolveOpening(missing, { scope: "change" })).toEqual({ kind: "refused", reason: "no base" });
+		expect(await resolveOpening(missing, { scope: "branch" })).toEqual({ kind: "refused", reason: "no base" });
+		expect(await resolveOpening(missing, { to: "HEAD" })).toEqual({ kind: "refused", reason: "no base" });
+	});
+
+	test("a typed pair names a base-free preset without asking for the base", async () => {
+		const calls: string[] = [];
+		const resolved = await resolveOpening(current({ kind: "failed", message: "no base" }, calls), {
+			from: "HEAD^",
+			to: "HEAD",
+		});
+		expect(resolved).toEqual({
+			kind: "scope",
+			scope: { from: { kind: "rev", ref: "HEAD^" }, to: { kind: "rev", ref: "HEAD" } },
+			preset: "last",
+		});
+		expect(calls).toEqual([]);
+	});
+
 	test("refuses an unknown word, a long side, a missing base and equal sides in one vocabulary", async () => {
 		const ready = current({ kind: "ref", ref: "main" });
 		expect(await resolveOpening(ready, { scope: "everything" })).toEqual({
