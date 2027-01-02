@@ -24,10 +24,11 @@ export interface RoundEventsDeps {
 	lead: RoundLeadWiring;
 	gate: RoundGate;
 	setSessionId(id: string): void;
+	setCtx(ctx: ExtensionContext): void;
 }
 
 export function registerRoundEvents(input: RoundEventsDeps): void {
-	const { pi, session, page, deferred, claims, outsideGit, lead, gate, setSessionId } = input;
+	const { pi, session, page, deferred, claims, outsideGit, lead, gate, setSessionId, setCtx } = input;
 	/** Whether the first turn has read this session's cards, so later turns do not read them again. */
 	let read = false;
 	/** Whether this session has heard the rules' clause about a moved tree. */
@@ -36,6 +37,7 @@ export function registerRoundEvents(input: RoundEventsDeps): void {
 	pi.on("session_start", async (_event, ctx) => {
 		const next = ctx.sessionManager.getSessionId();
 		setSessionId(next);
+		setCtx(ctx);
 		read = false;
 		staleTold = false;
 		gate.resetCaches();
@@ -58,6 +60,7 @@ export function registerRoundEvents(input: RoundEventsDeps): void {
 	// A tree jump rebuilds the history from the branch it landed on, so the line a jump went back
 	// behind is gone from the transcript: reading again is what puts it back, once.
 	pi.on("session_tree", async (_event, ctx) => {
+		setCtx(ctx);
 		read = false;
 		staleTold = false;
 		gate.resetCaches();

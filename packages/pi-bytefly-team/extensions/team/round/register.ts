@@ -124,6 +124,8 @@ export function registerRound(
 		});
 	/** The opening session's id; the board mount lands on a workspace server shared across sessions. */
 	let sessionId = "";
+	/** The latest session context, so an explicit withdrawal closes this repository's shared page. */
+	let liveCtx: ExtensionContext | undefined;
 	const page =
 		deps.page ??
 		createLazyBoardPage(session, {
@@ -170,6 +172,9 @@ export function registerRound(
 		setSessionId: (id) => {
 			sessionId = id;
 		},
+		setCtx: (ctx) => {
+			liveCtx = ctx;
+		},
 	});
 	/**
 	 * The round's tool's one read only this half can answer (#1607): the seat's four sections.
@@ -180,7 +185,7 @@ export function registerRound(
 	return {
 		doors: roundDoors({ session, defer: deferred, pi }),
 		closePage: async () => {
-			await page.closeAll().catch(() => undefined);
+			await page.closeAll(liveCtx, "withdraw").catch(() => undefined);
 		},
 	};
 }

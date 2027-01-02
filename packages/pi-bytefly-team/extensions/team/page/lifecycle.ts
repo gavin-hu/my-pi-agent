@@ -22,7 +22,7 @@
  * copy per extension.
  */
 
-import type { ExtensionContext, SessionShutdownEvent } from "@earendil-works/pi-coding-agent";
+import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { createTeardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
 import { openPageFor } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
@@ -34,6 +34,7 @@ import type { BoardSession } from "../card/session.ts";
 import { createPageAttachment } from "./attach.ts";
 import { rebindBoardPage, type ServedPage, serveBoardPage } from "./serve.ts";
 import {
+	type BoardCloseReason,
 	type BoardPage,
 	type BoardPageDeps,
 	type BoardPageStatus,
@@ -46,7 +47,7 @@ import type { PageView } from "../view/page.ts";
 import { type SharedBoardPage, boardWorkspacePages } from "./workspace.ts";
 
 export { IDLE_FIRST_MS, IDLE_STOP_MS };
-export type { BoardPage, BoardPageDeps, BoardPageStatus, PageStart, StaleDrop };
+export type { BoardCloseReason, BoardPage, BoardPageDeps, BoardPageStatus, PageStart, StaleDrop };
 
 export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): BoardPage {
 	let running: ServedPage | undefined;
@@ -115,6 +116,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 				const store = await storeOf(ctx);
 				const entry = shared.get(store.dir)?.value;
 				if (entry !== undefined) return await entry.status();
+				return await attachment.status(store);
 			} catch {
 				// No readable store means no workspace page to report; a watch left from another
 				// process still answers below.
@@ -375,10 +377,11 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		stop,
 		status,
 		dropStale,
-		closeAll: async (ctx?: ExtensionContext, reason?: SessionShutdownEvent["reason"]) => {
+		closeAll: async (ctx?: ExtensionContext, reason?: BoardCloseReason) => {
 			// A replacement transcript or a reloaded extension is not the repository page ending.
 			if (reason === "new" || reason === "reload" || reason === "resume" || reason === "fork") return;
-			if (reason === "quit" && ctx !== undefined) {
+			// Quit and withdraw close this repository's page even when another session opened it.
+			if (ctx !== undefined) {
 				await stop(ctx);
 				return;
 			}

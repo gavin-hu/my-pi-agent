@@ -104,6 +104,9 @@ export interface BoardPageDeps {
  */
 export type StaleDrop = "dropped" | "live" | "gone";
 
+/** Why the page is being closed: a Pi shutdown reason or an explicit member withdrawal. */
+export type BoardCloseReason = SessionShutdownEvent["reason"] | "withdraw";
+
 /** The page as `/board` and `session_shutdown` drive it. */
 export interface BoardPage {
 	start: (ctx: ExtensionContext, view?: PageView) => Promise<PageStart>;
@@ -122,5 +125,5 @@ export interface BoardPage {
 	 * The session's end. A workspace page survives a replacement or reload; only a quit (and
 	 * an explicit caller with no reason) closes the page this session holds.
 	 */
-	closeAll: (ctx?: ExtensionContext, reason?: SessionShutdownEvent["reason"]) => Promise<void>;
+	closeAll: (ctx?: ExtensionContext, reason?: BoardCloseReason) => Promise<void>;
 }
