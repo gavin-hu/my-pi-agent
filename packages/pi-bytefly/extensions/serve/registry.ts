@@ -6,9 +6,10 @@
  * - A **session** server is keyed by Pi session id, remembers its port, and closes when that
  *   session's shutdown asks it to. Two sessions in this process never land on one socket.
  * - A **workspace** server is keyed by an extension's workspace identity (a board directory, a
- *   workspace root) and shared through {@link ServeState}. It outlives a `/new` or `/reload` in
- *   the same process: the replacement session reaches the same server and its mounts, while a
- *   session's own page still closes with that session.
+ *   workspace root) and shared through {@link ServeState}. Its remembered port survives `/new`
+ *   or `/reload` in the same process: the page runtime handoff releases the old mount and the
+ *   replacement runtime rebinds the same port, while a session's own page closes with that
+ *   session.
  *
  * The registry is the only place that knows what is served: it binds on the first mount,
  * remembers the port so a closed page reopens where it was, and closes a server with its last

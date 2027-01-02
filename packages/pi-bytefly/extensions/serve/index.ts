@@ -5,10 +5,11 @@
  * own. `plan`, `codebase`, and `team` ask for a path prefix on {@link HTTP_MOUNT_CHANNEL};
  * the registry answers with the session's or workspace's origin, so a session has one
  * port, one close path, and one chip instead of one socket per extension. Session pages
- * close with their session; workspace pages live in a process-wide state shared across
- * `/new` and `/reload` and outlive the session that opened them. Binding happens on the
- * first page that asks, never in the factory, and the port it binds is the project's own
- * number unless `serve.port` pins another — so a bookmarked page URL survives a restart.
+ * close with their session; a workspace page descriptor and runtime hand off through
+ * `lib/host/workspace-pages.ts`, and the workspace server remembers its port so the
+ * replacement runtime releases the old mount and rebinds the same address. Binding happens
+ * on the first page that asks, never in the factory, and the port it binds is the project's
+ * own number unless `serve.port` pins another — so a bookmarked page URL survives a restart.
  *
  * Load with:  pi --extension ./extensions/serve
  */
@@ -52,8 +53,8 @@ export default function serve(pi: ExtensionAPI): void {
 		setChip(ctx?.ui, STATUS_KEYS.http, value);
 	};
 
-	// One state per process: a workspace server outlives the session that opened it, and the
-	// replacement session's `serve` instance must reach the same server and mounts.
+	// One state per process: a workspace server's remembered port survives session replacement,
+	// so the replacement session's `serve` instance reaches the same state and rebinds it.
 	const state = processSlot<ServeState>("@gavin-hu/my-pi-agent/serve-state", createServeState);
 	const registry = createServeRegistry({
 		state,
