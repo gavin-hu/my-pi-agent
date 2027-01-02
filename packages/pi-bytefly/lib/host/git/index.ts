@@ -29,6 +29,7 @@ export {
 export {
 	askGit,
 	createExecRunner,
+	createProcessRunner,
 	GitError,
 	gitDetail,
 	LITERAL_PATHSPECS,

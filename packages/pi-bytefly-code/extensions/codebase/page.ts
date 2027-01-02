@@ -103,7 +103,8 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 		index: createFileIndex(current.root, config.maxIndexEntries),
 		live: status,
 	};
-	const reviewPart = (): ReviewPart | undefined => options.review?.read();
+	let seam = options.review;
+	const reviewPart = (): ReviewPart | undefined => seam?.read();
 	/**
 	 * The part a tree-first page asks for, once.
 	 *
@@ -112,7 +113,6 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 	 * says so: `ready` resolves nothing for no session, and a load failure reaches the refusal below.
 	 */
 	const partOnDemand = async (): Promise<ReviewPart | undefined> => {
-		const seam = options.review;
 		if (seam === undefined) return undefined;
 		return await seam.ready();
 	};
@@ -200,6 +200,9 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 
 	const mounted: MountOutcome = await options.mount({
 		session: options.session,
+		scope: "workspace",
+		workspace: current.root,
+		cwd: options.cwd ?? current.root,
 		prefix: CODEBASE.prefix,
 		handler: counted,
 		maxBodyBytes: MAX_BODY_BYTES,
@@ -249,6 +252,9 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 			},
 			// Read off the seam, not off the mount: a page the tree's door opened reports its diff the
 			// moment the first review request creates one.
+			attachReview(next) {
+				seam = next;
+			},
 			get review() {
 				const part = reviewPart();
 				if (part === undefined) return undefined;

@@ -10,6 +10,7 @@
  * with `pi.exec` in production.
  */
 
+import { execFile } from "node:child_process";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "../../base/errors.ts";
 import { withProcessEnv } from "../environment.ts";
@@ -103,6 +104,50 @@ function execGit(
 ): ReturnType<ExtensionAPI["exec"]> {
 	if (env === undefined) return pi.exec("git", args, options);
 	return withProcessEnv(env, () => pi.exec("git", args, options));
+}
+
+/** Text from a child process's callback stream, decoded when the runtime hands back a buffer. */
+function textOf(chunk: string | Buffer | undefined): string {
+	if (chunk === undefined) return "";
+	return typeof chunk === "string" ? chunk : chunk.toString("utf8");
+}
+
+/**
+ * Run git in a child process of its own, with no Pi host involved.
+ *
+ * A workspace page can outlive the Pi session that opened it, so its git reads cannot go through
+ * that session's `pi.exec`; this is the same seam over `node:child_process`, with the per-call
+ * environment, timeout, abort signal and output cap the read-only providers already pass.
+ */
+export function createProcessRunner(runner: ExecRunnerOptions = {}): RunGit {
+	return (args, options) =>
+		new Promise<GitResult>((resolve) => {
+			const timeoutMs = options.timeoutMs ?? runner.timeoutMs;
+			execFile(
+				"git",
+				args,
+				{
+					cwd: options.cwd,
+					env: options.env === undefined ? process.env : { ...process.env, ...options.env },
+					windowsHide: true,
+					...(timeoutMs === undefined ? {} : { timeout: timeoutMs }),
+					...(options.signal === undefined ? {} : { signal: options.signal }),
+					...(options.maxBuffer === undefined ? {} : { maxBuffer: options.maxBuffer }),
+				},
+				(error, stdout, stderr) => {
+					const failure = error as (NodeJS.ErrnoException & { killed?: boolean }) | null;
+					const truncated = failure?.code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER";
+					const code = failure === null ? 0 : typeof failure.code === "number" ? failure.code : 1;
+					resolve({
+						stdout: textOf(stdout),
+						stderr: textOf(stderr),
+						code,
+						...(failure?.killed === true ? { killed: true } : {}),
+						...(truncated ? { truncated: true } : {}),
+					});
+				},
+			);
+		});
 }
 
 /** Run git through `pi.exec`, mapping `timeoutMs` to Pi's `timeout` option. */

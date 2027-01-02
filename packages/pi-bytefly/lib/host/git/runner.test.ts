@@ -5,7 +5,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { createExecRunner, type GitResult } from "./runner.ts";
+import { createExecRunner, createProcessRunner, type GitResult } from "./runner.ts";
 
 interface Seen {
 	command: string;
@@ -91,6 +91,15 @@ describe("createExecRunner env isolation", () => {
 			if (previous === undefined) delete process.env.GIT_INDEX_FILE;
 			else process.env.GIT_INDEX_FILE = previous;
 		}
+	});
+});
+
+describe("createProcessRunner", () => {
+	test("runs git without a Pi host", async () => {
+		const run = createProcessRunner({ timeoutMs: 4000 });
+		const result = await run(["--version"], { cwd: process.cwd() });
+		expect(result.code).toBe(0);
+		expect(result.stdout).toContain("git version");
 	});
 });
 
