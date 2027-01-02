@@ -71,6 +71,13 @@ export interface ReviewContext {
 	 * page's dialog, which is the round's own words rather than a note about one.
 	 */
 	onAnswer: (answer: "saved" | "approved" | "refined" | "exit", notes: PlanNote[], refinement?: string) => void;
+	/**
+	 * Drop the drafts this review stored in the plan, keeping the notes already sent.
+	 *
+	 * A draft is written when the reader makes it; leaving without saving discards what they
+	 * typed, so the plan must lose the same drafts the tab clears.
+	 */
+	discardDrafts: () => Promise<SaveResult>;
 	/** The plan's revisions, newest first, or the reason there are none to compare. */
 	revisions: () => Promise<RevisionChain>;
 	/** One revision's text, ledger stripped, when the page asks to compare against it. */

@@ -144,7 +144,7 @@ ${WEB_ROW_JS}
       setActive: setActive,
       statusEl: statusEl,
       refusal: DRAFT_REFUSAL,
-      settled: function () { return saved || approved || closed; },
+      settled: function () { return saved || approved || closed || parked || asking; },
       setStatus: setStatus,
       saveDraft: saveDraft,
       open: openComposer,
@@ -230,7 +230,7 @@ ${WEB_ROW_JS}
       clearPendingQuote: function () { pendingQuote = null; },
       focusAfter: function () { return pendingFocus; },
       clearFocusAfter: function () { pendingFocus = null; },
-      settled: function () { return saved || approved || closed; },
+      settled: function () { return saved || approved || closed || parked || asking; },
       composer: composer,
       // A viewer's page has nothing to write, so no rail button is drawn at all: a control
       // that opened a composer whose note could never be saved is not omitted, it is absent.
@@ -259,8 +259,11 @@ ${WEB_ROW_JS}
    * longer outlive the view that wrote it.
    */
   function syncView() {
-    var counts = applyView(planEl, view, notesList);
     var offered = views();
+    // A view this page cannot offer is not a filter to keep: a comparison can offer Changed and
+    // the plain review cannot, so returning to this revision falls back to the whole plan.
+    if (offered.indexOf(view) < 0) view = "all";
+    var counts = applyView(planEl, view, notesList);
     var reason = offered.indexOf("changed") < 0 ? changedUnavailable() : "";
     // The pressed segment, the one that is off, and the line under them: web-views.ts owns what
     // that means, and this passes it the state the rail reads.
@@ -398,7 +401,17 @@ ${WEB_ROW_JS}
       // the draft onto the revision that landed, not by disabling the writes.
       reload: function (say) { reloadIsland(say); },
       clearDraft: clearDraft,
-      markClean: function () { dirty = false; },
+      markClean: function () {
+        dirty = false;
+        var repaint = false;
+        for (var i = 0; i < notes.length; i += 1) {
+          if (notes[i].draft === true) {
+            delete notes[i].draft;
+            repaint = true;
+          }
+        }
+        if (repaint) renderAll();
+      },
       markParked: markParked,
       markSettled: function (kind) {
         if (kind === "saved") saved = true;

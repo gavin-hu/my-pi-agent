@@ -55,8 +55,10 @@ export const OWNER_ROUTES: readonly ReviewRoute[] = [
 	},
 ];
 
-/** Ending the review is the owner's decision. */
+/** Ending the review is the owner's decision; leaving discards the drafts it wrote. */
 async function cancelReview({ ctx }: RouteRequest): Promise<ServeResponse> {
+	const dropped = await ctx.discardDrafts();
+	if (!dropped.ok) return jsonError(dropped.status, dropped.message);
 	ctx.onAnswer("exit", []);
 	return jsonResponse(200, { ok: true });
 }

@@ -293,8 +293,11 @@ export function renderFacts(
 	}
 	// How long the review is: the sections the outline lists and the blocks the document drew.
 	const size = doc.getElementById("fact-size");
-	if (size)
-		size.textContent = `${entries.length} sections \u00b7 ${doc.querySelectorAll("#plan .bf-block").length} blocks`;
+	if (size) {
+		// Only real headings are sections: a promise entry has line -1 and is a jump target.
+		const sections = entries.filter((entry) => entry.line >= 0).length;
+		size.textContent = `${sections} sections \u00b7 ${doc.querySelectorAll("#plan .bf-block").length} blocks`;
+	}
 	const total = doc.getElementById("comment-total");
 	// The rail's fact answers what is left, open first: "3 open · 2 resolved" says what is still the
 	// reader's to answer, and the resolved half stays because the file keeps it. The tally comes from
@@ -344,7 +347,7 @@ export function reviewFacts(data: ReviewPageData): string {
 	// and every repaint word one number.
 	const { run, judged } = data.proof;
 	const proof = run + judged === 0 ? "none" : `${run} run \u00b7 ${judged} judged`;
-	const size = `${data.outline.length} sections \u00b7 ${data.blocks.length} blocks`;
+	const size = `${data.outline.length} sections \u00b7 ${data.blocks.filter((block) => block.kind !== "blank").length} blocks`;
 	const notes = data.notes.length;
 	return `<div class="review-facts" id="review-facts">
 <div class="review-fact"><span>Proof</span><span class="review-fact__value" id="fact-proof">${proof}</span></div>

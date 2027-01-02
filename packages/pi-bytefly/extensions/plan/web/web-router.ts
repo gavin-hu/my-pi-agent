@@ -187,16 +187,17 @@ export async function handleReviewRequest(
 	// one revision's text when the page names one. A viewer may read it — comparing is reading.
 	if (pathname === REVISIONS_PATH) {
 		if (method !== "GET" && method !== "HEAD") return jsonError(405, `Use GET to read ${REVISIONS_PATH}.`);
-		const id = search.get("id");
-		if (id === null) return jsonResponse(200, await ctx.revisions());
 		// `against` asks for the island that comparison draws — the page's own marks, not a second diff.
-		if (search.get("against") !== null) {
-			const against = search.get("against") ?? "";
+		// It names the revision by itself: a comparison needs no separate `id` beside it.
+		const against = search.get("against");
+		if (against !== null) {
 			const island = await ctx.page(caller, token, against);
 			return island === undefined
 				? jsonError(404, "No such revision.")
 				: jsonResponse(200, { id: against, page: island });
 		}
+		const id = search.get("id");
+		if (id === null) return jsonResponse(200, await ctx.revisions());
 		const one = await ctx.revision(id);
 		return one === undefined ? jsonError(404, "No such revision.") : jsonResponse(200, one);
 	}

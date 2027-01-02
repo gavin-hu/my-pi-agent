@@ -124,9 +124,15 @@ export const WEB_COMMENTS_JS = String.raw`  function commentsBoxAfter(wrap) {
   function openComposer(target, quote, initial, chosen) {
     var wrap = target.wrap;
     var block = target.block;
+    // A note names a section the plan holds: a block above the first section has none to file under.
+    if (block.section === undefined) {
+      setStatus("A note files under a section of the plan.", "error");
+      return;
+    }
     // One composer at a time, and the open one holds text the page has not committed:
     // replacing it would drop that text without a word. A restored draft passes its text
     // as the initial value, because it is the thing being reopened, not a draft to protect.
+    if (!initial && (saved || approved || closed || parked || asking)) return;
     if (!initial && refuseOverDraft()) return;
     closeOpenComposer();
     wrap.classList.add("bf-block--composing");
@@ -176,8 +182,9 @@ export const WEB_COMMENTS_JS = String.raw`  function commentsBoxAfter(wrap) {
     cancel.addEventListener("click", closeOpenComposer);
     var submit = function () {
       // A settled review takes no new note: it could never reach the plan, so adding it would
-      // report "Note added" about something nobody will read.
+      // report "Note added" about something nobody will read. A parked page is waiting on Pi.
       if (saved || approved || closed) { setStatus("This review has ended; the note was not added.", "error"); return; }
+      if (parked || asking) { setStatus("Wait for the revision before adding a note.", "error"); return; }
       var checked = checkComposerText(area.value, limits.note);
       if (!checked.ok) {
         if (checked.reason === "empty") area.focus();
@@ -186,7 +193,7 @@ export const WEB_COMMENTS_JS = String.raw`  function commentsBoxAfter(wrap) {
       }
       var text = checked.text;
       if (notes.length >= limits.notes) { setStatus("Note limit reached (" + limits.notes + ").", "error"); return; }
-      var note = { at: new Date().toISOString(), section: block.section || "", text: text, line: block.start, intent: intents.state.intent };
+      var note = { at: new Date().toISOString(), section: block.section || "", text: text, line: block.start, intent: intents.state.intent, draft: true };
       if (quote) note.quote = quote;
       if (intents.state.intent === "refine") note.scope = intents.state.scope;
       notes.push(note);
@@ -400,9 +407,12 @@ export const WEB_COMMENTS_JS = String.raw`  function commentsBoxAfter(wrap) {
       }
       head.appendChild(el("span", "bf-comment__spacer"));
       var actions = null;
+      // While the round is Pi's or the review is over, the card is read-only: a verb here could
+      // not reach the file, so it is not drawn.
+      var quiet = saved || approved || closed || parked || asking;
       // Resolve is the owner's decision; edit and delete are the writer's, which is the same
       // person here — the split stays because a viewer's page must draw none of them.
-      if (canSettle(note)) {
+      if (!quiet && canSettle(note)) {
         actions = el("div", "bf-comment__actions");
         var settle = el("button"); settle.type = "button"; settle.className = "bf-btn";
         settle.textContent = note.resolved ? "Reopen" : "Resolve";
@@ -417,7 +427,7 @@ export const WEB_COMMENTS_JS = String.raw`  function commentsBoxAfter(wrap) {
         });
         actions.appendChild(settle);
       }
-      if (isMine(note)) {
+      if (!quiet && isMine(note)) {
         if (!actions) actions = el("div", "bf-comment__actions");
         var edit = el("button"); edit.type = "button"; edit.className = "bf-btn"; edit.textContent = "Edit";
         edit.addEventListener("click", function () { startEdit(card, note); });

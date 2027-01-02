@@ -81,6 +81,7 @@ export const WEB_CHROME_JS = String.raw`  // The round this page parked on, capt
     clearDraft();
     syncActions();
     updateState();
+    renderAll();
   }
 
   /** Whether the revision this page asked for has landed: the round moved past the one it parked on. */
@@ -100,6 +101,7 @@ export const WEB_CHROME_JS = String.raw`  // The round this page parked on, capt
     parkedRound = -1;
     syncActions();
     updateState();
+    renderAll();
   }
 
   /**

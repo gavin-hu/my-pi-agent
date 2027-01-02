@@ -17,7 +17,9 @@
 export const WEB_HISTORY_JS = String.raw`  // The chip, its list, and the review's own island — kept so "This revision" is a swap, not a request.
   var revMenu = document.getElementById("rev-menu");
   var revList = document.getElementById("rev-list");
+  // The review's own island, and the revision the page is comparing against; null is this revision.
   var reviewIsland = null;
+  var revCurrent = null;
 
   /** When a revision was written, in the reader's words: a date and a minute, no zone. */
   function revWhen(iso) {
@@ -58,9 +60,13 @@ export const WEB_HISTORY_JS = String.raw`  // The chip, its list, and the review
     fetch(pageBase() + "/api/revisions?token=" + encodeURIComponent(token))
       .then(function (answer) { return answer.ok ? answer.json() : null; })
       .then(function (chain) {
-        if (!chain || !chain.revs || chain.revs.length === 0) return;
+        if (!chain || !chain.revs || chain.revs.length === 0) {
+          revMenu.hidden = true;
+          revMenu.open = false;
+          return;
+        }
         revMenu.hidden = false;
-        paintRevisions(chain.revs, null);
+        paintRevisions(chain.revs, revCurrent);
       })
       .catch(function () {});
   }
@@ -68,6 +74,8 @@ export const WEB_HISTORY_JS = String.raw`  // The chip, its list, and the review
   /** Compare with one revision: the same island, built as a review of that text. */
   function compareWith(id, label) {
     closeRevisions();
+    // A comparison repaints the document like a view switch: a half-written comment would be lost.
+    if (confirmNoDraft()) return;
     fetch(pageBase() + "/api/revisions?token=" + encodeURIComponent(token) + "&against=" + encodeURIComponent(id))
       .then(function (answer) { return answer.ok ? answer.json() : null; })
       .then(function (picked) {
@@ -75,8 +83,10 @@ export const WEB_HISTORY_JS = String.raw`  // The chip, its list, and the review
           setStatus("That revision is no longer kept.", "error");
           return;
         }
+        if (confirmNoDraft()) return;
         if (!reviewIsland) reviewIsland = data;
         data = picked.page;
+        revCurrent = id;
         renderAll();
         setStatus("Comparing with " + label + ": the marks are what moved since then.");
         loadRevisions();
@@ -87,11 +97,13 @@ export const WEB_HISTORY_JS = String.raw`  // The chip, its list, and the review
   /** Put the review's own island back, marks and all. */
   function backToReview() {
     closeRevisions();
+    if (confirmNoDraft()) return;
     if (reviewIsland) {
       data = reviewIsland;
       reviewIsland = null;
       renderAll();
     }
+    revCurrent = null;
     setStatus("Showing this revision.");
     loadRevisions();
   }`;

@@ -94,14 +94,14 @@ export const WEB_CONFIRM_JS = String.raw`  var pendingConfirm = null;
   // With nothing unsaved the action runs as before; with comments the file does not have,
   // the dialog says what the action ends.
   function askSave() {
-    if (saved || approved || closed) return;
+    if (saved || approved || closed || parked || asking) return;
     if (confirmNoDraft()) return;
     if (!dirty) return save();
     openConfirm("save", save);
   }
 
   function askCancel() {
-    if (saved || approved || closed) return;
+    if (saved || approved || closed || asking) return;
     if (confirmNoDraft()) return;
     if (role !== "owner") return;
     if (!dirty) return cancel();

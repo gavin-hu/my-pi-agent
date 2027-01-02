@@ -31,13 +31,14 @@ import { createTeardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
 import type { PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import { type PlanReviewStore, type StoredPlan } from "../plans.ts";
 import { pageRevision, SectionDigest } from "../doc/digest.ts";
+import { readPlanDocument } from "../doc/projections.ts";
 import { ReviewFrame } from "../types.ts";
 import type { ApprovalEffects } from "../types.ts";
 import { revisionReader } from "./history/revisions.ts";
 import { islandBuilder } from "./history/island.ts";
 import { handleReviewRequest, type ReviewContext, type SaveResult } from "./web-router.ts";
 import { frameText } from "./web-payload.ts";
-import { PLAN_POLL_MS, landDraft, landNotes, planWatch, refreshPlan } from "./web-write.ts";
+import { PLAN_POLL_MS, landDraft, landNotes, planWatch, refreshPlan, savePlanNotes } from "./web-write.ts";
 import { createStreams } from "@gavin-hu/pi-bytefly/lib/surface/stream/server.ts";
 import { createTokens } from "./web-tokens.ts";
 
@@ -389,6 +390,18 @@ export function createPlanWebReview(store: PlanReviewStore, deps: PlanWebReviewD
 		const save = (notes: readonly PlanNote[], rev: string): Promise<SaveResult> =>
 			landNotes({ store, cwd, path: plan.path }, rev, notes, landed);
 		const draft = (note: PlanNote): Promise<SaveResult> => landDraft({ store, cwd, path: plan.path }, note, landed);
+		const discardDrafts = async (): Promise<SaveResult> => {
+			const current = await refreshPageText();
+			const read = readPlanDocument(current.content);
+			if (!read.ok) return { ok: false, status: 400, message: read.error.message };
+			const notes = read.document.notes;
+			const sent = notes.filter((note) => note.draft !== true);
+			if (sent.length === notes.length) return { ok: true, rev: pageRevision(current.content) };
+			const written = await savePlanNotes({ store, cwd, path: plan.path, rev: pageRevision(current.content) }, sent);
+			if (!written.ok) return written;
+			landed(written.plan, sent.length);
+			return { ok: true, rev: pageRevision(written.plan.content) };
+		};
 
 		// One review, one prefix on the session's server: the id is the review's, so two
 		// reviews of two plans (or one plan twice) never share a namespace, and the origin
@@ -423,6 +436,7 @@ export function createPlanWebReview(store: PlanReviewStore, deps: PlanWebReviewD
 			page,
 			save,
 			draft,
+			discardDrafts,
 			onAnswer: (answer, notes, refinement) => {
 				// One answer, four doors: a refine closes the page like approve and carries the round's words.
 				if (answer === "exit" || savedPlan === undefined) pendingResult = { status: "cancelled" };
