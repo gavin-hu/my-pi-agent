@@ -53,6 +53,8 @@ function completeLines(text: string, truncated: boolean): string {
 interface Listed {
 	rel: string;
 	status: string;
+	/** The path the change came from, when git detected a rename or copy. */
+	oldRel?: string;
 	untracked: boolean;
 }
 
@@ -170,22 +172,35 @@ export function createSnapshotReader(deps: SnapshotDeps): (scope: ReviewScope) =
 			cwd: repo,
 		});
 		if (nameStatus.code !== 0) return { kind: "failed", message: "git diff could not read this comparison" };
-		const files = parseNameStatusZ(nameStatus.stdout).map((file) => ({ ...file, untracked: false }));
+		// A conflicted path in the working tree is printed twice (its unmerged `U` and an `M` for the
+		// stage difference), so the list keeps one entry per path: the first, which is the unmerged one.
+		const files: Listed[] = [];
+		const seen = new Set<string>();
+		for (const entry of parseNameStatusZ(nameStatus.stdout)) {
+			if (seen.has(entry.rel)) continue;
+			seen.add(entry.rel);
+			files.push({ ...entry, untracked: false });
+		}
 		if (!untracked) return { kind: "list", files };
 		const others = await run(["ls-files", "--others", "--exclude-standard", "-z"], { cwd: repo });
 		if (others.code !== 0) return { kind: "failed", message: "git ls-files could not read this tree" };
-		const fresh = others.stdout
-			.split("\0")
-			.filter((rel) => rel !== "")
-			.map((rel) => ({ rel, status: "?", untracked: true }));
-		return { kind: "list", files: [...files, ...fresh] };
+		for (const rel of others.stdout.split("\0")) {
+			if (rel === "" || seen.has(rel)) continue;
+			seen.add(rel);
+			files.push({ rel, status: "?", untracked: true });
+		}
+		return { kind: "list", files };
 	}
 
 	/** One listed file's diff: an untracked file's all-add body, or git's own. */
 	async function readFile(repo: string, entry: Listed, args: readonly string[]): Promise<ReviewFile> {
+		const old = entry.oldRel === undefined ? {} : { oldRel: entry.oldRel };
 		if (entry.untracked) return untrackedFile(repo, entry.rel, entry.status);
+		// A rename is only paired from both of its paths: a pathspec naming just the destination makes
+		// git read the file as a new addition, and the diff the page draws would be all `+`.
+		const pathspec = entry.oldRel === undefined ? [entry.rel] : [entry.rel, entry.oldRel];
 		const diff = await run(
-			["--literal-pathspecs", "diff", "--no-color", `-U${deps.context}`, "-M", ...args, "--", entry.rel],
+			["--literal-pathspecs", "diff", "--no-color", `-U${deps.context}`, "-M", ...args, "--", ...pathspec],
 			{
 				cwd: repo,
 				maxBuffer: diffReadBudget(maxLines),
@@ -193,7 +208,16 @@ export function createSnapshotReader(deps: SnapshotDeps): (scope: ReviewScope) =
 		);
 		const cut = diff.truncated === true;
 		if (diff.code !== 0 && !cut) {
-			return { rel: entry.rel, status: entry.status, add: 0, del: 0, lines: [], binary: false, truncated: false };
+			return {
+				rel: entry.rel,
+				status: entry.status,
+				...old,
+				add: 0,
+				del: 0,
+				lines: [],
+				binary: false,
+				truncated: false,
+			};
 		}
 		const stdout = completeLines(diff.stdout, cut);
 		// An unmerged path has no two sides to compare: `worktree` gets a combined `diff --cc` with
@@ -203,6 +227,7 @@ export function createSnapshotReader(deps: SnapshotDeps): (scope: ReviewScope) =
 			return {
 				rel: entry.rel,
 				status: entry.status,
+				...old,
 				add: 0,
 				del: 0,
 				lines: [],
@@ -214,6 +239,7 @@ export function createSnapshotReader(deps: SnapshotDeps): (scope: ReviewScope) =
 		return {
 			rel: entry.rel,
 			status: entry.status,
+			...old,
 			...tally(parsed.lines),
 			lines: parsed.lines,
 			binary: parsed.binary,
@@ -288,18 +314,18 @@ function tally(lines: readonly DiffLine[]): { add: number; del: number } {
 	return { add, del };
 }
 
-/** `git diff --name-status -z -M`: one status letter per path, a rename's two paths after `R`. */
-export function parseNameStatusZ(stdout: string): Array<{ rel: string; status: string }> {
+/** `git diff --name-status -z -M`: one status letter per path, a rename's source then destination after `R`. */
+export function parseNameStatusZ(stdout: string): Array<{ rel: string; status: string; oldRel?: string }> {
 	const tokens = stdout.split("\0");
-	const files: Array<{ rel: string; status: string }> = [];
+	const files: Array<{ rel: string; status: string; oldRel?: string }> = [];
 	for (let index = 0; index < tokens.length; ) {
 		const head = tokens[index++];
 		if (!head) break;
 		const status = head[0] ?? "M";
 		if (status === "R" || status === "C") {
-			index += 1;
+			const oldRel = tokens[index++] ?? "";
 			const to = tokens[index++] ?? "";
-			if (to) files.push({ rel: to, status });
+			if (to) files.push({ rel: to, status, ...(oldRel === "" ? {} : { oldRel }) });
 		} else {
 			const rel = tokens[index++] ?? "";
 			if (rel) files.push({ rel, status });

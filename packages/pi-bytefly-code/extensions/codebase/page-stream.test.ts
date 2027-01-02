@@ -380,6 +380,20 @@ describe("the page's stream", () => {
 		expect(tree.tab.frames).toEqual([]);
 	});
 
+	test("a scope switch retires the replaced review's stream and leaves the tree's tab alone", async () => {
+		let next = 0;
+		const page = await harness({ mint: () => `tok-${++next}` });
+		const tree = await page.attach("");
+		const old = await page.attach();
+		const switched = (await page.handler()(request("GET", "/review/new?scope=worktree"))) as LoopbackReply;
+		expect(switched.result.status).toBe(200);
+		expect(old.tab.closed).toEqual(["data: closed\n\n"]);
+		expect(old.tab.frames).toEqual([]);
+		expect(tree.tab.closed).toEqual([]);
+		expect(tree.tab.frames).toEqual([]);
+		expect(page.token()).toBe("tok-2");
+	});
+
 	test("a page nobody opens is abandoned when its first grace fires", async () => {
 		const clock = timer();
 		const abandoned: number[] = [];

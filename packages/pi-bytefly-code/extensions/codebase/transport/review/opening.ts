@@ -13,6 +13,7 @@ import {
 	NO_COMPARISON,
 	parsePreset,
 	parseSide,
+	presetScope,
 	resolveComparison,
 	type ReviewPreset,
 	type ReviewScope,
@@ -49,7 +50,11 @@ export async function resolveOpening(current: ReviewCurrent, input: OpeningAsk):
 	const from = parseSide(input.from);
 	const to = parseSide(input.to);
 	let defaultRef: string | undefined;
-	if (preset !== undefined || from === undefined) {
+	// Only a comparison that names `default` — `change`, `branch`, or a pair that leaves its left side
+	// to it — needs the repository's base branch. `last`, `uncommitted`, `staged` and `worktree` name
+	// both sides themselves, so a repository whose base cannot be detected still opens them.
+	const needsBase = preset === undefined ? from === undefined : presetScope(preset, undefined) === undefined;
+	if (needsBase) {
 		const answered = await current.reader().baseRef();
 		if (answered.kind === "failed") return { kind: "refused", reason: answered.message };
 		defaultRef = answered.ref;

@@ -262,6 +262,38 @@ describe("the review keys and wiring", () => {
 		expect(state.calls).toContain("commentOnSelection");
 	});
 
+	test("Escape, an outside click and an item press dismiss the compare menu", () => {
+		const fake = createReviewFake();
+		const menu = fakeNode(fake.doc, "details", { id: "rv-compare", attrs: { open: "" } });
+		const trigger = fakeNode(fake.doc, "summary", { id: "rv-compare-trigger" });
+		const list = fakeNode(fake.doc, "div", { className: "bf-menu__list" });
+		const item = fakeNode(fake.doc, "a", {
+			className: "bf-btn bf-menu__item",
+			attrs: { href: "/code/review/new?scope=last" },
+		});
+		const outside = fakeNode(fake.doc, "div");
+		list.appendChild(item);
+		menu.appendChild(trigger);
+		menu.appendChild(list);
+		fake.doc.body.appendChild(menu);
+		fake.doc.body.appendChild(outside);
+		const { deps, state } = keysDeps(fake, { narrow: 900, limits: { quote: 100, body: 1000 } });
+		// Escape closes the top layer and stops before clearing the line selection.
+		keydown(deps, key("Escape"));
+		expect(menu.getAttribute("open")).toBeNull();
+		expect(fake.doc.activeElement).toBe(trigger);
+		expect(state.calls).not.toContain("clearSelection");
+		// Clicks are wired on the document.
+		menu.setAttribute("open", "");
+		wireKeys(deps);
+		fake.doc.emit("click", { target: outside });
+		expect(menu.getAttribute("open")).toBeNull();
+		menu.setAttribute("open", "");
+		fake.doc.emit("click", { target: item });
+		expect(menu.getAttribute("open")).toBeNull();
+		expect(fake.doc.activeElement).toBe(trigger);
+	});
+
 	test("wire the controls: fold the rail, wrap the diff, and connect the click handlers", async () => {
 		const fake = createReviewFake();
 		const sidebar = fakeNode(fake.doc, "details", { className: "bf-app__sidebar" });

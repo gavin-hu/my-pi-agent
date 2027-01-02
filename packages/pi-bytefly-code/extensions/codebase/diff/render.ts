@@ -83,6 +83,8 @@ function highlightDiffText(lines: DiffLine[], language: HighlightLanguage | unde
 export interface DiffRenderOptions {
 	/** Steps the highlight pass may take; absent is the shared default, `1` is a case. */
 	highlightSteps?: number;
+	/** Prefix for each hunk section's id, so two files on one page cannot both draw `hunk-1`. */
+	idPrefix?: string;
 }
 
 /**
@@ -98,6 +100,7 @@ export function renderDiffLines(
 ): string {
 	const budget = createBudget(options.highlightSteps);
 	const html = highlightDiffText(lines, language, budget);
+	const idPrefix = escapeHtml(options.idPrefix ?? "");
 	// Every hunk is a section so its sticky header is bounded by its own body;
 	// the section also gives the keyboard a stable, non-sticky scroll target.
 	const out: string[] = [];
@@ -107,7 +110,7 @@ export function renderDiffLines(
 		if (line.kind === "hunk") {
 			if (open) out.push("</span>");
 			hunks += 1;
-			out.push(`<span class="bf-diff-hunk" id="hunk-${hunks}" data-hunk="${hunks}">`);
+			out.push(`<span class="bf-diff-hunk" id="${idPrefix}hunk-${hunks}" data-hunk="${hunks}">`);
 			open = true;
 		}
 		const sign = line.kind === "add" ? "+" : line.kind === "del" ? "-" : line.kind === "ctx" ? " " : "";
