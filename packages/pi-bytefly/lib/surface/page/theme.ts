@@ -97,7 +97,7 @@ const MARK_ICONS_JS =
  * the active palette's `--accent` and `--signature`, so a theme other than the default keeps its
  * own mark in the tab.
  */
-/** The served `/theme.js` body for the session's current theme setting. */
+/** The served theme script body for the session's current theme setting. */
 export function themeScriptFor(theme?: () => string | undefined): string {
 	return themeScript(webThemeSlots(theme?.()));
 }

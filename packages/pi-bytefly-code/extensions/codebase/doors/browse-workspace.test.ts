@@ -105,7 +105,7 @@ describe("the browse door's workspace lifetime", () => {
 		process.env.PI_DISABLED_EXTENSIONS = "serve";
 		try {
 			const door = await openedDoor(dir, "s1");
-			await door.state.run("/browse", door.ctx);
+			await door.state.run("", door.ctx);
 			expect(door.created()).toBe(0);
 			expect(door.opened).toHaveLength(0);
 			expect(codeWorkspacePages().get(workspaceRoot(dir))).toBeUndefined();

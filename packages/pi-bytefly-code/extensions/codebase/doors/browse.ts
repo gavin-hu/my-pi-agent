@@ -21,7 +21,6 @@ import { effectiveRealCwd } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { sessionIdOf } from "@gavin-hu/pi-bytefly/lib/host/session-context.ts";
 import type { RepoHint } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import type { Launch } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
-import { serveUnavailableReason } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import type { ServeConfig } from "../config/browse.ts";
 import { BROWSE, switchHref, viewHref } from "../shell/views.ts";
 import type { Page, PageOptions, PageOutcome, PageReaders as RootReaders } from "../page/types.ts";
@@ -78,6 +77,9 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 	let liveCtx: ExtensionContext | undefined;
 
 	const shared = codeWorkspacePages();
+	/** The reason this page may not open when `serve` is disabled, loaded with the door's own seams. */
+	const unavailableReason = async (): Promise<string | undefined> =>
+		(await import("@gavin-hu/pi-bytefly/lib/surface/http/mount.ts")).serveUnavailableReason();
 	const createPage = (options: PageOptions): Promise<PageOutcome> =>
 		deps.createServer !== undefined
 			? deps.createServer(options)
@@ -233,7 +235,7 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 		base: string,
 		ctx: ExtensionContext,
 	): Promise<{ runtime: TreePageRuntime; entry: CodeWorkspacePage; already: boolean } | undefined> => {
-		const unavailable = serveUnavailableReason();
+		const unavailable = await unavailableReason();
 		if (unavailable !== undefined) {
 			ctx.ui.notify(`browse: ${unavailable}`, "error");
 			return undefined;
@@ -337,7 +339,7 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 	/** Resume every workspace descriptor whose runtime belongs to another module epoch. */
 	const resumeShared = async (ctx: ExtensionContext): Promise<void> => {
 		const session = sessionOf(ctx);
-		if (serveUnavailableReason() !== undefined) return;
+		if ((await unavailableReason()) !== undefined) return;
 		for (const entry of shared.list()) {
 			if (entry.runtime?.epoch === epoch) continue;
 			if (entry.runtime !== undefined) {
