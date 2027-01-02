@@ -9,6 +9,7 @@
  * a diff on the plan web page, a board seeded with bytefly cards, and session mail about them.
  */
 
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -694,6 +695,25 @@ async function captureTeamMails(): Promise<void> {
 	}
 }
 
+/** The palette stamp: the two theme files the landing's four palettes are stated by. */
+const STAMP = join(OUT, "palette-stamp.json");
+
+function themeVarsDigest(name: string): string {
+	const raw = JSON.parse(readFileSync(join(REPO, "packages", "pi-bytefly", "themes", `${name}.json`), "utf8")) as {
+		vars?: Record<string, string>;
+	};
+	return createHash("sha256").update(JSON.stringify(raw.vars ?? {})).digest("hex");
+}
+
+/** Record the theme-file digests the captured shots were made from. */
+async function writePaletteStamp(): Promise<void> {
+	const stamp = {
+		"bytefly-cool": themeVarsDigest("bytefly-cool"),
+		"bytefly-warm": themeVarsDigest("bytefly-warm"),
+	};
+	writeFileSync(STAMP, `${JSON.stringify(stamp, null, 2)}\n`);
+}
+
 /** The 1200x630 Open Graph card: the landing page's desktop first screen in warm-light. */
 async function captureOgCard(): Promise<void> {
 	const page = await harness().newPage({
@@ -725,4 +745,5 @@ describe("the landing page's screenshots", () => {
 	test("code-review in four palettes", captureCodeReview);
 	test("team-works in four palettes", captureTeamWorks);
 	test("team-mails in four palettes", captureTeamMails);
+	test("palette stamp", writePaletteStamp);
 });
