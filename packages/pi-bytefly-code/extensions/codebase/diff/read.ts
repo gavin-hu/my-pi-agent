@@ -54,7 +54,7 @@ export function createReviewReaderFrom(run: RunGit, root: string, options: Revie
 	const maxLines = Math.max(1, options.maxLines ?? 4000);
 	const maxFiles = Math.max(1, options.maxFiles ?? 200);
 	const maxFileBytes = options.maxFileBytes ?? 1024 * 1024;
-	const width = Math.max(1, options.width ?? 6);
+	const width = Math.max(1, options.width ?? 12);
 	/** Outside a repository, or told `fromGit: false`: answer as a non-repository with no git spawn. */
 	const outside = (): boolean => options.repo?.fromGit === false || !insideRepository(root);
 	const state = createReviewState(run, root);

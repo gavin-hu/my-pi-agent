@@ -5,7 +5,13 @@
 
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import { hasCommits, repoRoot, revParse, type RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
+import {
+	hasCommits,
+	probeLocalRepository,
+	repoRoot,
+	revParse,
+	type RunGit,
+} from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { mapConcurrent } from "@gavin-hu/pi-bytefly/lib/base/pool.ts";
 import { isInsideReal } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 import type { DiffSide } from "./modes.ts";
@@ -84,7 +90,8 @@ export function createSnapshotReader(deps: SnapshotDeps): (scope: ReviewScope) =
 	async function computeSnapshot(repo: string, scope: ReviewScope): Promise<SnapshotOutcome> {
 		// A commit is needed only where a side names one: an unborn branch still has an index
 		// and a working tree, and `HEAD` there reads as the empty tree git compares them with.
-		const commits = await hasCommits(run, repo);
+		const local = probeLocalRepository(repo);
+		const commits = local.kind === "repo" ? true : local.kind === "unborn" ? false : await hasCommits(run, repo);
 		const from = await sideSha(repo, scope.from, commits, scope.to.kind === "index");
 		if ("message" in from) return { kind: "failed", message: from.message };
 		const to = await sideSha(repo, scope.to, commits, false);
@@ -151,7 +158,14 @@ export function createSnapshotReader(deps: SnapshotDeps): (scope: ReviewScope) =
 		emptyTree: boolean,
 	): Promise<{ sha?: string } | { message: string }> {
 		if (side.kind !== "rev") return {};
-		const sha = await revParse(run, repo, side.ref);
+		let sha: string | undefined;
+		if (side.ref === "HEAD") {
+			const local = probeLocalRepository(repo);
+			if (local.kind === "repo") sha = local.head;
+			else if (local.kind !== "unborn") sha = await revParse(run, repo, side.ref);
+		} else {
+			sha = await revParse(run, repo, side.ref);
+		}
 		if (sha !== undefined) return { sha };
 		if (!commits && side.ref === "HEAD" && emptyTree) return {};
 		if (!commits) return { message: NO_COMMITS };
@@ -264,7 +278,13 @@ export function createSnapshotReader(deps: SnapshotDeps): (scope: ReviewScope) =
 
 	return async (scope) => {
 		if (deps.outside()) return { kind: "failed", message: NOT_A_REPOSITORY };
-		const repo = await repoRoot(run, root);
+		const local = probeLocalRepository(root);
+		const repo =
+			local.kind === "repo" || local.kind === "unborn"
+				? local.root
+				: local.kind === "none"
+					? undefined
+					: await repoRoot(run, root);
 		if (!repo) return { kind: "failed", message: NOT_A_REPOSITORY };
 		if (comparesNothing(scope)) return { kind: "failed", message: NO_COMPARISON };
 		const key = `${sideKey(scope.from)}\0${sideKey(scope.to)}`;
