@@ -67,6 +67,20 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		};
 	};
 
+	/** Close one page server and take its note with it; the registry removes the shared entry. */
+	const closePage = async (page: ServedPage): Promise<boolean> => {
+		if (running === page) running = undefined;
+		const { server, store, token } = page;
+		// The note leaves first: a socket that misses its deadline must not keep every open tab
+		// reconnecting to a session that has ended.
+		const closing = teardown.close("board", () => server.close());
+		await clearPointer(store.dir, token);
+		await closing;
+		// Nothing about the seat moves here: the page is a view, so the one place a page closes —
+		// `stop`, the idle grace and shutdown — is not a place a grant can change (#1065).
+		return true;
+	};
+
 	/**
 	 * Close the page this session serves, and take its note with it.
 	 *
@@ -76,19 +90,13 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 	 * and a takeover before it serves.
 	 */
 	const closeRunning = async (): Promise<boolean> => {
-		if (running === undefined) return false;
-		const { server, store, token } = running;
-		running = undefined;
-		const entry = shared.get(store.dir);
-		if (entry !== undefined && entry.url === server.url) shared.delete(store.dir);
-		// The note leaves first: a socket that misses its deadline must not keep every open tab
-		// reconnecting to a session that has ended.
-		const closing = teardown.close("board", () => server.close());
-		await clearPointer(store.dir, token);
-		await closing;
-		// Nothing about the seat moves here: the page is a view, so the one place a page closes —
-		// `stop`, the idle grace and shutdown — is not a place a grant can change (#1065).
-		return true;
+		const page = running;
+		if (page === undefined) return false;
+		const entry = shared.get(page.store.dir);
+		if (entry !== undefined && entry.value.url === page.server.url) {
+			return await shared.finish(entry, "stop");
+		}
+		return await closePage(page);
 	};
 
 	const statusOf = async (ctx?: ExtensionContext): Promise<BoardPageStatus> => {
@@ -105,7 +113,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		if (ctx !== undefined) {
 			try {
 				const store = await storeOf(ctx);
-				const entry = shared.get(store.dir);
+				const entry = shared.get(store.dir)?.value;
 				if (entry !== undefined) return await entry.status();
 			} catch {
 				// No readable store means no workspace page to report; a watch left from another
@@ -121,8 +129,8 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 				const store = await storeOf(ctx);
 				const entry = shared.get(store.dir);
 				if (entry !== undefined) {
-					entry.notify = notifierOf(ctx);
-					return await entry.close();
+					entry.value.notify = notifierOf(ctx);
+					return await shared.finish(entry, "stop");
 				}
 			} catch {
 				// Fall back to the page this closure owns, if any.
@@ -158,7 +166,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		// `/board` is how the page is summoned, and a page whose tab was closed is one
 		// command away from being shown again — the same answer a viewer's `/board` gives.
 		if (running !== undefined) {
-			const entry = shared.get(running.store.dir);
+			const entry = shared.get(running.store.dir)?.value;
 			if (entry !== undefined) entry.notify = notifierOf(ctx);
 			openPage(running.server.url);
 			return describe(running);
@@ -180,7 +188,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		}
 		// A page already serving this repository in this process is the workspace's, not a
 		// past session's: a replacement session opens its URL and shares its lifetime.
-		const sharedEntry = shared.get(store.dir);
+		const sharedEntry = shared.get(store.dir)?.value;
 		if (sharedEntry !== undefined) {
 			sharedEntry.notify = notifierOf(ctx);
 			openPage(sharedEntry.url);
@@ -231,11 +239,11 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 						repo: store.name(),
 						where: store.where(),
 						watchers: () => page.server.watchers(),
-						close: closeRunning,
+						close: () => closePage(page),
 						status: statusOf,
 						notify,
 					};
-					shared.set(store.dir, entry);
+					shared.register(store.dir, entry);
 				},
 				onClose: closeRunning,
 				onIdle: (reason) => void stopIdle(reason),
@@ -255,7 +263,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 	/** The idle grace closes the page and says which grace it was, once. */
 	const stopIdle = async (reason: IdleReason): Promise<void> => {
 		const storeDir = running?.store.dir;
-		const notify = storeDir === undefined ? undefined : shared.get(storeDir)?.notify;
+		const notify = storeDir === undefined ? undefined : shared.get(storeDir)?.value.notify;
 		if (!(await stop())) return;
 		notify?.(
 			reason === "first"

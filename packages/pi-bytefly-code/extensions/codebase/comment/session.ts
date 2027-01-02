@@ -242,7 +242,7 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 			// A page this session opened through `/browse` may have been registered as a shared
 			// tree page; a review makes it this session's, so a replacement session cannot adopt it.
 			const shared = codeWorkspacePages().get(workspaceRoot(page.root));
-			if (shared !== undefined && shared.page === page) await finishSharedCodePage(shared, "stop");
+			if (shared !== undefined && shared.value.page === page) await finishSharedCodePage(shared, "stop");
 			// The page reads this session's half off the seam both doors share, so it is here whether
 			// the tree or the diff claimed the address; a page without one is a wiring fault.
 			const diff = page.review;

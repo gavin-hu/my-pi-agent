@@ -27,6 +27,8 @@ import { createPageHolder } from "../page/holder.ts";
 import {
 	codeWorkspacePages,
 	finishSharedCodePage,
+	subscribeSharedCodePage,
+	type CodeWorkspacePage,
 	type SharedCodePage,
 	UNAVAILABLE_REVIEW,
 	workspaceRoot,
@@ -54,6 +56,10 @@ interface RunningServer {
 	base: string;
 	/** Drops the worktree listener; the subscription lives as long as the page. */
 	off: () => void;
+	/** Drops this session's cleanup registered on the shared entry. */
+	adoptOff?: () => void;
+	/** Drops this door's cleanup for the page end. */
+	pageOff?: () => void;
 }
 
 /** The session's root as the page serves it, canonicalized. */
@@ -86,6 +92,8 @@ export function browseDoor(
 		if (current === undefined) return;
 		running = undefined;
 		current.off();
+		current.adoptOff?.();
+		current.pageOff?.();
 		if (reason === "abandoned") liveCtx?.ui.notify("browse: stopped — the last page was closed", "info");
 	});
 
@@ -95,9 +103,11 @@ export function browseDoor(
 			if (current === undefined) return false;
 			running = undefined;
 			current.off();
-			const entry = [...shared.values()].find((candidate) => candidate.page === current.server);
-			if (entry !== undefined) await finishSharedCodePage(entry, "stop");
-			await current.server.close();
+			current.adoptOff?.();
+			current.pageOff?.();
+			const entry = shared.list().find((candidate) => candidate.value.page === current.server);
+			if (entry !== undefined) await shared.finish(entry, "stop");
+			else await current.server.close();
 			return true;
 		}
 		const ctx = liveCtx;
@@ -175,11 +185,11 @@ export function browseDoor(
 	const shared = codeWorkspacePages();
 
 	/** The shared page serving a root, or the one covering it when a replacement session asks for status. */
-	const sharedFor = (root: string): SharedCodePage | undefined => {
+	const sharedFor = (root: string): CodeWorkspacePage | undefined => {
 		const canonical = workspaceRoot(root);
 		return (
 			shared.get(canonical) ??
-			[...shared.values()].find((entry) => isInside(entry.root, canonical) || isInside(canonical, entry.root))
+			[...shared.list()].find((entry) => isInside(entry.value.root, canonical) || isInside(canonical, entry.value.root))
 		);
 	};
 
@@ -265,26 +275,20 @@ export function browseDoor(
 			running = { server, config, base, off: WORKTREE_CHANGED.on(pi, () => follow()) };
 			if (pages.review()?.read() === undefined) {
 				const rootKey = workspaceRoot(server.root);
-				let entry!: SharedCodePage;
-				entry = {
+				const value: SharedCodePage = {
 					root: rootKey,
 					url: doorAddress(server),
 					page: server,
 					close: async () => {
-						if (pages.current() !== undefined) await pages.stop("stop");
-						else {
-							if (running?.server === server) {
-								running.off();
-								running = undefined;
-							}
-							await finishSharedCodePage(entry, "stop");
-							await server.close();
-						}
+						await server.close();
 					},
-					ends: new Set(),
 				};
-				shared.set(rootKey, entry);
-				pages.onPageEnd((reason) => finishSharedCodePage(entry, reason));
+				const entry = shared.register(rootKey, value);
+				if (entry !== undefined) {
+					running.pageOff = pages.onPageEnd((reason) => {
+						void finishSharedCodePage(entry, reason);
+					});
+				}
 			}
 			const url = pageUrlOf(server, file);
 			ctx.ui.notify(`browse: ${server.root} at ${url}`, "info");
@@ -296,13 +300,14 @@ export function browseDoor(
 
 	/** Adopt a tree page another session left alive, and give this session its own follow listener. */
 	const adoptShared = async (
-		entry: SharedCodePage,
+		entry: CodeWorkspacePage,
 		resolved: ResolvedPage,
 		base: string,
 		ctx: ExtensionContext,
 	): Promise<void> => {
-		if (running?.server === entry.page) {
-			const url = pageUrlOf(entry.page, resolved.file);
+		const page = entry.value.page;
+		if (running?.server === page) {
+			const url = pageUrlOf(page, resolved.file);
 			ctx.ui.notify(`browse: ${url} (already running)`, "info");
 			await openPage(url, resolved.autoOpen, ctx);
 			return;
@@ -311,15 +316,17 @@ export function browseDoor(
 		const { WORKTREE_CHANGED } = await import("@gavin-hu/pi-bytefly/lib/host/events.ts");
 		running?.off();
 		running = {
-			server: entry.page,
+			server: page,
 			config: resolved.config,
 			base,
 			off: WORKTREE_CHANGED.on(pi, () => follow()),
 		};
 		const adopted = running;
-		entry.ends.add((reason) => {
+		adopted.adoptOff = subscribeSharedCodePage(entry, sessionId, (reason) => {
 			if (running !== adopted) return;
 			running.off();
+			running.adoptOff?.();
+			running.pageOff?.();
 			running = undefined;
 			liveCtx = undefined;
 			if (reason === "abandoned") {
@@ -331,8 +338,8 @@ export function browseDoor(
 			}
 		});
 		const seam = pages.review();
-		if (seam !== undefined) entry.page.attachReview?.(seam);
-		const url = pageUrlOf(entry.page, resolved.file);
+		if (seam !== undefined) page.attachReview?.(seam);
+		const url = pageUrlOf(page, resolved.file);
 		ctx.ui.notify(`browse: ${url} (already running)`, "info");
 		await openPage(url, resolved.autoOpen, ctx);
 	};
@@ -341,7 +348,7 @@ export function browseDoor(
 		liveCtx = ctx;
 		const target = args.trim();
 		if (target === "status") {
-			const serving = running?.server ?? pages.current() ?? sharedFor(baseOf(ctx))?.page;
+			const serving = running?.server ?? pages.current() ?? sharedFor(baseOf(ctx))?.value.page;
 			ctx.ui.notify(
 				serving !== undefined ? `browse: ${serving.root} at ${doorAddress(serving)}` : "browse: not running",
 				"info",
@@ -350,12 +357,9 @@ export function browseDoor(
 		}
 		if (target === "stop") {
 			const local = await stop();
-			const sharedClosed = local
-				? false
-				: await sharedFor(baseOf(ctx))
-						?.close()
-						.then(() => true);
-			ctx.ui.notify(local || sharedClosed === true ? "browse: stopped" : "browse: not running", "info");
+			const found = local ? undefined : sharedFor(baseOf(ctx));
+			const sharedClosed = found === undefined ? false : await shared.finish(found, "stop");
+			ctx.ui.notify(local || sharedClosed ? "browse: stopped" : "browse: not running", "info");
 			return;
 		}
 
@@ -419,6 +423,8 @@ export function browseDoor(
 			if (running === undefined && pages.current() === undefined) return;
 			const page = running?.server ?? pages.current();
 			running?.off();
+			running?.adoptOff?.();
+			running?.pageOff?.();
 			running = undefined;
 			liveCtx = undefined;
 			page?.attachReview?.(UNAVAILABLE_REVIEW);

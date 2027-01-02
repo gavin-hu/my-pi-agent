@@ -107,7 +107,7 @@ describe("the board page's workspace lifetime", () => {
 		await pageFirst.closeAll(first.ctx, "new");
 		expect(first.released()).toBe(0);
 		expect(existsSync(join(dir, "page.json"))).toBe(true);
-		expect(boardWorkspacePages().has(dir)).toBe(true);
+		expect(boardWorkspacePages().get(dir)).toBeDefined();
 
 		const second = harness(dir, "s2");
 		const pageSecond = createBoardPage(second.runtime, second.deps);
@@ -122,7 +122,7 @@ describe("the board page's workspace lifetime", () => {
 		await expect(pageSecond.stop(second.ctx)).resolves.toBe(true);
 		expect(first.released()).toBe(1);
 		expect(existsSync(join(dir, "page.json"))).toBe(false);
-		expect(boardWorkspacePages().has(dir)).toBe(false);
+		expect(boardWorkspacePages().get(dir)).toBeUndefined();
 	});
 
 	test("a quit closes the page and clears its note", async () => {
