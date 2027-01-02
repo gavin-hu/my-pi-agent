@@ -11,16 +11,19 @@ import { describe, expect, test } from "bun:test";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { ByteflyHeader, type HeaderView } from "./component.ts";
 
-function fakeTheme(): Theme {
+function fakeTheme(tokens: string[] = []): Theme {
 	return {
-		fg: (_token: string, text: string) => text,
+		fg: (token: string, text: string) => {
+			tokens.push(token);
+			return text;
+		},
 		bold: (text: string) => text,
 	} as unknown as Theme;
 }
 
-function renderHeader(rows: number | undefined): string[] {
+function renderHeader(rows: number | undefined, tokens?: string[]): string[] {
 	const view: HeaderView = { showVersion: true, halfBlocks: true, pad: 1, rows };
-	return new ByteflyHeader(fakeTheme, () => view, "1.0.0").render(120);
+	return new ByteflyHeader(() => fakeTheme(tokens), () => view, "1.0.0").render(120);
 }
 
 describe("ByteflyHeader", () => {
@@ -35,5 +38,13 @@ describe("ByteflyHeader", () => {
 		expect(lines.at(-1)).toBe("");
 		expect(lines.at(-2)).not.toBe("");
 		expect(lines[0]).not.toBe("");
+	});
+
+	test("paints the mark's second tone with the theme signature, not a category hue", () => {
+		const tokens: string[] = [];
+		renderHeader(40, tokens);
+		expect(tokens).toContain("accent");
+		expect(tokens).toContain("borderAccent");
+		expect(tokens).not.toContain("mdListBullet");
 	});
 });

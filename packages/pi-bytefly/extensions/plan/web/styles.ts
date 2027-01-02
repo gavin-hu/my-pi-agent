@@ -127,7 +127,7 @@ ${WEB_LAYER_CSS}
 .review-outline__count{flex:0 0 auto;min-width:18px;padding:0 5px;border-radius:var(--radius-pill);background:var(--accent-soft);color:var(--text);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
 /* A section that shrank since the last review: how many blocks it no longer holds. A quiet fact
    like the size number — no plane of its own, --muted on the row and --text when the row is
-   current — because "--muted on --accent-soft" measured 4.20:1 on the rail in dark. */
+   current. */
 .review-outline__removed{flex:0 0 auto;min-width:18px;padding:0 5px;color:var(--muted);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
 .bf-outline__link[aria-current="true"] .review-outline__removed{color:var(--text)}
 .review-outline__changed{flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--accent)}

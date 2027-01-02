@@ -156,6 +156,7 @@ token inline. The roles are:
 | Role | Paints | Means |
 |---|---|---|
 | `accent` | `accent` | The brand highlight: selection, focus, a model name. |
+| `signature` | `borderAccent` | The brand's second tone: the mark's lower block, never a category, verdict or body ink. |
 | `title` | `accent` | A screen, section, or panel title. |
 | `label` | `text` | Primary body text. |
 | `meta` | `muted` | Secondary text: counts, paths, summaries. |
@@ -168,7 +169,7 @@ token inline. The roles are:
 | `info` | `muted` | A neutral notice. |
 | `wait` | `mdListBullet` | Someone is waiting on you: a reply owed, a question asked. |
 | `hue1` | `accent` | A category: the brand ink. |
-| `hue2` | `mdListBullet` | A category: the mark's second tone. |
+| `hue2` | `mdListBullet` | A category: the waiting-state ink. |
 | `hue3` | `mdCode` | A category: the code ink. |
 | `hue4` | `success` | A category: the ok ink. |
 | `hue5` | `warning` | A category: the warn ink. |
@@ -177,10 +178,11 @@ token inline. The roles are:
 | `human` | `customMessageLabel` | A person's own message: the warm anchor. |
 
 A role is not a token: several of these paint a color another one already paints, which
-is the point of naming a role. Five of the six hues are the Bytefly brand's: `accent` is the
-wing the pack is named for, `mdListBullet` is its second tone, and `mdCode`, `success` and
-`warning` carry the code, the diffs and the warnings. The `Paints` column is what the kit maps
-to, never something a surface writes — a surface names the role.
+is the point of naming a role. The mark wears the brand's two tones: `accent` is the wing
+the pack is named for and `signature` is its second tone; `mdListBullet`, `mdCode`,
+`success` and `warning` carry the waiting state, the code, the diffs and the warnings. The
+`Paints` column is what the kit maps to, never something a surface writes — a surface names
+the role.
 
 #### A hue identifies, a verdict judges
 

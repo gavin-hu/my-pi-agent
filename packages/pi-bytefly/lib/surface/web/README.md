@@ -74,6 +74,8 @@ differ from its terminal roles and no runtime arithmetic can drift:
 - `--accent-soft` — a tint of the palette's accent for a selection or the active nav row.
 - `--search-soft` — the search highlight paper, stepped toward the canvas where the page's faint
   tiers need room (`web-search-soft` per palette).
+- `--warn-soft` — the warning paper the team board's warning lane draws on, kept apart from the
+  search highlight (`web-warn-soft` per palette).
 - `--raised` — a plane above the surface for a block that reads as raised rather than as an outline.
 - `--tick` — the check mark a done task wears, as an image stroked in the palette's own `--canvas`.
 - `--dim` — the palette's faint tier, kept under `--muted`; `QUIET` in the floor table still holds it.
