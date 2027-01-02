@@ -98,3 +98,16 @@ describe("the review page's whole-file rename side", () => {
 		]);
 	});
 });
+
+describe("the review page's stale id address", () => {
+	test("renders a problem page rather than raw JSON when the review is no longer open", async () => {
+		const stage = reviewRoute();
+		await openedPage(stage);
+		const stale = await reply(stage.handler, request("GET", "/deadbeef?token=tok-1"));
+		expect(stale.status).toBe(403);
+		expect(stale.headers["Content-Type"]).toContain("text/html");
+		expect(stale.body).toContain("No review to show");
+		expect(stale.body).toContain("that review is not open on this session");
+		expect(stale.body).toContain("Back to the review");
+	});
+});

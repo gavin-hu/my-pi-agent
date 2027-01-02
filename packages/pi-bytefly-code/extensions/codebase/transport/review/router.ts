@@ -84,6 +84,8 @@ export interface ReviewHandlerDeps {
 	notify?: {
 		review: (review: ReturnType<typeof reviewView>) => void;
 		moved: () => void;
+		/** The review a scope change replaced is over: end the tabs still following its token. */
+		retire?: (token: string) => void;
 	};
 }
 
@@ -256,8 +258,11 @@ export function createReviewRoutes(deps: ReviewHandlerDeps): LoopbackHandler {
 		}
 		// A page is mounted with a comparison, so a same-scope read renders the page it already
 		// has — its token, its review, and its comments — rather than minting a second one.
-		const page =
-			held !== undefined && sameScope(held.scope, asked.scope) ? held : store.open(asked.scope, asked.preset);
+		const same = held !== undefined && sameScope(held.scope, asked.scope);
+		const page = same && held !== undefined ? held : store.open(asked.scope, asked.preset);
+		// Replacing the review ends the old token's stream, as the `/review` door's own reopen does:
+		// tabs still reading the replaced comparison paint that the review is closed.
+		if (!same && held !== undefined) deps.notify?.retire?.(held.token);
 		const outcome = await current.snapshotOf(page);
 		if (outcome.kind === "failed") return failedPage(outcome.message);
 		// The page prints the progress and the marks it can show, so it keeps the marks this snapshot
@@ -426,7 +431,7 @@ export function createReviewRoutes(deps: ReviewHandlerDeps): LoopbackHandler {
 		const id = pathname.replace(/^\//, "").replace(/\/$/, "");
 		const token = search.get("token") ?? "";
 		const held = store.resume(id, token);
-		if (held === undefined) return { result: jsonError(403, NO_REVIEW) };
+		if (held === undefined) return { result: problem(403, "No review to show", NO_REVIEW) };
 		const outcome = await current.snapshotOf(held);
 		if (outcome.kind === "failed") return { result: failedPage(outcome.message) };
 		// The id page is the same page read again, so it takes the same mode — resolved against the
