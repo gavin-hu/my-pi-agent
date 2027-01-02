@@ -222,8 +222,20 @@ export async function repoKeyFor(pi: Pick<ExtensionAPI, "exec">, cwd: string, hi
 async function resolveKey(pi: Pick<ExtensionAPI, "exec">, cwd: string, hint: RepoHint | undefined): Promise<RepoKey> {
 	if (hint?.fromGit === false) return noGitKey(cwd);
 	try {
-		const { createExecRunner, gitCommonDir, insideRepository, repoRoot } = await import("../../host/git/index.ts");
+		const { createExecRunner, gitCommonDir, insideRepository, probeLocalRepository, repoRoot } = await import(
+			"../../host/git/index.ts"
+		);
 		if (hint?.fromGit !== true && !insideRepository(cwd)) return noGitKey(cwd);
+		const local = probeLocalRepository(cwd);
+		if (local.kind === "none") return noGitKey(cwd);
+		if (local.kind === "repo" || local.kind === "unborn") {
+			return {
+				root: local.root,
+				key: repoKeyOf(local.commonDir),
+				settingsRoot: settingsRootOf(local.commonDir, local.root),
+				fromGit: true,
+			};
+		}
 		const run = createExecRunner(pi);
 		const [common, root] = await Promise.all([gitCommonDir(run, cwd), repoRoot(run, cwd)]);
 		if (root)

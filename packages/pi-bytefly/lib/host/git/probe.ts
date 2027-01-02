@@ -8,9 +8,19 @@
  * the environment is the caller's.
  */
 
-import { existsSync, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { findExecutable } from "../executable.ts";
+
+/** One `.git` marker found on the ancestor walk. */
+export interface RepositoryMarker {
+	/** The directory containing the marker, the checkout root git reports. */
+	readonly root: string;
+	/** The marker's own path: a `.git` directory or a pointer file. */
+	readonly path: string;
+	/** Whether `.git` is a file (a linked worktree or a submodule) rather than a directory. */
+	readonly isFile: boolean;
+}
 
 /** Whether `dir` itself looks like a bare repository. */
 function isBareRepository(dir: string): boolean {
@@ -25,22 +35,154 @@ function isBareRepository(dir: string): boolean {
 	}
 }
 
-/** The nearest `.git` marker above `cwd`, and whether it is a directory or a file. */
-function repositoryMarker(cwd: string): { isFile: boolean } | undefined {
+/** The nearest `.git` marker above `cwd`, with its checkout root. */
+export function repositoryMarkerAt(cwd: string): RepositoryMarker | undefined {
 	let dir = resolve(cwd);
 	for (;;) {
-		const marker = join(dir, ".git");
-		if (existsSync(marker)) {
+		const path = join(dir, ".git");
+		if (existsSync(path)) {
 			try {
-				return { isFile: statSync(marker).isFile() };
+				return { root: dir, path, isFile: statSync(path).isFile() };
 			} catch {
-				return { isFile: false };
+				return { root: dir, path, isFile: false };
 			}
 		}
 		const parent = dirname(dir);
 		if (parent === dir) return undefined;
 		dir = parent;
 	}
+}
+
+/** Facts the filesystem alone can answer about a repository, without spawning git. */
+export interface LocalRepositoryFacts {
+	/** Canonical checkout root. */
+	root: string;
+	/** Absolute git directory for this checkout (a worktree's own under `.git/worktrees/`). */
+	gitDir: string;
+	/** Shared git directory holding refs and objects. */
+	commonDir: string;
+	/** Branch HEAD names, when HEAD is a symbolic branch ref. */
+	branch?: string;
+	/** Commit HEAD resolves to, when the repository has one. */
+	head?: string;
+	/** Whether this checkout is one of the repository's linked worktrees. */
+	inWorktree: boolean;
+	/** The repository's landing branch (origin/HEAD, else local main/master), when one resolves. */
+	defaultBranch?: string;
+}
+
+/** What the local probe could answer: facts, a definite outside-repository, or a layout git must read. */
+export type LocalRepositoryProbe =
+	| { readonly kind: "none" }
+	| { readonly kind: "unknown" }
+	| ({ readonly kind: "repo" | "unborn" } & LocalRepositoryFacts);
+
+function textOf(path: string): string | undefined {
+	try {
+		return readFileSync(path, "utf8");
+	} catch {
+		return undefined;
+	}
+}
+
+/** Read one ref from loose files or `packed-refs`, the files backend git uses by default. */
+function refSha(commonDir: string, gitDir: string, ref: string): string | undefined {
+	const dirs = gitDir === commonDir ? [commonDir] : [commonDir, gitDir];
+	for (const dir of dirs) {
+		const raw = textOf(join(dir, ref))?.trim().split("\n")[0]?.trim();
+		if (raw !== undefined && /^[0-9a-f]{40,64}$/i.test(raw)) return raw;
+	}
+	for (const dir of dirs) {
+		const packed = textOf(join(dir, "packed-refs"));
+		if (packed === undefined) continue;
+		for (const line of packed.split("\n")) {
+			if (line === "" || line.startsWith("#") || line.startsWith("^")) continue;
+			const [sha, name] = line.trim().split(/\s+/, 2);
+			if (sha !== undefined && name === ref && /^[0-9a-f]{40,64}$/i.test(sha)) return sha;
+		}
+	}
+	return undefined;
+}
+
+/** A symref's target path when `content` is a `ref: ...` line. */
+function symbolicTarget(content: string | undefined): string | undefined {
+	const target = /^ref:[ \t]*(\S+)[ \t]*$/m.exec(content ?? "")?.[1];
+	return target === undefined || target === "" ? undefined : target;
+}
+
+function localDefaultBranch(commonDir: string, gitDir: string): string | undefined {
+	const dirs = gitDir === commonDir ? [commonDir] : [commonDir, gitDir];
+	for (const dir of dirs) {
+		const target = symbolicTarget(textOf(join(dir, "refs", "remotes", "origin", "HEAD")));
+		const prefix = "refs/remotes/origin/";
+		if (target?.startsWith(prefix)) {
+			const name = target.slice(prefix.length);
+			if (name !== "") return name;
+		}
+	}
+	for (const name of ["main", "master"]) {
+		if (refSha(commonDir, gitDir, `refs/heads/${name}`) !== undefined) return name;
+	}
+	return undefined;
+}
+
+/**
+ * Read a repository's common facts from its files, spawning nothing.
+ *
+ * Answers `none` outside a repository and `unknown` whenever the layout is not a plain files-backend
+ * checkout git must interpret — environment overrides, a bare store, an unreadable pointer or HEAD,
+ * or a reftable store — so the caller falls back to the git runner instead of guessing. A linked
+ * worktree resolves its own gitdir through the `.git` pointer and its shared refs through `commondir`.
+ */
+export function probeLocalRepository(cwd: string): LocalRepositoryProbe {
+	if (process.env.GIT_DIR || process.env.GIT_WORK_TREE) return { kind: "unknown" };
+	const marker = repositoryMarkerAt(cwd);
+	if (marker === undefined) return insideRepository(cwd) ? { kind: "unknown" } : { kind: "none" };
+	let gitDir = marker.path;
+	if (marker.isFile) {
+		const target = /^gitdir:[ \t]*(.+?)[ \t]*$/m.exec(textOf(marker.path) ?? "")?.[1];
+		if (target === undefined || target === "") return { kind: "unknown" };
+		gitDir = resolve(marker.root, target);
+	}
+	let commonDir = gitDir;
+	const common = textOf(join(gitDir, "commondir"))?.trim();
+	if (common !== undefined && common !== "") commonDir = resolve(gitDir, common);
+	try {
+		if (!statSync(gitDir).isDirectory() || !statSync(commonDir).isDirectory()) return { kind: "unknown" };
+		gitDir = realpathSync.native(gitDir);
+		commonDir = realpathSync.native(commonDir);
+	} catch {
+		return { kind: "unknown" };
+	}
+	if (existsSync(join(commonDir, "reftable")) || existsSync(join(gitDir, "reftable"))) return { kind: "unknown" };
+	const head = textOf(join(gitDir, "HEAD"))?.trim();
+	if (head === undefined || head === "") return { kind: "unknown" };
+	let root: string;
+	try {
+		root = realpathSync.native(marker.root);
+	} catch {
+		return { kind: "unknown" };
+	}
+	const inWorktree =
+		marker.isFile && basename(dirname(gitDir)) === "worktrees" && basename(dirname(dirname(gitDir))) === ".git";
+	const defaultBranch = localDefaultBranch(commonDir, gitDir);
+	const facts = {
+		root,
+		gitDir,
+		commonDir,
+		inWorktree,
+		...(defaultBranch === undefined ? {} : { defaultBranch }),
+	};
+	if (head.startsWith("ref:")) {
+		const ref = symbolicTarget(head);
+		if (ref === undefined || !ref.startsWith("refs/heads/")) return { kind: "unknown" };
+		const branch = ref.slice("refs/heads/".length);
+		if (branch === "") return { kind: "unknown" };
+		const sha = refSha(commonDir, gitDir, ref);
+		return sha === undefined ? { kind: "unborn", ...facts, branch } : { kind: "repo", ...facts, branch, head: sha };
+	}
+	if (/^[0-9a-f]{40,64}$/i.test(head)) return { kind: "repo", ...facts, head };
+	return { kind: "unknown" };
 }
 
 /**
@@ -54,7 +196,7 @@ function repositoryMarker(cwd: string): { isFile: boolean } | undefined {
  */
 export function insideRepository(cwd: string): boolean {
 	if (process.env.GIT_DIR || process.env.GIT_WORK_TREE) return true;
-	if (repositoryMarker(cwd) !== undefined) return true;
+	if (repositoryMarkerAt(cwd) !== undefined) return true;
 	let dir = resolve(cwd);
 	for (;;) {
 		if (isBareRepository(dir)) return true;
@@ -79,5 +221,5 @@ export function gitOnPath(env: NodeJS.ProcessEnv = process.env): boolean {
  */
 export function hasGitPointerFile(cwd: string): boolean {
 	if (process.env.GIT_DIR || process.env.GIT_WORK_TREE) return true;
-	return repositoryMarker(cwd)?.isFile === true;
+	return repositoryMarkerAt(cwd)?.isFile === true;
 }

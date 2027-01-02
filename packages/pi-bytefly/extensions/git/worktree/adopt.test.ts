@@ -212,6 +212,38 @@ describe("linkedWorktreeAt", () => {
 		expect(calls).toEqual([]);
 	});
 
+	test("reads a real worktree layout from its files, spawning git only for the fork point", async () => {
+		mkdirSync(worktree, { recursive: true });
+		const canonicalMain = realpathSync.native(main);
+		const canonicalWorktree = realpathSync.native(worktree);
+		mkdirSync(join(canonicalWorktree, "a", "b"), { recursive: true });
+		mkdirSync(join(canonicalMain, ".git", "worktrees", "feature"), { recursive: true });
+		mkdirSync(join(canonicalMain, ".git", "refs", "heads"), { recursive: true });
+		writeFileSync(join(canonicalMain, ".git", "HEAD"), "ref: refs/heads/main\n");
+		writeFileSync(join(canonicalMain, ".git", "refs", "heads", "main"), "0123456789abcdef0123456789abcdef01234567\n");
+		writeFileSync(join(canonicalMain, ".git", "worktrees", "feature", "HEAD"), "ref: refs/heads/worktree-feature\n");
+		writeFileSync(join(canonicalMain, ".git", "worktrees", "feature", "commondir"), "../..\n");
+		writeFileSync(
+			join(canonicalMain, ".git", "refs", "heads", "worktree-feature"),
+			"abcdef0123456789abcdef0123456789abcdef01\n",
+		);
+		writeFileSync(join(canonicalWorktree, ".git"), `gitdir: ${join(canonicalMain, ".git", "worktrees", "feature")}\n`);
+		const calls: string[][] = [];
+		const pi = {
+			exec: async (_command: string, args: string[]) => {
+				calls.push(args);
+				return args[0] === "merge-base" ? ok("basecommit\n") : failed();
+			},
+		} as unknown as ExtensionAPI;
+		expect(await linkedWorktreeAt(pi, join(canonicalWorktree, "a", "b"))).toEqual({
+			path: canonicalWorktree,
+			repoRoot: canonicalMain,
+			branch: "worktree-feature",
+			baseCommit: "basecommit",
+		});
+		expect(calls).toEqual([["merge-base", "0123456789abcdef0123456789abcdef01234567", "HEAD"]]);
+	});
+
 	test("returns the canonical worktree, main checkout, branch and fork point", async () => {
 		const paths = linkedPaths();
 		const calls: string[][] = [];
