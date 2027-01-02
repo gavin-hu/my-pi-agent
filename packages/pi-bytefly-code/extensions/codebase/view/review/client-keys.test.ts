@@ -267,7 +267,10 @@ describe("the review keys and wiring", () => {
 		const menu = fakeNode(fake.doc, "details", { id: "rv-compare", attrs: { open: "" } });
 		const trigger = fakeNode(fake.doc, "summary", { id: "rv-compare-trigger" });
 		const list = fakeNode(fake.doc, "div", { className: "bf-menu__list" });
-		const item = fakeNode(fake.doc, "a", { className: "bf-btn bf-menu__item", attrs: { href: "/code/review/new?scope=last" } });
+		const item = fakeNode(fake.doc, "a", {
+			className: "bf-btn bf-menu__item",
+			attrs: { href: "/code/review/new?scope=last" },
+		});
 		const outside = fakeNode(fake.doc, "div");
 		list.appendChild(item);
 		menu.appendChild(trigger);

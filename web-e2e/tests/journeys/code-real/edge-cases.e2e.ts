@@ -7,13 +7,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { describe, expect, test, tempDir } from "../../../fixtures/test.ts";
-import {
-	mountRealCode,
-	openRealTab,
-	realRepo,
-	unexpectedErrors,
-	type PageDoc,
-} from "../../../fixtures/code-real.ts";
+import { mountRealCode, openRealTab, realRepo, unexpectedErrors, type PageDoc } from "../../../fixtures/code-real.ts";
 
 function files(page: Page): Promise<Array<string | null>> {
 	return page
@@ -159,11 +153,11 @@ describe("the code pages' real-repository edges", () => {
 
 	test("every page holds 390, 900 and 1280 in both themes without overflow or duplicate ids", async () => {
 		const repo = realRepo();
-		repo.write("src/long.ts", `${"const value = \"a long line that keeps going\";".repeat(8)}\n`);
+		repo.write("src/long.ts", `${'const value = "a long line that keeps going";'.repeat(8)}\n`);
 		repo.write("README.md", "# Demo\n\nA body.\n");
 		repo.commit("base");
 		repo.git(["checkout", "-b", "feature"]);
-		repo.write("src/long.ts", `${"const changed = \"a long line that keeps going\";".repeat(8)}\n`);
+		repo.write("src/long.ts", `${'const changed = "a long line that keeps going";'.repeat(8)}\n`);
 		repo.commit("feature change");
 		repo.write("README.md", "# Demo\n\nChanged in the worktree.\n");
 		const real = await mountRealCode(repo);
@@ -187,9 +181,7 @@ describe("the code pages' real-repository edges", () => {
 				for (const entry of paths) {
 					await page.goto(`${real.origin}${entry.path}`, { waitUntil: "load" });
 					const metrics = await measure(page);
-					expect(metrics.scrollWidth, `${entry.name} ${width} ${theme}`).toBeLessThanOrEqual(
-						metrics.clientWidth + 1,
-					);
+					expect(metrics.scrollWidth, `${entry.name} ${width} ${theme}`).toBeLessThanOrEqual(metrics.clientWidth + 1);
 					expect(metrics.dups, `${entry.name} ${width} ${theme}`).toEqual([]);
 					if (entry.name === "browse") expect(metrics.sidebarOpen).toBe(width > 900);
 					if (entry.name === "review") {

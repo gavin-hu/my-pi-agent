@@ -45,9 +45,7 @@ function files(page: Page): Promise<Array<string | null>> {
 function storage(page: Page, key: string): Promise<string | null> {
 	return page.evaluate(
 		(k) =>
-			(
-				globalThis as unknown as { localStorage: { getItem(name: string): string | null } }
-			).localStorage.getItem(k),
+			(globalThis as unknown as { localStorage: { getItem(name: string): string | null } }).localStorage.getItem(k),
 		key,
 	);
 }

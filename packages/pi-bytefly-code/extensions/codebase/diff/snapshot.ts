@@ -208,7 +208,16 @@ export function createSnapshotReader(deps: SnapshotDeps): (scope: ReviewScope) =
 		);
 		const cut = diff.truncated === true;
 		if (diff.code !== 0 && !cut) {
-			return { rel: entry.rel, status: entry.status, ...old, add: 0, del: 0, lines: [], binary: false, truncated: false };
+			return {
+				rel: entry.rel,
+				status: entry.status,
+				...old,
+				add: 0,
+				del: 0,
+				lines: [],
+				binary: false,
+				truncated: false,
+			};
 		}
 		const stdout = completeLines(diff.stdout, cut);
 		// An unmerged path has no two sides to compare: `worktree` gets a combined `diff --cc` with

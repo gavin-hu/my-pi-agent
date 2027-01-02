@@ -53,9 +53,7 @@ function dirtyRepo() {
 function storage(page: Page, key: string): Promise<string | null> {
 	return page.evaluate(
 		(k) =>
-			(
-				globalThis as unknown as { localStorage: { getItem(name: string): string | null } }
-			).localStorage.getItem(k),
+			(globalThis as unknown as { localStorage: { getItem(name: string): string | null } }).localStorage.getItem(k),
 		key,
 	);
 }
@@ -63,9 +61,10 @@ function storage(page: Page, key: string): Promise<string | null> {
 function setStorage(page: Page, key: string, value: string): Promise<void> {
 	return page.evaluate(
 		([k, v]) =>
-			(
-				globalThis as unknown as { localStorage: { setItem(name: string, text: string): void } }
-			).localStorage.setItem(k, v),
+			(globalThis as unknown as { localStorage: { setItem(name: string, text: string): void } }).localStorage.setItem(
+				k,
+				v,
+			),
 		[key, value] as const,
 	);
 }
@@ -88,9 +87,9 @@ describe("the Browse page over a real repository", () => {
 
 		// Sorting is remembered across a reload.
 		const names = (): Promise<Array<string | null>> =>
-			page.locator("table.browse-listing tbody tr").evaluateAll((rows) =>
-				rows.map((row) => row.getAttribute("data-name")),
-			);
+			page
+				.locator("table.browse-listing tbody tr")
+				.evaluateAll((rows) => rows.map((row) => row.getAttribute("data-name")));
 		await page.locator('th .bf-sort[data-sort="name"]').click();
 		expect((await names())[0]).toBe("src");
 		await page.reload({ waitUntil: "load" });
@@ -124,9 +123,7 @@ describe("the Browse page over a real repository", () => {
 
 		// The tree lazily loads a folder and marks a changed child from the last frame.
 		await page.goto(real.url, { waitUntil: "load" });
-		await page
-			.locator('nav.bf-tree li:has(> .cb-rail-row[data-path="docs"]) > .bf-tree__tw--toggle')
-			.click();
+		await page.locator('nav.bf-tree li:has(> .cb-rail-row[data-path="docs"]) > .bf-tree__tw--toggle').click();
 		const child = page.locator('nav.bf-tree .cb-rail-row[data-path="docs/guide.md"]');
 		await expect(child).toBeVisible();
 		await expect(child.locator(".browse-change")).toBeVisible();
@@ -160,28 +157,19 @@ describe("the Browse page over a real repository", () => {
 		await page.locator("#fold-all").click();
 		await expect(page.locator("#fold-all")).toHaveText("fold all");
 
-		const before = await (page.evaluate(
-			() =>
-				(
-					globalThis as unknown as { document: PageDoc }
-				).document.documentElement.getAttribute("data-theme"),
+		const before = await (page.evaluate(() =>
+			(globalThis as unknown as { document: PageDoc }).document.documentElement.getAttribute("data-theme"),
 		) as Promise<string | null>);
 		await page.locator("#theme-toggle").click();
-		const after = await page.evaluate(
-			() =>
-				(
-					globalThis as unknown as { document: PageDoc }
-				).document.documentElement.getAttribute("data-theme"),
+		const after = await page.evaluate(() =>
+			(globalThis as unknown as { document: PageDoc }).document.documentElement.getAttribute("data-theme"),
 		);
 		expect(after).not.toBe(before);
 		expect(await storage(page, "pi-web-theme")).not.toBeNull();
 		await page.reload({ waitUntil: "load" });
 		expect(
-			await page.evaluate(
-				() =>
-					(
-						globalThis as unknown as { document: PageDoc }
-					).document.documentElement.getAttribute("data-theme"),
+			await page.evaluate(() =>
+				(globalThis as unknown as { document: PageDoc }).document.documentElement.getAttribute("data-theme"),
 			),
 		).toBe(after);
 

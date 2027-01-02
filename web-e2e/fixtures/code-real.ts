@@ -176,7 +176,7 @@ export async function mountRealCode(
 	const close = async () => {
 		if (closed) return;
 		closed = true;
-		await page.close().catch(() => undefined);
+		await page?.close().catch(() => undefined);
 		await host.close().catch(() => undefined);
 	};
 	let page: ServedPage | undefined;
