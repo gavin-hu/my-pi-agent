@@ -96,6 +96,27 @@ describe("review settlement", () => {
 		expect(painted).toEqual([{ text: "Nothing to save.", kind: "info" }]);
 	});
 
+	test("a save with a stored draft posts the list without the draft flag", async () => {
+		const draft = [{ at: "2026-12-09T10:00:00.000Z", section: "outcome", text: "say more", draft: true }];
+		let posted: { notes?: Array<Record<string, unknown>> } | undefined;
+		const { deps, calls } = harness(
+			{ ok: true, status: 200, body: { ok: true, rev: "rev-2" } },
+			{
+				notes: () => draft,
+				islandNotes: () => draft,
+				post: async (url: string, body: unknown) => {
+					calls.sent.push(url);
+					posted = body as { notes?: Array<Record<string, unknown>> };
+					return { ok: true, status: 200, body: { ok: true, rev: "rev-2" } };
+				},
+			},
+		);
+		const result = await saveReview(deps);
+		expect(result?.outcome).toBe("ok");
+		expect(calls.parked).toBe(1);
+		expect(posted?.notes).toEqual([{ at: "2026-12-09T10:00:00.000Z", section: "outcome", text: "say more" }]);
+	});
+
 	test("deleting the last note still saves, so the deletion lands and parks", async () => {
 		const before = [{ at: "2026-12-09T10:00:00.000Z", section: "outcome", text: "say more" }];
 		const deleted = harness(

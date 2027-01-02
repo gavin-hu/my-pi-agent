@@ -423,6 +423,11 @@ function shippedCommentCards(role = "owner"): { renderCommentCards: CommentCards
 	return new Function(
 		"el",
 		"role",
+		"saved",
+		"approved",
+		"closed",
+		"parked",
+		"asking",
 		`${WEB_COMMENTS_JS}\nreturn { renderCommentCards: renderCommentCards, renderUnplaced: renderUnplaced };`,
 	)(fakeFragmentElement, role) as {
 		renderCommentCards: CommentCards;
@@ -505,6 +510,22 @@ describe("the note card's markup", () => {
 		expect(fragmentOnly(fragmentWithClass(card, "bf-note__outcome"), "outcome line").textContent).toBe(
 			"answered in rev 4: ten tokens, the burst case",
 		);
+	});
+
+	test("marks a draft card with the written-not-sent chip", () => {
+		const box = fakeFragmentNode("div");
+		const { renderCommentCards } = shippedCommentCards();
+		renderCommentCards(box, [
+			{
+				at: "2026-12-09T10:00:00.000Z",
+				section: "context",
+				text: "half a thought",
+				line: 3,
+				draft: true,
+			},
+		]);
+		const card = fragmentOnly(box.children, "card");
+		expect(fragmentOnly(fragmentWithClass(card, "bf-note__draft"), "draft chip").textContent).toBe("\u270e draft");
 	});
 
 	test("states an applied note's revision and leaves a plain note unmarked", () => {

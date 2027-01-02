@@ -309,6 +309,16 @@ describe("the review's deliberate endings", () => {
 			await expect(review.refine()).toBeDisabled();
 			await expect(review.save()).toBeDisabled();
 			await expect(review.cancel()).toBeEnabled();
+			// Writes are off while the round is Pi's: no add control, no card verb, and the keys that
+			// would open a composer or a dialog answer nothing.
+			await expect(review.addControls()).toHaveCount(0);
+			await expect(review.commentActions()).toHaveCount(0);
+			await review.press("c");
+			await expect(review.composer()).toHaveCount(0);
+			await review.press("a");
+			await expect(review.approveDialog()).toBeHidden();
+			await review.press("r");
+			await expect(review.refineDialog()).toBeHidden();
 			// The harness's tabs are a reduced-motion reader, so the ring is the static one: the arc
 			// closed into a ring, which states the turn without moving. The turning
 			// branch is the sheet's, held in the kit's own suite.
@@ -321,6 +331,8 @@ describe("the review's deliberate endings", () => {
 			await expect(review.approve()).toBeEnabled();
 			await expect(review.refine()).toBeEnabled();
 			await expect(review.save()).toBeEnabled();
+			await expect(review.addControls()).not.toHaveCount(0);
+			await expect(review.commentActions()).toHaveCount(1);
 			// A review again: the ring is off and the chip is the stream's.
 			expect(await review.ringState()).toEqual({ animation: "none", on: false });
 

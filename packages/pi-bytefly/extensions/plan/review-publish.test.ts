@@ -10,7 +10,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { PlanReviewSession, PlanWebReview } from "./web/server.ts";
+import { INTERACTION_TURN_KEY } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
+import type { PlanReviewOptions, PlanReviewSession, PlanWebReview } from "./web/server.ts";
 import { type BrowserReviewOptions, reviewPlan, runBrowserReview } from "./review.ts";
 import type { ReviewSurface } from "./render/dialog.ts";
 
@@ -83,6 +84,41 @@ describe("publishing into the open page", () => {
 		if (run.kind !== "reviewed") return;
 		expect(run.result.status).toBe("approved");
 		expect(run.published).toEqual({ rev: "rev-2", url: "http://127.0.0.1:7/plan/abcd/tok" });
+	});
+
+	test("the browser review forwards the session's language", async () => {
+		let seen: PlanReviewOptions | undefined;
+		const web_ = web(async (_cwd, _plan, options) => {
+			seen = options;
+			return { kind: "open", session: session("cancelled") };
+		}, false);
+		const run = await runBrowserReview(web_, "/repo", PLAN as never, { canApprove: false, language: "zh" });
+		expect(run.kind).toBe("reviewed");
+		expect(seen?.language).toBe("zh");
+		await reviewPlan({
+			ctx: {
+				cwd: "/repo",
+				mode: "tui",
+				hasUI: true,
+				ui: {
+					notify: () => {},
+					[INTERACTION_TURN_KEY]: {
+						isActive: () => true,
+						language: () => "zh",
+						request: async () => ({ kind: "cancelled" }),
+					},
+				},
+			} as never,
+			web: web(async (_cwd, _plan, options) => {
+				seen = options;
+				return { kind: "open", session: session("approved") };
+			}, false),
+			plans: { read: async () => PLAN } as never,
+			baselines: { reviewed: () => undefined, markReviewed: () => {} } as never,
+			plan: PLAN as never,
+			surfaceFor: () => "browser",
+		});
+		expect(seen?.language).toBe("zh");
 	});
 
 	test("a page that was opened, not revived, publishes nothing", async () => {

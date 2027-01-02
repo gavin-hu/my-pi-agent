@@ -78,6 +78,7 @@ export const WEB_COLLAB_JS = String.raw`  /**
   function reloadIsland(say) {
     var typing = captureComposer(planEl);
     var mine = notes.slice();
+    var beforeRev = typeof data.rev === "string" ? data.rev : "";
     fetch(window.location.pathname + window.location.search)
       .then(function (response) { return response.text(); })
       .then(function (html) {
@@ -86,6 +87,16 @@ export const WEB_COLLAB_JS = String.raw`  /**
         if (!node || !node.textContent) return;
         var next = JSON.parse(node.textContent);
         data = next;
+        var nextRev = typeof next.rev === "string" ? next.rev : "";
+        // A live revision is the page's new review: a comparison to an older one ends with it.
+        var compared = reviewIsland !== null;
+        if (compared) {
+          reviewIsland = null;
+          revCurrent = null;
+        }
+        // A rewritten plan is a new revision to compare against: the history chip arrives even if
+        // the page opened before the first refine wrote one.
+        if (compared || beforeRev !== nextRev) loadRevisions();
         // The revision is judged on the island this page just adopted, not on the frame that asked for
         // it: a frame a dropped stream lost, or one a catch-up refetch outran, would otherwise leave the
         // page parked for ever with every verb off (#1738).

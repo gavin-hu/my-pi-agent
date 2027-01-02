@@ -25,6 +25,7 @@ export interface NoteLike {
 	text: string;
 	quote?: string;
 	resolved?: boolean;
+	draft?: boolean;
 	intent?: string;
 	scope?: string;
 	outcome?: { state: string; rev?: string; reason?: string };
@@ -38,6 +39,7 @@ function noteKey(note: NoteLike): string {
 		note.text,
 		note.quote ?? "",
 		note.resolved === true,
+		note.draft === true,
 		note.intent ?? "",
 		note.scope ?? "",
 		note.outcome?.state ?? "",
@@ -178,7 +180,13 @@ export function submitNotes(
 ): Promise<SettleResult> {
 	return deps
 		.post(url + "?token=" + encodeURIComponent(deps.token()), {
-			notes: deps.notes(),
+			// Sending promotes drafts: the list replaces the plan's, and a `draft` flag in it would
+			// leave the note unsent. Every other field rides as the page holds it.
+			notes: deps.notes().map((note) => {
+				const sent: Record<string, unknown> = { ...note };
+				delete sent.draft;
+				return sent;
+			}),
 			rev: deps.rev(),
 			// A refine's words ride the same body: one parse on the server, and the notes it settles
 			// are written before the direction is answered.
@@ -240,8 +248,12 @@ export function submitNotes(
 export function saveReview(deps: SettleDeps): Promise<SettleResult> | null {
 	if (busy(deps)) return null;
 	if (deps.confirmNoDraft()) return null;
+	const notes = deps.notes();
+	const drafting = notes.some(function (note) {
+		return note.draft === true;
+	});
 	const island = deps.islandNotes?.();
-	if (island !== undefined && sameNotes(deps.notes(), island)) {
+	if (!drafting && island !== undefined && sameNotes(notes, island)) {
 		deps.setStatus("Nothing to save.", "info");
 		return null;
 	}
