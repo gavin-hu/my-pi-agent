@@ -59,6 +59,10 @@ export interface BoardServerOptions {
 	mount: MountSource;
 	/** The Pi session asking, so the prefix lands on this session's socket. */
 	session: string;
+	/** The repository board directory this page serves, as its workspace lifetime. */
+	workspace?: string;
+	/** The directory whose serve config chooses a workspace server's port. */
+	cwd?: string;
 	/** The page's token; minted here when the caller has none, so the note carries one. */
 	token?: string;
 	page: (view: PageView, snapshot?: BoardWire) => Promise<string>;
@@ -220,6 +224,9 @@ export async function createBoardServer(options: BoardServerOptions): Promise<Bo
 	/** The prefix this page asks for: the session's server holds it, not this module. */
 	const spec: Omit<MountSpec, "handler"> = {
 		session: options.session,
+		...(options.workspace === undefined
+			? {}
+			: { scope: "workspace" as const, workspace: options.workspace, cwd: options.cwd }),
 		prefix: BOARD_BASE,
 		maxBodyBytes: MAX_BODY_BYTES,
 		...(options.idleMs === undefined || options.onIdle === undefined

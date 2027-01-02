@@ -308,19 +308,19 @@ const runClose: Runner = async (door, ctx) => {
 	// The page's own door and nothing else: the seat is `/lead`'s, so closing the page changes no grant
 	// and stands nothing down. A note nobody answers is not a page to leave for the next session to trip
 	// over, so it is dropped here and the line says whose it was.
-	const status = await door.page.status();
+	const status = await door.page.status(ctx);
 	if (status.stale === true) {
 		const dropped = await door.page.dropStale(ctx);
 		return say(ctx, { text: dropLine(dropped, status), tone: "info" });
 	}
-	// A page another session serves is that session's to close, and saying whose it is is the answer.
+	// A page another process serves is that process's to close, and saying whose it is is the answer.
 	if (status.attached === true) {
 		return say(ctx, {
 			text: `board: nothing to close here — this repository is served on :${status.port}`,
 			tone: "info",
 		});
 	}
-	const closed = await door.page.stop();
+	const closed = await door.page.stop(ctx);
 	say(ctx, { text: closed ? "board: the page is closed" : "board: no page is running here", tone: "info" });
 };
 

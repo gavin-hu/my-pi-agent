@@ -29,12 +29,12 @@ export function createLazyBoardPage(
 	const page = lazy(async () => (await load()).createBoardPage(session, deps));
 	return lazySeam(page, {
 		start: (p) => async (ctx, view) => (await p.get()).start(ctx, view),
-		stop: (p) => async () => (await p.get()).stop(),
-		status: (p) => async () => (await p.get()).status(),
+		stop: (p) => async (ctx) => (await p.get()).stop(ctx),
+		status: (p) => async (ctx) => (await p.get()).status(ctx),
 		dropStale: (p) => async (ctx) => (await p.get()).dropStale(ctx),
 		// Shutdown must not start a load: a page that never opened has nothing to close.
-		closeAll: (p) => async () => {
-			await p.peek()?.closeAll();
+		closeAll: (p) => async (ctx, reason) => {
+			await p.peek()?.closeAll(ctx, reason);
 		},
 	});
 }

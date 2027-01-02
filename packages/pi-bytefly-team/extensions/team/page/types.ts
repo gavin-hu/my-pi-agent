@@ -4,7 +4,7 @@
  * back through `../page.ts`.
  */
 
-import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionContext, SessionShutdownEvent } from "@earendil-works/pi-coding-agent";
 import type { ArmTimer, RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import type { Launch } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 import type { MountSource } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
@@ -107,11 +107,18 @@ export type StaleDrop = "dropped" | "live" | "gone";
 /** The page as `/board` and `session_shutdown` drive it. */
 export interface BoardPage {
 	start: (ctx: ExtensionContext, view?: PageView) => Promise<PageStart>;
-	/** Give the prefix back; the session's server closes with its last mount. */
-	stop: () => Promise<boolean>;
+	/**
+	 * Give the page back. With a context, a replacement session can stop the workspace page
+	 * another session opened: the board is one repository page, not one transcript's.
+	 */
+	stop: (ctx?: ExtensionContext) => Promise<boolean>;
 	/** What the page's `status` answers: served here, watched, watched and dead, or absent. */
-	status: () => Promise<BoardPageStatus>;
+	status: (ctx?: ExtensionContext) => Promise<BoardPageStatus>;
 	/** Drop the note of a page that has stopped answering; `live` when it answers again. */
 	dropStale: (ctx: ExtensionContext) => Promise<StaleDrop>;
-	closeAll: () => Promise<void>;
+	/**
+	 * The session's end. A workspace page survives a replacement or reload; only a quit (and
+	 * an explicit caller with no reason) closes the page this session holds.
+	 */
+	closeAll: (ctx?: ExtensionContext, reason?: SessionShutdownEvent["reason"]) => Promise<void>;
 }
