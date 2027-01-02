@@ -132,6 +132,11 @@ export interface HttpMount {
 	/** The port the session's server bound. */
 	port: number;
 	/**
+	 * Replace this mount's handler without giving up its prefix or port. Open event streams end so
+	 * clients reconnect to the replacement; a stale handle returns `false` and changes nothing.
+	 */
+	replaceHandler(handler: LoopbackHandler): boolean;
+	/**
 	 * Free the prefix. Idempotent; the socket closes with its last mount, so a page
 	 * that is done does not hold the session's port.
 	 */

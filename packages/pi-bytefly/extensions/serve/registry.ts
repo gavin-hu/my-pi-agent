@@ -16,11 +16,11 @@
  * page that mounts while the last release is still closing waits for that close before binding a
  * fresh server on the remembered port.
  *
- * The port is a preference, not a reservation: a session's first bind tries the port it is
- * pinned to, or the project's own number, and falls back to an OS-chosen one when that port is
- * taken. A workspace server always tries its preferred port and then an OS-chosen one, so it
- * can coexist with a session's pinned server in the same process. The state is value-only; the
- * process-wide sharing is supplied by the caller (`processSlot` in `index.ts`).
+ * The port is a preference, not a reservation: one process-wide claim table covers both scopes,
+ * so whichever server binds a pinned port owns it and a later same-process session falls back to
+ * an OS-chosen port instead of failing on it. A workspace server also falls back when its
+ * preferred port is taken outside this process. The state is value-only; the process-wide sharing
+ * is supplied by the caller (`processSlot` in `index.ts`).
  */
 
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
@@ -110,6 +110,11 @@ function isWorkspaceKey(key: string): boolean {
 	return key.startsWith("workspace:");
 }
 
+/** Release a port claim that belongs to `key`, leaving another owner's claim alone. */
+function releaseClaim(state: ServeState, key: string): void {
+	if (state.pinnedBy === key) state.pinnedBy = undefined;
+}
+
 /**
  * Why a bind failed, naming the setting when the pinned port was the reason: a bind
  * error's own text says the address, not the key that chose it.
@@ -136,13 +141,16 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 		const { serveHttp } = await runtime.get();
 		const key = stateKey(scope, id);
 		const pinned = deps.portFor(id, cwd);
-		const usePin = scope === "session" && pinned > 0 && (state.pinnedBy === undefined || state.pinnedBy === key);
+		// One claim table serves both scopes: a workspace server that binds the pinned port owns it
+		// for the process just as a session server does, so the next session falls back cleanly.
+		const pinFree = pinned > 0 && (state.pinnedBy === undefined || state.pinnedBy === key);
+		const usePin = scope === "session" && pinFree;
 		const preferred =
 			state.remembered.get(key) ?? (scope === "workspace" && pinned > 0 ? pinned : await deps.pickPort(id, cwd));
 		const ports = usePin ? [pinned] : preferred > 0 ? [preferred, 0] : [0];
 		try {
 			const server = await serveHttp({ ports });
-			if (usePin) state.pinnedBy = key;
+			if (usePin || (scope === "workspace" && pinFree && server.port === pinned)) state.pinnedBy = key;
 			state.remembered.set(key, server.port);
 			const served: Served = { server, mounts: new Map(), owner, scope };
 			state.servers.set(key, served);
@@ -176,6 +184,7 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 	const closed = (key: string, served: Served): void => {
 		if (state.servers.get(key) !== served) return;
 		state.servers.delete(key);
+		releaseClaim(state, key);
 		deps.onPort?.(served.owner, undefined);
 	};
 
@@ -255,6 +264,11 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 			base: mounted.base,
 			origin: served.server.origin,
 			port: served.server.port,
+			replaceHandler(handler) {
+				const held = served.mounts.get(mounted.base);
+				if (held === undefined || held.mount !== mounted) return false;
+				return mounted.replace(handler);
+			},
 			release: () => release(key, served, mounted.base, mounted),
 		};
 		return { kind: "mounted", mount: handed };
@@ -283,7 +297,7 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 	const closeSession = async (session: string, notify?: (line: string) => void): Promise<void> => {
 		const key = stateKey("session", session);
 		state.remembered.delete(key);
-		if (state.pinnedBy === key) state.pinnedBy = undefined;
+		releaseClaim(state, key);
 		// A close already in flight owns the socket until it settles: wait for it rather than
 		// closing the same server twice or racing its mount map. With none in flight, stay
 		// synchronous up to the socket close so shutdown detaches before the caller resumes.
@@ -294,7 +308,7 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 		const keys = [...state.servers.keys()].filter(isWorkspaceKey);
 		for (const key of keys) {
 			state.remembered.delete(key);
-			if (state.pinnedBy === key) state.pinnedBy = undefined;
+			releaseClaim(state, key);
 		}
 		await Promise.all(keys.map((key) => closeOne(key, notify)));
 	};

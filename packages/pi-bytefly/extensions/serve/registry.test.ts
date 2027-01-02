@@ -6,32 +6,55 @@ interface FakeState {
 	opened: number;
 	closed: number;
 	mounts: Map<string, string[]>;
+	attempts: number[][];
+	busy: Set<number>;
+	handlers: Map<string, MountSpec["handler"]>;
 }
 
 function fakeRuntime(state: FakeState): typeof import("./serve.ts") {
 	return {
-		async serveHttp() {
-			const port = 4999 + state.opened;
+		async serveHttp(options: { ports: readonly number[] }) {
+			state.attempts.push([...options.ports]);
+			let port = 0;
+			for (const wanted of options.ports) {
+				const candidate = wanted === 0 ? 41000 + state.opened : wanted;
+				if (!state.busy.has(candidate)) {
+					port = candidate;
+					break;
+				}
+			}
+			if (port === 0) {
+				throw Object.assign(new Error("port in use"), { code: "EADDRINUSE" });
+			}
 			state.opened += 1;
+			state.busy.add(port);
 			const prefixes = new Set<string>();
 			state.mounts.set(`${port}`, [...prefixes]);
 			let live = true;
 			return {
 				port,
 				origin: `http://127.0.0.1:${port}`,
-				mount(spec: { prefix: string }) {
+				mount(spec: { prefix: string; handler: MountSpec["handler"] }) {
 					if (!live || prefixes.has(spec.prefix)) return undefined;
 					prefixes.add(spec.prefix);
 					state.mounts.set(`${port}`, [...prefixes]);
+					const handlerKey = `${port}${spec.prefix}`;
+					state.handlers.set(handlerKey, spec.handler);
 					return {
 						base: spec.prefix,
 						port,
 						origin: `http://127.0.0.1:${port}`,
+						replace(handler: MountSpec["handler"]) {
+							if (!live || !prefixes.has(spec.prefix)) return false;
+							state.handlers.set(handlerKey, handler);
+							return true;
+						},
 						async release() {
 							if (!prefixes.delete(spec.prefix)) return;
 							state.mounts.set(`${port}`, [...prefixes]);
 							if (prefixes.size === 0 && live) {
 								live = false;
+								state.busy.delete(port);
 								state.closed += 1;
 							}
 						},
@@ -40,6 +63,7 @@ function fakeRuntime(state: FakeState): typeof import("./serve.ts") {
 				async close() {
 					if (!live) return;
 					live = false;
+					state.busy.delete(port);
 					state.closed += 1;
 				},
 			};
@@ -49,7 +73,14 @@ function fakeRuntime(state: FakeState): typeof import("./serve.ts") {
 
 function mountedState(): { state: FakeState; shared: ServeState } {
 	return {
-		state: { opened: 0, closed: 0, mounts: new Map() },
+		state: {
+			opened: 0,
+			closed: 0,
+			mounts: new Map(),
+			attempts: [],
+			busy: new Set(),
+			handlers: new Map(),
+		},
 		shared: createServeState(),
 	};
 }
@@ -60,12 +91,18 @@ function specs(): { handler: MountSpec["handler"] } {
 	};
 }
 
-function registryFor(fake: FakeState, shared: ServeState, ports = 0) {
+function registryFor(
+	fake: FakeState,
+	shared: ServeState,
+	ports = 0,
+	options: { pin?: number; pick?: () => number } = {},
+) {
 	let next = ports;
 	return createServeRegistry({
 		state: shared,
-		portFor: () => 0,
+		portFor: () => options.pin ?? 0,
 		pickPort: () => {
+			if (options.pick !== undefined) return options.pick();
 			next += 1;
 			return 4800 + next;
 		},
@@ -138,5 +175,61 @@ describe("serve registry workspace scope", () => {
 		const mounted = await request(registry, { session: "s1", prefix: "/team", scope: "workspace" });
 		expect(mounted.kind).toBe("refused");
 		if (mounted.kind === "refused") expect(mounted.reason).toContain("workspace");
+	});
+
+	test("replaceHandler swaps a live mount's handler and refuses a stale handle", async () => {
+		const { state, shared } = mountedState();
+		const registry = registryFor(state, shared);
+		const mounted = await request(registry, { session: "s1", prefix: "/team", scope: "workspace", workspace: "/w" });
+		expect(mounted.kind).toBe("mounted");
+		if (mounted.kind !== "mounted") return;
+		const replacement = async () => ({ result: { status: 204, headers: {}, body: "replaced" } });
+		expect(mounted.mount.replaceHandler(replacement)).toBe(true);
+		const key = `${mounted.mount.port}/team`;
+		expect(state.handlers.get(key)).toBe(replacement);
+		await mounted.mount.release();
+		expect(mounted.mount.replaceHandler(replacement)).toBe(false);
+	});
+
+	test("a workspace server claims the pinned port so a later session falls back", async () => {
+		const { state, shared } = mountedState();
+		const pinned = 4177;
+		const registry = registryFor(state, shared, 0, { pin: pinned, pick: () => pinned });
+		const workspace = await request(registry, {
+			session: "s1",
+			prefix: "/team",
+			scope: "workspace",
+			workspace: "/w",
+		});
+		expect(workspace.kind).toBe("mounted");
+		if (workspace.kind !== "mounted") return;
+		expect(workspace.mount.port).toBe(pinned);
+		expect(shared.pinnedBy).toBe("workspace:/w");
+
+		const session = await request(registry, { session: "s1", prefix: "/plan" });
+		expect(session.kind).toBe("mounted");
+		if (session.kind !== "mounted") return;
+		expect(session.mount.port).not.toBe(pinned);
+	});
+
+	test("releasing a workspace server clears its port claim", async () => {
+		const { state, shared } = mountedState();
+		const pinned = 4178;
+		const registry = registryFor(state, shared, 0, { pin: pinned, pick: () => pinned });
+		const workspace = await request(registry, {
+			session: "s1",
+			prefix: "/team",
+			scope: "workspace",
+			workspace: "/w",
+		});
+		expect(workspace.kind).toBe("mounted");
+		if (workspace.kind !== "mounted") return;
+		await workspace.mount.release();
+		expect(shared.pinnedBy).toBeUndefined();
+
+		const session = await request(registry, { session: "s1", prefix: "/plan" });
+		expect(session.kind).toBe("mounted");
+		if (session.kind !== "mounted") return;
+		expect(session.mount.port).toBe(pinned);
 	});
 });

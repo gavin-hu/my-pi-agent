@@ -57,6 +57,11 @@ export interface Mount {
 	/** `http://127.0.0.1:<port>`, the address this mount is reached on. */
 	origin: string;
 	/**
+	 * Swap the handler this mount serves. Open streams end so clients reconnect to the replacement;
+	 * `false` means this handle no longer owns the prefix and nothing changed.
+	 */
+	replace(handler: LoopbackHandler): boolean;
+	/**
 	 * End this mount's streams and free its prefix. Idempotent, and the server closes
 	 * with its last mount.
 	 */
@@ -337,6 +342,12 @@ export async function serveHttp(options: ServeOptions): Promise<ServedServer> {
 					base,
 					port,
 					origin,
+					replace(handler) {
+						if (routes.get(base) !== route) return false;
+						route.spec.handler = handler;
+						route.sinks.disconnect();
+						return true;
+					},
 					release: async () => {
 						if (!routes.delete(base)) return;
 						sinks.endAll();

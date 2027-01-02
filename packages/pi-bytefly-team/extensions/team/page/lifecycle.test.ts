@@ -66,6 +66,7 @@ function harness(dir: string, sessionId: string): Harness {
 					base: spec.prefix,
 					origin: `http://127.0.0.1:${port}`,
 					port,
+					replaceHandler: () => true,
 					release: async () => {
 						releases += 1;
 					},
