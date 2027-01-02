@@ -105,46 +105,6 @@ describe("a mount's idle grace", () => {
 		expect(idle).toEqual(["last"]);
 	});
 
-	test("disconnect ends streams but leaves the mount able to accept reconnects", () => {
-		const clock = timer();
-		const idle: string[] = [];
-		const sinks = createSinks({
-			idle: { ms: 100, onIdle: (reason) => idle.push(reason) },
-			timer: clock.arm,
-			interval: quietBeat(),
-		});
-		const first = sinks.attach(response(), { status: 200, headers: {} });
-		sinks.disconnect();
-		expect(sinks.size()).toBe(0);
-		expect(clock.armed).toEqual([100]);
-		const second = sinks.attach(response(), { status: 200, headers: {} });
-		expect(sinks.size()).toBe(1);
-		expect(clock.cancelled()).toBe(1);
-		first.write("ignored");
-		second.end();
-		clock.fire();
-		expect(idle).toEqual(["last"]);
-	});
-
-	test("setIdle replaces the grace callback and cancels the old timer", () => {
-		const clock = timer();
-		const first: string[] = [];
-		const second: string[] = [];
-		const sinks = createSinks({
-			idle: { ms: 100, firstMs: 300, onIdle: (reason) => first.push(reason) },
-			timer: clock.arm,
-			interval: quietBeat(),
-		});
-		sinks.start();
-		expect(clock.armed).toEqual([300]);
-		sinks.setIdle({ ms: 100, firstMs: 200, onIdle: (reason) => second.push(reason) });
-		expect(clock.cancelled()).toBe(1);
-		expect(clock.armed).toEqual([300, 200]);
-		clock.fire();
-		expect(first).toEqual([]);
-		expect(second).toEqual(["first"]);
-	});
-
 	test("a request before the first stream leaves the first grace in charge", () => {
 		const clock = timer();
 		const idle: string[] = [];

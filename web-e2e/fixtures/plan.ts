@@ -111,7 +111,7 @@ async function planSlot(): Promise<PlanSlot> {
 	const app = harness().app;
 	return app.slot<PlanSlot>("plan", async () => {
 		const slot: PlanSlot = {
-			mounted: { base: "", origin: "", port: 0, replaceHandler: () => false, release: async () => {} },
+			mounted: { base: "", origin: "", port: 0, release: async () => {} },
 			origin: "",
 			base: REVIEW_MOUNT_BASE,
 			tabs: new Set(),
