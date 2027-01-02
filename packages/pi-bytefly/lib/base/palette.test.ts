@@ -39,8 +39,10 @@ interface Palette {
 	readonly grounds?: Readonly<{ selection: string; search: string }>;
 	readonly searchSoft?: string;
 	readonly keyword?: string;
+	readonly string?: string;
 	readonly number?: string;
 	readonly mdCode?: string;
+	readonly diffRemoved?: string;
 	readonly listBullet?: string;
 	readonly thinking?: readonly string[];
 	readonly frame?: Readonly<{ border: string; strong: string }>;
@@ -132,8 +134,10 @@ function terminalOf(theme: ShippedTheme): Palette {
 		onAccent: need(vars, "canvas"),
 		grounds: { selection: need(vars, "selectionBg"), search: need(vars, "searchBg") },
 		keyword: need(vars, "syntaxKeyword"),
+		string: need(vars, "syntaxString"),
 		number: need(vars, "syntaxNumber"),
 		mdCode: hue("mdCode"),
+		diffRemoved: need(vars, "diffRemoved"),
 		listBullet: hue("mdListBullet"),
 		thinking: ["thinkingLow", "thinkingMedium", "thinkingHigh", "thinkingXhigh", "thinkingMax"]
 			.map((token) => hue(token))
@@ -173,6 +177,7 @@ function webOf(theme: ShippedTheme, appearance: string): Palette | undefined {
 		insetInteractive: token("inset-interactive"),
 		searchSoft: token("search-soft"),
 		keyword: token("tok-keyword"),
+		string: token("tok-string"),
 		number: token("tok-number"),
 		mdCode: token("md-code"),
 		thinking: ["low", "medium", "high", "xhigh", "max"].map((level) => token(`thinking-${level}`)),
@@ -285,11 +290,22 @@ function distinctnessProblems(palette: Palette): string[] {
 			}
 		}
 	}
-	const syntaxPairs: ReadonlyArray<readonly [string, string, string | undefined, string]> = [
+	const syntaxPairs: Array<readonly [string, string, string | undefined, string]> = [
 		["mdCode", "accent", palette.mdCode, palette.ink.accent],
 		["listBullet", "accent", palette.listBullet, palette.ink.accent],
 		["number", "warn", palette.number, palette.ink.warn],
+		...((palette.page.startsWith("bytefly-cool")
+			? [
+					["mdCode", "signature", palette.mdCode, palette.ink.signature],
+					["mdCode", "danger", palette.mdCode, palette.ink.danger],
+					["string", "success", palette.string, palette.ink.success],
+					["keyword", "accent", palette.keyword, palette.ink.accent],
+				] as const
+			: []) as ReadonlyArray<readonly [string, string, string | undefined, string]>),
 	];
+	if (palette.page.startsWith("bytefly-cool") && palette.diffRemoved !== undefined) {
+		syntaxPairs.push(["mdCode", "diffRemoved", palette.mdCode, palette.diffRemoved]);
+	}
 	for (const [one, other, a, b] of syntaxPairs) {
 		if (a === undefined) continue;
 		if (hueGap(a, b) < SEPARATION && ratio(a, b) < LUMEN_STEP) {
@@ -381,6 +397,32 @@ describe("the palettes this pack ships", () => {
 	test("keeps a light canvas's hairline and strong rule visible", () => {
 		const problems = palettes.flatMap(frameProblems);
 		expect(problems, "a light canvas's frame disappears into its paper").toEqual([]);
+	});
+
+	test("keeps bytefly-cool's ink ladder stepped and its syntax out of semantic inks", () => {
+		for (const palette of palettes.filter((entry) => entry.page.startsWith("bytefly-cool"))) {
+			expect(ratio(palette.ink.text, palette.ink.muted), `${palette.page}: text → muted`).toBeGreaterThanOrEqual(1.6);
+			expect(ratio(palette.ink.muted, palette.ink.dim), `${palette.page}: muted → dim`).toBeGreaterThanOrEqual(1.25);
+			expect(ratio(palette.ink.muted, palette.planes.canvas), `${palette.page}: muted ceiling`).toBeLessThanOrEqual(7.5);
+			expect(ratio(palette.ink.dim, palette.planes.canvas), `${palette.page}: dim ceiling`).toBeLessThanOrEqual(6.0);
+		}
+		for (const theme of shipped) {
+			expect(theme.document.colors.syntaxFunction, `${theme.stem}: syntaxFunction aliases accent`).not.toBe("accent");
+			expect(theme.document.colors.syntaxType, `${theme.stem}: syntaxType aliases warning`).not.toBe("warning");
+			for (const appearance of ["dark", "light"]) {
+				const prefix = `web-${appearance}-`;
+				if (theme.vars[`${prefix}tok-keyword`] === undefined) continue;
+				expect(theme.vars[`${prefix}tok-attr`], `${theme.stem} ${appearance}: tok-attr aliases accent`).not.toBe(
+					theme.vars[`${prefix}accent`],
+				);
+				expect(theme.vars[`${prefix}tok-prop`], `${theme.stem} ${appearance}: tok-prop aliases accent`).not.toBe(
+					theme.vars[`${prefix}accent`],
+				);
+				expect(theme.vars[`${prefix}tok-var`], `${theme.stem} ${appearance}: tok-var aliases warn`).not.toBe(
+					theme.vars[`${prefix}warn`],
+				);
+			}
+		}
 	});
 
 	test("keeps the reasoning scale five real steps on every canvas", () => {
