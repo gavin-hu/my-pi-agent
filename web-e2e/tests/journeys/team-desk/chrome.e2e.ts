@@ -75,6 +75,63 @@ describe("the board chrome — chrome, tabs, header-behaviour, lane-heads and fo
 		});
 	});
 
+	describe("the roster sheet's keys", () => {
+		const display = {
+			repo: "my-pi-agent",
+			root: "/Users/someone/my-pi-agent",
+			where: "~/.pi/agent/board/roster-keys",
+		};
+
+		beforeEach(async () => {
+			session = await openTeamBoard({ display });
+		});
+
+		test("keeps the board's own keys out of the sheet, and w closes it", async () => {
+			const board = session.page;
+			const team = new TeamPage(board.page);
+			await board.press("w");
+			await expect(team.rosterSheet()).toBeVisible();
+
+			await board.press("t");
+			await expect(board.viewPanel("works")).toBeVisible();
+			await expect(board.viewPanel("mails")).toBeHidden();
+			await expect(team.rosterSheet()).toBeVisible();
+
+			await board.press("/");
+			await expect(board.filterDialog()).toBeHidden();
+			await board.press("?");
+			await expect(board.keysSheet()).toBeHidden();
+			await board.press("j");
+			await expect(board.focused()).toHaveClass(/board-dialog__panel/);
+
+			await board.press("w");
+			await expect(team.rosterSheet()).toBeHidden();
+			await expect(team.presence()).toHaveAttribute("aria-expanded", "false");
+		});
+	});
+
+	describe("the lane picker on a narrow window", () => {
+		test("hides with the empty board and the no-match state, and returns with the board", async () => {
+			const empty = await openTeamBoard({ now: () => NOW, seed: async () => {} });
+			const emptyBoard = empty.page;
+			await emptyBoard.setViewport(760, 900);
+			await expect(emptyBoard.page.locator("#board-no-cards")).toBeVisible();
+			await expect(emptyBoard.picker()).toBeHidden();
+			await empty.close();
+
+			const session = await openTeamBoard({ now: () => NOW, seed: seedWorkingBoard });
+			const board = session.page;
+			await board.setViewport(760, 900);
+			await expect(board.picker()).toBeVisible();
+			await board.typeFilter("zzzznomatch");
+			await expect(board.page.locator("#board-no-cards")).toBeVisible();
+			await expect(board.picker()).toBeHidden();
+			await board.clearFilter();
+			await expect(board.picker()).toBeVisible();
+			await session.close();
+		});
+	});
+
 	describe("the footer's key hint", () => {
 		const display = {
 			repo: "my-pi-agent",

@@ -220,4 +220,31 @@ describe("the served board client", () => {
 		expect(paths).toEqual(["a.ts", "b.ts"]);
 		expect(slot.querySelector(".board-mail__to")?.title).toBe("Addressed to gavin (kate).");
 	});
+
+	test("names a renamed sender's hover as from, and a recipient's as addressed to", () => {
+		page = openBoardPage();
+		page.loadDesk();
+		const view = sampleView({
+			teammates: [
+				{ id: "s1", label: "kate", name: "gavin", state: "live" },
+				{ id: "s2", label: "sam", name: "sofia", state: "live" },
+			],
+		});
+		const sender = { id: "s1", label: "kate" };
+		const recipient = { id: "s2", label: "sam" };
+		const message = {
+			id: "m2",
+			kind: "message",
+			from: sender,
+			to: [recipient],
+			text: "hello",
+			at: NOW,
+			owed: "read",
+		};
+		const thread = { key: "none", messages: [message], owed: 0, newest: NOW };
+		const slot = page.document.createElement("div");
+		call(page, "fillRead", slot, view, thread);
+		expect(slot.querySelector(".board-mail__from")?.title).toBe("From gavin (kate).");
+		expect(slot.querySelector(".board-mail__to")?.title).toBe("Addressed to sofia (sam).");
+	});
 });

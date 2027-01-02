@@ -48,7 +48,7 @@
 		var name = board.nameOf(view, person);
 		node.appendChild(el("span", N.mailName, name === "" ? person.label : name));
 		var address = board.addressed(view, person);
-		if (address !== name) node.title = "Addressed to " + address + ".";
+		if (address !== name) node.title = (withDot ? "From " : "Addressed to ") + address + ".";
 		return node;
 	}
 

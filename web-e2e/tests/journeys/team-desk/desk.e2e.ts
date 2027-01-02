@@ -267,6 +267,41 @@ describe("the desk's thread list, over a real bus", () => {
 		await expect(desk.list()).toContainText("zzzznomatch", { timeout: WAIT_MS });
 	});
 
+	test("keeps the selected row and pane on the filtered list, and clears them when nothing matches", async () => {
+		const board = session.page;
+		const desk = new DeskPage(board.page);
+		await desk.open();
+		await desk.showThread("3");
+		await expect(desk.selectedThread()).toHaveAttribute("data-thread", "3");
+
+		await filterDesk(desk, "#77");
+		await expect(desk.threads()).toHaveCount(1, { timeout: WAIT_MS });
+		await expect(desk.selectedThread()).toHaveAttribute("data-thread", "77");
+		await expect(desk.head()).toContainText("#77");
+
+		await filterDesk(desk, "zzzznomatch");
+		await expect(desk.list()).toContainText("zzzznomatch", { timeout: WAIT_MS });
+		await expect(desk.read()).toContainText("nothing matches", { timeout: WAIT_MS });
+		await expect(desk.read()).not.toContainText("mail earns a row here");
+
+		await desk.filter("");
+		await expect(desk.thread("3")).toBeVisible({ timeout: WAIT_MS });
+		await expect(desk.selectedThread()).toHaveAttribute("data-thread", "3");
+		await expect(desk.head()).toContainText("#3");
+	});
+
+	test("keeps focus on the row a reader opens with Enter", async () => {
+		const board = session.page;
+		const desk = new DeskPage(board.page);
+		await desk.open();
+		const row = desk.thread("77");
+		await expect(row).toBeVisible({ timeout: WAIT_MS });
+		await row.focus();
+		await board.press("Enter");
+		await expect(desk.selectedThread()).toHaveAttribute("data-thread", "77");
+		await expect(desk.focused()).toHaveAttribute("data-thread", "77");
+	});
+
 	test("keeps a thread whose card the board no longer holds, and says the record is gone", async () => {
 		const desk = new DeskPage(session.page.page);
 		await desk.open();
@@ -551,6 +586,45 @@ describe("the Team tab's mail, over a real bus", () => {
 		// The answer names the ask, so one debt line leaves the thread: nobody deleted a file, and the
 		// message that answered is drawn with the rest.
 		await expect(desk.debt()).toHaveCount(askedLines - 1, { timeout: WAIT_MS });
+	});
+
+	test("repaints a renamed sender and holder in the thread list with no mail write", async () => {
+		const bus = tempDir("web-e2e-desk-rename-");
+		const now = clock.now();
+		for (const member of [LEAD, CORE]) {
+			writeBusRecord(bus, { id: idOf(member), label: member.label, lastSeen: now });
+		}
+		await landMessage(
+			bus,
+			filedBy(CORE, now - 60_000, {
+				id: "m-rename",
+				to: idOf(LEAD),
+				toLabel: LEAD.label,
+				kind: "ask",
+				about: "#3",
+				text: "does the retry loop drain?",
+			}),
+			now - 20_000,
+		);
+		const names = new Map([
+			[CORE.label, "kate"],
+			[LEAD.label, "lee"],
+		]);
+		const live = await openTeamBoard({ now: clock.now, seed: seedWorkingBoard, bus, names });
+		const board = live.page;
+		const desk = new DeskPage(board.page);
+		await desk.open();
+		const row = desk.thread("3");
+		await expect(row).toBeVisible({ timeout: WAIT_MS });
+		await expect(row).toContainText("kate:");
+
+		names.set(CORE.label, "katherine");
+		names.set(LEAD.label, "leeroy");
+		await live.store.create({ title: "Frame trigger", paths: [] }, LEAD, now);
+		await live.sync();
+		await expect(row).toContainText("katherine:", { timeout: WAIT_MS });
+		await expect(row).not.toContainText("kate:");
+		await expect(row).toContainText("katherine");
 	});
 
 	test("a row a reader presses opens its message beside the list, and a frame leaves it open", async () => {
