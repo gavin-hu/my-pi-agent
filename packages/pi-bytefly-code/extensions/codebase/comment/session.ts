@@ -1,7 +1,7 @@
 /**
  * The session's review page: opening it, reading it, and the comments it sent.
  *
- * One page per session, like `/browse`: a second `/review` reports the address
+ * One review page per session: a second `/review` reports the address
  * rather than replacing a review somebody is reading, and re-scoping is allowed while
  * the page holds nothing a replacement would destroy — no draft, no mark. Sent comments
  * are the session's already, so they never hold a scope change. The sent comments live in
@@ -179,9 +179,7 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 
 	/** End the review: the one close `/review stop`, the session's end and an abandoned page share. */
 	const closePage = async (): Promise<void> => {
-		// One close for the session's page, shared with the tree's door: `/browse stop` and
-		// `/review stop` end the same thing, which is what one address means. The holder
-		// runs every door's cleanup, so the page and the store do not outlive the close.
+		// The review page is this session's alone; the workspace tree page has its own close path.
 		await pages.stop("stop");
 	};
 
@@ -243,8 +241,8 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 				return { kind: "refused", reason: "the page could not be given its diff" };
 			}
 			// The mount only routes; the page this opening names is minted by the seam's one rule.
-			// The old review's tabs end with the comparison they read; the shared page stays up so a
-			// tree tab beside them is not disconnected by a scope change.
+			// The old review's tabs end with the comparison they read; the page stays up so a tree
+			// tab beside them is not disconnected by a scope change.
 			if (previousToken !== undefined) diff.retire(previousToken);
 			await current.openPage(scope.scope, scope.preset);
 			const status = await describe();

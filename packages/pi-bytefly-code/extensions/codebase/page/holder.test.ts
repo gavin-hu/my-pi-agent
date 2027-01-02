@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { createPageHolder } from "./holder.ts";
 
-describe("the shared page's close", () => {
+describe("the review page's close", () => {
 	test("every registered door sees the reason the page ended", async () => {
 		const holder = createPageHolder();
 		const seen: string[] = [];

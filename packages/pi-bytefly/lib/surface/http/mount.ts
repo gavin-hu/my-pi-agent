@@ -139,8 +139,8 @@ export interface HttpMount {
 	port: number;
 	/**
 	 * Replace this mount's handler (and optionally its idle callback) without giving up its prefix or
-	 * port. Open event streams end so clients reconnect to the replacement; a stale handle returns
-	 * `false` and changes nothing.
+	 * port. Open event streams end so clients reconnect to the replacement; the new callback owns
+	 * the grace that follows, and a stale handle returns `false` and changes nothing.
 	 */
 	replaceHandler(handler: LoopbackHandler, options?: MountReplaceOptions): boolean;
 	/**

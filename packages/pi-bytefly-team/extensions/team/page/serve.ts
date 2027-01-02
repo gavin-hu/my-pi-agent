@@ -1,7 +1,7 @@
 /**
  * One page server: the snapshot it serves, the mount it binds, and the note it races for.
  *
- * The lifecycle in `../page.ts` owns whether a page is running and how it closes; this module
+ * The lifecycle in `./lifecycle.ts` owns whether a page is running and how it closes; this module
  * builds the server from the session, settles the note beside the cards, and answers whether the
  * caller now serves the page, attached to somebody else's, or failed. The caller passes its close
  * seam so a server this call created is always given back when the note does not land here.

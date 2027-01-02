@@ -1,10 +1,9 @@
 /**
- * The session's one shared page holder.
+ * The session's review page holder.
  *
  * The page's shapes live in `page/types.ts`; this module is the state a holder keeps and the
- * deferred open that creates the page on the first door that needs it. A tree-only page is
- * shared across replacement sessions through `page/workspace.ts`; a review page stays here
- * with its session.
+ * deferred open that creates the review page on the first review door that needs it. The
+ * `/browse` tree is a workspace page (`page/workspace.ts`) and has its own lifetime.
  */
 
 import type { Teardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
@@ -20,7 +19,7 @@ export function heldReview(part: ReviewPart): ReviewSeam {
 	return { read: () => part, ready: async () => part };
 }
 
-/** One holder, made by the entry and handed to both doors. */
+/** One holder for a session's review page. */
 export function createPageHolder(): PageHolder {
 	let held: Page | undefined;
 	let seam: ReviewSeam | undefined;

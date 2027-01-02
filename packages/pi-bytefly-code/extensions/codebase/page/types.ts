@@ -79,7 +79,7 @@ export type BrowseRoute = (
 export interface PageReview extends Pick<ReviewPart, "store" | "current"> {
 	scope(): ReviewScope | undefined;
 	snapshot(): ReturnType<ReviewCurrent["snapshot"]>;
-	/** Release the shared page; a door's stop path. */
+	/** Close this review page; a door's stop path. */
 	close(): Promise<void>;
 	/** End the review streams opened with `token`, leaving the page and its tree streams alive. */
 	retire(token: string): void;
@@ -141,7 +141,7 @@ export interface PageOptions {
 	page?: PageHolder;
 }
 
-/** Why the session's shared page ended, as a door's own cleanup sees it. */
+/** Why the page ended, as a door's own cleanup sees it. */
 export type PageEnd = "release" | "stop" | "abandoned";
 
 /** The close seam's warning line, when a door has a context to show it in. */
@@ -163,10 +163,7 @@ export interface PageHolder {
 	attachReview(seam: ReviewSeam): void;
 	/** The seam a page should be opened with, or nothing when no door owns a diff. */
 	review(): ReviewSeam | undefined;
-	/**
-	 * Register a door's cleanup for any end of the shared page. Every door sharing the page
-	 * clears its own running handle and subscriptions here, whichever door started or stopped it.
-	 */
+	/** Register a cleanup for any end of this session's review page. */
 	onPageEnd(cleanup: (reason: PageEnd) => void | Promise<void>): () => void;
 	/** End the session's page without running the stop cleanups (a re-mount between views). */
 	release(): Promise<void>;

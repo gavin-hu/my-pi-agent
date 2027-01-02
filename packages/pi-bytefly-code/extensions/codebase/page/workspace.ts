@@ -2,11 +2,11 @@
  * The `/code` tree page as a workspace page: one running tree per workspace root, shared by
  * every Pi session instance in this process.
  *
- * A tree is a workspace view, not transcript state, so `/new` and `/reload` leave a tree-only
- * page serving while a review session's page still ends with its session. The live handle lives
- * in a typed process-wide registry because Pi loads each session's extension with its own module
- * cache; the holder that created the page owns its close path, and every later session registers
- * its own cleanup on the shared entry.
+ * A tree is a workspace view, not transcript state, so `/new` and `/reload` leave the tree page
+ * serving and rebuild its handler over the same mount, while the `/review` page stays a separate
+ * session-scoped page that ends with its session. The live handle lives in a typed process-wide
+ * registry because Pi loads each session's extension with its own module cache; the entry owns
+ * one close path and each session subscribes/unsubscribes its own cleanup.
  */
 
 import { realpathSync } from "node:fs";

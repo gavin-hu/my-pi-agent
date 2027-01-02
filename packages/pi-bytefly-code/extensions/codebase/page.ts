@@ -1,13 +1,14 @@
 /**
- * The codebase page: one mount, one stream, one lifetime.
+ * One codebase page: one mount, one stream, one lifetime.
  *
- * The tree and the diff used to be two pages on the session's socket — two prefixes, two stream
- * registries, two ways to end. They are one page now: `/code` is the address, the tree owns the
- * root and the diff owns `review`, and a single registry carries both views' frames on one stream.
+ * A review page carries both views on one address: `/code` is the prefix, the tree owns the root
+ * and the diff owns `review`, and one stream registry carries both frames. The `/browse` tree is
+ * a separate workspace page with no review seam, so a review never mutates its routes.
  *
  * **The lifetime is the page's, not a view's, and the mount owns it.** Streams and in-flight
  * requests both count as a reader, so a view switch or reload has the navigation grace to parse
  * its HTML and attach its module before the last tab counts as gone; a closed tab ends the page.
+ * A workspace tree page also gets a first-idle grace when no tab ever attaches.
  *
  * **One address, and no alias.** The page mounts `CODEBASE.prefix` and nothing else, so the prefixes
  * it used to answer on — `/codebase`, `/files`, `/review` — are unclaimed paths now, answered by

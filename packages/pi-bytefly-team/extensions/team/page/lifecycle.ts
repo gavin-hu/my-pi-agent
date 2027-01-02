@@ -1,14 +1,14 @@
 /**
  * The page's lifecycle: one workspace page per repository board directory, started by
  * `/board open`, shared across Pi session instances in this process, and given back by
- * `/board close`, by the idle grace once the last tab has been gone for a minute, or by a
- * process that is quitting.
+ * `/board close`, team withdrawal, the idle grace once the last tab has been gone for a minute,
+ * or a process that is quitting.
  *
- * A `/new` or `/reload` replaces the transcript inside the process, not the repository's
- * board view: the page stays up, its note stays beside the cards, and a replacement session
- * can open, inspect, or close the same page. A `/resume`, `/fork`, or quit ends the session
- * that opened it; the repository page still belongs to the workspace, so only quit closes
- * it here.
+ * A `/new`, `/reload`, `/resume`, or `/fork` replaces the transcript inside the process, not the
+ * repository's board view: the page stays up, its note and port stay beside the cards, and the
+ * new module rebuilds its snapshot, viewer identity and notifier over the same mount through
+ * `page/serve.ts`. A quit or an explicit withdrawal closes the repository page through the
+ * latest session context.
  *
  * Only the lifecycle lives here — the state machine, the prefix it holds, the note that
  * names it, and the three closes. The session's port belongs to `page/serve.ts`, the page

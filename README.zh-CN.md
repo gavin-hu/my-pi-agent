@@ -76,8 +76,8 @@ Windows 上的真实进程检查。Windows 上文件权限沿用用户目录的 
 `delegate`、`next` 与 `doctor`；主题是四季四套 —— `bytefly-spring`、`bytefly-summer`、
 `bytefly-autumn`、`bytefly-winter` —— 再加 `bytefly-cool` 与 `bytefly-warm` 这一对。
 
-`@gavin-hu/pi-bytefly-code` 提供 `codebase` 扩展 —— `/code` 上一个页面，分 Browse 与 Review
-两个视图 —— 以及 `review` 技能。`@gavin-hu/pi-bytefly-team` 提供 `team` 扩展 —— `team` 与 `card` 两个工具、
+`@gavin-hu/pi-bytefly-code` 提供 `codebase` 扩展 —— `/code` 上工作区级的 Browse 页面与会话级的
+Review 页面 —— 以及 `review` 技能。`@gavin-hu/pi-bytefly-team` 提供 `team` 扩展 —— `team` 与 `card` 两个工具、
 `/team` 的看板页面，以及 `board-triage` 技能。`@gavin-hu/pi-bytefly-wechat` 提供 `wechat`
 扩展。
 

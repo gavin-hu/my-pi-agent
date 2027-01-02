@@ -122,8 +122,8 @@ export interface BoardPage {
 	/** Drop the note of a page that has stopped answering; `live` when it answers again. */
 	dropStale: (ctx: ExtensionContext) => Promise<StaleDrop>;
 	/**
-	 * The session's end. A workspace page survives a replacement or reload; only a quit (and
-	 * an explicit caller with no reason) closes the page this session holds.
+	 * The session's end. A workspace page survives session replacement/reload; quit and an explicit
+	 * withdrawal close this repository's page, while a no-context call closes only the local page.
 	 */
 	closeAll: (ctx?: ExtensionContext, reason?: BoardCloseReason) => Promise<void>;
 }

@@ -89,8 +89,8 @@ them:
 `init`, `preview`, `delegate`, `next`, and `doctor`; themes are the four seasons — `bytefly-spring`,
 `bytefly-summer`, `bytefly-autumn`, `bytefly-winter` — and the pair `bytefly-cool` and `bytefly-warm`.
 
-`@gavin-hu/pi-bytefly-code` adds the `codebase` extension — one page at `/code`, with a Browse
-view and a Review view — and the `review` skill. `@gavin-hu/pi-bytefly-team` adds the `team` extension — the `team` and
+`@gavin-hu/pi-bytefly-code` adds the `codebase` extension — a workspace Browse page and a
+session Review page at `/code` — and the `review` skill. `@gavin-hu/pi-bytefly-team` adds the `team` extension — the `team` and
 `card` tools, the board page at `/team`, and the `board-triage` skill.
 `@gavin-hu/pi-bytefly-wechat` adds the `wechat` extension.
 

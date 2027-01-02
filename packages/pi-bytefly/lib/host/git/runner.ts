@@ -6,8 +6,8 @@
  * an optional timeout, and extra environment (for a temporary index). Keeping
  * the runner here means worktree, rewind, and plan share one definition.
  *
- * `RunGit` is the seam tests replace with a fake; `createExecRunner` backs it
- * with `pi.exec` in production.
+ * `RunGit` is the seam tests replace with a fake; `createExecRunner` and `createProcessRunner`
+ * share one call/result core over `pi.exec` and `node:child_process`.
  */
 
 import { execFile } from "node:child_process";

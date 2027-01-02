@@ -1,8 +1,10 @@
 # codebase — the code pack's repository page
 
-This extension is the pack's one entry: one page on the session's port at `/code`, two doors
-(`/browse` and `/review`), one shared mount and one lifetime. The user contract lives in the
-pack's [`README.md`](../../README.md); this file is the contributor contract for the area.
+This extension is the pack's one entry, with two `/code` pages and lifetimes: `/browse` owns a
+workspace-scoped tree page on the repository's shared server (refreshed in place on session
+replacement), and `/review` owns a session-scoped review page with its own mount, review seam and
+lifetime. The two never share a holder, a prefix socket or a close path. The user contract lives in
+the pack's [`README.md`](../../README.md); this file is the contributor contract for the area.
 
 Base knows nothing of this pack. The pack reaches base only through `@gavin-hu/pi-bytefly/lib/…`
 subpaths, contributes its policy rows, plan rule and route exemption to base over
@@ -13,10 +15,10 @@ subpaths, contributes its policy rows, plan rule and route exemption to base ove
 
 | Area | Responsibility |
 |---|---|
-| [`index.ts`](./index.ts) | The entry: one enable switch, the policy contribution, the deferred tool-search activation, and the two doors wired to one page holder. |
+| [`index.ts`](./index.ts) | The entry: one enable switch, the policy contribution, the deferred tool-search activation, and the two doors wired to separate page lifetimes. |
 | [`doors/`](./doors/) | The two doors: `/browse` and `/review` commands, their `session_start`/`session_shutdown` work, and the review door's branch ledger and pending-source channel. |
 | [`comment/`](./comment/) | One review's state: `types.ts` (shapes), `store.ts` (the page's mutable review and write token), `ledger.ts` (the branch handoff), `session.ts` (one session's page lifecycle), `report.ts` (the pending notice burst). |
-| [`page.ts`](./page.ts), [`page/`](./page/) | The one mounted page: the `/code` request envelope, stream registry, live cadence and view routing; `page/types.ts` is the leaf contract, `page/holder.ts` owns the session's single page, `page/file.ts` draws a file's body for both views. |
+| [`page.ts`](./page.ts), [`page/`](./page/) | One mounted page's envelope: `/code` request routing, stream registry, live cadence and view routing; `page/types.ts` is the leaf contract, `page/workspace.ts` is the shared tree registry entry, `page/holder.ts` owns the session review page, and `page/file.ts` draws a file body for both views. |
 | [`transport/`](./transport/) | The routers: `router.ts` dispatches browse, review and events; `browse/` serves the tree, files, static fragments and live status; `review/` serves the diff routes, the current page and its link builders. |
 | [`shell/`](./shell/) | The shared web shell: page frame, rail, tabs, keys sheet, and the two views' names and addresses (`views.ts`). |
 | [`view/`](./view/) | Server-rendered pages and the composed browser clients (`view/browser/*.js` templates + `view/browse/` and `view/review/` fragments), composed through `browser-source.ts`'s `composeClient`. |

@@ -1,12 +1,11 @@
 /**
- * codebase — one checkout, one page, two doors.
+ * codebase — one checkout, two page lifetimes, two doors.
  *
- * The tree at `/code` and the diff at `/code/review` are one page served by one
- * extension: this file is the only entry and the only place the session's enable
- * switch is asked, so one toggle governs both doors. Neither door registers
- * anything long-lived at load — each owns its own
- * `session_start`/`session_shutdown` — and both share the page mounted under
- * `CODEBASE.prefix` on the `serve` extension's one port.
+ * The tree at `/code` is a workspace page on the repository's shared server, while the
+ * review at `/code/review` is a session page on the session's own server. This file is the only
+ * entry and the only place the session's enable switch is asked, so one toggle governs both
+ * doors. Neither door registers anything long-lived at load — each owns its own
+ * `session_start`/`session_shutdown` and its own mount under `CODEBASE.prefix`.
  *
  * Load with:  pi --extension ./extensions/codebase
  */
