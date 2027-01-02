@@ -146,6 +146,7 @@ describe("the keys sheet", () => {
 			'<dt><kbd class="bf-kbd">j</kbd> <span class="board-keys__or">/</span> <kbd class="bf-kbd">k</kbd></dt>',
 		);
 		expect(page).toContain('<dt><kbd class="bf-kbd">w</kbd></dt><dd>Who is here: the roster sheet</dd>');
+		expect(page).toContain("Move between the thread list and the thread");
 		const works = page.slice(page.indexOf(">works</h3>"), page.indexOf(">mails</h3>"));
 		const anywhere = page.slice(page.indexOf(">anywhere</h3>"));
 		expect(works).not.toContain('<kbd class="bf-kbd">/</kbd>');

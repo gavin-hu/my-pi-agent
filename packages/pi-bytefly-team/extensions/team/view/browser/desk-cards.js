@@ -101,11 +101,14 @@
 		return undefined;
 	};
 
-	/** The thread the pane should read: the address's, else the newest the desk draws. */
+	/** The thread the pane should read: the address's when the filter still draws it, else the newest the desk draws. */
 	board.shownThread = function (view) {
-		var found = board.threadOf(view, board.threadId);
-		if (found !== undefined) return found;
 		var sections = board.sectionsOf(view);
+		for (var s = 0; s < sections.length; s++) {
+			for (var t = 0; t < sections[s].threads.length; t++) {
+				if (sections[s].threads[t].key === board.threadId) return sections[s].threads[t];
+			}
+		}
 		for (var i = 0; i < sections.length; i++) if (sections[i].threads.length > 0) return sections[i].threads[0];
 		return undefined;
 	};
@@ -186,7 +189,7 @@
 	 * notices are in it too: the refused files, the cap and the mail nobody holds are drawn under the
 	 * rows, so a frame where only one of those moved is still a frame.
 	 */
-	function signature(sections, query, page) {
+	function signature(view, sections, query, page) {
 		var parts = ["threads:" + (query || "") + ":" + (board.deskThread || "")];
 		var refused = page.refused === undefined ? [] : page.refused;
 		parts.push(
@@ -201,18 +204,18 @@
 			parts.push("s:" + sections[s].key + ":" + sections[s].threads.length);
 			for (var t = 0; t < sections[s].threads.length; t++) {
 				var thread = sections[s].threads[t];
+				var last = spoke(thread.messages);
 				parts.push(
 					[
 						thread.key,
 						thread.messages.length,
 						thread.owed,
 						thread.newest,
+						board.nameOf(view, last.from),
 						thread.card === undefined ? "" : thread.card.rev,
 						thread.card === undefined ? "" : thread.card.title,
 						thread.card === undefined ? "" : thread.card.lane,
-						thread.card === undefined || thread.card.owner === undefined
-							? ""
-							: thread.card.owner.id || thread.card.owner.label,
+						thread.card === undefined || thread.card.owner === undefined ? "" : board.nameOf(view, thread.card.owner),
 					].join(":"),
 				);
 			}
@@ -230,8 +233,14 @@
 		var refused = page.refused === undefined ? [] : page.refused;
 		var remaining = page.remaining === undefined ? 0 : page.remaining;
 		var unheld = page.unheld === undefined ? 0 : page.unheld;
-		var sig = signature(sections, query, page);
+		var sig = signature(view, sections, query, page);
 		if (root.getAttribute("data-sig") === sig) return;
+		var active = document.activeElement;
+		var held = null;
+		if (active !== null && root.contains(active) && active.closest) {
+			var heldRow = active.closest("[data-thread]");
+			if (heldRow !== null) held = heldRow.getAttribute("data-thread");
+		}
 		root.setAttribute("data-sig", sig);
 		root.textContent = "";
 		// A file this build cannot parse is not a row and not a count: it is a note under the caption,
@@ -304,6 +313,15 @@
 						(unheld === 1 ? "it" : "them"),
 				),
 			);
+		}
+		if (held !== null) {
+			var rows = root.querySelectorAll(".board-desk__thread");
+			for (var r = 0; r < rows.length; r++) {
+				if (rows[r].getAttribute("data-thread") === held) {
+					if (rows[r].focus) rows[r].focus();
+					break;
+				}
+			}
 		}
 	};
 })();

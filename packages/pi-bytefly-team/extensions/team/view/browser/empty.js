@@ -14,10 +14,12 @@
 		var block = document.getElementById("board-no-cards");
 		if (!block) return;
 		var lanes = document.getElementById("board-lanes");
+		var picker = document.getElementById("board-picker");
 		var noCards = view.total === 0;
 		var noMatch = !noCards && query !== "" && shownTotal === 0;
 		block.hidden = !noCards && !noMatch;
 		if (lanes) lanes.hidden = noCards || noMatch;
+		if (picker) picker.hidden = noCards || noMatch;
 		var title = document.getElementById("board-no-cards-title");
 		var sub = document.getElementById("board-no-cards-sub");
 		var hint = document.getElementById("board-no-cards-hint");

@@ -48,10 +48,15 @@
 			// reach the page behind the scrim from nowhere else, so a modal keeps them. A card
 			// dialog still takes j, k, Enter and Esc, which move inside it; the keys sheet is a
 			// cheat sheet that nothing walks, so it keeps only Esc.
+			var roster =
+				window.bfRosterSheet !== undefined &&
+				typeof window.bfRosterSheet.isOpen === "function" &&
+				window.bfRosterSheet.isOpen();
 			var modal =
 				(board.dialogOpen && board.dialogOpen()) ||
 				(board.keysOpen && board.keysOpen()) ||
-				(board.paletteOpen && board.paletteOpen());
+				(board.paletteOpen && board.paletteOpen()) ||
+				roster;
 			// Ctrl/Cmd+K is the quick open's chord, the one the browse page's palette wears: a page
 			// whose filter is a palette hands a reader the same way in from anywhere on it. It is
 			// read before the modifier guard, because it is the one chord this page claims.
@@ -109,7 +114,13 @@
 				board.focusFilter();
 			} else if (event.key === "w") {
 				// The roster sheet is the chrome's own door, opened from the key the chrome advertises: the dialog
-				// script owns its state, focus, and its aria-expanded on the here button.
+				// script owns its state, focus, and its aria-expanded on the here button. While it is open, w
+				// closes the same sheet instead of toggling one behind another modal.
+				if (roster) {
+					event.preventDefault();
+					board.toggleRoster();
+					return;
+				}
 				if (modal) return;
 				if (board.toggleRoster !== undefined) {
 					event.preventDefault();
@@ -122,14 +133,14 @@
 				if (modal) return;
 				if (board.deskLens !== undefined && board.deskLens(1)) event.preventDefault();
 			} else if (event.key === "j") {
-				if (sheet) return;
+				if (sheet || roster) return;
 				event.preventDefault();
 				// On the mails tab the desk owns these two keys: it draws no cards, so walking them would move
 				// focus onto a node the hidden panel is keeping.
 				if (board.deskWalk !== undefined && board.deskWalk(1)) return;
 				step(1);
 			} else if (event.key === "k") {
-				if (sheet) return;
+				if (sheet || roster) return;
 				event.preventDefault();
 				if (board.deskWalk !== undefined && board.deskWalk(-1)) return;
 				step(-1);

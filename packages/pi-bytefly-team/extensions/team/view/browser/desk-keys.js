@@ -2,10 +2,19 @@
 	"use strict";
 	var board = window.bfBoard || (window.bfBoard = {});
 
+	/** The list's row for one thread key, matched without spelling the key into a selector. */
+	function rowForKey(root, key) {
+		if (root === null || key === undefined) return null;
+		var rows = root.querySelectorAll(".board-desk__thread");
+		for (var i = 0; i < rows.length; i++) if (rows[i].getAttribute("data-thread") === key) return rows[i];
+		return null;
+	}
+
 	/** The focused row after a repaint, or the row the frame left selected. */
 	function focusRow(key) {
-		var row = key === undefined ? null : document.querySelector('[data-thread="' + key + '"]');
-		if (row === null || row === undefined) row = document.querySelector('#board-desk-list [aria-selected="true"]');
+		var root = document.getElementById("board-desk-list");
+		var row = rowForKey(root, key);
+		if (row === null && root !== null) row = root.querySelector('[aria-selected="true"]');
 		if (row !== null && row !== undefined && row.focus && row.getClientRects().length > 0) {
 			row.focus();
 			return;

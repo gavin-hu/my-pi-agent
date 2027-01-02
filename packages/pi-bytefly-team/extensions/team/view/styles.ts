@@ -379,6 +379,7 @@ ${DECISION_WHY_CSS}
    plain plane rather than the wash a person's monogram takes, because the ring beside it is the whole
    of the claim that nothing is there. */
 .board-seat[data-seat="vacant"] .board-agent__monogram{background:var(--surface);color:var(--muted)}
+.board-team .board-seat[data-seat="vacant"]{cursor:default}
 
 /* One dot for one state, wherever it is drawn: an agent's pill, a recipient, an owner. A record
    that is not there is a hollow ring, never a colour. */
@@ -542,6 +543,7 @@ ${DIALOG_TONE_CSS}
   .board-lane[data-empty="true"],.board-lane[data-folded="true"]{flex:1 1 auto}
   .board-lane[hidden]{display:none}
   .board-picker{display:flex}
+  .board-picker[hidden]{display:none}
   /* The band and the mail column are one column each now: a third of a window is a width, not a grid,
      so nothing here arranges hosts beside one another (#1689). */
   .board-band{margin-bottom:var(--space-4)}
