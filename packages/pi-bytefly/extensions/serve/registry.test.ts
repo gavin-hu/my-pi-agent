@@ -1,0 +1,142 @@
+import { describe, expect, test } from "bun:test";
+import type { MountOutcome, MountRequest, MountSpec } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
+import { createServeRegistry, createServeState, type ServeState } from "./registry.ts";
+
+interface FakeState {
+	opened: number;
+	closed: number;
+	mounts: Map<string, string[]>;
+}
+
+function fakeRuntime(state: FakeState): typeof import("./serve.ts") {
+	return {
+		async serveHttp(options: { ports: readonly number[] }) {
+			const port = 4999 + state.opened;
+			state.opened += 1;
+			const prefixes = new Set<string>();
+			state.mounts.set(`${port}`, [...prefixes]);
+			let live = true;
+			return {
+				port,
+				origin: `http://127.0.0.1:${port}`,
+				mount(spec: { prefix: string }) {
+					if (!live || prefixes.has(spec.prefix)) return undefined;
+					prefixes.add(spec.prefix);
+					state.mounts.set(`${port}`, [...prefixes]);
+					return {
+						base: spec.prefix,
+						port,
+						origin: `http://127.0.0.1:${port}`,
+						async release() {
+							if (!prefixes.delete(spec.prefix)) return;
+							state.mounts.set(`${port}`, [...prefixes]);
+							if (prefixes.size === 0 && live) {
+								live = false;
+								state.closed += 1;
+							}
+						},
+					};
+				},
+				async close() {
+					if (!live) return;
+					live = false;
+					state.closed += 1;
+				},
+			};
+		},
+	} as unknown as typeof import("./serve.ts");
+}
+
+function mountedState(): { state: FakeState; shared: ServeState } {
+	return {
+		state: { opened: 0, closed: 0, mounts: new Map() },
+		shared: createServeState(),
+	};
+}
+
+function specs(): { handler: MountSpec["handler"] } {
+	return {
+		handler: async () => ({ result: { status: 200, headers: {}, body: "" } }),
+	};
+}
+
+function registryFor(fake: FakeState, shared: ServeState, ports = 0) {
+	let next = ports;
+	return createServeRegistry({
+		state: shared,
+		portFor: () => 0,
+		pickPort: () => {
+			next += 1;
+			return 4800 + next;
+		},
+		loadServe: async () => fakeRuntime(fake),
+	});
+}
+
+function request(registry: ReturnType<typeof registryFor>, spec: Omit<MountSpec, "handler">): Promise<MountOutcome> {
+	const { handler } = specs();
+	const mount: MountRequest = { spec: { ...spec, handler }, respond: () => undefined };
+	return new Promise((resolve) => {
+		registry.handle({
+			...mount,
+			respond: (answer) => {
+				void Promise.resolve(answer).then(resolve);
+			},
+		});
+	});
+}
+
+describe("serve registry workspace scope", () => {
+	test("a workspace server survives a session close and is shared by the replacement session", async () => {
+		const { state, shared } = mountedState();
+		const first = registryFor(state, shared);
+		const firstMount = await request(first, {
+			session: "s1",
+			prefix: "/team",
+			scope: "workspace",
+			workspace: "/board",
+			cwd: "/repo",
+		});
+		expect(firstMount.kind).toBe("mounted");
+		if (firstMount.kind !== "mounted") return;
+
+		await first.closeSession("s1");
+		expect(state.closed).toBe(0);
+		expect(state.opened).toBe(1);
+
+		const replacement = registryFor(state, shared);
+		const secondMount = await request(replacement, {
+			session: "s2",
+			prefix: "/code",
+			scope: "workspace",
+			workspace: "/board",
+			cwd: "/repo",
+		});
+		expect(secondMount.kind).toBe("mounted");
+		if (secondMount.kind !== "mounted") return;
+		expect(secondMount.mount.port).toBe(firstMount.mount.port);
+		expect(state.opened).toBe(1);
+
+		await firstMount.mount.release();
+		expect(state.closed).toBe(0);
+		await secondMount.mount.release();
+		expect(state.closed).toBe(1);
+	});
+
+	test("a session server still closes when its session ends", async () => {
+		const { state, shared } = mountedState();
+		const registry = registryFor(state, shared);
+		const mounted = await request(registry, { session: "s1", prefix: "/code" });
+		expect(mounted.kind).toBe("mounted");
+		await registry.closeSession("s1");
+		expect(state.closed).toBe(1);
+	});
+
+	test("a workspace mount requires a non-empty workspace key", async () => {
+		const { state, shared } = mountedState();
+		const registry = registryFor(state, shared);
+		const mounted = await request(registry, { session: "s1", prefix: "/team", scope: "workspace" });
+		expect(mounted.kind).toBe("refused");
+		if (mounted.kind === "refused") expect(mounted.reason).toContain("workspace");
+	});
+});

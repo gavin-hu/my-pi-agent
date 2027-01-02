@@ -82,10 +82,23 @@ export interface IdleGrace {
 /** One page's request for a prefix on the session's server. */
 export interface MountSpec {
 	/**
-	 * The Pi session asking. The server is per session, so a mount from another one —
-	 * a WeChat peer, a second session in this process — never lands on this socket.
+	 * The Pi session asking. A session-scoped server belongs to this session, so a mount
+	 * from another one — a WeChat peer, a second session in this process — never lands on
+	 * this socket.
 	 */
 	session: string;
+	/**
+	 * What lifetime owns the server.
+	 *
+	 * `session` (the default) closes with the session named by {@link session}. `workspace`
+	 * belongs to {@link workspace} and survives a Pi session replacement or reload in the
+	 * same process; the session is only the opener whose chip and config it borrows.
+	 */
+	scope?: "session" | "workspace";
+	/** The workspace key for a `workspace` mount, e.g. a board directory or a workspace root. */
+	workspace?: string;
+	/** The directory whose serve config and project port choose a `workspace` server's port. */
+	cwd?: string;
 	/** The prefix it answers under, e.g. `/team`; `""` claims the whole origin. */
 	prefix: string;
 	handler: LoopbackHandler;
