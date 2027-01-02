@@ -10,6 +10,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { asRecord } from "../base/value.ts";
 import { normalizeProjectCheck, PROJECT_SECTION, type ProjectCheck, type ProjectRepo } from "../base/project.ts";
 import { loadConfigSection, projectDocumentRoot } from "./config.ts";
+import { gitOnPath, probeLocalRepository } from "./git/probe.ts";
 import { defaultBranch, repoStateFor, type RepoStateProbeOptions } from "./git/read.ts";
 import { createExecRunner } from "./git/runner.ts";
 
@@ -52,12 +53,28 @@ export function instructionFileAt(cwd: string): string | undefined {
 /**
  * The repository facts of `cwd`: outside, unborn, a commit-bearing repository, or no runnable git,
  * plus the branch HEAD names and the repository's default branch when one resolves.
+ *
+ * A plain files-backend checkout is answered from its `.git` files with no child process; only an
+ * unusual layout (environment overrides, a bare store, a reftable store or unknown pointer) pays for
+ * git, so a readiness read on every turn does not spawn six processes.
  */
 export async function probeRepo(
 	pi: Pick<ExtensionAPI, "exec">,
 	cwd: string,
 	options: RepoStateProbeOptions = {},
 ): Promise<ProjectRepo> {
+	if (!(options.gitAvailable ?? gitOnPath)()) return { kind: "no-git" };
+	const local = probeLocalRepository(cwd);
+	if (local.kind === "none") return { kind: "none" };
+	if (local.kind !== "unknown") {
+		return {
+			kind: local.kind,
+			root: local.root,
+			...(local.branch === undefined ? {} : { branch: local.branch }),
+			...(local.defaultBranch === undefined ? {} : { defaultBranch: local.defaultBranch }),
+			...(local.inWorktree ? { inWorktree: true } : {}),
+		};
+	}
 	const state = await repoStateFor(pi, cwd, options);
 	if (state.kind === "none" || state.kind === "no-git")
 		return { kind: state.kind, ...(state.reason === undefined ? {} : { reason: state.reason }) };

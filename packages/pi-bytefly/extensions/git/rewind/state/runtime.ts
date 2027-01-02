@@ -10,6 +10,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { effectiveCwdOf } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
+import { probeLocalRepository } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { loadConfig, type RewindConfig } from "../config/config.ts";
 import { createRewindRunner, repoRoot, revParse, type RunGit } from "../transport/git.ts";
 import { createOperationQueue } from "../transport/queue.ts";
@@ -76,8 +77,15 @@ export function createRuntime(pi: ExtensionAPI): RewindRuntime {
 	const rootFor = async (ctx: ExtensionContext): Promise<string | undefined> => {
 		const cwd = effectiveCwd(ctx);
 		if (rootCache.has(cwd)) return rootCache.get(cwd);
-		// Not serialized: this never sets the temporary index.
-		const root = await repoRoot(runGit, cwd);
+		// Not serialized: this never sets the temporary index. A plain checkout answers from its
+		// files, so a session start does not spawn git merely to name the root.
+		const local = probeLocalRepository(cwd);
+		const root =
+			local.kind === "repo" || local.kind === "unborn"
+				? local.root
+				: local.kind === "none"
+					? undefined
+					: await repoRoot(runGit, cwd);
 		rootCache.set(cwd, root);
 		return root;
 	};

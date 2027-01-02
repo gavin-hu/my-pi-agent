@@ -121,6 +121,23 @@ describe("probeRepo", () => {
 		expect(fake.calls()).toBe(0);
 	});
 
+	test("answers a plain checkout from its files without spawning git", async () => {
+		const repo = join(dir, "plain");
+		mkdirSync(join(repo, ".git", "refs", "heads"), { recursive: true });
+		mkdirSync(join(repo, ".git", "refs", "remotes", "origin"), { recursive: true });
+		writeFileSync(join(repo, ".git", "HEAD"), "ref: refs/heads/main\n");
+		writeFileSync(join(repo, ".git", "refs", "heads", "main"), "0123456789abcdef0123456789abcdef01234567\n");
+		writeFileSync(join(repo, ".git", "refs", "remotes", "origin", "HEAD"), "ref: refs/remotes/origin/main\n");
+		const fake = fakePi({ committed: true, branch: "main" });
+		expect(await probeRepo(fake.pi, repo, { gitAvailable: () => true })).toEqual({
+			kind: "repo",
+			root: realpathSync.native(repo),
+			branch: "main",
+			defaultBranch: "main",
+		});
+		expect(fake.calls()).toBe(0);
+	});
+
 	test("reports no-git without spawning when git is missing", async () => {
 		const fake = fakePi({ committed: true, branch: "main" });
 		expect(await probeRepo(fake.pi, dir, { gitAvailable: () => false })).toEqual({ kind: "no-git" });

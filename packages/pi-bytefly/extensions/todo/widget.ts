@@ -11,6 +11,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, type Component } from "@earendil-works/pi-tui";
 import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { RenderCache } from "@gavin-hu/pi-bytefly/lib/surface/tui/render-cache.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { currentItem } from "@gavin-hu/pi-bytefly/lib/record/todo/list.ts";
 import { progressCount, todoLabel } from "./format.ts";
@@ -33,15 +34,22 @@ function todoLine(todos: Todo[], theme: Theme): string {
 
 /** Persistent one-line widget shown above the editor while the list has work. */
 export class TodoWidget implements Component {
+	private readonly cache = new RenderCache();
+
 	constructor(
 		private readonly todos: Todo[],
 		private readonly theme: Theme,
 	) {}
 
-	invalidate(): void {}
+	invalidate(): void {
+		this.cache.invalidate();
+	}
 
 	render(width: number): string[] {
-		if (this.todos.length === 0) return [];
-		return [truncateToWidth(todoLine(this.todos, this.theme), Math.max(1, width), "…")];
+		const w = Math.max(1, width);
+		return this.cache.keyed([w, this.todos, this.theme], () => {
+			if (this.todos.length === 0) return [];
+			return [truncateToWidth(todoLine(this.todos, this.theme), w, "…")];
+		});
 	}
 }

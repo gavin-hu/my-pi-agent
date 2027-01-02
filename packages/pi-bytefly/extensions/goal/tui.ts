@@ -25,15 +25,20 @@ export function goalWidgetLines(goal: Goal, theme: Theme, width: number): string
 
 /** Persistent widget body shown above the editor while the goal is pursued. */
 export class GoalWidget implements Component {
+	private readonly cache = new RenderCache();
+
 	constructor(
 		private readonly goal: Goal,
 		private readonly theme: Theme,
 	) {}
 
-	invalidate(): void {}
+	invalidate(): void {
+		this.cache.invalidate();
+	}
 
 	render(width: number): string[] {
-		return goalWidgetLines(this.goal, this.theme, Math.max(1, width));
+		const w = Math.max(1, width);
+		return this.cache.keyed([w, this.goal, this.theme], () => goalWidgetLines(this.goal, this.theme, w));
 	}
 }
 
