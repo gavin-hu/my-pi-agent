@@ -208,7 +208,7 @@ export class ContextComponent implements Component {
 			percent: bucket.share,
 			blocks: BUCKET_BLOCKS,
 			role: hue,
-			emptyRole: "faint",
+			emptyRole: "rule",
 		});
 		const head = `${indent}${paint(this.theme, "label", label)}${paint(this.theme, "meta", tokens)}`;
 		// Keep the tokens and the label above a trailing note, then the percentage,

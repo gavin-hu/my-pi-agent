@@ -37,7 +37,7 @@ export function scrollRow(
 ): string {
 	const maxOffset = Math.max(0, total - (end - offset));
 	const percent = maxOffset > 0 ? Math.round((offset / maxOffset) * 100) : 100;
-	const bar = gaugeBar(theme, { percent, blocks: GAUGE_SEGMENTS, role: "accent", emptyRole: "faint" });
+	const bar = gaugeBar(theme, { percent, blocks: GAUGE_SEGMENTS, role: "accent", emptyRole: "rule" });
 	const head = `${bar} ${paint(theme, "accent", `${percent}%`)}`;
 	const range = paint(theme, "faint", `lines ${offset + 1}–${end} of ${total}`);
 	const name = section?.title ? paint(theme, "meta", `${GLYPHS.plan} ${section.title}`) : "";

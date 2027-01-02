@@ -179,6 +179,20 @@ describe("the cells", () => {
 		expect(known.drop).toBeNull();
 	});
 
+	test("the context gauge paints its empty track with the rule role", () => {
+		const tokens: string[] = [];
+		const theme = {
+			fg: (token: string, text: string) => {
+				tokens.push(token);
+				return text;
+			},
+			bold: (text: string) => text,
+		} as unknown as Theme;
+		contextSegment(snapshot({ context: { tokens: 50, contextWindow: 1000, percent: 50 } }), theme);
+		expect(tokens).toContain("borderMuted");
+		expect(tokens).not.toContain("dim");
+	});
+
 	test("a model cell names the provider only when it disambiguates", () => {
 		expect(text(modelSegment(snapshot(), plainTheme).text)).toBe(CONFIG.labels.noModel);
 		const ambiguous = modelSegment(

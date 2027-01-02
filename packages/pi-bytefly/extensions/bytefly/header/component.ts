@@ -146,20 +146,23 @@ export class ByteflyHeader implements Component {
 	}
 
 	/**
-	 * The nameplate's signature rule: an accent lead as wide as the mark, so the
-	 * rule is anchored to the mark, then a muted fill to the transcript's right
-	 * edge. The header stops where the nameplate and turn rules stop, one pad in,
-	 * instead of running to the last terminal column.
+	 * The nameplate's signature rule: a two-tone lead as wide as the mark, so the
+	 * rule is anchored to the mark and echoes the mark's own accent-and-signature
+	 * split and the web brand gradient, then a muted fill to the transcript's
+	 * right edge. The header stops where the nameplate and turn rules stop, one
+	 * pad in, instead of running to the last terminal column.
 	 */
 	private rule(theme: Theme, width: number, pad: string): string {
 		const remaining = Math.max(0, width - pad.length * 2);
 		const lead = Math.min(MARK_WIDTH, remaining);
 		const fill = remaining - lead;
-		return (
-			pad +
-			paint(theme, HEADER_CONFIG.ruleAccentRole, RULE_GLYPH.repeat(lead)) +
-			paint(theme, HEADER_CONFIG.ruleRole, RULE_GLYPH.repeat(fill))
-		);
+		const signature = Math.floor(lead / 2);
+		const accent = lead - signature;
+		const parts = [paint(theme, HEADER_CONFIG.ruleAccentRole, RULE_GLYPH.repeat(accent))];
+		if (signature > 0)
+			parts.push(paint(theme, HEADER_CONFIG.ruleSignatureRole, RULE_GLYPH.repeat(signature)));
+		if (fill > 0) parts.push(paint(theme, HEADER_CONFIG.ruleRole, RULE_GLYPH.repeat(fill)));
+		return pad + parts.join("");
 	}
 
 	/** A nameplate row: the padded mark, a gutter, then the identity cell if it survived. */
