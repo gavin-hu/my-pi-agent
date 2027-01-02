@@ -44,7 +44,7 @@ One line per shot, in the reply and beside the images:
 
 ```text
 id                        source                commit  fixture     viewport  scale  theme  state    ready
-opt-1-390-typical-light   src/preview/x.html    <sha>   fixture.ts  390x844   1      light  typical  .card-row
+opt-1-390-typical-light   src/ui-pick/x.html    <sha>   fixture.ts  390x844   1      light  typical  .card-row
 ```
 
 ## The determinism check
