@@ -74,7 +74,7 @@ Windows 上的真实进程检查。Windows 上文件权限沿用用户目录的 
 
 `@gavin-hu/pi-bytefly` 的扩展：`serve`、`question`、`todo`、`goal`、`plan`、`subagent`、
 `job`、`pending`、`web-access`、`file-read`（PDF、DOCX、XLSX）、`code`（CodeGraph 查询）、`git`、
-`file-open`、`memory`、`context`、`tool-guide`、`bytefly`。随包技能是 `init`、`preview`、
+`file-open`、`memory`、`context`、`tool-guide`、`bytefly`。随包技能是 `init`、`ui-pick`、
 `delegate`、`next` 与 `doctor`；主题是四季四套 —— `bytefly-spring`、`bytefly-summer`、
 `bytefly-autumn`、`bytefly-winter` —— 再加 `bytefly-cool` 与 `bytefly-warm` 这一对。
 

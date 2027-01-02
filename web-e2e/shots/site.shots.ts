@@ -483,8 +483,8 @@ async function seedSiteBoard(store: BoardStore, now: number): Promise<void> {
 	);
 	await store.create(
 		{
-			title: "Preview renders two options",
-			paths: ["packages/pi-bytefly/skills/preview"],
+			title: "Ui-pick renders two options",
+			paths: ["packages/pi-bytefly/skills/ui-pick"],
 			note: "from the design review",
 			type: "feature",
 		},

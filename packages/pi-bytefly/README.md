@@ -75,8 +75,8 @@ Beside them six themes — the four seasons (`bytefly-spring`, `bytefly-summer`,
 - `init` — write or refresh a project's `AGENTS.md` from the repository plus a short interview,
   reviewed as a plan; the agent can invoke it when a project has no instruction file, or run
   `/skill:init`.
-- `preview` — render the project's own components across a matrix of widths, states and themes,
-  and return one pick.
+- `ui-pick` — settle a pending UI choice by rendering the project's own components across a
+  matrix of widths, states and themes, and returning one pick.
 - `delegate` — hand a bounded task to subagents or background jobs, compose workflows, and
   integrate only verified results.
 - `next` — what to do next, as a numbered list with path:line evidence and the command that
@@ -174,7 +174,7 @@ the rewind marker and refs from a newer rewind are kept.
 - **`codegraph` on `PATH`** for the `code` tool's CodeGraph queries; without it the tool names the
   missing CLI, and with it the `code` section decides when a checkout-local `.codegraph/` index is built
   and refreshed.
-- **A browser or renderer** for the `preview` skill's shots; without one it hands you one URL
+- **A browser or renderer** for the `ui-pick` skill's shots; without one it hands you one URL
   per option, or stops.
 - **`pi` on `PATH`** for the `doctor` skill's version probe, and for `subagent` when the
   running entry script cannot be reused.
