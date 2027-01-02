@@ -122,7 +122,7 @@ export function registerRound(
 			...(deps.claims === undefined ? {} : { claims: deps.claims }),
 			...(deps.repo === undefined ? {} : { repo: deps.repo }),
 		});
-	/** The session the page serves as; the mount lands on this session's one server. */
+	/** The opening session's id; the board mount lands on a workspace server shared across sessions. */
 	let sessionId = "";
 	const page =
 		deps.page ??

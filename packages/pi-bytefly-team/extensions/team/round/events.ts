@@ -164,10 +164,11 @@ export function registerRoundEvents(input: RoundEventsDeps): void {
 		return kept ? { messages: kept } : undefined;
 	});
 
-	pi.on("session_shutdown", () => {
+	pi.on("session_shutdown", (event, ctx) => {
 		// The chip's tick stops first, and synchronously: nothing the seat armed outlives this call (#1407).
 		lead.disarm();
-		// The close is bounded and backgrounded; the host gets nothing to await (#1201).
-		void page.closeAll().catch(() => {});
+		// The close is bounded and backgrounded; the host gets nothing to await (#1201). A workspace
+		// page survives a replacement session; only quit (or an explicit close) ends it here.
+		void page.closeAll(ctx, event.reason).catch(() => {});
 	});
 }

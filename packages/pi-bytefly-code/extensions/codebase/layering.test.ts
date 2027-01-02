@@ -46,6 +46,7 @@ const RUNGS: readonly { prefix: string; rank: number }[] = [
 	{ prefix: "diff/scope-work.ts", rank: 4 },
 	{ prefix: "page/types.ts", rank: 4 },
 	{ prefix: "page/file.ts", rank: 4 },
+	{ prefix: "page/workspace.ts", rank: 4 },
 	{ prefix: "transport/browse/rev.ts", rank: 3 },
 	{ prefix: "transport/browse/live.ts", rank: 4 },
 	{ prefix: "transport/review/links.ts", rank: 4 },

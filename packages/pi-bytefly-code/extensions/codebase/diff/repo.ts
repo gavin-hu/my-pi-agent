@@ -11,6 +11,7 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import {
 	createExecRunner,
+	createProcessRunner,
 	currentBranch,
 	hasCommits,
 	insideRepository,
@@ -68,7 +69,11 @@ export function createGitStatus(
 	root: string,
 	options: GitStatusOptions = {},
 ): GitStatusProvider {
-	const runGit = gitRunner(pi, options);
+	return createGitStatusFrom(gitRunner(pi, options), root, options);
+}
+
+/** The status provider over a runner that does not depend on the Pi host. */
+export function createGitStatusFrom(runGit: RunGit, root: string, options: GitStatusOptions = {}): GitStatusProvider {
 	const present = repoGuard(runGit, root, options);
 
 	async function read(): Promise<GitStatus | undefined> {
@@ -81,6 +86,11 @@ export function createGitStatus(
 
 	// A failed git call answers `undefined`, which the memo caches for the window like a value.
 	return createTtlMemo(() => read().catch(() => undefined), memoOptions(options));
+}
+
+/** A status provider for a page that may outlive the session that opened it. */
+export function createLocalGitStatus(root: string, options: GitStatusOptions = {}): GitStatusProvider {
+	return createGitStatusFrom(createProcessRunner({ timeoutMs: options.timeoutMs ?? 4000 }), root, options);
 }
 
 interface RepoState {
@@ -103,7 +113,11 @@ export function createGitDiff(
 	root: string,
 	options: GitDiffOptions = {},
 ): GitDiffProvider {
-	const run = gitRunner(pi, options);
+	return createGitDiffFrom(gitRunner(pi, options), root, options);
+}
+
+/** The diff provider over a runner that does not depend on the Pi host. */
+export function createGitDiffFrom(run: RunGit, root: string, options: GitDiffOptions = {}): GitDiffProvider {
 	const present = repoGuard(run, root, options);
 
 	async function read(): Promise<RepoState | undefined> {
@@ -152,4 +166,9 @@ export function createGitDiff(
 			};
 		},
 	};
+}
+
+/** A diff provider for a page that may outlive the session that opened it. */
+export function createLocalGitDiff(root: string, options: GitDiffOptions = {}): GitDiffProvider {
+	return createGitDiffFrom(createProcessRunner({ timeoutMs: options.timeoutMs ?? 4000 }), root, options);
 }

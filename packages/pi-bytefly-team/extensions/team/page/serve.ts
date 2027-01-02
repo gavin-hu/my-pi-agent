@@ -15,6 +15,7 @@ import { PAGE_FILE } from "../board/root.ts";
 import type { BoardStore } from "../card/door.ts";
 import { BOARD_BASE, type PagePointer, settlePointer, urlOf } from "../card/page-pointer.ts";
 import type { BoardSession } from "../card/session.ts";
+import { readTeam } from "../session/roster-read.ts";
 import { createSnapshot, stampBus } from "./snapshot.ts";
 import { type BoardServer, createBoardServer } from "../transport/server.ts";
 import { BOARD_CLIENT_JS, BOARD_DESK_JS } from "../view/client.ts";
@@ -63,33 +64,41 @@ export async function serveBoardPage(input: ServeBoardPageInput): Promise<ServeO
 		// The seat's two functions come off one module resolved here rather than lazily per frame: the
 		// seam was `import()`ed once per read, and a page's ticker asks it once a second for its life.
 		const seatLease = await deps.defer.seatLease.get();
-		// Who is reading, resolved through the served bus row rather than the transcript id: after
-		// `/new` the lease names the stable row, and the page compares this against its holder.
+		// Resolve every session-derived read now: the workspace page outlives this session, so
+		// its frame builder must not call the replaced `pi` or `ctx` action methods later.
 		const who = await runtime.who(ctx, ctx.cwd).catch(() => undefined);
 		const self = who?.id ?? (deps.session() || undefined);
+		const [busDir, host, planDir, teammate] = await Promise.all([
+			runtime.busDir(ctx.cwd),
+			runtime.host(),
+			runtime.planDir(ctx.cwd),
+			deps.defer.teammate.get(),
+		]);
 		const snapshot = createSnapshot({
 			store,
 			// The page's own session: what the band titles itself by, and the asks it draws are this
 			// session's inbox. Handed in once, at the mount, so no frame asks who is reading.
 			...(self === undefined ? {} : { self }),
 			now: () => runtime.now(),
-			bus: () => runtime.bus(ctx.cwd),
-			host: () => runtime.host(),
-			planDir: () => runtime.planDir(ctx.cwd),
+			bus: () => readTeam(busDir, host === undefined ? {} : { host }),
+			host: () => Promise.resolve(host),
+			planDir: () => Promise.resolve(planDir),
 			readSeat: seatLease.readSeat,
 			seatPlaceOf: seatLease.seatPlaceOf,
-			namedRows: async (rows) => (await deps.defer.teammate.get()).namedRows(rows),
+			namedRows: async (rows) => teammate.namedRows(rows),
 		});
 		const started = await createBoardServer({
 			mount: deps.mount,
 			session: deps.session(),
+			workspace: store.dir,
+			cwd: ctx.cwd,
 			token,
 			// One watched pile: a card is a file here, and the archive, the roster, and the plan
 			// stats are the sweep's — the page draws cards, so the cards' directory is the news.
 			dirs: [join(store.dir, CARDS_DIR_NAME)],
 			// The bus is the frame's other half and no watch announces it, so the tick asks its
 			// cheap question: the mailbox walk happens only when a stamp moved.
-			stamp: () => runtime.busDir(ctx.cwd).then(stampBus),
+			stamp: () => stampBus(busDir),
 			...(deps.interval === undefined ? {} : { interval: deps.interval }),
 			...(deps.timer === undefined ? {} : { timer: deps.timer }),
 			onError,

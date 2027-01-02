@@ -1,7 +1,14 @@
 /**
- * The page's lifecycle: one mount per session, started by `/board open` and given back by
- * `/board close`, by the idle grace once the last tab has been gone for a minute, or by
- * `session_shutdown`.
+ * The page's lifecycle: one workspace page per repository board directory, started by
+ * `/board open`, shared across Pi session instances in this process, and given back by
+ * `/board close`, by the idle grace once the last tab has been gone for a minute, or by a
+ * process that is quitting.
+ *
+ * A `/new` or `/reload` replaces the transcript inside the process, not the repository's
+ * board view: the page stays up, its note stays beside the cards, and a replacement session
+ * can open, inspect, or close the same page. A `/resume`, `/fork`, or quit ends the session
+ * that opened it; the repository page still belongs to the workspace, so only quit closes
+ * it here.
  *
  * Only the lifecycle lives here — the state machine, the prefix it holds, the note that
  * names it, and the three closes. The session's port belongs to `page/serve.ts`, the page
@@ -10,11 +17,12 @@
  * request reaches the snapshot is `transport/`, the router knows nothing of the page's markup,
  * and this is still the one place they meet.
  *
- * All state lives in this closure, not at module scope: Pi loads each extension with an
- * isolated module cache, so a module variable would be one copy per extension.
+ * All state lives in this closure or the process-wide workspace slot, not at module scope:
+ * Pi loads each extension with an isolated module cache, so a module variable would be one
+ * copy per extension.
  */
 
-import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionContext, SessionShutdownEvent } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { createTeardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
 import { openPageFor } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
@@ -35,6 +43,7 @@ import {
 	type StaleDrop,
 } from "./types.ts";
 import type { PageView } from "../view/page.ts";
+import { type SharedBoardPage, boardWorkspacePages } from "./workspace.ts";
 
 export { IDLE_FIRST_MS, IDLE_STOP_MS };
 export type { BoardPage, BoardPageDeps, BoardPageStatus, PageStart, StaleDrop };
@@ -44,7 +53,19 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 	/** The close seam: a socket stops behind the deadline, and the note leaves either way. */
 	const teardown = createTeardown();
 	const attachment = createPageAttachment(deps.probe);
+	const shared = boardWorkspacePages();
 	const storeOf = async (ctx: ExtensionContext): Promise<BoardStore> => runtime.store(ctx.cwd);
+
+	/** A session's notice sink, safe to call after its context was replaced. */
+	const notifierOf = (ctx: ExtensionContext) => {
+		return (line: string, tone: "info" | "warning" | "error" = "info"): void => {
+			try {
+				ctx.ui.notify(line, tone);
+			} catch {
+				// A replaced session cannot paint; the page's close must still finish.
+			}
+		};
+	};
 
 	/**
 	 * Close the page this session serves, and take its note with it.
@@ -58,6 +79,8 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		if (running === undefined) return false;
 		const { server, store, token } = running;
 		running = undefined;
+		const entry = shared.get(store.dir);
+		if (entry !== undefined && entry.url === server.url) shared.delete(store.dir);
 		// The note leaves first: a socket that misses its deadline must not keep every open tab
 		// reconnecting to a session that has ended.
 		const closing = teardown.close("board", () => server.close());
@@ -68,9 +91,47 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		return true;
 	};
 
-	const stop = (): Promise<boolean> => closeRunning();
+	const statusOf = async (ctx?: ExtensionContext): Promise<BoardPageStatus> => {
+		if (running !== undefined) {
+			return {
+				running: true,
+				port: running.server.port,
+				url: running.server.url,
+				repo: running.store.name(),
+				where: running.store.where(),
+				watchers: running.server.watchers(),
+			};
+		}
+		if (ctx !== undefined) {
+			try {
+				const store = await storeOf(ctx);
+				const entry = shared.get(store.dir);
+				if (entry !== undefined) return await entry.status();
+			} catch {
+				// No readable store means no workspace page to report; a watch left from another
+				// process still answers below.
+			}
+		}
+		return attachment.status();
+	};
 
-	const start = async (ctx: ExtensionContext, view: PageView = "works"): Promise<PageStart> => {
+	const stop = async (ctx?: ExtensionContext): Promise<boolean> => {
+		if (ctx !== undefined) {
+			try {
+				const store = await storeOf(ctx);
+				const entry = shared.get(store.dir);
+				if (entry !== undefined) {
+					entry.notify = notifierOf(ctx);
+					return await entry.close();
+				}
+			} catch {
+				// Fall back to the page this closure owns, if any.
+			}
+		}
+		return closeRunning();
+	};
+
+	const start = async (ctx: ExtensionContext, view: PageView = "works") => {
 		// The tab's switch is `serve`'s and is read once per start, from the directory `serve`
 		// reads its port from — so a project document states both, and a worktree session keeps
 		// reading the checkout's. Loaded here rather than at registration: a session that never
@@ -97,13 +158,15 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		// `/board` is how the page is summoned, and a page whose tab was closed is one
 		// command away from being shown again — the same answer a viewer's `/board` gives.
 		if (running !== undefined) {
+			const entry = shared.get(running.store.dir);
+			if (entry !== undefined) entry.notify = notifierOf(ctx);
 			openPage(running.server.url);
 			return describe(running);
 		}
 		/** One refusal for every way a start can fail, named by what failed. */
 		const failed = (error: unknown): { kind: "failed"; reason: string } => {
 			const reason = error instanceof Error ? error.message : String(error);
-			ctx.ui.notify(`board: the page did not start (${reason})`, "error");
+			notifierOf(ctx)(`board: the page did not start (${reason})`, "error");
 			return { kind: "failed", reason };
 		};
 		// The board's own directory, then the page: both can fail on a path that exists and
@@ -114,6 +177,20 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 			await store.ensure();
 		} catch (error) {
 			return failed(error);
+		}
+		// A page already serving this repository in this process is the workspace's, not a
+		// past session's: a replacement session opens its URL and shares its lifetime.
+		const sharedEntry = shared.get(store.dir);
+		if (sharedEntry !== undefined) {
+			sharedEntry.notify = notifierOf(ctx);
+			openPage(sharedEntry.url);
+			return {
+				kind: "attached",
+				port: sharedEntry.port,
+				url: sharedEntry.url,
+				repo: sharedEntry.repo,
+				where: sharedEntry.where,
+			} satisfies PageStart;
 		}
 		// The page is a view: it names no session and grants nothing, so a page outlives whichever
 		// session serves it and a closed tab costs no role. The seat is a lease `/lead take` writes, and the
@@ -128,13 +205,14 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 			const token = mintToken();
 			/** Whether this page has already said it cannot read the board. */
 			let blind = false;
+			const notify = notifierOf(ctx);
 			// A frame the page cannot build is a dropped frame, not a crash: the ticker asks again
 			// in a second. Said once, because a failure that persists would otherwise become one
 			// notice per tick — and unsaid, a page that stopped following the board looks frozen.
 			const warnBlind = (error: unknown): void => {
 				if (blind) return;
 				blind = true;
-				ctx.ui.notify(`board: the page cannot read the board (${messageOf(error)}) — it will keep trying`, "warning");
+				notify(`board: the page cannot read the board (${messageOf(error)}) — it will keep trying`, "warning");
 			};
 			const outcome = await serveBoardPage({
 				runtime,
@@ -146,9 +224,21 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 				fail: failed,
 				onRunning: (page) => {
 					running = page;
+					const entry: SharedBoardPage = {
+						dir: store.dir,
+						port: page.server.port,
+						url: page.server.url,
+						repo: store.name(),
+						where: store.where(),
+						watchers: () => page.server.watchers(),
+						close: closeRunning,
+						status: statusOf,
+						notify,
+					};
+					shared.set(store.dir, entry);
 				},
 				onClose: closeRunning,
-				onIdle: (reason) => void stopIdle(ctx, reason),
+				onIdle: (reason) => void stopIdle(reason),
 			});
 			if (outcome.kind === "attached") return attach(outcome.pointer);
 			if (outcome.kind === "failed") return outcome;
@@ -163,9 +253,11 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 	};
 
 	/** The idle grace closes the page and says which grace it was, once. */
-	const stopIdle = async (ctx: ExtensionContext, reason: IdleReason): Promise<void> => {
+	const stopIdle = async (reason: IdleReason): Promise<void> => {
+		const storeDir = running?.store.dir;
+		const notify = storeDir === undefined ? undefined : shared.get(storeDir)?.notify;
 		if (!(await stop())) return;
-		ctx.ui.notify(
+		notify?.(
 			reason === "first"
 				? "board: stopped — no tab ever opened; /board starts it again"
 				: "board: stopped — the last page was closed",
@@ -189,19 +281,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 	 * it answering: after the lead's session ends, its note stays and the reader would
 	 * otherwise be told about a port nobody holds.
 	 */
-	const statusOf = async (): Promise<BoardPageStatus> => {
-		if (running !== undefined) {
-			return {
-				running: true,
-				port: running.server.port,
-				url: running.server.url,
-				repo: running.store.name(),
-				where: running.store.where(),
-				watchers: running.server.watchers(),
-			};
-		}
-		return attachment.status();
-	};
+	const status = async (ctx?: ExtensionContext): Promise<BoardPageStatus> => statusOf(ctx);
 
 	/**
 	 * Drop the note of a page that has stopped answering.
@@ -219,9 +299,15 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 	return {
 		start,
 		stop,
-		status: statusOf,
+		status,
 		dropStale,
-		closeAll: async () => {
+		closeAll: async (ctx?: ExtensionContext, reason?: SessionShutdownEvent["reason"]) => {
+			// A replacement transcript or a reloaded extension is not the repository page ending.
+			if (reason === "new" || reason === "reload" || reason === "resume" || reason === "fork") return;
+			if (reason === "quit" && ctx !== undefined) {
+				await stop(ctx);
+				return;
+			}
 			await closeRunning();
 		},
 	};

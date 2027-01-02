@@ -97,6 +97,11 @@ export interface Page extends PageReaders {
 	/** The diff, when this page serves one. */
 	review?: PageReview;
 	/**
+	 * Replace the review seam a tree-only page reads, so a replacement session's review routes do
+	 * not reach the session that opened the page.
+	 */
+	attachReview?: (seam: ReviewSeam) => void;
+	/**
 	 * Serve `root` from the same address instead, and tell every open page: the tree reloads onto
 	 * it, and the diff's next read follows. Throws when `root` cannot be resolved.
 	 */

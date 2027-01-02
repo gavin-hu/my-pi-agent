@@ -1,12 +1,13 @@
 /**
- * The contract a page and the session's one server agree on: the request a mount is
+ * The contract a page and the server it mounts on agree on: the request a mount is
  * handed, the reply it answers with, and the idle policy it may ask for.
  *
- * A session has one port and `serve` owns it, so a page cannot bind: it *mounts* a
- * prefix and is handed back where it answers. Pi loads every extension with an
- * isolated module cache and forbids one extension importing another, so the request
- * travels on `pi.events` as an in-process request/response, on the handshake in
- * `lib/bus-request.ts`.
+ * `serve` owns the socket, so a page cannot bind: it *mounts* a prefix and is handed
+ * back where it answers. A session-scoped mount lands on the session's server; a
+ * workspace-scoped mount lands on a server shared in this process across `new` and
+ * `reload`. Pi loads every extension with an isolated module cache and forbids one
+ * extension importing another, so the request travels on `pi.events` as an in-process
+ * request/response, on the handshake in `lib/bus-request.ts`.
  *
  * The handshake is claimed, not awaited: a mount binds, and `server.listen` cannot
  * answer synchronously, so `respond` takes the *pending* outcome and only a request
@@ -79,13 +80,26 @@ export interface IdleGrace {
 	onIdle: (reason: IdleReason) => void;
 }
 
-/** One page's request for a prefix on the session's server. */
+/** One page's request for a prefix on a session or workspace server. */
 export interface MountSpec {
 	/**
-	 * The Pi session asking. The server is per session, so a mount from another one —
-	 * a WeChat peer, a second session in this process — never lands on this socket.
+	 * The Pi session asking. A session-scoped server belongs to this session, so a mount
+	 * from another one — a WeChat peer, a second session in this process — never lands on
+	 * this socket.
 	 */
 	session: string;
+	/**
+	 * What lifetime owns the server.
+	 *
+	 * `session` (the default) closes with the session named by {@link session}. `workspace`
+	 * belongs to {@link workspace} and survives a Pi session replacement or reload in the
+	 * same process; the session is only the opener whose chip and config it borrows.
+	 */
+	scope?: "session" | "workspace";
+	/** The workspace key for a `workspace` mount, e.g. a board directory or a workspace root. */
+	workspace?: string;
+	/** The directory whose serve config and project port choose a `workspace` server's port. */
+	cwd?: string;
 	/** The prefix it answers under, e.g. `/team`; `""` claims the whole origin. */
 	prefix: string;
 	handler: LoopbackHandler;
@@ -137,7 +151,7 @@ export interface MountRequest {
 	respond(pending: BusAnswer<MountOutcome>): void;
 }
 
-/** HTTP mount channel: a page asks the session's server for a prefix. */
+/** HTTP mount channel: a page asks `serve` for a prefix. */
 export const HTTP_MOUNT = defineChannel<MountRequest>(HTTP_MOUNT_CHANNEL, (data) => {
 	if (!isRecord(data) || typeof data.respond !== "function" || !isRecord(data.spec)) return refused();
 	return accepted(data as unknown as MountRequest);
