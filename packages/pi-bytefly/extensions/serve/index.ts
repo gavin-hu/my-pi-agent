@@ -1,13 +1,14 @@
 /**
- * serve — the one loopback server a session serves its pages on.
+ * serve — the loopback servers pages are served on.
  *
  * It registers one bus listener and closes what it opened; it draws no page of its
- * own. `plan`, `board`, and `file-browse` ask for a path prefix on
- * {@link HTTP_MOUNT_CHANNEL} and the registry answers with the session's origin, so
- * a session has one port, one close path, and one chip instead of one socket per
- * extension. Binding happens on the first page that asks, never in the factory, and the
- * port it binds is the project's own number unless `serve.port` pins another — so a
- * bookmarked page URL survives a restart.
+ * own. `plan`, `codebase`, and `team` ask for a path prefix on {@link HTTP_MOUNT_CHANNEL};
+ * the registry answers with the session's or workspace's origin, so a session has one
+ * port, one close path, and one chip instead of one socket per extension. Session pages
+ * close with their session; workspace pages live in a process-wide state shared across
+ * `/new` and `/reload` and outlive the session that opened them. Binding happens on the
+ * first page that asks, never in the factory, and the port it binds is the project's own
+ * number unless `serve.port` pins another — so a bookmarked page URL survives a restart.
  *
  * Load with:  pi --extension ./extensions/serve
  */

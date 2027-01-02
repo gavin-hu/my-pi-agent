@@ -48,10 +48,10 @@ their commands belong to team mode: `/team join` is the only entry and `/team le
   mode; `read` pages without changing mail state and `ack` marks the shown ids told (applying
   `clearOnRead`); `/mails` opens the bus board over sessions, unread mail, mail no record holds and
   path claims.
-- **The page** — `/board open` serves the board at `/team` on the session's one port: the Works
-  view (lanes, the asks band, the progress gauge, one card's dialog) and the Mails view (threads,
-  with a thread open beside them). It reads only — `GET` and `HEAD` — and answers only with its
-  token.
+- **The page** — `/board open` serves the board at `/team` on the repository's workspace page:
+  the Works view (lanes, the asks band, the progress gauge, one card's dialog) and the Mails view
+  (threads, with a thread open beside them). It reads only — `GET` and `HEAD` — and answers only
+  with its token. `/new` and `/reload` leave the page serving; `/board close` stops it.
 - **The `board-triage` skill** — turns a board's open cards into a prioritized wave plan and
   hands off to `card`.
 

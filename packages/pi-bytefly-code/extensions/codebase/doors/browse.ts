@@ -5,9 +5,9 @@
  * bound to 127.0.0.1, rooted at the effective cwd, and opens the default
  * browser at a two-pane tree browser. The page follows the session's root: a
  * `worktree:changed` re-roots it on the tree the session now works in, and the
- * open page reloads onto it. No tool is registered; the server is closed on
- * `session_shutdown`, by `/browse stop`, and once its last page has been gone
- * for the idle grace — a closed window is not a running server.
+ * open page reloads onto it. No tool is registered; a tree-only page is a workspace
+ * page that survives `/new` and `/reload`, and is closed by `/browse stop`, a committed
+ * review session ending, `quit`, or once its last page has been gone for the idle grace.
  *
  * Loaded by ./index.ts, which owns the one enable switch.
  */

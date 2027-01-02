@@ -2,7 +2,9 @@
  * The session's one shared page holder.
  *
  * The page's shapes live in `page/types.ts`; this module is the state a holder keeps and the
- * deferred open that creates the page on the first door that needs it.
+ * deferred open that creates the page on the first door that needs it. A tree-only page is
+ * shared across replacement sessions through `page/workspace.ts`; a review page stays here
+ * with its session.
  */
 
 import type { Teardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";

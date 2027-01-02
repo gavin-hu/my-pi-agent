@@ -75,9 +75,9 @@ export interface BoardPageDeps {
 	open?: (url: string) => void;
 	/** Drive the launcher to a failure, so a case sees the notice (tests). */
 	launch?: Launch;
-	/** Where the prefix comes from: the session's server, or a suite's own. */
+	/** Where the prefix comes from: the workspace server, or a suite's own. */
 	mount: MountSource;
-	/** The Pi session this page serves as, so the prefix lands on its socket. */
+	/** The Pi session that opens the page; its workspace page outlives it. */
 	session: () => string;
 	interval?: RepeatTimer;
 	/** Grace after the last tab leaves; defaults to {@link IDLE_STOP_MS}. */

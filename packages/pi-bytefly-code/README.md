@@ -19,14 +19,16 @@ extension that binds the page's port. Then `/browse` opens the tree, and `/revie
 
 ## What it ships
 
-`codebase` — one page on the session's port, at `/code`, with two views:
+`codebase` — one page at `/code`, with two views:
 
 - **Browse** (`/code`) — the working directory as a tree: text, Markdown and images, a quick-open
-  index, and the uncommitted-change chip when the directory sits in a repository.
+  index, and the uncommitted-change chip when the directory sits in a repository. A tree-only
+  page is a workspace page: `/new` and `/reload` leave it serving, and `/browse stop` ends it.
 - **Review** (`/code/review`) — a comparison drawn file by file and commented line by line; a
   reviewer's `Send feedback` arrives as a notice at the next turn. Six presets name the
   comparison: `change` (the whole change, the default), `branch`, `last`, `uncommitted`,
-  `staged` and `worktree`; the tool's `open` also takes the two sides as `from` and `to`.
+  `staged` and `worktree`; the tool's `open` also takes the two sides as `from` and `to`. A
+  review page belongs to its session and ends with it.
 
 Its doors: `/browse [path | status | stop]`, `/review [preset | status | stop]`, and the
 `code_review` tool for the session — `open`, `status`, `comments` (the notes a reviewer sent) and

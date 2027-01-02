@@ -10,7 +10,7 @@ interface FakeState {
 
 function fakeRuntime(state: FakeState): typeof import("./serve.ts") {
 	return {
-		async serveHttp(options: { ports: readonly number[] }) {
+		async serveHttp() {
 			const port = 4999 + state.opened;
 			state.opened += 1;
 			const prefixes = new Set<string>();
