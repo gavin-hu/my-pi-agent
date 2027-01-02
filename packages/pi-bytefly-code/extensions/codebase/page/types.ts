@@ -97,11 +97,6 @@ export interface Page extends PageReaders {
 	/** The diff, when this page serves one. */
 	review?: PageReview;
 	/**
-	 * Replace the review seam a tree-only page reads, so a replacement session's review routes do
-	 * not reach the session that opened the page.
-	 */
-	attachReview?: (seam: ReviewSeam) => void;
-	/**
 	 * Serve `root` from the same address instead, and tell every open page: the tree reloads onto
 	 * it, and the diff's next read follows. Throws when `root` cannot be resolved.
 	 */
@@ -121,12 +116,11 @@ export interface PageOptions {
 	mount: MountSource;
 	/** The Pi session asking, so the prefixes land on this session's socket. */
 	session: string;
+	/** Whether the page survives session replacement (`workspace`) or ends with it (`session`). */
+	scope?: "session" | "workspace";
 	git?: GitStatusProvider;
 	diff?: GitDiffProvider;
-	/**
-	 * The diff's state, read when a request needs it: the page may be opened by `/browse` first and
-	 * serve a review later, and one page serving both is the whole point of the address.
-	 */
+	/** The diff's state for a session review page, fixed when the page is mounted. */
 	review?: ReviewSeam;
 	/** The page is over because its last reader went; the session ends it through this. */
 	onAbandoned?: () => void;
@@ -148,15 +142,11 @@ export interface PageStopOptions {
 	notify?: (line: string) => void;
 }
 
-/** A session's page: one at a time, whichever door asked for it first. */
+/** A session's review page: one at a time, closed when the session ends. */
 export interface PageHolder {
 	/** The page this session is serving, or undefined. */
 	current(): Page | undefined;
-	/**
-	 * The page, opening it when this session has none. Both doors call this, so `/browse` and
-	 * `/review` are one page rather than two mounts that would refuse each other; the second
-	 * caller's options are ignored but for the diff's state, which is late-bound.
-	 */
+	/** The review page, opening it when this session has none. */
 	ensure(options: PageOptions): Promise<PageOutcome>;
 	/**
 	 * Install the diff's half. The door that owns it does this at registration, so the seam is

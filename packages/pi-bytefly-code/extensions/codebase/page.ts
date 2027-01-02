@@ -103,7 +103,7 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 		index: createFileIndex(current.root, config.maxIndexEntries),
 		live: status,
 	};
-	let seam = options.review;
+	const seam = options.review;
 	const reviewPart = (): ReviewPart | undefined => seam?.read();
 	/**
 	 * The part a tree-first page asks for, once.
@@ -198,10 +198,11 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 		events,
 	});
 
+	const scope = options.scope ?? "session";
 	const mounted: MountOutcome = await options.mount({
 		session: options.session,
-		scope: "workspace",
-		workspace: current.root,
+		scope,
+		...(scope === "workspace" ? { workspace: current.root } : {}),
 		cwd: options.cwd ?? current.root,
 		prefix: CODEBASE.prefix,
 		handler: counted,
@@ -249,11 +250,6 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 				// than asking for the default pair — which a page reads as a scope change. The link is
 				// already the page's own, because the diff's links are built from `viewHref`.
 				return `${origin}${newHref(open.scope, open.preset)}`;
-			},
-			// Read off the seam, not off the mount: a page the tree's door opened reports its diff the
-			// moment the first review request creates one.
-			attachReview(next) {
-				seam = next;
 			},
 			get review() {
 				const part = reviewPart();

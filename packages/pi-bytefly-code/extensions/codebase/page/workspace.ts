@@ -17,7 +17,7 @@ import {
 	type WorkspacePageValue,
 	type WorkspacePages,
 } from "@gavin-hu/pi-bytefly/lib/host/workspace-pages.ts";
-import type { Page, PageEnd, ReviewSeam } from "./types.ts";
+import type { Page, PageEnd } from "./types.ts";
 
 /** One running tree page, as a replacement session reaches it. */
 export interface SharedCodePage extends WorkspacePageValue {
@@ -31,12 +31,6 @@ export interface SharedCodePage extends WorkspacePageValue {
 
 /** A registered tree page: the registry wrapper carrying its lifetime generation. */
 export type CodeWorkspacePage = WorkspacePageEntry<SharedCodePage>;
-
-/** The review seam a tree page uses when no live session owns its review routes. */
-export const UNAVAILABLE_REVIEW: ReviewSeam = {
-	read: () => undefined,
-	ready: async () => undefined,
-};
 
 /** One root, one spelling, so a session and its replacement meet on the same entry. */
 export function workspaceRoot(root: string): string {

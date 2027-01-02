@@ -33,10 +33,10 @@ export default function codebase(pi: ExtensionAPI, deps: CodebaseDeps = {}): voi
 	if (!isExtensionEnabled("codebase")) return;
 	// The pack's policy rows, plan rule and route exemption answer the base policy bus.
 	registerPolicyContribution(pi, CODEBASE_POLICY);
-	// One page for the session: the tree's door makes the holder (the page itself is loaded lazily,
-	// so registration pays nothing for it) and the diff's door is handed the same one.
+	// The tree is a workspace page; the review is its own session page, so the two doors never
+	// share a holder, a lifetime or a mutable review seam.
 	const repo = deps.repo === undefined ? {} : { repo: deps.repo };
-	const pages = browseDoor(pi, { ...(deps.browse ?? {}), ...repo });
-	reviewDoor(pi, { ...(deps.review ?? {}), ...repo }, pages);
+	browseDoor(pi, { ...(deps.browse ?? {}), ...repo });
+	reviewDoor(pi, { ...(deps.review ?? {}), ...repo });
 	pi.on("session_start", () => ensureDeferredToolSearch(pi));
 }

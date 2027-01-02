@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
-import type { Page, PageOutcome, ReviewPart } from "../page/types.ts";
+import type { Page, PageOutcome } from "../page/types.ts";
 import { codeWorkspacePages, workspaceRoot } from "../page/workspace.ts";
 import { browseDoor } from "./browse.ts";
 
@@ -62,13 +62,13 @@ function fakePage(root: string, onClose: () => void): Page {
 	};
 }
 
-async function openedDoor(dir: string, id: string, review?: ReviewPart) {
+async function openedDoor(dir: string, id: string) {
 	const dirs = { root: dir };
 	const state = host();
 	const opened: string[] = [];
 	let created = 0;
 	let closes = 0;
-	const pages = browseDoor(state.pi, {
+	browseDoor(state.pi, {
 		readers: async () => ({}),
 		open: (url) => opened.push(url),
 		createServer: async (): Promise<PageOutcome> => {
@@ -76,12 +76,9 @@ async function openedDoor(dir: string, id: string, review?: ReviewPart) {
 			return { kind: "served", page: fakePage(dirs.root, () => (closes += 1)) };
 		},
 	});
-	if (review !== undefined) {
-		pages.attachReview({ read: () => review, ready: async () => review });
-	}
 	const { ctx } = ctxOf(dir, id);
 	await state.fire("session_start", undefined, ctx);
-	return { state, ctx, pages, opened, created: () => created, closes: () => closes };
+	return { state, ctx, opened, created: () => created, closes: () => closes };
 }
 
 describe("the browse door's workspace lifetime", () => {
@@ -123,12 +120,16 @@ describe("the browse door's workspace lifetime", () => {
 		expect(codeWorkspacePages().get(workspaceRoot(dir))).toBeUndefined();
 	});
 
-	test("a review session still closes the page on /new", async () => {
-		const part = { store: {}, current: {}, onSent: () => undefined } as unknown as ReviewPart;
-		const active = await openedDoor(dir, "s1", part);
-		await active.state.run("", active.ctx);
-		await active.state.fire("session_shutdown", { reason: "new" }, active.ctx);
-		expect(active.closes()).toBe(1);
+	test("a replacement session removes its old door listener and still reaches the page", async () => {
+		const first = await openedDoor(dir, "s1");
+		await first.state.run("", first.ctx);
+		await first.state.fire("session_shutdown", { reason: "new" }, first.ctx);
+		expect(first.closes()).toBe(0);
+		expect(codeWorkspacePages().get(workspaceRoot(dir))).toBeDefined();
+
+		const second = await openedDoor(dir, "s2");
+		await second.state.run("stop", second.ctx);
+		expect(first.closes()).toBe(1);
 		expect(codeWorkspacePages().get(workspaceRoot(dir))).toBeUndefined();
 	});
 

@@ -19,7 +19,6 @@ import { loadReviewConfig } from "../config/review.ts";
 import { type ReviewPreset, type ReviewScope, sameScope, scopeLabel } from "../diff/scope.ts";
 import { createPageHolder, heldReview } from "../page/holder.ts";
 import type { PageHolder, ReviewPart } from "../page/types.ts";
-import { closeSharedCodePage, codeWorkspacePages, finishSharedCodePage, workspaceRoot } from "../page/workspace.ts";
 import { createReviewCurrent } from "../transport/review/current.ts";
 import { resolveOpening } from "../transport/review/opening.ts";
 import { scopeRefusal, scopeWork } from "../diff/scope-work.ts";
@@ -69,7 +68,7 @@ export interface ReviewSession {
 }
 
 export interface ReviewSessionDeps {
-	/** The session's one page, shared with the tree's door. */
+	/** The session's review page; a session built alone gets its own. */
 	page?: PageHolder;
 	/** Test seam: skip git readers outside a repository or when a suite says so. */
 	repo?: RepoHint;
@@ -223,15 +222,12 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 			}
 
 			const { requestMount } = await import("@gavin-hu/pi-bytefly/lib/surface/http/mount.ts");
-			// A tree page left alive by a replaced session cannot serve this session's review seam:
-			// close it before mounting this session's page, which belongs to the review.
-			if (pages.current() === undefined) await closeSharedCodePage(current.place().root);
-			// The session's one page: `/browse` may have opened it already, and this opening then joins
-			// it instead of claiming an address the socket has taken.
+			// The review page belongs to this session alone; `/browse` owns the shared workspace tree.
 			const outcome = await pages.ensure({
 				root: current.place().root,
 				cwd: ctx.cwd,
 				session: sessionId,
+				scope: "session",
 				mount: deps.mount ?? ((spec) => requestMount(deps.pi, spec)),
 			});
 			if (outcome.kind === "refused") {
@@ -239,12 +235,8 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 				return { kind: "refused", reason: outcome.reason };
 			}
 			const page = outcome.page;
-			// A page this session opened through `/browse` may have been registered as a shared
-			// tree page; a review makes it this session's, so a replacement session cannot adopt it.
-			const shared = codeWorkspacePages().get(workspaceRoot(page.root));
-			if (shared !== undefined && shared.value.page === page) await finishSharedCodePage(shared, "stop");
-			// The page reads this session's half off the seam both doors share, so it is here whether
-			// the tree or the diff claimed the address; a page without one is a wiring fault.
+			// The page reads this session's half off its own seam, fixed when it was mounted; a page
+			// without one is a wiring fault.
 			const diff = page.review;
 			if (diff === undefined) {
 				ctx.ui.notify("review: the page could not be given its diff", "error");
