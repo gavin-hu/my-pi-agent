@@ -48,7 +48,8 @@ function renderChrome(view) {
 	var here = view.teammates === undefined ? [] : view.teammates;
 	if (presence) {
 		var names = [];
-		for (var person = 0; person < here.length && person < 4; person++) names.push(here[person].label);
+		for (var person = 0; person < here.length && person < 4; person++)
+			names.push(here[person].name || here[person].label);
 		var more = here.length - names.length;
 		presence.textContent = here.length === 0 ? "nobody here" : "here " + here.length;
 		presence.title =

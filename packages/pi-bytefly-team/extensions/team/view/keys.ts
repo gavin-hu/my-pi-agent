@@ -46,7 +46,7 @@ export const BOARD_KEY_GROUPS: readonly KeyGroup[] = [
 		id: "mails",
 		label: "mails",
 		rows: [
-			{ keys: ["h", "l"], label: "Move between the cards, the mails and the message" },
+			{ keys: ["h", "l"], label: "Move between the thread list and the thread" },
 			{ keys: ["j", "k"], label: "Walk the focused column, or the message's chain" },
 			{ keys: "Enter", label: "Open the focused card or mail" },
 		],

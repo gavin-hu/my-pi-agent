@@ -411,3 +411,34 @@ describe("a frame holds and repaints the team board", () => {
 		});
 	});
 });
+
+describe("a frame updates the open record's path collision", () => {
+	test("repaints the dialog's path hint when a peer starts naming the same path", async () => {
+		const live = await openTeamBoard({
+			now: () => NOW,
+			roster,
+			seed: async (store, now) => {
+				const mine = await store.create({ title: "Mine", paths: ["lib/surface"] }, LEAD, now);
+				const claimed = await store.mutate(mine.id, { kind: "claim" }, LEAD, now);
+				if (!claimed.ok) throw new Error(claimed.error);
+				const theirs = await store.create({ title: "Theirs", paths: ["lib/other"] }, LEAD, now + 1);
+				const held = await store.mutate(theirs.id, { kind: "claim" }, CORE, now + 1);
+				if (!held.ok) throw new Error(held.error);
+			},
+		});
+		const board = live.page;
+		await expect(board.cardRowById("1")).toBeVisible({ timeout: WAIT_MS });
+		await board.openCardById("1");
+		await expect(board.dialog()).toBeVisible();
+		const hint = board.page.locator("#card-dialog-path-list .bf-tag").first();
+		await expect(hint).toHaveAttribute("title", "lib/surface");
+
+		await live.mutate(
+			"2",
+			{ kind: "edit", title: undefined, paths: ["lib/surface/web"], priority: undefined },
+			CORE,
+			NOW + 10_000,
+		);
+		await expect(hint).toHaveAttribute("title", /also named by #2/);
+	});
+});

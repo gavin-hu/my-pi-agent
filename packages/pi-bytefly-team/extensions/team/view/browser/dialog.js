@@ -339,7 +339,8 @@
 		for (var i = 0; i < drawn.length; i++) ids.push(drawn[i].getAttribute("data-card"));
 		var holder =
 			card.owner === undefined ? "" : board.nameOf(view, card.owner) + "\u0000" + board.addressOf(view, card.owner);
-		return card.id + "|" + card.rev + "|" + ids.join(",") + "|" + holder;
+		var clash = board.clashSig(board.hintPeers(view)[card.id]);
+		return card.id + "|" + card.rev + "|" + ids.join(",") + "|" + holder + "|" + clash;
 	}
 
 	/**

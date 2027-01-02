@@ -227,7 +227,7 @@
 	 * — on a line after the last session, and only when no row already names it.
 	 */
 	function machineLine(machines) {
-		var line = el("li", "bf-row " + N.elsewhere);
+		var line = el("li", N.elsewhere);
 		line.appendChild(document.createTextNode("elsewhere: "));
 		for (var i = 0; i < machines.length; i++) {
 			if (i > 0) line.appendChild(document.createTextNode(", "));
@@ -365,6 +365,8 @@
 				agent.lead ? 1 : 0,
 				agent.mail,
 				agent.listening,
+				agent.machine === undefined ? "" : agent.machine,
+				agent.refused === undefined ? "" : agent.refused.join("+"),
 				agent.overdue === undefined ? "" : agent.overdue.count + ":" + agent.overdue.age,
 				ids.join("+"),
 			].join(",");

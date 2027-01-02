@@ -60,7 +60,11 @@
 				slot.appendChild(document.createTextNode(""));
 				var empty = document.createElement("p");
 				empty.className = N.teamEmpty;
-				empty.textContent = "nothing to read \u2014 mail earns a row here, and a peer writes with team send";
+				var query = board.query === undefined ? "" : board.query;
+				empty.textContent =
+					query !== ""
+						? "nothing matches \u201c" + query + "\u201d"
+						: "nothing to read \u2014 mail earns a row here, and a peer writes with team send";
 				slot.appendChild(empty);
 				return;
 			}

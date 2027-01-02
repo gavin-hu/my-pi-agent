@@ -20,6 +20,7 @@ import {
 	HOSTS_DIR_NAME,
 	MAIL_DIR_NAME,
 	MEMBERS_DIR_NAME,
+	storedName,
 } from "@gavin-hu/pi-bytefly-team/extensions/team/session/layout.ts";
 import type { RosterSession } from "@gavin-hu/pi-bytefly-team/extensions/team/session/roster.ts";
 import { UNTOUCHED_MS } from "@gavin-hu/pi-bytefly-team/extensions/team/board/round.ts";
@@ -267,6 +268,12 @@ describe("the Team tab in headless Chrome", () => {
 			await expect(to).toHaveText(NAME);
 			await expect(to).toHaveAttribute("title", `Addressed to ${NAME} (${ADDRESS}).`);
 			await expect(desk.mailFrom()).toHaveText(LEAD.label);
+		});
+
+		test("names the session on the presence hover too", async () => {
+			const team = new TeamPage(session.page.page);
+			await expect(team.presence()).toHaveAttribute("title", new RegExp(NAME));
+			await expect(team.presence()).not.toHaveAttribute("title", new RegExp(ADDRESS));
 		});
 	});
 
@@ -534,6 +541,35 @@ describe("the Team tab in headless Chrome", () => {
 				await expect(team.queueRows()).toHaveCount(0);
 				await expect(team.queueEmpty()).toHaveText("nothing to sign");
 			});
+		});
+	});
+
+	describe("the Agents column's live facts", () => {
+		let busRoot = "";
+		let session: TeamBoardSession;
+
+		beforeEach(async () => {
+			busRoot = tempDir("web-e2e-refused-roster-");
+			for (const member of [LEAD, CORE]) {
+				writeBusRecord(busRoot, { id: String(member.id ?? member.label), label: member.label, lastSeen: NOW });
+			}
+			session = await openTeamBoard({ now: () => NOW, seed: seedWorkingBoard, bus: busRoot });
+		});
+
+		test("draws an unreadable inbox file as a chip when a frame lands, with no card write", async () => {
+			const team = new TeamPage(session.page.page);
+			await team.openRoster();
+			const row = team.agent(LEAD.label);
+			await expect(row).toBeVisible();
+			expect(await team.agentRefusedText(LEAD.label)).toBe("");
+
+			const inbox = join(busRoot, MAIL_DIR_NAME, storedName(String(LEAD.id ?? LEAD.label)));
+			mkdirSync(inbox, { recursive: true });
+			writeFileSync(join(inbox, "1799999999999-unreadable.json"), "{ not a message");
+			await session.sync();
+
+			await expect(row).toContainText("1 unreadable file");
+			expect(await team.agentRefusedText(LEAD.label)).toBe("1 unreadable file");
 		});
 	});
 

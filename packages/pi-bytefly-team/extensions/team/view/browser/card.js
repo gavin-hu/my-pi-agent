@@ -416,6 +416,7 @@
 	}
 
 	board.cardNode = cardNode;
+	board.clashSig = clashSig;
 
 	/**
 	 * Whether each drawn card's holder is inside a turn, painted on the node the frame kept.
