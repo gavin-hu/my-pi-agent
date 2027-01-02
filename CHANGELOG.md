@@ -6,6 +6,54 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `serve`: workspace-scoped page mounts keep repository pages alive across `/new`, `/reload`, `/resume` and `/fork` on a workspace server whose remembered port survives session replacement and rebinds after the old mount releases, while session-scoped pages still close with their session; one process-wide port claim table covers workspace and session servers, so a later same-process session falls back instead of failing on a pinned port.
+
+- `team`: the board page is a repository workspace page shared across Pi sessions — its descriptor, token and note live in the workspace registry and a replacement session hands off the old runtime and resumes the same port with current code — and each browser tab carries a `viewer` id resolved against the live roster so two sessions see their own title and an ended viewer falls back to the shared Waiting title.
+
+- `codebase`: `/browse` and `/review` are separate pages at `/code` — a root-keyed workspace tree page on a shared server with no review routes and one root-owned close path, and a session-scoped review page with its own fixed seam — so concurrent sessions cannot hijack each other's review routes, `/browse stop` and `/review stop` close only their own page, and a worktree switch opens or adopts the next root's page without re-rooting another page.
+
+### Changed
+
+- `host`: a typed workspace-page registry owns page descriptors, module-epoch runtimes that hand off and resume, generation guards, one close path and revocable session clients, replacing the bare process-wide maps the board and code workspaces used.
+
+- `job`: the daemon runs on Node >= 22.7 through `--experimental-transform-types` (preferring the running interpreter and falling back to `bun` on PATH), shares one limits table with the config section so envelope limits outside its bounds are ignored instead of passed through, reads store and log files asynchronously, and trims the protocol v3 wire record to fields surfaces read.
+
+- `job`: the session client splits the row cache, announce-once delivery and subscribe/unsubscribe from the runtime, and the legacy importer loads only when a registry is present.
+
+- `memory`: record and schema boundaries separate so the parameter schema no longer imports the crypto-bearing record module, ids come from Web Crypto, recall planning splits from text output with budget accounting, and the store's append and rewrite pipelines share one write path.
+
+- `file-read`: format ids, limits, partial config overrides and the schema enum derive from one formats table.
+
+- `git`: one runner core backs Pi and process execution, normalizing timeout precedence, abort signals, output caps, environment overlays and killed/truncated mapping, and codebase's local git readers use the same factory.
+
+- `serve`: page themes are served by each page router instead of the transport reading Pi's theme setting and rewriting `/theme.js`, with the shared palette helper in `lib/surface/page`.
+
+- `docs`: both entry READMEs and the pack READMEs document repository pages keeping their port across `/new` and `/reload`, each board tab's own viewer id, disabled-serve refusals and the split workspace and session page lifetimes; the lib README lists the workspace-page registry and the shared git runner.
+
+- `test`: tui-e2e board cases join the team before running, the web visual baselines refresh for the changed edges and lane marks, and serve, workspace-page, job, memory, file-read and team lifecycle suites cover the new seams.
+
+### Fixed
+
+- `serve`: the plan, codebase and team page doors refuse before creating page state when `serve` is disabled, the browse door loads that check lazily to keep its entry closure at baseline, and the port chip is published for every attached session including one adopting a workspace page without a new mount.
+
+- `team`: the holder presenting a run can run `card verify` for its own card through the presentation gate while a peer still goes through the independent reviewer gate.
+
+- `team`: status and stale-note dropping read the board's pointer file on demand so a replacement session sees or clears a page served elsewhere, and quit or member withdrawal close the repository's shared page through the latest session context.
+
+- `job`: a reply timeout rejects only the overdue request instead of settling the socket and failing every multiplexed call; a session's non-detached jobs survive the overlapping connection of a reload while another connection still leases them; `send` refuses a job addressed to another session; and `kill` reports when no signal actually went out.
+
+- `memory`: an update that only changes kind or ttl applies it instead of answering Already set, a ttl on a non-status note is refused, and merging two selectors that resolve to the same note refuses instead of deleting it.
+
+- `memory`: a failed store-path resolution becomes a load warning instead of leaving every later tool call, `/memory` and before-agent hooks throwing, `entries()` is a pure cache read with an explicit refresh at turn, tool and command boundaries, an unattributed peer belief change reports, recall names the oldest omitted notes and orders changed beliefs newest first, and the picker keeps its cursor on the written note.
+
+- `codebase`: a tree page nobody opens arms a first idle grace instead of staying bound forever, a replacement extension epoch hands off the old runtime and resumes every shared tree descriptor with current code on the same port, and session subscriptions drop on replacement instead of accumulating.
+
+- `file-read`: extraction runs in a killable worker that ends the parser on deadline or abort instead of racing a blocked event loop, paged reads reuse a bounded stamp-keyed cache, an aborted turn propagates its abort, and paging treats the model text and transcript summary alike.
+
+- `file-read`: relative-path call rows no longer point OSC-8 links at the session checkout, and XLSX number and date format codes without digit placeholders return the raw number instead of their literal text.
+
 ## [0.40.0] - 2026-12-30
 
 ### Added
