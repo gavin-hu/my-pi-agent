@@ -10,7 +10,12 @@
  */
 
 import { LOOPBACK_HOSTS, mintToken, tokenMatches } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
-import type { HttpMount, MountSource, MountSpec } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
+import type {
+	HttpMount,
+	LoopbackHandler,
+	MountSource,
+	MountSpec,
+} from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import type { IdleReason } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { type ArmTimer, defaultInterval, type RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { createStreams, eventFrame } from "@gavin-hu/pi-bytefly/lib/surface/stream/server.ts";
@@ -56,7 +61,9 @@ const MAX_BODY_BYTES = 64 * 1_024;
 /** What the page is built from. The lifecycle (`page/lifecycle.ts`) supplies all of it. */
 export interface BoardServerOptions {
 	/** Where the prefix comes from: the workspace server, or a suite's own. */
-	mount: MountSource;
+	mount?: MountSource;
+	/** An existing mount to rebuild over instead of binding a new prefix. */
+	mountHandle?: HttpMount;
 	/** The Pi session asking, so the opening session owns the workspace mount. */
 	session: string;
 	/** The repository board directory this page serves, as its workspace lifetime. */
@@ -129,6 +136,8 @@ export interface BoardServerOptions {
 
 /** A running page. */
 export interface BoardServer {
+	/** The mount handle this runtime answers on, so a rebuild can replace its handler. */
+	mount: HttpMount;
 	port: number;
 	/** The URL for this page: one address, because there is one thing a page may do. */
 	url: string;
@@ -136,6 +145,8 @@ export interface BoardServer {
 	watchers: () => number;
 	/** The signature of the last frame pushed, so a caller can tell it is live. */
 	pushed: () => string;
+	/** Stop this runtime's timers and streams without releasing the shared mount. */
+	retire: () => void;
 	close: () => Promise<void>;
 }
 
@@ -241,32 +252,39 @@ export async function createBoardServer(options: BoardServerOptions): Promise<Bo
 		...(options.timer === undefined ? {} : { timer: options.timer }),
 		...(options.retryMs === undefined ? {} : { retryMs: options.retryMs }),
 	};
-	const outcome = await options.mount({
-		...spec,
-		async handler(request) {
-			const result = await handleBoardRequest(ctx, request.method, request.url, request.headers);
-			if (!result.stream) return { result };
-			return {
-				result,
-				openSink(sink) {
-					streams.add(sink, { key: BOARD_STREAM });
-					// A tab that just attached gets the current frame without waiting for a
-					// card to change — otherwise a quiet board looks like a dead page.
-					void drawn()
-						.then((view) => {
-							pushed = view.sig;
-							sink.write(eventFrame(payload(view)));
-						})
-						.catch(report);
-					return () => {
-						streams.remove(sink);
-					};
-				},
-			};
-		},
-	});
-	if (outcome.kind === "refused") return { kind: "refused", reason: outcome.reason };
-	const mount: HttpMount = outcome.mount;
+	const handler: LoopbackHandler = async (request) => {
+		const result = await handleBoardRequest(ctx, request.method, request.url, request.headers);
+		if (!result.stream) return { result };
+		return {
+			result,
+			openSink(sink) {
+				streams.add(sink, { key: BOARD_STREAM });
+				// A tab that just attached gets the current frame without waiting for a
+				// card to change — otherwise a quiet board looks like a dead page.
+				void drawn()
+					.then((view) => {
+						pushed = view.sig;
+						sink.write(eventFrame(payload(view)));
+					})
+					.catch(report);
+				return () => {
+					streams.remove(sink);
+				};
+			},
+		};
+	};
+	let mount: HttpMount;
+	if (options.mountHandle !== undefined) {
+		mount = options.mountHandle;
+		if (!mount.replaceHandler(handler, spec.idle === undefined ? undefined : { idle: spec.idle })) {
+			return { kind: "refused", reason: "the board page is no longer mounted" };
+		}
+	} else {
+		if (options.mount === undefined) return { kind: "refused", reason: "the board page has no mount" };
+		const outcome = await options.mount({ ...spec, handler });
+		if (outcome.kind === "refused") return { kind: "refused", reason: outcome.reason };
+		mount = outcome.mount;
+	}
 
 	// The watch is the page's signal and the sweep is its safety net: a pile that could not be
 	// watched keeps today's one-second scan, so the page is never staler than it was.
@@ -297,26 +315,34 @@ export async function createBoardServer(options: BoardServerOptions): Promise<Bo
 		}
 		void moved().catch(report);
 	});
-	let closed = false;
-	const close = async (): Promise<void> => {
-		if (closed) return;
-		closed = true;
+	let retired = false;
+	let released = false;
+	const retire = (): void => {
+		if (retired) return;
+		retired = true;
 		handle?.stop();
 		stopTicker();
 		// The registry ends and clears in one place, so the teardown has no loop of its own to
-		// get wrong; the mount is released only once nothing is left to write to.
+		// get wrong; a replaced runtime does not release the shared mount.
 		streams.end();
 		streams.clear();
+	};
+	const close = async (): Promise<void> => {
+		if (released) return;
+		released = true;
+		retire();
 		await mount.release();
 	};
 
 	return {
 		kind: "served",
 		server: {
+			mount,
 			port: mount.port,
 			url: `${mount.origin}${mount.base}/?token=${token}`,
 			watchers: () => streams.size(),
 			pushed: () => pushed,
+			retire,
 			close,
 		},
 	};

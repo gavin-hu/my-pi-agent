@@ -3,7 +3,9 @@
  *
  * A note beside the cards names the page on the port; only a page that answers is one to attach
  * to. This module owns the watched pointer and the three doors over it: finding a live note,
- * attaching to it, reporting it, and dropping a note that stopped answering.
+ * attaching to it, reporting it, and dropping a note that stopped answering. Status and stale
+ * dropping also read the note from the store directory, so a replacement session that never ran
+ * `/board` still sees or clears the page another process serves.
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -24,11 +26,22 @@ export interface PageAttachment {
 	existing(store: BoardStore): Promise<PagePointer | undefined>;
 	/** Watch a page this session attached to, telling the opener its address. */
 	attach(pointer: PagePointer, store: BoardStore, openPage: (url: string) => void): PageStart;
-	/** What the page status answers for a watched page. */
-	status(): Promise<BoardPageStatus>;
-	/** Drop the watched note if it no longer answers. */
+	/** What the page status answers for a watched or directory-served page. */
+	status(store?: BoardStore): Promise<BoardPageStatus>;
+	/** Drop the watched or directory note if it no longer answers. */
 	dropStale(ctx: ExtensionContext, dirOf: (ctx: ExtensionContext) => Promise<string>): Promise<StaleDrop>;
 }
+
+const attachedStatus = async (pointer: PagePointer, probe?: ProbeFetch): Promise<BoardPageStatus> => {
+	const answers = await probePage(pointer, probe);
+	return {
+		running: false,
+		attached: true,
+		...(answers ? {} : { stale: true }),
+		port: pointer.port,
+		url: urlOf(pointer),
+	};
+};
 
 export function createPageAttachment(probe?: ProbeFetch): PageAttachment {
 	/** The page another session serves, when this session opened that one instead. */
@@ -39,7 +52,10 @@ export function createPageAttachment(probe?: ProbeFetch): PageAttachment {
 			// Somebody may already serve this repository: a note beside the cards says so, and
 			// only the page answering it is one to attach to.
 			const existing = await readPointer(store.dir);
-			if (existing !== undefined && (await probePage(existing, probe))) return existing;
+			if (existing !== undefined && (await probePage(existing, probe))) {
+				attachedTo = existing;
+				return existing;
+			}
 			attachedTo = undefined;
 			return undefined;
 		},
@@ -56,23 +72,25 @@ export function createPageAttachment(probe?: ProbeFetch): PageAttachment {
 			};
 		},
 
-		async status() {
-			if (attachedTo === undefined) return { running: false };
-			const answers = await probePage(attachedTo, probe);
-			return {
-				running: false,
-				attached: true,
-				...(answers ? {} : { stale: true }),
-				port: attachedTo.port,
-				url: urlOf(attachedTo),
-			};
+		async status(store) {
+			if (attachedTo !== undefined) return attachedStatus(attachedTo, probe);
+			if (store === undefined) return { running: false };
+			const pointer = await readPointer(store.dir);
+			if (pointer === undefined) return { running: false };
+			return attachedStatus(pointer, probe);
 		},
 
 		async dropStale(ctx, dirOf) {
-			const pointer = attachedTo;
-			if (pointer === undefined) return "gone";
+			const watched = attachedTo;
+			if (watched !== undefined && (await probePage(watched, probe))) return "live";
+			const dir = await dirOf(ctx);
+			const pointer = await readPointer(dir);
+			if (pointer === undefined) {
+				attachedTo = undefined;
+				return "gone";
+			}
 			if (await probePage(pointer, probe)) return "live";
-			const dropped = await clearPointer(await dirOf(ctx), pointer.token);
+			const dropped = await clearPointer(dir, pointer.token);
 			attachedTo = undefined;
 			return dropped ? "dropped" : "gone";
 		},

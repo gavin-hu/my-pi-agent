@@ -6,8 +6,9 @@
  * browser at a two-pane tree browser. The page follows the session's root: a
  * `worktree:changed` re-roots it on the tree the session now works in, and the
  * open page reloads onto it. No tool is registered; a tree-only page is a workspace
- * page that survives `/new` and `/reload`, and is closed by `/browse stop`, a committed
- * review session ending, `quit`, or once its last page has been gone for the idle grace.
+ * page that survives `/new` and `/reload`, and is closed by `/browse stop`, `quit`,
+ * or once its last page has been gone for the idle grace. `/review` owns a separate
+ * session-scoped page and never shares this one's lifetime or review routes.
  *
  * Loaded by ./index.ts, which owns the one enable switch.
  */
@@ -22,21 +23,19 @@ import type { RepoHint } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import type { Launch } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 import type { ServeConfig } from "../config/browse.ts";
 import { BROWSE, switchHref, viewHref } from "../shell/views.ts";
-import type { Page, PageHolder, PageOptions, PageOutcome, PageReaders as RootReaders } from "../page/types.ts";
-import { createPageHolder } from "../page/holder.ts";
+import type { Page, PageOptions, PageOutcome, PageReaders as RootReaders } from "../page/types.ts";
 import {
 	codeWorkspacePages,
-	finishSharedCodePage,
+	subscribeSharedCodePage,
+	type CodeWorkspacePage,
 	type SharedCodePage,
-	UNAVAILABLE_REVIEW,
 	workspaceRoot,
 } from "../page/workspace.ts";
 
 export interface FileBrowserDeps {
 	/** Test seam: skip git readers outside a repository or when a suite says so. */
 	repo?: RepoHint;
-	/** Override the server factory (tests). */
-	/** Open the session's page (tests replace it); the real one is the holder's `ensure`. */
+	/** Open the session's page (tests replace it); the real one is `openPage`. */
 	createServer?: (options: PageOptions) => Promise<PageOutcome>;
 	/** Record the tab the page asked for, instead of launching one (tests). */
 	open?: (url: string) => void;
@@ -47,13 +46,16 @@ export interface FileBrowserDeps {
 }
 
 interface RunningServer {
-	server: Page;
 	/** The config the page was opened with; a re-root keeps it. */
 	config: ServeConfig;
 	/** The checkout the session worked in when the page started, realpathed. */
 	base: string;
 	/** Drops the worktree listener; the subscription lives as long as the page. */
 	off: () => void;
+	/** The workspace key this session watches; the current implementation is read through it. */
+	key: string;
+	/** Drops this session's cleanup from the shared entry. */
+	sessionOff?: () => void;
 }
 
 /** The session's root as the page serves it, canonicalized. */
@@ -62,48 +64,35 @@ function baseOf(ctx: ExtensionContext): string {
 }
 
 /**
- * The tree's door.
+ * The tree's door: one workspace tree page per canonical root, shared by process sessions.
  *
- * `pages` is the session's one page, shared with the diff's door; a door opened on its own — a
- * command in a suite — gets a holder of its own, which is the same guarantee for one session.
+ * The page's server and lifecycle live in the workspace registry; this door only keeps the
+ * current session's follow listener and open-tab handle, which are removed when that session ends.
  */
-export function browseDoor(
-	pi: ExtensionAPI,
-	deps: FileBrowserDeps = {},
-	pages: PageHolder = createPageHolder(),
-): PageHolder {
+export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 	let running: RunningServer | undefined;
 	/** Bumped by every follow; an older async re-root that lands late sees it lost. */
 	let followGeneration = 0;
-	/** The session this page serves as; the mount lands on its one server. */
+	/** The session this page serves as; the mount lands on its workspace server. */
 	let sessionId = "";
 	/** The latest session context, so a later follow or notice never uses an older one. */
 	let liveCtx: ExtensionContext | undefined;
 
-	/** Clear this door's own state on any end of the shared page. */
-	pages.onPageEnd((reason) => {
-		const current = running;
-		if (current === undefined) return;
-		running = undefined;
-		current.off();
-		if (reason === "abandoned") liveCtx?.ui.notify("browse: stopped — the last page was closed", "info");
-	});
+	const shared = codeWorkspacePages();
+	const pageOf = (current: RunningServer): Page | undefined => shared.get(current.key)?.value.page;
+	const createPage = (options: PageOptions): Promise<PageOutcome> =>
+		deps.createServer !== undefined
+			? deps.createServer(options)
+			: import("../page.ts").then((module) => module.openPage(options));
 
 	const stop = async (): Promise<boolean> => {
 		const current = running;
-		if (pages.current() === undefined) {
-			if (current === undefined) return false;
-			running = undefined;
-			current.off();
-			const entry = [...shared.values()].find((candidate) => candidate.page === current.server);
-			if (entry !== undefined) await finishSharedCodePage(entry, "stop");
-			await current.server.close();
-			return true;
-		}
-		const ctx = liveCtx;
-		await pages.stop("stop", {
-			...(ctx === undefined ? {} : { notify: (line: string) => ctx.ui.notify(line, "warning") }),
-		});
+		if (current === undefined) return false;
+		running = undefined;
+		current.off();
+		current.sessionOff?.();
+		const entry = shared.get(current.key);
+		if (entry !== undefined) await shared.finish(entry, "stop");
 		return true;
 	};
 
@@ -172,16 +161,8 @@ export function browseDoor(
 		});
 	};
 
-	const shared = codeWorkspacePages();
-
-	/** The shared page serving a root, or the one covering it when a replacement session asks for status. */
-	const sharedFor = (root: string): SharedCodePage | undefined => {
-		const canonical = workspaceRoot(root);
-		return (
-			shared.get(canonical) ??
-			[...shared.values()].find((entry) => isInside(entry.root, canonical) || isInside(canonical, entry.root))
-		);
-	};
+	/** The shared page rooted exactly at `root`; workspace keys are explicit, never fuzzy. */
+	const sharedFor = (root: string): CodeWorkspacePage | undefined => shared.get(workspaceRoot(root));
 
 	/** The page's read-only git readers for one root; a re-root rebuilds them. */
 	const readersFor = async (root: string): Promise<RootReaders> => {
@@ -214,78 +195,103 @@ export function browseDoor(
 
 	/** The asynchronous half of a follow: resolve the root the page should serve now. */
 	const reRoot = async (current: RunningServer, nextBase: string): Promise<void> => {
+		const page = pageOf(current);
+		if (page === undefined) return;
 		const generation = ++followGeneration;
-		const inside = isInside(current.base, current.server.root);
-		const rel = inside ? posixPath(relative(current.base, current.server.root)) : "";
+		const inside = isInside(current.base, page.root);
+		const rel = inside ? posixPath(relative(current.base, page.root)) : "";
 		let nextRoot = nextBase;
 		if (rel !== "") {
 			const candidate = join(nextBase, ...rel.split("/"));
 			const info = await stat(candidate).catch(() => undefined);
 			if (info?.isDirectory()) nextRoot = candidate;
 		}
-		const latest = (): boolean => generation === followGeneration && running === current;
+		const latest = (): boolean => generation === followGeneration && running === current && pageOf(current) === page;
 		if (!latest()) return;
 		try {
 			const readers = await readersFor(nextRoot);
 			if (!latest()) return;
-			current.server.reroot(nextRoot, readers);
+			page.reroot(nextRoot, readers);
 		} catch (error) {
 			if (latest()) liveCtx?.ui.notify(`browse: ${error instanceof Error ? error.message : String(error)}`, "error");
 			return;
 		}
 		current.base = nextBase;
-		const address = doorAddress(current.server);
+		const address = doorAddress(page);
 		if (!latest()) return;
-		liveCtx?.ui.notify(`browse: followed to ${current.server.root} at ${address}`, "info");
+		liveCtx?.ui.notify(`browse: followed to ${page.root} at ${address}`, "info");
 	};
+
+	/** Watch a shared entry from this session, clearing only this session's local handle. */
+	const watchEntry = (entry: CodeWorkspacePage, adopted: RunningServer, ctx: ExtensionContext): (() => void) =>
+		subscribeSharedCodePage(entry, sessionId, (reason) => {
+			if (running !== adopted) return;
+			const current = adopted;
+			running = undefined;
+			current.off();
+			current.sessionOff?.();
+			liveCtx = undefined;
+			if (reason === "abandoned") {
+				try {
+					ctx.ui.notify("browse: stopped — the last page was closed", "info");
+				} catch {
+					// A replaced session cannot paint.
+				}
+			}
+		});
 
 	/** Open the page's server; the server, git, HTTP, and browser modules live here. */
 	const openServer = async (base: string, resolved: ResolvedPage, ctx: ExtensionContext): Promise<void> => {
 		const { root, file, config, autoOpen } = resolved;
-		const create = deps.createServer ?? pages.ensure;
 		const { requestMount } = await import("@gavin-hu/pi-bytefly/lib/surface/http/mount.ts");
 		const { WORKTREE_CHANGED } = await import("@gavin-hu/pi-bytefly/lib/host/events.ts");
+		let registered: CodeWorkspacePage | undefined;
 		try {
-			const outcome = await create({
+			const outcome = await createPage({
 				root,
 				cwd: ctx.cwd,
 				config,
+				scope: "workspace",
 				mount: (spec) => requestMount(pi, spec),
 				session: sessionId,
 				...(await readersFor(root)),
-				// The holder owns the page's one abandonment path, shared with the diff's door.
+				onAbandoned: () => {
+					const entry = registered;
+					if (entry !== undefined) void shared.finish(entry, "abandoned");
+				},
 			});
 			if (outcome.kind === "refused") {
 				ctx.ui.notify(`browse: ${outcome.reason}`, "error");
 				return;
 			}
 			const server = outcome.page;
-			// The listener lives exactly as long as the page, so a session with no page
-			// open holds no subscription to another extension's channel.
-			running = { server, config, base, off: WORKTREE_CHANGED.on(pi, () => follow()) };
-			if (pages.review()?.read() === undefined) {
-				const rootKey = workspaceRoot(server.root);
-				let entry!: SharedCodePage;
-				entry = {
-					root: rootKey,
-					url: doorAddress(server),
-					page: server,
-					close: async () => {
-						if (pages.current() !== undefined) await pages.stop("stop");
-						else {
-							if (running?.server === server) {
-								running.off();
-								running = undefined;
-							}
-							await finishSharedCodePage(entry, "stop");
-							await server.close();
-						}
-					},
-					ends: new Set(),
-				};
-				shared.set(rootKey, entry);
-				pages.onPageEnd((reason) => finishSharedCodePage(entry, reason));
+			const rootKey = workspaceRoot(server.root);
+			const value: SharedCodePage = {
+				root: rootKey,
+				cwd: base,
+				url: doorAddress(server),
+				page: server,
+				...(server.mount === undefined ? {} : { mount: server.mount }),
+				close: async () => {
+					await server.close();
+				},
+			};
+			const entry = shared.register(rootKey, value);
+			if (entry === undefined) {
+				await server.close();
+				const existing = shared.get(rootKey);
+				if (existing !== undefined) await adoptShared(existing, resolved, base, ctx);
+				return;
 			}
+			registered = entry;
+			const adopted: RunningServer = {
+				config,
+				base,
+				off: WORKTREE_CHANGED.on(pi, () => follow()),
+				key: entry.key,
+			};
+			running = adopted;
+			adopted.sessionOff = watchEntry(entry, adopted, ctx);
 			const url = pageUrlOf(server, file);
 			ctx.ui.notify(`browse: ${server.root} at ${url}`, "info");
 			await openPage(url, autoOpen, ctx);
@@ -296,52 +302,83 @@ export function browseDoor(
 
 	/** Adopt a tree page another session left alive, and give this session its own follow listener. */
 	const adoptShared = async (
-		entry: SharedCodePage,
+		entry: CodeWorkspacePage,
 		resolved: ResolvedPage,
 		base: string,
 		ctx: ExtensionContext,
 	): Promise<void> => {
-		if (running?.server === entry.page) {
-			const url = pageUrlOf(entry.page, resolved.file);
+		const page = entry.value.page;
+		if (running?.key === entry.key) {
+			const url = pageUrlOf(pageOf(running) ?? page, resolved.file);
 			ctx.ui.notify(`browse: ${url} (already running)`, "info");
 			await openPage(url, resolved.autoOpen, ctx);
 			return;
 		}
 		if (running !== undefined) await stop();
 		const { WORKTREE_CHANGED } = await import("@gavin-hu/pi-bytefly/lib/host/events.ts");
-		running?.off();
-		running = {
-			server: entry.page,
+		const adopted: RunningServer = {
 			config: resolved.config,
 			base,
 			off: WORKTREE_CHANGED.on(pi, () => follow()),
+			key: entry.key,
 		};
-		const adopted = running;
-		entry.ends.add((reason) => {
-			if (running !== adopted) return;
-			running.off();
-			running = undefined;
-			liveCtx = undefined;
-			if (reason === "abandoned") {
-				try {
-					ctx.ui.notify("browse: stopped — the last page was closed", "info");
-				} catch {
-					// A replaced session cannot paint.
-				}
-			}
-		});
-		const seam = pages.review();
-		if (seam !== undefined) entry.page.attachReview?.(seam);
-		const url = pageUrlOf(entry.page, resolved.file);
+		running = adopted;
+		adopted.sessionOff = watchEntry(entry, adopted, ctx);
+		const url = pageUrlOf(page, resolved.file);
 		ctx.ui.notify(`browse: ${url} (already running)`, "info");
 		await openPage(url, resolved.autoOpen, ctx);
+	};
+
+	/** Rebuild every shared tree page with this module's code over its existing mount. */
+	const refreshShared = async (): Promise<void> => {
+		const entries = shared.list();
+		if (entries.length === 0) return;
+		const { loadConfig } = await import("../config/browse.ts");
+		for (const entry of entries) {
+			const previous = entry.value;
+			if (previous.mount === undefined) continue;
+			let nextEntry: CodeWorkspacePage | undefined;
+			const currentRoot = previous.page.root;
+			try {
+				const outcome = await createPage({
+					root: currentRoot,
+					cwd: previous.cwd,
+					config: loadConfig(previous.cwd),
+					scope: "workspace",
+					mountHandle: previous.mount,
+					session: sessionId,
+					...(await readersFor(currentRoot)),
+					onAbandoned: () => {
+						const live = nextEntry;
+						if (live !== undefined) void shared.finish(live, "abandoned");
+					},
+				});
+				if (outcome.kind === "refused") continue;
+				const page = outcome.page;
+				const value: SharedCodePage = {
+					root: previous.root,
+					cwd: previous.cwd,
+					url: doorAddress(page),
+					page,
+					mount: previous.mount,
+					close: async () => {
+						await page.close();
+					},
+				};
+				nextEntry = shared.replace(entry, value);
+				if (nextEntry === undefined) await page.close();
+			} catch {
+				// A page the new module cannot rebuild keeps serving its old handler; the next
+				// session can try again rather than taking an unrelated page down.
+			}
+		}
 	};
 
 	const start = async (args: string, ctx: ExtensionContext): Promise<void> => {
 		liveCtx = ctx;
 		const target = args.trim();
 		if (target === "status") {
-			const serving = running?.server ?? pages.current() ?? sharedFor(baseOf(ctx))?.page;
+			const serving = (running === undefined ? undefined : pageOf(running)) ?? sharedFor(baseOf(ctx))?.value.page;
 			ctx.ui.notify(
 				serving !== undefined ? `browse: ${serving.root} at ${doorAddress(serving)}` : "browse: not running",
 				"info",
@@ -350,12 +387,9 @@ export function browseDoor(
 		}
 		if (target === "stop") {
 			const local = await stop();
-			const sharedClosed = local
-				? false
-				: await sharedFor(baseOf(ctx))
-						?.close()
-						.then(() => true);
-			ctx.ui.notify(local || sharedClosed === true ? "browse: stopped" : "browse: not running", "info");
+			const found = local ? undefined : sharedFor(baseOf(ctx));
+			const sharedClosed = found === undefined ? false : await shared.finish(found, "stop");
+			ctx.ui.notify(local || sharedClosed ? "browse: stopped" : "browse: not running", "info");
 			return;
 		}
 
@@ -372,13 +406,8 @@ export function browseDoor(
 
 		// Both sides are canonical already — `baseOf` realpaths the session's root and
 		// `browseTarget` the target — so a served page is the same folder as this one.
-		const served = running?.server ?? pages.current();
+		const served = running === undefined ? undefined : pageOf(running);
 		if (served !== undefined && served.root === root) {
-			if (running === undefined) {
-				// The diff's door opened the shared page; this door adopts it rather than restarting it.
-				await openServer(base, resolved, ctx);
-				return;
-			}
 			const url = pageUrlOf(served, file);
 			ctx.ui.notify(`browse: ${url} (already running)`, "info");
 			// The page is already served, so this is an open and not a restart.
@@ -406,27 +435,21 @@ export function browseDoor(
 	pi.on("session_start", async (_event, ctx) => {
 		liveCtx = ctx;
 		sessionId = ctx.sessionManager.getSessionId();
+		await refreshShared();
 	});
 
 	pi.on("session_shutdown", (event) => {
 		if (event.reason === "new" || event.reason === "reload") {
-			// A tree page is a workspace view and stays up across a replacement or reload; a
-			// session's review still ends with the session.
-			if (pages.review()?.read() !== undefined) {
-				void stop().catch(() => {});
-				return;
-			}
-			if (running === undefined && pages.current() === undefined) return;
-			const page = running?.server ?? pages.current();
-			running?.off();
+			// A tree page is a workspace view and stays up across a replacement or reload; only this
+			// session's local handle and listeners leave with the session.
+			if (running === undefined) return;
+			running.off();
+			running.sessionOff?.();
 			running = undefined;
 			liveCtx = undefined;
-			page?.attachReview?.(UNAVAILABLE_REVIEW);
 			return;
 		}
 		// The close is bounded and backgrounded; the host gets nothing to await (#1201).
 		void stop().catch(() => {});
 	});
-
-	return pages;
 }

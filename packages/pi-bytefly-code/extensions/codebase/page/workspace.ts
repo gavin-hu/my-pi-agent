@@ -2,34 +2,40 @@
  * The `/code` tree page as a workspace page: one running tree per workspace root, shared by
  * every Pi session instance in this process.
  *
- * A tree is a workspace view, not transcript state, so `/new` and `/reload` leave a tree-only
- * page serving while a review session's page still ends with its session. The live handle lives
- * in a process-wide slot because Pi loads each session's extension with its own module cache;
- * the holder that created the page owns its close path, and every later session registers its
- * own cleanup on the shared entry.
+ * A tree is a workspace view, not transcript state, so `/new` and `/reload` leave the tree page
+ * serving and rebuild its handler over the same mount, while the `/review` page stays a separate
+ * session-scoped page that ends with its session. The live handle lives in a typed process-wide
+ * registry because Pi loads each session's extension with its own module cache; the entry owns
+ * one close path and each session subscribes/unsubscribes its own cleanup.
  */
 
 import { realpathSync } from "node:fs";
-import { processSlot } from "@gavin-hu/pi-bytefly/lib/host/process-state.ts";
-import type { Page, PageEnd, ReviewSeam } from "./types.ts";
+import {
+	createWorkspacePages,
+	type WorkspacePageCleanup,
+	type WorkspacePageEntry,
+	type WorkspacePageValue,
+	type WorkspacePages,
+} from "@gavin-hu/pi-bytefly/lib/host/workspace-pages.ts";
+import type { HttpMount } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
+import type { Page, PageEnd } from "./types.ts";
 
 /** One running tree page, as a replacement session reaches it. */
-export interface SharedCodePage {
+export interface SharedCodePage extends WorkspacePageValue {
 	/** Canonical workspace root; the key this entry is filed under. */
 	root: string;
+	/** The directory the page's config was read from, kept for a handler rebuild. */
+	cwd: string;
 	url: string;
 	page: Page;
+	/** The live mount handle, when the page has one; lets a reload replace its handler. */
+	mount?: HttpMount;
 	/** Close the page through the holder that created it. */
 	close: () => Promise<void>;
-	/** The cleanups of later sessions that adopted this page. */
-	ends: Set<(reason: PageEnd) => void | Promise<void>>;
 }
 
-/** The review seam a tree page uses when no live session owns its review routes. */
-export const UNAVAILABLE_REVIEW: ReviewSeam = {
-	read: () => undefined,
-	ready: async () => undefined,
-};
+/** A registered tree page: the registry wrapper carrying its lifetime generation. */
+export type CodeWorkspacePage = WorkspacePageEntry<SharedCodePage>;
 
 /** One root, one spelling, so a session and its replacement meet on the same entry. */
 export function workspaceRoot(root: string): string {
@@ -41,22 +47,27 @@ export function workspaceRoot(root: string): string {
 }
 
 /** The process's running tree pages, keyed by canonical root. */
-export function codeWorkspacePages(): Map<string, SharedCodePage> {
-	return processSlot<Map<string, SharedCodePage>>("@gavin-hu/my-pi-agent/codebase-workspace-pages", () => new Map());
+export function codeWorkspacePages(): WorkspacePages<SharedCodePage> {
+	return createWorkspacePages<SharedCodePage>("@gavin-hu/my-pi-agent/codebase-workspace-pages");
+}
+
+/** Register a replacement session's cleanup; unsubscribing drops it without ending the page. */
+export function subscribeSharedCodePage(
+	entry: CodeWorkspacePage,
+	session: string,
+	cleanup: WorkspacePageCleanup,
+): () => void {
+	return codeWorkspacePages().subscribe(entry, session, cleanup);
 }
 
 /** Remove the entry and run every replacement session's cleanup. */
-export async function finishSharedCodePage(entry: SharedCodePage, reason: PageEnd): Promise<void> {
-	const map = codeWorkspacePages();
-	if (map.get(entry.root) === entry) map.delete(entry.root);
-	const cleanups = [...entry.ends];
-	entry.ends.clear();
-	for (const cleanup of cleanups) await cleanup(reason);
+export async function finishSharedCodePage(entry: CodeWorkspacePage, reason: PageEnd): Promise<void> {
+	await codeWorkspacePages().finish(entry, reason);
 }
 
 /** Close the shared page serving `root`, if this process has one. */
 export async function closeSharedCodePage(root: string): Promise<void> {
 	const entry = codeWorkspacePages().get(workspaceRoot(root));
 	if (entry === undefined) return;
-	await entry.close();
+	await finishSharedCodePage(entry, "stop");
 }

@@ -9,7 +9,7 @@
 
 import type { ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import type { ServeResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
-import type { MountSource } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
+import type { HttpMount, MountSource } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import type { ReviewComment, ReviewPageState, ReviewStore } from "../comment/types.ts";
 import type { ServeConfig } from "../config/browse.ts";
 import type { ReviewReader, SnapshotOutcome } from "../diff/model.ts";
@@ -79,7 +79,7 @@ export type BrowseRoute = (
 export interface PageReview extends Pick<ReviewPart, "store" | "current"> {
 	scope(): ReviewScope | undefined;
 	snapshot(): ReturnType<ReviewCurrent["snapshot"]>;
-	/** Release the shared page; a door's stop path. */
+	/** Close this review page; a door's stop path. */
 	close(): Promise<void>;
 	/** End the review streams opened with `token`, leaving the page and its tree streams alive. */
 	retire(token: string): void;
@@ -96,11 +96,8 @@ export interface Page extends PageReaders {
 	readonly root: string;
 	/** The diff, when this page serves one. */
 	review?: PageReview;
-	/**
-	 * Replace the review seam a tree-only page reads, so a replacement session's review routes do
-	 * not reach the session that opened the page.
-	 */
-	attachReview?: (seam: ReviewSeam) => void;
+	/** The live mount handle, when the page has one; lets a workspace entry rebuild over it. */
+	mount?: HttpMount;
 	/**
 	 * Serve `root` from the same address instead, and tell every open page: the tree reloads onto
 	 * it, and the diff's next read follows. Throws when `root` cannot be resolved.
@@ -118,15 +115,17 @@ export interface PageOptions {
 	config?: ServeConfig;
 	/** The directory a page with no config reads its one from. */
 	cwd?: string;
-	mount: MountSource;
+	/** Where a fresh page asks for its prefix. */
+	mount?: MountSource;
+	/** An existing mount to replace the handler on instead of asking for a new prefix. */
+	mountHandle?: HttpMount;
 	/** The Pi session asking, so the prefixes land on this session's socket. */
 	session: string;
+	/** Whether the page survives session replacement (`workspace`) or ends with it (`session`). */
+	scope?: "session" | "workspace";
 	git?: GitStatusProvider;
 	diff?: GitDiffProvider;
-	/**
-	 * The diff's state, read when a request needs it: the page may be opened by `/browse` first and
-	 * serve a review later, and one page serving both is the whole point of the address.
-	 */
+	/** The diff's state for a session review page, fixed when the page is mounted. */
 	review?: ReviewSeam;
 	/** The page is over because its last reader went; the session ends it through this. */
 	onAbandoned?: () => void;
@@ -134,13 +133,15 @@ export interface PageOptions {
 	schedule?: ArmTimer;
 	/** How long the page may be gone before it ends; `PAGE_GRACE_MS` by default. */
 	dropGraceMs?: number;
+	/** How long the page may stand with no tab ever attached; `PAGE_FIRST_MS` by default. */
+	firstGraceMs?: number;
 	/** Override the tree's router (tests). */
 	handler?: BrowseRoute;
 	/** The holder this page belongs to, so a diff that closes does it through one close. */
 	page?: PageHolder;
 }
 
-/** Why the session's shared page ended, as a door's own cleanup sees it. */
+/** Why the page ended, as a door's own cleanup sees it. */
 export type PageEnd = "release" | "stop" | "abandoned";
 
 /** The close seam's warning line, when a door has a context to show it in. */
@@ -148,15 +149,11 @@ export interface PageStopOptions {
 	notify?: (line: string) => void;
 }
 
-/** A session's page: one at a time, whichever door asked for it first. */
+/** A session's review page: one at a time, closed when the session ends. */
 export interface PageHolder {
 	/** The page this session is serving, or undefined. */
 	current(): Page | undefined;
-	/**
-	 * The page, opening it when this session has none. Both doors call this, so `/browse` and
-	 * `/review` are one page rather than two mounts that would refuse each other; the second
-	 * caller's options are ignored but for the diff's state, which is late-bound.
-	 */
+	/** The review page, opening it when this session has none. */
 	ensure(options: PageOptions): Promise<PageOutcome>;
 	/**
 	 * Install the diff's half. The door that owns it does this at registration, so the seam is
@@ -166,10 +163,7 @@ export interface PageHolder {
 	attachReview(seam: ReviewSeam): void;
 	/** The seam a page should be opened with, or nothing when no door owns a diff. */
 	review(): ReviewSeam | undefined;
-	/**
-	 * Register a door's cleanup for any end of the shared page. Every door sharing the page
-	 * clears its own running handle and subscriptions here, whichever door started or stopped it.
-	 */
+	/** Register a cleanup for any end of this session's review page. */
 	onPageEnd(cleanup: (reason: PageEnd) => void | Promise<void>): () => void;
 	/** End the session's page without running the stop cleanups (a re-mount between views). */
 	release(): Promise<void>;

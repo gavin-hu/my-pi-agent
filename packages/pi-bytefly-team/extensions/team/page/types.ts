@@ -104,9 +104,14 @@ export interface BoardPageDeps {
  */
 export type StaleDrop = "dropped" | "live" | "gone";
 
+/** Why the page is being closed: a Pi shutdown reason or an explicit member withdrawal. */
+export type BoardCloseReason = SessionShutdownEvent["reason"] | "withdraw";
+
 /** The page as `/board` and `session_shutdown` drive it. */
 export interface BoardPage {
 	start: (ctx: ExtensionContext, view?: PageView) => Promise<PageStart>;
+	/** Rebuild a shared page's implementation for a new session/reload, keeping its port and note. */
+	refresh: (ctx: ExtensionContext) => Promise<void>;
 	/**
 	 * Give the page back. With a context, a replacement session can stop the workspace page
 	 * another session opened: the board is one repository page, not one transcript's.
@@ -117,8 +122,8 @@ export interface BoardPage {
 	/** Drop the note of a page that has stopped answering; `live` when it answers again. */
 	dropStale: (ctx: ExtensionContext) => Promise<StaleDrop>;
 	/**
-	 * The session's end. A workspace page survives a replacement or reload; only a quit (and
-	 * an explicit caller with no reason) closes the page this session holds.
+	 * The session's end. A workspace page survives session replacement/reload; quit and an explicit
+	 * withdrawal close this repository's page, while a no-context call closes only the local page.
 	 */
-	closeAll: (ctx?: ExtensionContext, reason?: SessionShutdownEvent["reason"]) => Promise<void>;
+	closeAll: (ctx?: ExtensionContext, reason?: BoardCloseReason) => Promise<void>;
 }

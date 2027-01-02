@@ -47,11 +47,11 @@ export interface ReviewSource {
 }
 
 /**
- * Give the session's page its diff's half, before any door can mount it.
+ * Give this session's review page its diff's half, before the page can mount.
  *
- * A page mounted by `/browse` used to be the tree alone for the rest of its life, and `/review`
- * refused rather than replace it; the seam is what makes the address serve both drawings whichever
- * door claimed it. Installed at registration, so no mount can be made before it is here.
+ * The seam is fixed for the review page's lifetime; the workspace tree page has no review routes
+ * and never receives it. Installed at registration, so no review mount can be made before it is
+ * here.
  */
 export function attachReviewSeam(pages: PageHolder, source: ReviewSource): void {
 	pages.attachReview({
@@ -63,8 +63,8 @@ export function attachReviewSeam(pages: PageHolder, source: ReviewSource): void 
 /**
  * The diff's door.
  *
- * `pages` is the session's one page, shared with the tree's door: `/browse` and `/review` open the
- * same address, so a door opened on its own gets a holder of its own and the entry passes one.
+ * `pages` is this session's review page holder; the `/browse` tree is a separate workspace page
+ * with its own lifetime and review routes of its own are never installed.
  */
 export function reviewDoor(pi: ExtensionAPI, deps: CodeReviewDeps = {}, pages: PageHolder = createPageHolder()): void {
 	/** The session the page serves as, set on every `session_start`. */

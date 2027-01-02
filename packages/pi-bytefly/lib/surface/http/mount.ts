@@ -123,6 +123,12 @@ export interface MountSpec {
 	retryMs?: number;
 }
 
+/** What a handler replacement may update beside the handler itself. */
+export interface MountReplaceOptions {
+	/** The idle grace whose callback belongs to the replacement implementation. */
+	idle?: IdleGrace;
+}
+
 /** A prefix this page now serves. */
 export interface HttpMount {
 	/** The prefix, normalized: `/team`. */
@@ -131,6 +137,12 @@ export interface HttpMount {
 	origin: string;
 	/** The port the session's server bound. */
 	port: number;
+	/**
+	 * Replace this mount's handler (and optionally its idle callback) without giving up its prefix or
+	 * port. Open event streams end so clients reconnect to the replacement; the new callback owns
+	 * the grace that follows, and a stale handle returns `false` and changes nothing.
+	 */
+	replaceHandler(handler: LoopbackHandler, options?: MountReplaceOptions): boolean;
 	/**
 	 * Free the prefix. Idempotent; the socket closes with its last mount, so a page
 	 * that is done does not hold the session's port.

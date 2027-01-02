@@ -99,7 +99,27 @@ describe("createProcessRunner", () => {
 		const run = createProcessRunner({ timeoutMs: 4000 });
 		const result = await run(["--version"], { cwd: process.cwd() });
 		expect(result.code).toBe(0);
+		expect(result.killed).toBe(false);
 		expect(result.stdout).toContain("git version");
+	});
+
+	test("maps an output cap to truncation and a normalized code", async () => {
+		const run = createProcessRunner();
+		const result = await run(["--version"], { cwd: process.cwd(), maxBuffer: 1 });
+		expect(result.code).toBe(1);
+		expect(result.truncated).toBe(true);
+		expect(typeof result.killed).toBe("boolean");
+	});
+
+	test("overlays the per-call environment on the child process", async () => {
+		const run = createProcessRunner();
+		const normal = await run(["rev-parse", "--git-dir"], { cwd: process.cwd() });
+		expect(normal.code).toBe(0);
+		const overridden = await run(["rev-parse", "--git-dir"], {
+			cwd: process.cwd(),
+			env: { GIT_DIR: "/nonexistent/git-dir-for-runner-test" },
+		});
+		expect(overridden.code).not.toBe(0);
 	});
 });
 
@@ -122,5 +142,15 @@ describe("createExecRunner output caps", () => {
 		expect(seen[0]?.options).not.toHaveProperty("maxBuffer");
 		expect(result).toEqual({ stdout: "ok", stderr: "", code: 0, killed: false });
 		expect("truncated" in result).toBe(false);
+	});
+
+	test("applies the runner default timeout only when the call names none, and forwards signal", async () => {
+		const seen: Seen[] = [];
+		const signal = new AbortController().signal;
+		const run = createExecRunner(fakePi({ stdout: "", stderr: "", code: 0 }, seen), { timeoutMs: 4000 });
+		await run(["status"], { cwd: "/tmp", signal, maxBuffer: 99 });
+		await run(["diff"], { cwd: "/tmp", timeoutMs: 25 });
+		expect(seen[0]?.options).toEqual({ cwd: "/tmp", timeout: 4000, signal, maxBuffer: 99 });
+		expect(seen[1]?.options).toEqual({ cwd: "/tmp", timeout: 25 });
 	});
 });

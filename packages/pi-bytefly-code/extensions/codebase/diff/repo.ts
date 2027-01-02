@@ -50,9 +50,10 @@ function repoGuard(run: RunGit, root: string, options: GitReaderOptions): () => 
 	};
 }
 
-/** The one git runner both read-only providers use. */
-function gitRunner(pi: Pick<ExtensionAPI, "exec">, options: GitReaderOptions): RunGit {
-	return createExecRunner(pi, { timeoutMs: options.timeoutMs ?? 4000 });
+/** The one runner factory both read-only providers and both backends use. */
+function gitRunner(pi: Pick<ExtensionAPI, "exec"> | undefined, options: GitReaderOptions): RunGit {
+	const runner = { timeoutMs: options.timeoutMs ?? 4000 };
+	return pi === undefined ? createProcessRunner(runner) : createExecRunner(pi, runner);
 }
 
 /** What a cached git read uses: the default cache window and the injected clock. */
@@ -90,7 +91,7 @@ export function createGitStatusFrom(runGit: RunGit, root: string, options: GitSt
 
 /** A status provider for a page that may outlive the session that opened it. */
 export function createLocalGitStatus(root: string, options: GitStatusOptions = {}): GitStatusProvider {
-	return createGitStatusFrom(createProcessRunner({ timeoutMs: options.timeoutMs ?? 4000 }), root, options);
+	return createGitStatusFrom(gitRunner(undefined, options), root, options);
 }
 
 interface RepoState {
@@ -170,5 +171,5 @@ export function createGitDiffFrom(run: RunGit, root: string, options: GitDiffOpt
 
 /** A diff provider for a page that may outlive the session that opened it. */
 export function createLocalGitDiff(root: string, options: GitDiffOptions = {}): GitDiffProvider {
-	return createGitDiffFrom(createProcessRunner({ timeoutMs: options.timeoutMs ?? 4000 }), root, options);
+	return createGitDiffFrom(gitRunner(undefined, options), root, options);
 }

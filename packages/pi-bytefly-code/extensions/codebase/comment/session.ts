@@ -1,7 +1,7 @@
 /**
  * The session's review page: opening it, reading it, and the comments it sent.
  *
- * One page per session, like `/browse`: a second `/review` reports the address
+ * One review page per session: a second `/review` reports the address
  * rather than replacing a review somebody is reading, and re-scoping is allowed while
  * the page holds nothing a replacement would destroy — no draft, no mark. Sent comments
  * are the session's already, so they never hold a scope change. The sent comments live in
@@ -19,7 +19,6 @@ import { loadReviewConfig } from "../config/review.ts";
 import { type ReviewPreset, type ReviewScope, sameScope, scopeLabel } from "../diff/scope.ts";
 import { createPageHolder, heldReview } from "../page/holder.ts";
 import type { PageHolder, ReviewPart } from "../page/types.ts";
-import { closeSharedCodePage, codeWorkspacePages, finishSharedCodePage, workspaceRoot } from "../page/workspace.ts";
 import { createReviewCurrent } from "../transport/review/current.ts";
 import { resolveOpening } from "../transport/review/opening.ts";
 import { scopeRefusal, scopeWork } from "../diff/scope-work.ts";
@@ -69,7 +68,7 @@ export interface ReviewSession {
 }
 
 export interface ReviewSessionDeps {
-	/** The session's one page, shared with the tree's door. */
+	/** The session's review page; a session built alone gets its own. */
 	page?: PageHolder;
 	/** Test seam: skip git readers outside a repository or when a suite says so. */
 	repo?: RepoHint;
@@ -180,9 +179,7 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 
 	/** End the review: the one close `/review stop`, the session's end and an abandoned page share. */
 	const closePage = async (): Promise<void> => {
-		// One close for the session's page, shared with the tree's door: `/browse stop` and
-		// `/review stop` end the same thing, which is what one address means. The holder
-		// runs every door's cleanup, so the page and the store do not outlive the close.
+		// The review page is this session's alone; the workspace tree page has its own close path.
 		await pages.stop("stop");
 	};
 
@@ -223,15 +220,12 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 			}
 
 			const { requestMount } = await import("@gavin-hu/pi-bytefly/lib/surface/http/mount.ts");
-			// A tree page left alive by a replaced session cannot serve this session's review seam:
-			// close it before mounting this session's page, which belongs to the review.
-			if (pages.current() === undefined) await closeSharedCodePage(current.place().root);
-			// The session's one page: `/browse` may have opened it already, and this opening then joins
-			// it instead of claiming an address the socket has taken.
+			// The review page belongs to this session alone; `/browse` owns the shared workspace tree.
 			const outcome = await pages.ensure({
 				root: current.place().root,
 				cwd: ctx.cwd,
 				session: sessionId,
+				scope: "session",
 				mount: deps.mount ?? ((spec) => requestMount(deps.pi, spec)),
 			});
 			if (outcome.kind === "refused") {
@@ -239,20 +233,16 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 				return { kind: "refused", reason: outcome.reason };
 			}
 			const page = outcome.page;
-			// A page this session opened through `/browse` may have been registered as a shared
-			// tree page; a review makes it this session's, so a replacement session cannot adopt it.
-			const shared = codeWorkspacePages().get(workspaceRoot(page.root));
-			if (shared !== undefined && shared.page === page) await finishSharedCodePage(shared, "stop");
-			// The page reads this session's half off the seam both doors share, so it is here whether
-			// the tree or the diff claimed the address; a page without one is a wiring fault.
+			// The page reads this session's half off its own seam, fixed when it was mounted; a page
+			// without one is a wiring fault.
 			const diff = page.review;
 			if (diff === undefined) {
 				ctx.ui.notify("review: the page could not be given its diff", "error");
 				return { kind: "refused", reason: "the page could not be given its diff" };
 			}
 			// The mount only routes; the page this opening names is minted by the seam's one rule.
-			// The old review's tabs end with the comparison they read; the shared page stays up so a
-			// tree tab beside them is not disconnected by a scope change.
+			// The old review's tabs end with the comparison they read; the page stays up so a tree
+			// tab beside them is not disconnected by a scope change.
 			if (previousToken !== undefined) diff.retire(previousToken);
 			await current.openPage(scope.scope, scope.preset);
 			const status = await describe();

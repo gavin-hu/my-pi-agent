@@ -51,7 +51,9 @@ their commands belong to team mode: `/team join` is the only entry and `/team le
 - **The page** — `/board open` serves the board at `/team` on the repository's workspace page:
   the Works view (lanes, the asks band, the progress gauge, one card's dialog) and the Mails view
   (threads, with a thread open beside them). It reads only — `GET` and `HEAD` — and answers only
-  with its token. `/new` and `/reload` leave the page serving; `/board close` stops it.
+  with its token. `/new` and `/reload` leave the page serving and rebuild its handler on the same
+  port with the current session's view; `/board close`, team withdrawal or quit stops it, and
+  status/close read the pointer file so a page served by another process is reported too.
 - **The `board-triage` skill** — turns a board's open cards into a prioritized wave plan and
   hands off to `card`.
 

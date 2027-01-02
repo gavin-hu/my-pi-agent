@@ -104,7 +104,7 @@ describe("a review session's scope change", () => {
 		rmSync(dir, { recursive: true, force: true });
 	});
 
-	test("retires only the old review stream and keeps the shared page mounted", async () => {
+	test("retires only the old review stream and keeps the review page mounted", async () => {
 		const h = await harness();
 		const session = sessionFor(h, dir);
 		expect((await session.open({ from: "main", to: "HEAD" }, h.ctx)).kind).toBe("open");

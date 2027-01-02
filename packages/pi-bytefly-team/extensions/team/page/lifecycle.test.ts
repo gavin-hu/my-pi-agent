@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { MountSpec } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { createStore } from "../card/door.ts";
+import { createPointer, readPointer } from "../card/page-pointer.ts";
 import type { BoardSession } from "../card/session.ts";
 import type { BoardDeferred } from "../deferred.ts";
 import { createBoardPage } from "./lifecycle.ts";
@@ -66,6 +67,7 @@ function harness(dir: string, sessionId: string): Harness {
 					base: spec.prefix,
 					origin: `http://127.0.0.1:${port}`,
 					port,
+					replaceHandler: () => true,
 					release: async () => {
 						releases += 1;
 					},
@@ -106,7 +108,7 @@ describe("the board page's workspace lifetime", () => {
 		await pageFirst.closeAll(first.ctx, "new");
 		expect(first.released()).toBe(0);
 		expect(existsSync(join(dir, "page.json"))).toBe(true);
-		expect(boardWorkspacePages().has(dir)).toBe(true);
+		expect(boardWorkspacePages().get(dir)).toBeDefined();
 
 		const second = harness(dir, "s2");
 		const pageSecond = createBoardPage(second.runtime, second.deps);
@@ -121,7 +123,7 @@ describe("the board page's workspace lifetime", () => {
 		await expect(pageSecond.stop(second.ctx)).resolves.toBe(true);
 		expect(first.released()).toBe(1);
 		expect(existsSync(join(dir, "page.json"))).toBe(false);
-		expect(boardWorkspacePages().has(dir)).toBe(false);
+		expect(boardWorkspacePages().get(dir)).toBeUndefined();
 	});
 
 	test("a quit closes the page and clears its note", async () => {
@@ -132,5 +134,67 @@ describe("the board page's workspace lifetime", () => {
 		await page.closeAll(host.ctx, "quit");
 		expect(host.released()).toBe(1);
 		expect(existsSync(join(dir, "page.json"))).toBe(false);
+	});
+
+	test("a replacement session reports a pointer page another process wrote", async () => {
+		const host = harness(dir, "s1");
+		host.deps.probe = async () => ({ ok: true });
+		await createPointer(dir, { port: 4567, token: "tok-1", startedAt: 1 });
+		const page = createBoardPage(host.runtime, host.deps);
+		const status = await page.status(host.ctx);
+		expect(status).toMatchObject({ running: false, attached: true, port: 4567 });
+		expect(status.url).toContain("token=tok-1");
+	});
+
+	test("a fresh session drops a stale pointer without attaching first", async () => {
+		const host = harness(dir, "s1");
+		host.deps.probe = async () => ({ ok: false });
+		await createPointer(dir, { port: 4567, token: "tok-1", startedAt: 1 });
+		const page = createBoardPage(host.runtime, host.deps);
+		const status = await page.status(host.ctx);
+		expect(status).toMatchObject({ running: false, attached: true, stale: true, port: 4567 });
+		await expect(page.dropStale(host.ctx)).resolves.toBe("dropped");
+		expect(await readPointer(dir)).toBeUndefined();
+	});
+
+	test("a withdrawal through another session closes the repository's shared page", async () => {
+		const first = harness(dir, "s1");
+		const pageFirst = createBoardPage(first.runtime, first.deps);
+		const started = await pageFirst.start(first.ctx);
+		expect(started.kind).toBe("served");
+
+		const second = harness(dir, "s2");
+		const pageSecond = createBoardPage(second.runtime, second.deps);
+		await pageSecond.closeAll(second.ctx, "withdraw");
+		expect(first.released()).toBe(1);
+		expect(boardWorkspacePages().get(dir)).toBeUndefined();
+	});
+
+	test("a replacement session refreshes the shared runtime without rebinding", async () => {
+		const first = harness(dir, "s1");
+		const pageFirst = createBoardPage(first.runtime, first.deps);
+		const started = await pageFirst.start(first.ctx);
+		expect(started.kind).toBe("served");
+		const url = started.kind === "failed" ? "" : started.url;
+		await pageFirst.closeAll(first.ctx, "new");
+
+		const second = harness(dir, "s2");
+		const pageSecond = createBoardPage(second.runtime, second.deps);
+		await pageSecond.refresh(second.ctx);
+		expect(second.mounts).toHaveLength(0);
+		expect(first.released()).toBe(0);
+		const entry = boardWorkspacePages().get(dir);
+		expect(entry).toBeDefined();
+		expect(entry?.value.url).toBe(url);
+		entry?.value.notify?.("after refresh", "info");
+		expect(second.notices.some((notice) => notice.line === "after refresh")).toBe(true);
+		expect(first.notices.some((notice) => notice.line === "after refresh")).toBe(false);
+		const status = await pageSecond.status(second.ctx);
+		expect(status.running).toBe(true);
+		expect(status.url).toBe(url);
+
+		await expect(pageSecond.stop(second.ctx)).resolves.toBe(true);
+		expect(first.released()).toBe(1);
+		expect(boardWorkspacePages().get(dir)).toBeUndefined();
 	});
 });

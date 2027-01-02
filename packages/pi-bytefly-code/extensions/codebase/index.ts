@@ -1,12 +1,11 @@
 /**
- * codebase — one checkout, one page, two doors.
+ * codebase — one checkout, two page lifetimes, two doors.
  *
- * The tree at `/code` and the diff at `/code/review` are one page served by one
- * extension: this file is the only entry and the only place the session's enable
- * switch is asked, so one toggle governs both doors. Neither door registers
- * anything long-lived at load — each owns its own
- * `session_start`/`session_shutdown` — and both share the page mounted under
- * `CODEBASE.prefix` on the `serve` extension's one port.
+ * The tree at `/code` is a workspace page on the repository's shared server, while the
+ * review at `/code/review` is a session page on the session's own server. This file is the only
+ * entry and the only place the session's enable switch is asked, so one toggle governs both
+ * doors. Neither door registers anything long-lived at load — each owns its own
+ * `session_start`/`session_shutdown` and its own mount under `CODEBASE.prefix`.
  *
  * Load with:  pi --extension ./extensions/codebase
  */
@@ -33,10 +32,10 @@ export default function codebase(pi: ExtensionAPI, deps: CodebaseDeps = {}): voi
 	if (!isExtensionEnabled("codebase")) return;
 	// The pack's policy rows, plan rule and route exemption answer the base policy bus.
 	registerPolicyContribution(pi, CODEBASE_POLICY);
-	// One page for the session: the tree's door makes the holder (the page itself is loaded lazily,
-	// so registration pays nothing for it) and the diff's door is handed the same one.
+	// The tree is a workspace page; the review is its own session page, so the two doors never
+	// share a holder, a lifetime or a mutable review seam.
 	const repo = deps.repo === undefined ? {} : { repo: deps.repo };
-	const pages = browseDoor(pi, { ...(deps.browse ?? {}), ...repo });
-	reviewDoor(pi, { ...(deps.review ?? {}), ...repo }, pages);
+	browseDoor(pi, { ...(deps.browse ?? {}), ...repo });
+	reviewDoor(pi, { ...(deps.review ?? {}), ...repo });
 	pi.on("session_start", () => ensureDeferredToolSearch(pi));
 }
