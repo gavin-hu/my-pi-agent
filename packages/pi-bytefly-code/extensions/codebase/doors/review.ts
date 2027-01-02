@@ -100,6 +100,7 @@ export function reviewDoor(pi: ExtensionAPI, deps: CodeReviewDeps = {}, pages: P
 				pi,
 				ctx: context,
 				page: pages,
+				theme: () => pi.getSettings().theme,
 				ledger: await ledgerOf(),
 				...(deps.repo === undefined ? {} : { repo: deps.repo }),
 				...(deps.open === undefined ? {} : { open: deps.open }),

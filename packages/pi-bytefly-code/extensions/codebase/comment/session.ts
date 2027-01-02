@@ -13,7 +13,11 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type Launch, openPageFor } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 import type { RepoHint } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
-import type { MountOutcome, MountSpec } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
+import {
+	type MountOutcome,
+	type MountSpec,
+	serveUnavailableReason,
+} from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { loadServeConfig } from "@gavin-hu/pi-bytefly/lib/host/serve-config.ts";
 import { loadReviewConfig } from "../config/review.ts";
 import { type ReviewPreset, type ReviewScope, sameScope, scopeLabel } from "../diff/scope.ts";
@@ -86,6 +90,8 @@ export interface ReviewSessionDeps {
 	now?: () => number;
 	/** The branch-persisted handoff the door owns; absent keeps this session's ledger in memory. */
 	ledger?: ReviewLedger;
+	/** The session's live Pi theme setting, read for each `/theme.js` request. */
+	theme?: () => string | undefined;
 }
 
 /** The page lifecycle for one session. */
@@ -185,6 +191,11 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 
 	return {
 		async open(input) {
+			const unavailable = serveUnavailableReason();
+			if (unavailable !== undefined) {
+				ctx.ui.notify(`review: ${unavailable}`, "error");
+				return { kind: "refused", reason: unavailable };
+			}
 			const { repo } = current.place();
 			const scope = await resolveOpening(current, input);
 			if (scope.kind === "refused") {
@@ -225,6 +236,7 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 				root: current.place().root,
 				cwd: ctx.cwd,
 				session: sessionId,
+				...(deps.theme === undefined ? {} : { theme: deps.theme }),
 				scope: "session",
 				mount: deps.mount ?? ((spec) => requestMount(deps.pi, spec)),
 			});

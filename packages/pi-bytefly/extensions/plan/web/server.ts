@@ -17,12 +17,13 @@ import {
 	type ServeResponse,
 	mintToken,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
-import type {
-	HttpMount,
-	LoopbackRequest,
-	LoopbackReply,
-	MountOutcome,
-	MountSource,
+import {
+	type HttpMount,
+	type LoopbackRequest,
+	type LoopbackReply,
+	type MountOutcome,
+	type MountSource,
+	serveUnavailableReason,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { type ArmTimer, defaultInterval, type RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import type { InteractionLanguage } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
@@ -162,6 +163,8 @@ export interface PlanWebReviewDeps {
 	token?: () => string;
 	/** Where the review's prefix comes from: the session's server, or a suite's own. */
 	mount: MountSource;
+	/** The session's live Pi theme setting, read for each `/theme.js` request. */
+	theme?: () => string | undefined;
 	/** The Pi session asking, so the prefix lands on this session's socket. */
 	session: () => string;
 	/** Override the mount's idle grace; the default leaves a reload time to reconnect. */
@@ -240,6 +243,8 @@ export function createPlanWebReview(store: PlanReviewStore, deps: PlanWebReviewD
 	 * `/plan/<id>` answering nobody with its poll ticker running for the session's life.
 	 */
 	const start = async (cwd: string, plan: StoredPlan, options: PlanReviewOptions = {}): Promise<PlanStart> => {
+		const unavailable = serveUnavailableReason();
+		if (unavailable !== undefined) return { kind: "refused", reason: unavailable };
 		// A page a save parked is still open on this plan: the next ask about the same file is the
 		// same review, so the revision goes to that tab instead of a second mount beside it.
 		const waiting = options.mode === "view" ? undefined : parkedOn(plan.path);
@@ -411,6 +416,7 @@ export function createPlanWebReview(store: PlanReviewStore, deps: PlanWebReviewD
 		const port = mount.port;
 
 		const context: ReviewContext = {
+			...(deps.theme === undefined ? {} : { theme: deps.theme }),
 			caller: (value) => tokens.get(value),
 			// Live, not captured: the island reads the same `let`, so a revived round cannot offer what its route refuses.
 			canApprove: () => canApprove,

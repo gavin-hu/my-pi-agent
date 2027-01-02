@@ -57,6 +57,7 @@ function pageFactory() {
 				base: "/code",
 				port: id,
 				origin: `http://127.0.0.1:${id}`,
+				attach: () => () => {},
 				get root() {
 					return options.root;
 				},

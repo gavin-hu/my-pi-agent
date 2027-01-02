@@ -62,6 +62,8 @@ const MAX_BODY_BYTES = 64 * 1_024;
 export interface BoardServerOptions {
 	/** Where the prefix comes from: the workspace server, or a suite's own. */
 	mount?: MountSource;
+	/** The session's live Pi theme setting, read for each `/theme.js` request. */
+	theme?: () => string | undefined;
 	/** The Pi session asking, so the opening session owns the workspace mount. */
 	session: string;
 	/** The repository board directory this page serves, as its workspace lifetime. */
@@ -137,6 +139,8 @@ export interface BoardServer {
 	port: number;
 	/** The URL for this page: one address, because there is one thing a page may do. */
 	url: string;
+	/** Attach a session to this page's port chip; returns the detach. */
+	attach(session: string): () => void;
 	/** How many streams are open — one per attached tab — which is what the page's own status reports. */
 	watchers: () => number;
 	/** The signature of the last frame pushed, so a caller can tell it is live. */
@@ -186,6 +190,7 @@ export async function createBoardServer(options: BoardServerOptions): Promise<Bo
 	};
 
 	const ctx: BoardRouterContext = {
+		...(options.theme === undefined ? {} : { theme: options.theme }),
 		read: (given) => tokenMatches(token, given ?? ""),
 		hosts: () => LOOPBACK_HOSTS,
 		page: options.page,
@@ -321,6 +326,7 @@ export async function createBoardServer(options: BoardServerOptions): Promise<Bo
 		server: {
 			port: mount.port,
 			url: `${mount.origin}${mount.base}/?token=${token}`,
+			attach: (session) => mount.attach(session),
 			watchers: () => streams.size(),
 			pushed: () => pushed,
 			close,

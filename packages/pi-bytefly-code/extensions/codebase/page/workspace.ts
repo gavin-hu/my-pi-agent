@@ -32,6 +32,8 @@ export interface TreePageRuntime extends WorkspacePageRuntime {
 	readonly cwd: string;
 	readonly url: string;
 	readonly page: Page;
+	/** Attach a session to this page's port chip; returns the detach. */
+	attach(session: string): () => void;
 	close(reason: string): Promise<void>;
 }
 

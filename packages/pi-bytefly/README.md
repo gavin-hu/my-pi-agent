@@ -39,7 +39,8 @@ gets one offer to join the round.
 
 The seventeen extensions:
 
-- `serve` — the session's one loopback server, shared by every browser surface.
+- `serve` — the session's one loopback server, shared by every browser surface. The page doors
+  require it; with `serve` disabled they refuse before creating page state.
 - `question` — a question with labelled options, answered before the turn continues.
 - `todo` — the task list (`/todos`), one item in progress, in one line.
 - `goal` — the session's objective (`/goal [<objective> | done | clear | help]`), kept in view

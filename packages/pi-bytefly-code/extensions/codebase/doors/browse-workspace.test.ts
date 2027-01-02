@@ -51,6 +51,7 @@ function fakePage(root: string, onClose: () => void): Page {
 		base: "/code",
 		port: 4781,
 		origin: "http://127.0.0.1:4781",
+		attach: () => () => {},
 		get root() {
 			return root;
 		},
@@ -76,9 +77,9 @@ async function openedDoor(dir: string, id: string) {
 			return { kind: "served", page: fakePage(options.root, () => (closes += 1)) };
 		},
 	});
-	const { ctx } = ctxOf(dir, id);
+	const { ctx, notices } = ctxOf(dir, id);
 	await state.fire("session_start", undefined, ctx);
-	return { state, ctx, opened, asks, created: () => created, closes: () => closes };
+	return { state, ctx, notices, opened, asks, created: () => created, closes: () => closes };
 }
 
 describe("the browse door's workspace lifetime", () => {
@@ -97,6 +98,22 @@ describe("the browse door's workspace lifetime", () => {
 		else process.env[ENV_ROOT] = savedRoot;
 		codeWorkspacePages().clear();
 		rmSync(dir, { recursive: true, force: true });
+	});
+
+	test("a disabled serve refuses before the workspace registry or browser is touched", async () => {
+		const saved = process.env.PI_DISABLED_EXTENSIONS;
+		process.env.PI_DISABLED_EXTENSIONS = "serve";
+		try {
+			const door = await openedDoor(dir, "s1");
+			await door.state.run("", door.ctx);
+			expect(door.created()).toBe(0);
+			expect(door.opened).toHaveLength(0);
+			expect(codeWorkspacePages().get(workspaceRoot(dir))).toBeUndefined();
+			expect(door.notices.some((line) => line.includes("serve extension is not loaded"))).toBe(true);
+		} finally {
+			if (saved === undefined) delete process.env.PI_DISABLED_EXTENSIONS;
+			else process.env.PI_DISABLED_EXTENSIONS = saved;
+		}
 	});
 
 	test("a replacement session resumes the descriptor on the same root and stops it", async () => {

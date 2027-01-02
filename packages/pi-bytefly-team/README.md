@@ -91,7 +91,8 @@ loaded, showing their Global and Project cells side by side. `pi config` lists e
   — both tools stay out of the model's list, and no store or page opens. The first-write prompt
   or the agent's `project` tool (`action: git`, one confirmation) initializes a plain directory on
   `main` with a baseline commit. `plan`, `todo` and `goal` work without a repository too.
-- **The base**, for the library, `serve` and `git`; a port is needed only for `/board open`.
+- **The base**, for the library, `serve` and `git`; `/board open` requires `serve`, and a disabled
+  `serve` refuses before creating page state. A port is needed only for `/board open`.
 - **A join for the board and the round.** Both `card` and `team`, `/board`, `/next` and `/mails`
   belong to team mode: `/team join <label>` activates them, and `/team leave` withdraws them. A
   single session can join alone for the board's workflow and evidence; solo mode uses base's plan,

@@ -57,8 +57,9 @@ keys stay in `bytefly.json`; `/bytefly` edits bytefly's curated settings.
 
 ## What it needs
 
-- **The base**, for the library and `serve`. A page with no port answers `the serve extension is
-  not loaded, so this session has no port`.
+- **The base**, for the library and `serve`, which both doors require. With `serve` disabled — or
+  with no port to bind — a door refuses with `the serve extension is not loaded, so this session
+  has no port` before writing page state.
 - **A checkout** for Review: outside a git repository Browse still reads the working directory,
   while a comparison answers `the working directory is not a git repository`.
 

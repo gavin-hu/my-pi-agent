@@ -94,6 +94,8 @@ export interface Page extends PageReaders {
 	/** `http://127.0.0.1:<port>`, the session's one origin. */
 	origin: string;
 	readonly root: string;
+	/** Attach a session to this page's port chip; returns the detach. */
+	attach(session: string): () => void;
 	/** The diff, when this page serves one. */
 	review?: PageReview;
 	/** Release every prefix this page holds; idempotent. */
@@ -104,6 +106,8 @@ export type PageOutcome = { kind: "served"; page: Page } | { kind: "refused"; re
 
 export interface PageOptions {
 	root: string;
+	/** The session's live Pi theme setting, read for each `/theme.js` request. */
+	theme?: () => string | undefined;
 	/** The tree's config; omitted, the holder reads it from `cwd`. */
 	config?: ServeConfig;
 	/** The directory a page with no config reads its one from. */

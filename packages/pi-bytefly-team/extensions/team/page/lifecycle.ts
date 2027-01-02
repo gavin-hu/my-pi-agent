@@ -17,7 +17,7 @@ import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { createTeardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
 import { openPageFor } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 import { mintToken } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
-import type { IdleReason } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
+import { type IdleReason, serveUnavailableReason } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import type { BoardStore } from "../card/door.ts";
 import { type PagePointer, clearPointer, urlOf } from "../card/page-pointer.ts";
 import type { BoardSession } from "../card/session.ts";
@@ -69,6 +69,8 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 	const subscribe = (ctx: ExtensionContext, entry: ReturnType<typeof shared.get>) => {
 		if (entry === undefined) return;
 		const session = sessionOf(ctx);
+		// A session adopting a live workspace runtime is a viewer on its port chip too.
+		entry.runtime?.value.attach(session);
 		shared.subscribe(entry, { session, notify: notifierOf(ctx) });
 	};
 
@@ -161,6 +163,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 			repo: store.name(),
 			where: store.where(),
 			token,
+			attach: (session) => server.attach(session),
 			status: async () => ({
 				running: true,
 				port: server.port,
@@ -230,6 +233,8 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 			notifierOf(ctx)(`board: the page did not start (${reason})`, "error");
 			return { kind: "failed", reason };
 		};
+		const unavailable = serveUnavailableReason();
+		if (unavailable !== undefined) return failed(unavailable);
 		let store: BoardStore;
 		try {
 			store = await storeOf(ctx);
@@ -305,7 +310,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 
 	/** Resume every workspace descriptor whose runtime belongs to another module epoch. */
 	const resume = async (ctx: ExtensionContext): Promise<void> => {
-		if (sessionOf(ctx) === "") return;
+		if (sessionOf(ctx) === "" || serveUnavailableReason() !== undefined) return;
 		for (const entry of shared.list()) {
 			if (entry.runtime?.epoch === epoch) continue;
 			if (entry.runtime !== undefined) {

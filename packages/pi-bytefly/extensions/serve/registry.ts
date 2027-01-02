@@ -6,9 +6,10 @@
  * - A **session** server is keyed by Pi session id, remembers its port, and closes when that
  *   session's shutdown asks it to. Two sessions in this process never land on one socket.
  * - A **workspace** server is keyed by an extension's workspace identity (a board directory, a
- *   workspace root) and shared through {@link ServeState}. It outlives a `/new` or `/reload` in
- *   the same process: the replacement session reaches the same server and its mounts, while a
- *   session's own page still closes with that session.
+ *   workspace root) and shared through {@link ServeState}. Its remembered port survives `/new`
+ *   or `/reload` in the same process: the page runtime handoff releases the old mount and the
+ *   replacement runtime rebinds the same port, while a session's own page closes with that
+ *   session.
  *
  * The registry is the only place that knows what is served: it binds on the first mount,
  * remembers the port so a closed page reopens where it was, and closes a server with its last
@@ -29,18 +30,20 @@ import type { Mount, ServedMount, ServedServer } from "./serve.ts";
 
 type Scope = "session" | "workspace";
 
-/** One prefix as this registry holds it: the mount, the spec that remounts it, and its lifetime. */
+/** One prefix as this registry holds it: the mount, the spec that remounts it, and its session claims. */
 interface Held {
 	mount: Mount;
 	spec: ServedMount;
+	/** How many claims each session holds on this mount's chip; the opener holds one. */
+	claims: Map<string, number>;
 }
 
 /** One bound server and the prefixes it carries. */
 interface Served {
 	server: ServedServer;
 	mounts: Map<string, Held>;
-	/** The session that opened it, so the port chip can name the session it belonged to. */
-	owner: string;
+	/** Sessions currently shown this server's port, so each transition publishes once. */
+	chips: Set<string>;
 	/** Whether this server belongs to a workspace rather than a session. */
 	scope: Scope;
 }
@@ -79,7 +82,7 @@ export interface ServeRegistryDeps {
 	 * number, so a session that starts again lands on the one a bookmark names.
 	 */
 	pickPort(target: string, cwd?: string): number | Promise<number>;
-	/** Told when a server's port comes up and when it goes away, so a chip can say so. */
+	/** Told when a session gains its first chip on a server and when it loses its last. */
 	onPort?: (session: string, port: number | undefined) => void;
 	/** Shared workspace and session state; absent gives this registry a private state (tests). */
 	state?: ServeState;
@@ -136,8 +139,30 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 		import("@gavin-hu/pi-bytefly/lib/host/teardown.ts").then((module) => module.createTeardown()),
 	);
 
+	/** Publish and clear chips so every claiming session is shown this server's port once. */
+	const syncChips = (served: Served): void => {
+		const active = new Set<string>();
+		for (const held of served.mounts.values()) {
+			for (const session of held.claims.keys()) active.add(session);
+		}
+		for (const session of served.chips) {
+			if (!active.has(session)) deps.onPort?.(session, undefined);
+		}
+		for (const session of active) {
+			if (!served.chips.has(session)) deps.onPort?.(session, served.server.port);
+		}
+		served.chips.clear();
+		for (const session of active) served.chips.add(session);
+	};
+
+	/** Clear every session's chip for a server that is going away. */
+	const clearChips = (served: Served): void => {
+		for (const session of served.chips) deps.onPort?.(session, undefined);
+		served.chips.clear();
+	};
+
 	/** Bind one target's server: sessions follow the pin, workspace servers fall back. */
-	const bind = async (scope: Scope, id: string, owner: string, cwd?: string): Promise<Opened> => {
+	const bind = async (scope: Scope, id: string, cwd?: string): Promise<Opened> => {
 		const { serveHttp } = await runtime.get();
 		const key = stateKey(scope, id);
 		const pinned = deps.portFor(id, cwd);
@@ -152,9 +177,8 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 			const server = await serveHttp({ ports });
 			if (usePin || (scope === "workspace" && pinFree && server.port === pinned)) state.pinnedBy = key;
 			state.remembered.set(key, server.port);
-			const served: Served = { server, mounts: new Map(), owner, scope };
+			const served: Served = { server, mounts: new Map(), chips: new Set(), scope };
 			state.servers.set(key, served);
-			deps.onPort?.(owner, server.port);
 			return { kind: "open", served };
 		} catch (error) {
 			return { kind: "failed", reason: refusalReason(error, usePin ? pinned : undefined) };
@@ -162,7 +186,7 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 	};
 
 	/** This target's server, binding it if no page has yet. */
-	const open = async (scope: Scope, id: string, owner: string, cwd?: string): Promise<Opened> => {
+	const open = async (scope: Scope, id: string, cwd?: string): Promise<Opened> => {
 		const key = stateKey(scope, id);
 		for (;;) {
 			const pending = state.closing.get(key);
@@ -174,7 +198,7 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 			if (existing !== undefined) return { kind: "open", served: existing };
 			const inflight = state.binding.get(key);
 			if (inflight !== undefined) return inflight;
-			const started = bind(scope, id, owner, cwd).finally(() => state.binding.delete(key));
+			const started = bind(scope, id, cwd).finally(() => state.binding.delete(key));
 			state.binding.set(key, started);
 			return started;
 		}
@@ -185,7 +209,7 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 		if (state.servers.get(key) !== served) return;
 		state.servers.delete(key);
 		releaseClaim(state, key);
-		deps.onPort?.(served.owner, undefined);
+		clearChips(served);
 	};
 
 	/** Track a close so a mount or shutdown arriving during it waits for it to settle. */
@@ -214,6 +238,7 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 		// another page now owns.
 		if (held === undefined || held.mount !== mounted) return;
 		served.mounts.delete(base);
+		syncChips(served);
 		if (served.mounts.size > 0) {
 			await mounted.release();
 			return;
@@ -241,8 +266,8 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 			};
 		}
 		const key = stateKey(scope, id);
-		const owner = spec.session.trim() === "" ? id : spec.session;
-		const opened = await open(scope, id, owner, spec.cwd);
+		const opener = spec.session.trim() === "" ? id : spec.session.trim();
+		const opened = await open(scope, id, spec.cwd);
 		if (opened.kind === "failed") return { kind: "refused", reason: opened.reason };
 		const { served } = opened;
 		if (served.mounts.has(spec.prefix)) {
@@ -259,11 +284,29 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 		if (mounted === undefined) {
 			return { kind: "refused", reason: `${spec.prefix} is already served on :${served.server.port}` };
 		}
-		served.mounts.set(mounted.base, { mount: mounted, spec });
+		const held: Held = { mount: mounted, spec, claims: new Map([[opener, 1]]) };
+		served.mounts.set(mounted.base, held);
+		syncChips(served);
 		const handed: HttpMount = {
 			base: mounted.base,
 			origin: served.server.origin,
 			port: served.server.port,
+			attach(session: string): () => void {
+				const name = session.trim();
+				if (name === "" || served.mounts.get(mounted.base) !== held) return () => {};
+				held.claims.set(name, (held.claims.get(name) ?? 0) + 1);
+				syncChips(served);
+				let done = false;
+				return () => {
+					if (done) return;
+					done = true;
+					if (served.mounts.get(mounted.base) !== held) return;
+					const count = held.claims.get(name) ?? 0;
+					if (count <= 1) held.claims.delete(name);
+					else held.claims.set(name, count - 1);
+					syncChips(served);
+				};
+			},
 			release: () => release(key, served, mounted.base, mounted),
 		};
 		return { kind: "mounted", mount: handed };
@@ -297,6 +340,16 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 		// closing the same server twice or racing its mount map. With none in flight, stay
 		// synchronous up to the socket close so shutdown detaches before the caller resumes.
 		await closeOne(key, notify);
+		// Workspace servers outlive the session: drop only its chip claims, never their sockets.
+		const name = session.trim();
+		if (name === "") return;
+		for (const served of state.servers.values()) {
+			let changed = false;
+			for (const held of served.mounts.values()) {
+				if (held.claims.delete(name)) changed = true;
+			}
+			if (changed) syncChips(served);
+		}
 	};
 
 	const closeWorkspaces = async (notify?: (line: string) => void): Promise<void> => {

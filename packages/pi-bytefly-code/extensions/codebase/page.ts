@@ -189,6 +189,7 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 		return handler(request);
 	};
 	const handler = createPageHandler({
+		...(options.theme === undefined ? {} : { theme: options.theme }),
 		browse: async (method, url, headers) => {
 			try {
 				return await tree(method, url, headers);
@@ -243,6 +244,7 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 			base: CODEBASE.prefix,
 			port: mounted.mount.port,
 			origin,
+			attach: (session) => mounted.mount.attach(session),
 			get root() {
 				return current.root;
 			},

@@ -20,7 +20,7 @@ import {
 	scriptResponse,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import type { LoopbackHandler, LoopbackReply, LoopbackRequest } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
-import { THEME_TOGGLE_JS, themeScript } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
+import { THEME_TOGGLE_JS, themeScriptFor } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/paths.ts";
 import { CODEBASE, LANDING_PATH, REVIEW, switchHref, THEME_TOGGLE_PATH, VIEWS } from "../shell/views.ts";
 import type { BrowseRoute } from "../page/types.ts";
@@ -36,6 +36,8 @@ export const EVENTS_PATH = "/events";
 
 /** What the page's handler needs of it. */
 export interface PageRoutingDeps {
+	/** The session's live Pi theme setting, read for each `/theme.js` request. */
+	theme?: () => string | undefined;
 	/** The tree: the fallback, and the owner of the root. */
 	browse: BrowseRoute;
 	/** The diff, asked with `review` stripped from the path. */
@@ -80,7 +82,7 @@ export function createPageHandler(deps: PageRoutingDeps): LoopbackHandler {
 		const parsed = parseRequestUrl(request.url);
 		if (parsed === undefined) return { result: jsonError(400, "Malformed request URL.") };
 		const { pathname, search } = parsed;
-		if (pathname === THEME_JS_PATH) return { result: scriptResponse(themeScript()) };
+		if (pathname === THEME_JS_PATH) return { result: scriptResponse(themeScriptFor(deps.theme)) };
 		if (pathname === THEME_TOGGLE_PATH) return { result: scriptResponse(THEME_TOGGLE_JS) };
 		const kit = kitModuleSource(CODEBASE_KIT_ROUTES, pathname);
 		if (kit !== undefined) {

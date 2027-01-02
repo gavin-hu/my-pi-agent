@@ -97,6 +97,7 @@ export async function serveBoardPage(input: ServeBoardPageInput): Promise<ServeO
 	});
 	const options: BoardServerOptions = {
 		mount: input.mount,
+		...(deps.theme === undefined ? {} : { theme: deps.theme }),
 		session: deps.session(),
 		workspace: store.dir,
 		cwd,

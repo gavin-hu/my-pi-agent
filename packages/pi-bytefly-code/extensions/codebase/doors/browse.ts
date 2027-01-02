@@ -51,6 +51,7 @@ interface SessionPage {
 	pageRoot: string;
 	off: () => void;
 	clientOff: () => void;
+	chipOff: () => void;
 }
 
 /** The session's root as the page serves it, canonicalized. */
@@ -76,6 +77,9 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 	let liveCtx: ExtensionContext | undefined;
 
 	const shared = codeWorkspacePages();
+	/** The reason this page may not open when `serve` is disabled, loaded with the door's own seams. */
+	const unavailableReason = async (): Promise<string | undefined> =>
+		(await import("@gavin-hu/pi-bytefly/lib/surface/http/mount.ts")).serveUnavailableReason();
 	const createPage = (options: PageOptions): Promise<PageOutcome> =>
 		deps.createServer !== undefined
 			? deps.createServer(options)
@@ -91,6 +95,7 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 		if (held === undefined) return;
 		held.off();
 		held.clientOff();
+		held.chipOff();
 	};
 
 	type ResolvedPage = { root: string; file?: string; config: ServeConfig; autoOpen: boolean };
@@ -165,6 +170,7 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 			root: descriptor.root,
 			cwd: descriptor.cwd,
 			config: loadConfig(descriptor.cwd),
+			theme: () => pi.getSettings().theme,
 			scope: "workspace",
 			mount: (spec) => requestMount(pi, spec),
 			session,
@@ -183,6 +189,7 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 			cwd: descriptor.cwd,
 			url: doorAddress(page),
 			page,
+			attach: (session) => page.attach(session),
 			close: async () => {
 				await page.close();
 			},
@@ -228,6 +235,11 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 		base: string,
 		ctx: ExtensionContext,
 	): Promise<{ runtime: TreePageRuntime; entry: CodeWorkspacePage; already: boolean } | undefined> => {
+		const unavailable = await unavailableReason();
+		if (unavailable !== undefined) {
+			ctx.ui.notify(`browse: ${unavailable}`, "error");
+			return undefined;
+		}
 		const rootKey = workspaceRoot(root);
 		const session = sessionOf(ctx);
 		let entry = shared.get(rootKey);
@@ -274,6 +286,7 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 			return undefined;
 		}
 		detachCurrent();
+		const chipOff = runtime.attach(session);
 		const { WORKTREE_CHANGED } = await import("@gavin-hu/pi-bytefly/lib/host/events.ts");
 		const adopted: SessionPage = {
 			key: entry.key,
@@ -281,6 +294,7 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 			pageRoot: runtime.root,
 			off: WORKTREE_CHANGED.on(pi, () => follow()),
 			clientOff: () => undefined,
+			chipOff,
 		};
 		current = adopted;
 		adopted.clientOff = attachSession(entry, ctx);
@@ -325,6 +339,7 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 	/** Resume every workspace descriptor whose runtime belongs to another module epoch. */
 	const resumeShared = async (ctx: ExtensionContext): Promise<void> => {
 		const session = sessionOf(ctx);
+		if ((await unavailableReason()) !== undefined) return;
 		for (const entry of shared.list()) {
 			if (entry.runtime?.epoch === epoch) continue;
 			if (entry.runtime !== undefined) {

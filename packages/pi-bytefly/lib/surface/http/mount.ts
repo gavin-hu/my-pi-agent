@@ -4,10 +4,12 @@
  *
  * `serve` owns the socket, so a page cannot bind: it *mounts* a prefix and is handed
  * back where it answers. A session-scoped mount lands on the session's server; a
- * workspace-scoped mount lands on a server shared in this process across `new` and
- * `reload`. Pi loads every extension with an isolated module cache and forbids one
- * extension importing another, so the request travels on `pi.events` as an in-process
- * request/response, on the handshake in `lib/bus-request.ts`.
+ * workspace-scoped mount lands on a workspace-keyed server whose remembered port survives
+ * `new` and `reload`, while the page runtime handoff releases the old mount and rebinds the
+ * same port instead of keeping an old module's handler alive. Pi loads every extension with
+ * an isolated module cache and forbids one extension importing another, so the request
+ * travels on `pi.events` as an in-process request/response, on the handshake in
+ * `lib/bus-request.ts`.
  *
  * The handshake is claimed, not awaited: a mount binds, and `server.listen` cannot
  * answer synchronously, so `respond` takes the *pending* outcome and only a request
@@ -21,6 +23,7 @@ import type { IncomingHttpHeaders } from "node:http";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { BusAnswer } from "../../host/bus-request.ts";
 import { accepted, defineChannel, isRecord, refused } from "../../host/channel.ts";
+import { isExtensionEnabled } from "../../host/environment.ts";
 import { messageOf } from "../../base/errors.ts";
 import type { ArmTimer } from "../../host/timer.ts";
 import type { EventSink } from "../stream/server.ts";
@@ -31,6 +34,11 @@ const HTTP_MOUNT_CHANNEL = "my-pi-agent/http/mount";
 
 /** The refusal a page shows when nothing owns the session's socket. */
 const NO_SERVER_REASON = "the serve extension is not loaded, so this session has no port";
+
+/** Why this process cannot serve a page, when `serve` is disabled; undefined when it may open one. */
+export function serveUnavailableReason(): string | undefined {
+	return isExtensionEnabled("serve") ? undefined : NO_SERVER_REASON;
+}
 
 /** One request as a route sees it: the envelope, and a body already capped. */
 export interface LoopbackRequest {
@@ -92,8 +100,10 @@ export interface MountSpec {
 	 * What lifetime owns the server.
 	 *
 	 * `session` (the default) closes with the session named by {@link session}. `workspace`
-	 * belongs to {@link workspace} and survives a Pi session replacement or reload in the
-	 * same process; the session is only the opener whose chip and config it borrows.
+	 * belongs to {@link workspace} and keeps a remembered port across a Pi session replacement
+	 * or reload in the same process; the opening session is the initial chip claim and config
+	 * provider, and other sessions attach with {@link HttpMount.attach}. A runtime handoff
+	 * releases the old mount and rebinds the port rather than reusing its handler.
 	 */
 	scope?: "session" | "workspace";
 	/** The workspace key for a `workspace` mount, e.g. a board directory or a workspace root. */
@@ -131,6 +141,12 @@ export interface HttpMount {
 	origin: string;
 	/** The port the session's server bound. */
 	port: number;
+	/**
+	 * Attach `session` to this mount's port chip, for a workspace page another session adopted.
+	 * The claim is per mount generation and idempotent; the returned detach is idempotent, and a
+	 * stale handle or an empty session changes nothing.
+	 */
+	attach(session: string): () => void;
 	/**
 	 * Free the prefix. Idempotent; the socket closes with its last mount, so a page
 	 * that is done does not hold the session's port.

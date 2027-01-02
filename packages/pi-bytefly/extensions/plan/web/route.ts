@@ -24,6 +24,8 @@ export type SaveResult = { ok: true; rev: string } | { ok: false; status: number
 
 /** Everything the router needs from the running session. */
 export interface ReviewContext {
+	/** The session's live Pi theme setting, read for each `/theme.js` request. */
+	theme?: () => string | undefined;
 	/** The caller a token names, or undefined when it is not one of this session's. */
 	caller: (token: string) => ReviewCaller | undefined;
 	/**

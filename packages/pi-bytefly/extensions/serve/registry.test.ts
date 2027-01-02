@@ -90,7 +90,7 @@ function registryFor(
 	fake: FakeState,
 	shared: ServeState,
 	ports = 0,
-	options: { pin?: number; pick?: () => number } = {},
+	options: { pin?: number; pick?: () => number; onPort?: (session: string, port: number | undefined) => void } = {},
 ) {
 	let next = ports;
 	return createServeRegistry({
@@ -101,6 +101,7 @@ function registryFor(
 			next += 1;
 			return 4800 + next;
 		},
+		...(options.onPort === undefined ? {} : { onPort: options.onPort }),
 		loadServe: async () => fakeRuntime(fake),
 	});
 }
@@ -236,5 +237,79 @@ describe("serve registry workspace scope", () => {
 		expect(session.kind).toBe("mounted");
 		if (session.kind !== "mounted") return;
 		expect(session.mount.port).toBe(pinned);
+	});
+});
+
+describe("serve registry port chips", () => {
+	test("attach adds a session's chip once and detach clears only that session's", async () => {
+		const { state, shared } = mountedState();
+		const events: Array<[string, number | undefined]> = [];
+		const registry = registryFor(state, shared, 0, { onPort: (session, port) => events.push([session, port]) });
+		const mounted = await request(registry, {
+			session: "s1",
+			prefix: "/team",
+			scope: "workspace",
+			workspace: "/w",
+		});
+		expect(mounted.kind).toBe("mounted");
+		if (mounted.kind !== "mounted") return;
+		const port = mounted.mount.port;
+		expect(events).toEqual([["s1", port]]);
+
+		events.length = 0;
+		const detach = mounted.mount.attach("s2");
+		expect(events).toEqual([["s2", port]]);
+		detach();
+		detach();
+		expect(events).toEqual([
+			["s2", port],
+			["s2", undefined],
+		]);
+		// The opener's chip is still up while its session lives.
+		expect(events.some(([session, value]) => session === "s1" && value === undefined)).toBe(false);
+	});
+
+	test("closing a session drops its workspace chip and leaves the server serving its opener", async () => {
+		const { state, shared } = mountedState();
+		const events: Array<[string, number | undefined]> = [];
+		const registry = registryFor(state, shared, 0, { onPort: (session, port) => events.push([session, port]) });
+		const mounted = await request(registry, {
+			session: "s1",
+			prefix: "/team",
+			scope: "workspace",
+			workspace: "/w",
+		});
+		expect(mounted.kind).toBe("mounted");
+		if (mounted.kind !== "mounted") return;
+		mounted.mount.attach("s2");
+		events.length = 0;
+
+		await registry.closeSession("s2");
+		expect(events).toEqual([["s2", undefined]]);
+		expect(state.closed).toBe(0);
+
+		events.length = 0;
+		await mounted.mount.release();
+		expect(events).toEqual([["s1", undefined]]);
+		expect(state.closed).toBe(1);
+	});
+
+	test("empty sessions and stale handles change nothing", async () => {
+		const { state, shared } = mountedState();
+		const events: Array<[string, number | undefined]> = [];
+		const registry = registryFor(state, shared, 0, { onPort: (session, port) => events.push([session, port]) });
+		const mounted = await request(registry, { session: "s1", prefix: "/team", scope: "workspace", workspace: "/w" });
+		expect(mounted.kind).toBe("mounted");
+		if (mounted.kind !== "mounted") return;
+		events.length = 0;
+		const empty = mounted.mount.attach("   ");
+		empty();
+		expect(events).toEqual([]);
+
+		await mounted.mount.release();
+		events.length = 0;
+		const stale = mounted.mount.attach("s2");
+		stale();
+		expect(events).toEqual([]);
 	});
 });
