@@ -25,7 +25,7 @@ export const REVIEW_CSS = `${RAIL_CSS}
    count's alignment, and the list's own padding. */
 .rv-side-scroll{min-height:0;padding:var(--space-2)}
 .rv-side__back{margin:0 0 var(--space-2)}
-.rv-side-head{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-1) var(--space-2) var(--space-2);color:var(--dim);font:var(--fw-medium) var(--fs-xs) var(--font-ui);text-transform:uppercase;letter-spacing:.06em}
+.rv-side-head{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-1) var(--space-2) var(--space-2);color:var(--muted);font:var(--fw-medium) var(--fs-xs) var(--font-ui);text-transform:uppercase;letter-spacing:.06em}
 .rv-side-head span:last-child{margin-left:auto;font-family:var(--font-mono);text-transform:none;letter-spacing:0}
 /* How far the review has got, beside the totals and before them in the row: the same case the
    totals use, because it is a count and not a label. */
@@ -69,7 +69,7 @@ export const REVIEW_CSS = `${RAIL_CSS}
 .rv-file[data-state="reviewed"] .rv-file__head{--paper:var(--success-soft);--role:var(--success)}
 .rv-file__mark{font:var(--fw-semibold) var(--fs-xs)/1.6 var(--font-mono);color:var(--role,var(--accent));border:1px solid currentColor;border-radius:var(--radius-sm);padding:0 4px}
 .rv-file__path{margin:0;font:var(--fw-semibold) var(--fs-sm)/1.5 var(--font-mono);min-width:0;overflow:hidden;text-overflow:ellipsis}
-.rv-file__dir{color:var(--dim);font-weight:var(--fw-normal)}
+.rv-file__dir{color:var(--muted);font-weight:var(--fw-normal)}
 .rv-file__stats{display:flex;gap:6px;font:var(--fs-xs)/1.5 var(--font-mono);font-variant-numeric:tabular-nums}
 .rv-file__acts{display:flex;align-items:center;gap:var(--space-2);margin-left:auto;flex-wrap:wrap}
 .rv-file__check{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:var(--fs-xs);cursor:pointer;white-space:nowrap}

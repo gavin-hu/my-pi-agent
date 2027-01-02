@@ -221,7 +221,7 @@ ${motionAllowed(
    would be the loudest ink on a card that is about what the card says. */
 .board-row__priority{font:var(--fw-normal) var(--fs-xs) var(--font-ui)}
 .board-row__priority--high{color:var(--warn)}
-.board-row__priority--low{color:var(--dim)}
+.board-row__priority--low{color:var(--muted)}
 /* A path has no spaces to break at, so the title breaks inside a word rather than overflowing. */
 .board-row__head .bf-row__title{overflow-wrap:anywhere}
 /* A hint line is one line: a lane narrower than its paths clips them rather than growing the
@@ -365,12 +365,12 @@ ${DECISION_WHY_CSS}
 .board-team__missions{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;list-style:none}
 .board-team__mission,.board-team__none{display:flex;align-items:center;gap:var(--space-2);min-width:0;color:var(--muted);font:var(--fs-xs) var(--font-ui)}
 .board-team__mission-ref{color:var(--text)}
-.board-team__mission-age{margin-left:auto;color:var(--dim);font-variant-numeric:tabular-nums}
+.board-team__mission-age{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
 /* An age is a duration, not a phrase: tabular figures, so two rows' minutes line up. */
 .board-stamp{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 /* A session holding nothing still draws the line its cards would — the same first-child edge a
    mission line's number sits on, since no bar stands in front of one now. */
-.board-team__none{color:var(--dim)}
+.board-team__none{color:var(--muted)}
 /* The one "there is more" control: the folded history card, a deck's tail, a queue's end. */
 .board-fold{appearance:none;display:inline-flex;align-items:center;gap:var(--space-2);width:auto;margin:0;padding:0;min-height:24px;border:0;background:none;color:var(--muted);font:var(--fs-xs) var(--font-ui);text-align:left;cursor:pointer}
 .board-fold:hover{color:var(--text)}
@@ -482,7 +482,7 @@ ${DESK_CSS}
 .board-dialog__section{display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
 /* The heading is a label, not a headline: the title above it is the only headline here. */
 .board-dialog__heading{display:flex;align-items:baseline;gap:var(--space-1);margin:0;padding-bottom:var(--space-1);border-bottom:1px solid var(--border);font:var(--fw-semibold) var(--fs-xs) var(--font-ui);color:var(--text)}
-.board-dialog__count{font:var(--fs-xs) var(--font-ui);color:var(--dim)}
+.board-dialog__count{font:var(--fs-xs) var(--font-ui);color:var(--muted)}
 /* The ladder: labels size to the longest one in the section they belong to, values take the
    width that is left, and every row starts at the same column. */
 .board-dialog__facts{display:grid;grid-template-columns:minmax(6.5rem,max-content) minmax(0,1fr);gap:var(--space-1) var(--space-3);margin:0;align-items:baseline}
@@ -521,7 +521,7 @@ ${DIALOG_TONE_CSS}
 .board-dialog__state{display:inline-flex;align-items:center;gap:var(--space-2);font:var(--fs-xs) var(--font-ui);color:var(--muted)}
 /* A mission's lane is the one quiet word in its line: the label is the sentence's own case now,
    so the rule keeps only the colour that sets it back from the mission's text. */
-.board-team__mission-lane{color:var(--dim)}
+.board-team__mission-lane{color:var(--muted)}
 /* A park, on the mission's one line: clipped rather than wrapped, because a roster row is a scan and
    the whole sentence is the line's hover. */
 .board-team__mission-why{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
@@ -533,7 +533,7 @@ ${DIALOG_TONE_CSS}
 .board-skeleton{height:calc(var(--face-h) + var(--space-2) * 2);margin-bottom:var(--space-2);border-radius:var(--radius-md);background:var(--surface)}
 
 /* The footer's one-line key hint: the short form of the ? sheet, at the facts' right end. */
-.board-keys-hint{margin-left:auto;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+.board-keys-hint{margin-left:auto;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 
 /* One lane at a time, from the width where five lanes stop fitting beside each other. */
 @media (max-width:${PICKER_MQ}px){
