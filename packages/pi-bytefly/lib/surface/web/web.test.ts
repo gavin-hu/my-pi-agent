@@ -370,13 +370,13 @@ describe("web theme runtime", () => {
 
 	test("maps Pi theme settings to light/dark palette slots without a per-theme table", () => {
 		const themes = shippedThemes();
-		expect(webThemeSlots(undefined, themes)).toEqual({ light: "cool-light", dark: "cool" });
-		expect(webThemeSlots("system", themes)).toEqual({ light: "cool-light", dark: "cool" });
+		expect(webThemeSlots(undefined, themes)).toEqual({ light: "warm-light", dark: "warm" });
+		expect(webThemeSlots("system", themes)).toEqual({ light: "warm-light", dark: "warm" });
 		expect(webThemeSlots("bytefly-warm", themes)).toEqual({ light: "warm-light", dark: "warm" });
 		expect(webThemeSlots("bytefly-cool", themes)).toEqual({ light: "cool-light", dark: "cool" });
 		expect(webThemeSlots("bytefly-cool/bytefly-warm", themes)).toEqual({ light: "cool-light", dark: "warm" });
 		expect(webThemeSlots("bytefly-warm/bytefly-cool", themes)).toEqual({ light: "warm-light", dark: "cool" });
-		expect(webThemeSlots("bytefly-gone", themes)).toEqual({ light: "cool-light", dark: "cool" });
+		expect(webThemeSlots("bytefly-gone", themes)).toEqual({ light: "warm-light", dark: "warm" });
 		const dusk: ShippedTheme = {
 			key: "dusk",
 			name: "bytefly-dusk",
@@ -385,9 +385,9 @@ describe("web theme runtime", () => {
 			palettes: [{ key: "dusk", appearance: "dark", tokens: { "--canvas": "#000000" } }],
 		};
 		const withDusk = [...themes, dusk];
-		expect(webThemeSlots("bytefly-dusk", withDusk)).toEqual({ light: "cool-light", dark: "dusk", pin: "dark" });
+		expect(webThemeSlots("bytefly-dusk", withDusk)).toEqual({ light: "warm-light", dark: "dusk", pin: "dark" });
 		expect(webThemeSlots("bytefly-warm/bytefly-dusk", withDusk)).toEqual({ light: "warm-light", dark: "dusk" });
-		expect(webThemeSlots("bytefly-gone/bytefly-dusk", withDusk)).toEqual({ light: "cool-light", dark: "dusk" });
+		expect(webThemeSlots("bytefly-gone/bytefly-dusk", withDusk)).toEqual({ light: "warm-light", dark: "dusk" });
 	});
 
 	test("themeScript names the slot keys, the active palette, and compiles", () => {

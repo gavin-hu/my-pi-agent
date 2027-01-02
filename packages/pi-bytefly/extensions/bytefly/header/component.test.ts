@@ -51,4 +51,20 @@ describe("ByteflyHeader", () => {
 		expect(tokens).toContain("borderAccent");
 		expect(tokens).not.toContain("mdListBullet");
 	});
+
+	test("splits the rule's lead between the two brand tones", () => {
+		const view: HeaderView = { showVersion: true, halfBlocks: true, pad: 1, rows: 40 };
+		const theme = {
+			fg: (token: string, text: string) => (text === "" ? "" : `{${token}:${text}}`),
+			bold: (text: string) => text,
+		} as unknown as Theme;
+		const lines = new ByteflyHeader(
+			() => theme,
+			() => view,
+			"1.0.0",
+		).render(80);
+		const rule = lines.find((line) => line.includes("─"));
+		expect(rule).toContain("{accent:──}");
+		expect(rule).toContain("{borderAccent:──}");
+	});
 });

@@ -46,7 +46,7 @@ export const WEB_PANEL_CSS = `/* A quantity is literal: ten fixed cells, then th
 .bf-menu:not([open]) .bf-menu__list{display:none}
 .bf-menu__item{display:flex;align-items:baseline;gap:var(--space-2);width:100%;text-align:left;justify-content:flex-start}
 .bf-menu__item[aria-current="page"],.bf-menu__item[aria-current="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--text)}
-.bf-menu__meta{margin-left:auto;color:var(--dim);font-family:var(--font-mono);font-size:var(--fs-xs)}
+.bf-menu__meta{margin-left:auto;color:var(--muted);font-family:var(--font-mono);font-size:var(--fs-xs)}
 .bf-menu--left .bf-menu__list{left:0}
 .bf-menu--right .bf-menu__list{right:0}
 .bf-menu--up .bf-menu__list{top:auto;bottom:calc(100% + 6px);margin-top:0}
@@ -101,7 +101,7 @@ dialog.bf-dialog::backdrop{background:transparent}
 .bf-option__meta{flex:0 0 auto;margin-left:auto;color:var(--muted)}
 .bf-option mark{background:none;color:inherit;font-weight:var(--fw-semibold);text-decoration:underline;text-underline-offset:2px}
 .bf-option--stack{flex-direction:column;align-items:stretch;gap:0}
-.bf-option--stack .bf-option__ref{margin:0 0 2px;font:var(--fs-xs)/1.5 var(--font-mono);color:var(--dim)}
+.bf-option--stack .bf-option__ref{margin:0 0 2px;font:var(--fs-xs)/1.5 var(--font-mono);color:var(--muted)}
 .bf-option--stack .bf-option__text{white-space:pre-wrap;overflow-wrap:anywhere}
 ${coarsePointer(".bf-option,.bf-dialog__option{min-height:44px}")}
 .bf-dialog__head{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-4);border-bottom:1px solid var(--border)}

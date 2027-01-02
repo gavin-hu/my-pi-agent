@@ -289,7 +289,7 @@ export function contextSegment(snapshot: StatusSnapshot, theme: Theme): Segment 
 	// than a full row of empty blocks claiming a known zero.
 	const widths: readonly number[] = percent === null ? [0] : CONFIG.gauge.widths;
 	const forms = widths.map((blocks) =>
-		blocks > 0 ? `${gaugeBar(theme, { percent, blocks, role, emptyRole: "faint" })} ${percentText}` : percentText,
+		blocks > 0 ? `${gaugeBar(theme, { percent, blocks, role, emptyRole: "rule" })} ${percentText}` : percentText,
 	);
 	// The mode leads the row, so the separator prints on every frame: the gauge's offset is the
 	// mode's width, not whether one is present.

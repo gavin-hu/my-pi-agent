@@ -55,6 +55,8 @@ export interface HeaderConfig {
 	readonly updateRole: TuiRole;
 	/** Role for the rule's accent lead under the mark. */
 	readonly ruleAccentRole: TuiRole;
+	/** Role for the second brand tone in the rule's lead, echoing the mark and the web gradient. */
+	readonly ruleSignatureRole: TuiRole;
 	/** Role for the rest of the rule. */
 	readonly ruleRole: TuiRole;
 	/** The tagline before the chrome name, so the relationship reads in words. */
@@ -83,6 +85,7 @@ export const HEADER_CONFIG: HeaderConfig = {
 	detailRole: "faint",
 	updateRole: "accent",
 	ruleAccentRole: "accent",
+	ruleSignatureRole: "signature",
 	ruleRole: "rule",
 	chromeTagline: "enhanced by",
 	chromeName: "bytefly",

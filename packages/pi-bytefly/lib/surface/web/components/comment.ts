@@ -11,7 +11,7 @@ export const WEB_COMMENT_CSS = `/* A comment is a record with a rule under it wh
 .bf-comment{padding:var(--space-2) var(--space-3);box-shadow:inset 0 0 0 1px var(--inset-container);border-radius:var(--radius-card);background:none}
 .bf-comment--resolved{box-shadow:inset 0 0 0 1px var(--inset-container),inset 0 -2px 0 var(--success)}
 .bf-comment,.bf-comment__label,.bf-comment__quote,.bf-comment__body{display:block}
-.bf-comment__label{font:var(--fw-medium) var(--fs-xs) var(--font-ui);color:var(--dim)}
+.bf-comment__label{font:var(--fw-medium) var(--fs-xs) var(--font-ui);color:var(--muted)}
 .bf-comment__quote{margin-bottom:var(--space-1);color:var(--muted);font-size:var(--fs-xs);overflow-wrap:anywhere}
 .bf-comment__body{white-space:pre-wrap;overflow-wrap:anywhere}
 .bf-comment__row{display:flex;gap:6px;justify-content:flex-end;margin-top:var(--space-2)}
