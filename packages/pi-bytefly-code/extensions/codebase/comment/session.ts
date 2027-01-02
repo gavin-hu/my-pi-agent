@@ -13,7 +13,11 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type Launch, openPageFor } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 import type { RepoHint } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
-import type { MountOutcome, MountSpec } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
+import {
+	type MountOutcome,
+	type MountSpec,
+	serveUnavailableReason,
+} from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { loadServeConfig } from "@gavin-hu/pi-bytefly/lib/host/serve-config.ts";
 import { loadReviewConfig } from "../config/review.ts";
 import { type ReviewPreset, type ReviewScope, sameScope, scopeLabel } from "../diff/scope.ts";
@@ -187,6 +191,11 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 
 	return {
 		async open(input) {
+			const unavailable = serveUnavailableReason();
+			if (unavailable !== undefined) {
+				ctx.ui.notify(`review: ${unavailable}`, "error");
+				return { kind: "refused", reason: unavailable };
+			}
 			const { repo } = current.place();
 			const scope = await resolveOpening(current, input);
 			if (scope.kind === "refused") {

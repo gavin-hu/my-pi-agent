@@ -17,12 +17,13 @@ import {
 	type ServeResponse,
 	mintToken,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
-import type {
-	HttpMount,
-	LoopbackRequest,
-	LoopbackReply,
-	MountOutcome,
-	MountSource,
+import {
+	type HttpMount,
+	type LoopbackRequest,
+	type LoopbackReply,
+	type MountOutcome,
+	type MountSource,
+	serveUnavailableReason,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { type ArmTimer, defaultInterval, type RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import type { InteractionLanguage } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
@@ -242,6 +243,8 @@ export function createPlanWebReview(store: PlanReviewStore, deps: PlanWebReviewD
 	 * `/plan/<id>` answering nobody with its poll ticker running for the session's life.
 	 */
 	const start = async (cwd: string, plan: StoredPlan, options: PlanReviewOptions = {}): Promise<PlanStart> => {
+		const unavailable = serveUnavailableReason();
+		if (unavailable !== undefined) return { kind: "refused", reason: unavailable };
 		// A page a save parked is still open on this plan: the next ask about the same file is the
 		// same review, so the revision goes to that tab instead of a second mount beside it.
 		const waiting = options.mode === "view" ? undefined : parkedOn(plan.path);

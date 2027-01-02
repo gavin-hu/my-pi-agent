@@ -138,6 +138,25 @@ describe("the board page's workspace lifetime", () => {
 		expect(boardWorkspacePages().get(dir)).toBeUndefined();
 	});
 
+	test("a disabled serve refuses before the page registry or pointer is touched", async () => {
+		const saved = process.env.PI_DISABLED_EXTENSIONS;
+		process.env.PI_DISABLED_EXTENSIONS = "serve";
+		try {
+			const host = harness(dir, "s1");
+			const page = createBoardPage(host.runtime, host.deps);
+			const started = await page.start(host.ctx);
+			expect(started.kind).toBe("failed");
+			if (started.kind === "failed") expect(started.reason).toContain("serve extension is not loaded");
+			expect(host.notices.some((notice) => notice.line.includes("serve extension is not loaded"))).toBe(true);
+			expect(host.mounts).toHaveLength(0);
+			expect(boardWorkspacePages().get(dir)).toBeUndefined();
+			expect(existsSync(join(dir, "page.json"))).toBe(false);
+		} finally {
+			if (saved === undefined) delete process.env.PI_DISABLED_EXTENSIONS;
+			else process.env.PI_DISABLED_EXTENSIONS = saved;
+		}
+	});
+
 	test("a quit closes the page and clears its note", async () => {
 		const host = harness(dir, "s1");
 		const page = createBoardPage(host.runtime, host.deps);

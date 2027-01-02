@@ -21,6 +21,7 @@ import { effectiveRealCwd } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { sessionIdOf } from "@gavin-hu/pi-bytefly/lib/host/session-context.ts";
 import type { RepoHint } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import type { Launch } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
+import { serveUnavailableReason } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import type { ServeConfig } from "../config/browse.ts";
 import { BROWSE, switchHref, viewHref } from "../shell/views.ts";
 import type { Page, PageOptions, PageOutcome, PageReaders as RootReaders } from "../page/types.ts";
@@ -232,6 +233,11 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 		base: string,
 		ctx: ExtensionContext,
 	): Promise<{ runtime: TreePageRuntime; entry: CodeWorkspacePage; already: boolean } | undefined> => {
+		const unavailable = serveUnavailableReason();
+		if (unavailable !== undefined) {
+			ctx.ui.notify(`browse: ${unavailable}`, "error");
+			return undefined;
+		}
 		const rootKey = workspaceRoot(root);
 		const session = sessionOf(ctx);
 		let entry = shared.get(rootKey);
@@ -331,6 +337,7 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 	/** Resume every workspace descriptor whose runtime belongs to another module epoch. */
 	const resumeShared = async (ctx: ExtensionContext): Promise<void> => {
 		const session = sessionOf(ctx);
+		if (serveUnavailableReason() !== undefined) return;
 		for (const entry of shared.list()) {
 			if (entry.runtime?.epoch === epoch) continue;
 			if (entry.runtime !== undefined) {
