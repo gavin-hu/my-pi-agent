@@ -156,10 +156,10 @@ describe("the landing page's palette copy", () => {
 	test("matches the cool and warm theme files in every palette block", () => {
 		const html = readFileSync(join(REPO, "site", "index.html"), "utf8");
 		const slots: ReadonlyArray<readonly [string, ThemeFile, string]> = [
-			[":root,\n:root[data-theme=\"cool\"]", COOL, "dark"],
-			[":root[data-theme=\"cool-light\"]", COOL, "light"],
-			[":root[data-theme=\"warm\"]", WARM, "dark"],
-			[":root[data-theme=\"warm-light\"]", WARM, "light"],
+			[':root,\n:root[data-theme="cool"]', COOL, "dark"],
+			[':root[data-theme="cool-light"]', COOL, "light"],
+			[':root[data-theme="warm"]', WARM, "dark"],
+			[':root[data-theme="warm-light"]', WARM, "light"],
 		];
 		for (const [selector, themeFile, appearance] of slots) {
 			const declared = properties(cssBlock(html, selector));
@@ -178,9 +178,7 @@ describe("the posting cards' and covers' palette copies", () => {
 			const source = readFileSync(join(REPO, "assets", file), "utf8");
 			const declared = properties(cssBlock(source, ":root"));
 			for (const [cssVar, token] of CARD_TOKENS) {
-				expect(declared[cssVar], `${file} --${cssVar}`).toBe(
-					normalise(value(COOL, `web-dark-${token}`)),
-				);
+				expect(declared[cssVar], `${file} --${cssVar}`).toBe(normalise(value(COOL, `web-dark-${token}`)));
 			}
 			for (const [cssVar, token] of CARD_RGB) {
 				expect(declared[cssVar], `${file} --${cssVar}`).toBe(rgbChannels(value(COOL, `web-dark-${token}`)));
@@ -203,7 +201,10 @@ describe("the design plate's palette copy", () => {
 				);
 			}
 		}
-		const dark = html.slice(html.indexOf('<article class="plate t-dark">'), html.indexOf('<article class="plate t-light">'));
+		const dark = html.slice(
+			html.indexOf('<article class="plate t-dark">'),
+			html.indexOf('<article class="plate t-light">'),
+		);
 		expect(dark).toContain(`<b>border</b><code>${value(COOL, "border")}</code>`);
 		expect(html).toContain(`<b>border</b><code>${value(COOL, "web-light-border")}</code>`);
 	});

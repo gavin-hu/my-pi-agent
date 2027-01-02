@@ -23,7 +23,11 @@ function fakeTheme(tokens: string[] = []): Theme {
 
 function renderHeader(rows: number | undefined, tokens?: string[]): string[] {
 	const view: HeaderView = { showVersion: true, halfBlocks: true, pad: 1, rows };
-	return new ByteflyHeader(() => fakeTheme(tokens), () => view, "1.0.0").render(120);
+	return new ByteflyHeader(
+		() => fakeTheme(tokens),
+		() => view,
+		"1.0.0",
+	).render(120);
 }
 
 describe("ByteflyHeader", () => {

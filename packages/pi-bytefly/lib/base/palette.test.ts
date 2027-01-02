@@ -295,12 +295,12 @@ function distinctnessProblems(palette: Palette): string[] {
 		["listBullet", "accent", palette.listBullet, palette.ink.accent],
 		["number", "warn", palette.number, palette.ink.warn],
 		...((palette.page.startsWith("bytefly-cool")
-			? [
+			? ([
 					["mdCode", "signature", palette.mdCode, palette.ink.signature],
 					["mdCode", "danger", palette.mdCode, palette.ink.danger],
 					["string", "success", palette.string, palette.ink.success],
 					["keyword", "accent", palette.keyword, palette.ink.accent],
-				] as const
+				] as const)
 			: []) as ReadonlyArray<readonly [string, string, string | undefined, string]>),
 	];
 	if (palette.page.startsWith("bytefly-cool") && palette.diffRemoved !== undefined) {
@@ -403,7 +403,9 @@ describe("the palettes this pack ships", () => {
 		for (const palette of palettes.filter((entry) => entry.page.startsWith("bytefly-cool"))) {
 			expect(ratio(palette.ink.text, palette.ink.muted), `${palette.page}: text → muted`).toBeGreaterThanOrEqual(1.6);
 			expect(ratio(palette.ink.muted, palette.ink.dim), `${palette.page}: muted → dim`).toBeGreaterThanOrEqual(1.25);
-			expect(ratio(palette.ink.muted, palette.planes.canvas), `${palette.page}: muted ceiling`).toBeLessThanOrEqual(7.5);
+			expect(ratio(palette.ink.muted, palette.planes.canvas), `${palette.page}: muted ceiling`).toBeLessThanOrEqual(
+				7.5,
+			);
 			expect(ratio(palette.ink.dim, palette.planes.canvas), `${palette.page}: dim ceiling`).toBeLessThanOrEqual(6.0);
 		}
 		for (const theme of shipped) {

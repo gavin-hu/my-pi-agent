@@ -702,7 +702,9 @@ function themeVarsDigest(name: string): string {
 	const raw = JSON.parse(readFileSync(join(REPO, "packages", "pi-bytefly", "themes", `${name}.json`), "utf8")) as {
 		vars?: Record<string, string>;
 	};
-	return createHash("sha256").update(JSON.stringify(raw.vars ?? {})).digest("hex");
+	return createHash("sha256")
+		.update(JSON.stringify(raw.vars ?? {}))
+		.digest("hex");
 }
 
 /** Record the theme-file digests the captured shots were made from. */
