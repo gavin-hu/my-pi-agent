@@ -65,6 +65,76 @@ describe("review reads stay inside the checkout", () => {
 		]);
 	});
 
+	test("a rename is read with both pathspecs and carries its source path on the file", async () => {
+		const pathspecs: string[][] = [];
+		const run: RunGit = async (args) => {
+			const key = args.join(" ");
+			const ok = (stdout: string) => ({ stdout, stderr: "", code: 0 });
+			if (key === "rev-parse --show-toplevel") return ok(`${root}\n`);
+			if (key === "rev-parse --verify --quiet HEAD") return ok(`${"1".repeat(40)}\n`);
+			if (key === "rev-parse --path-format=absolute --git-path index") return ok(`${join(root, ".git", "index")}\n`);
+			if (key === "--no-optional-locks status --porcelain=v1 -z --untracked-files=all") return ok("");
+			if (args[0] === "diff" && args.includes("--name-status")) return ok("R050\0old.ts\0new.ts\0");
+			if (args[0] === "ls-files") return ok("");
+			if (args[0] === "--literal-pathspecs") {
+				pathspecs.push(args.slice(args.indexOf("--") + 1));
+				return ok(
+					"diff --git a/old.ts b/new.ts\nsimilarity index 50%\nrename from old.ts\nrename to new.ts\n--- a/old.ts\n+++ b/new.ts\n@@ -1 +1 @@\n-old line\n+new line\n",
+				);
+			}
+			return { stdout: "", stderr: "", code: 1 };
+		};
+		const reader = createReviewReaderFrom(run, root);
+		const snapshot = await reader.snapshot(WORKTREE);
+		if (snapshot.kind !== "snapshot") throw new Error(snapshot.message);
+		expect(pathspecs).toEqual([["new.ts", "old.ts"]]);
+		expect(snapshot.snapshot.files).toHaveLength(1);
+		expect(snapshot.snapshot.files[0]).toMatchObject({
+			rel: "new.ts",
+			oldRel: "old.ts",
+			status: "R",
+			add: 1,
+			del: 1,
+		});
+	});
+
+	test("a conflicted path is listed once, keeping git's unmerged status", async () => {
+		let diffs = 0;
+		const run: RunGit = async (args) => {
+			const key = args.join(" ");
+			const ok = (stdout: string) => ({ stdout, stderr: "", code: 0 });
+			if (key === "rev-parse --show-toplevel") return ok(`${root}\n`);
+			if (key === "rev-parse --verify --quiet HEAD") return ok(`${"1".repeat(40)}\n`);
+			if (key === "rev-parse --path-format=absolute --git-path index") return ok(`${join(root, ".git", "index")}\n`);
+			if (key === "--no-optional-locks status --porcelain=v1 -z --untracked-files=all") return ok("");
+			if (args[0] === "diff" && args.includes("--name-status")) {
+				return ok("U\0conflict.txt\0M\0conflict.txt\0");
+			}
+			if (args[0] === "ls-files") return ok("");
+			if (args[0] === "--literal-pathspecs") {
+				diffs += 1;
+				return ok("diff --cc conflict.txt\nindex a,b..0\n@@@ -1,1 -1,1 +1,3 @@@\n++one\n");
+			}
+			return { stdout: "", stderr: "", code: 1 };
+		};
+		const reader = createReviewReaderFrom(run, root);
+		const snapshot = await reader.snapshot(WORKTREE);
+		if (snapshot.kind !== "snapshot") throw new Error(snapshot.message);
+		expect(snapshot.snapshot.files).toEqual([
+			{
+				rel: "conflict.txt",
+				status: "U",
+				add: 0,
+				del: 0,
+				lines: [],
+				binary: false,
+				unmerged: true,
+				truncated: false,
+			},
+		]);
+		expect(diffs).toBe(1);
+	});
+
 	test("caps each file diff and keeps only complete lines before a truncation", async () => {
 		let maxBuffer: number | undefined;
 		const run: RunGit = async (args, options) => {

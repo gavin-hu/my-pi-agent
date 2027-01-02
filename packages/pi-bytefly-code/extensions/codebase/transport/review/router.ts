@@ -285,10 +285,15 @@ export function createReviewRoutes(deps: ReviewHandlerDeps): LoopbackHandler {
 	 */
 	const wholeBody = async (snapshot: ReviewSnapshot, mode: PageMode): Promise<WholeBody | undefined> => {
 		if (mode.file === undefined) return undefined;
-		if (!snapshot.files.some((entry) => entry.rel === mode.file)) return undefined;
+		const entry = snapshot.files.find((file) => file.rel === mode.file);
+		if (entry === undefined) return undefined;
 		const side = mode.side ?? snapshot.scope.to;
+		// A rename keeps its old text under its old path, while the comparison lists the new one:
+		// the from side reads the source so the other end of the comparison can be read at all.
+		const rel =
+			entry.oldRel !== undefined && wireSide(side) === wireSide(snapshot.scope.from) ? entry.oldRel : mode.file;
 		const { root } = current.place();
-		if (side.kind === "tree" && !isInsideReal(root, join(root, mode.file))) {
+		if (side.kind === "tree" && !isInsideReal(root, join(root, rel))) {
 			return {
 				side,
 				lines: [],
@@ -297,7 +302,7 @@ export function createReviewRoutes(deps: ReviewHandlerDeps): LoopbackHandler {
 				refusal: "That path resolves outside the checkout this review reads.",
 			};
 		}
-		const text = await current.reader().text(mode.file, side);
+		const text = await current.reader().text(rel, side);
 		if (text.kind === "failed") return { side, lines: [], binary: false, truncated: false, refusal: text.message };
 		return {
 			side,

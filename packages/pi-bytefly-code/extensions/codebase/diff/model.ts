@@ -15,6 +15,11 @@ import { MAX_BASE_LENGTH, type ReviewScope } from "./scope.ts";
 export interface ReviewFile {
 	/** Root-relative, posix-style path. */
 	rel: string;
+	/**
+	 * The rename's source path on the comparison's from side, when git detected one: the path is
+	 * listed under its destination in `rel`, while the old text lives under this one.
+	 */
+	oldRel?: string;
 	/** The one status letter the rail draws: `M`, `A`, `D`, `R`, `?`. */
 	status: string;
 	/** Added lines in the diff shown. */

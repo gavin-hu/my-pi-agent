@@ -5,7 +5,8 @@
 
 import { describe, expect, test } from "bun:test";
 import type { LoopbackRequest } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
-import { request, reply } from "../../../../fixtures/review-route.ts";
+import { wireSide } from "../../diff/scope.ts";
+import { openedPage, request, reply, reviewRoute } from "../../../../fixtures/review-route.ts";
 import { createReviewStore } from "../../comment/store.ts";
 import { DEFAULT_REVIEW_CONFIG } from "../../config/review.ts";
 import { createReviewCurrent } from "./current.ts";
@@ -50,5 +51,50 @@ describe("the review router's envelope", () => {
 		expect(answer.status).toBe(403);
 		expect(answer.body).toContain("this session has no review page open");
 		expect(answer.body).not.toContain("Unexpected Host header.");
+	});
+});
+
+describe("the review page's whole-file rename side", () => {
+	test("reads the source path on the comparison's from side and the new path on its to side", async () => {
+		const asked: Array<{ rel: string; side: string }> = [];
+		const stage = reviewRoute({
+			files: [
+				{
+					rel: "after.ts",
+					oldRel: "before.ts",
+					status: "R",
+					add: 1,
+					del: 1,
+					binary: false,
+					truncated: false,
+					lines: [
+						{ kind: "hunk", text: "@@ -1 +1 @@" },
+						{ kind: "del", text: "old", oldNo: 1 },
+						{ kind: "add", text: "new", newNo: 1 },
+					],
+				},
+			],
+			text: async (rel, side) => {
+				asked.push({ rel, side: wireSide(side) });
+				return {
+					kind: "text",
+					lines: [{ kind: "ctx", text: `body ${rel}`, oldNo: 1, newNo: 1 }],
+					binary: false,
+					truncated: false,
+					totalLines: 1,
+				};
+			},
+		});
+		await openedPage(stage);
+		const from = await reply(stage.handler, request("GET", "/new?scope=branch&file=after.ts&whole=1&side=main"));
+		expect(from.status).toBe(200);
+		expect(from.body).toContain("body before.ts");
+		const to = await reply(stage.handler, request("GET", "/new?scope=branch&file=after.ts&whole=1&side=HEAD"));
+		expect(to.status).toBe(200);
+		expect(to.body).toContain("body after.ts");
+		expect(asked).toEqual([
+			{ rel: "before.ts", side: "main" },
+			{ rel: "after.ts", side: "HEAD" },
+		]);
 	});
 });
