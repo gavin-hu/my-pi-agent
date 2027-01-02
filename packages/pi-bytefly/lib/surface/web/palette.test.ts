@@ -32,9 +32,10 @@ const KIT_CSS = [
  * - `border-muted`: the terminal frame's muted border, mirrored for a page that draws a hairline;
  * - `code-plane`: the plane a document's code sits on, stated in `tokens.ts` for a page's own sheet;
  * - `on-signature`: the label ink over the signature fill, held to AA by the palette suite;
- * - `shadow-1`: the docs site's overlay step and the team board's hover lift, no kit component.
+ * - `shadow-1`: the docs site's overlay step and the team board's hover lift, no kit component;
+ * - `warn-soft`: the team board's warning-lane paper, painted by the facet's own sheet.
  */
-const CONTRACT: ReadonlySet<string> = new Set(["border-muted", "code-plane", "on-signature", "shadow-1"]);
+const CONTRACT: ReadonlySet<string> = new Set(["border-muted", "code-plane", "on-signature", "shadow-1", "warn-soft"]);
 
 /** The `--token` names a CSS or value string references. */
 function consumers(css: string): Set<string> {

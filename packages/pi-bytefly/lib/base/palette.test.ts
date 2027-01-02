@@ -32,7 +32,7 @@ interface Palette {
 	readonly appearance?: "dark" | "light";
 	readonly ink: Readonly<Record<InkRole, string>>;
 	readonly planes: Readonly<{ canvas: string; surface: string; raised: string }>;
-	readonly soft: Readonly<{ success?: string; danger?: string; search?: string }>;
+	readonly soft: Readonly<{ success?: string; danger?: string; search?: string; warn?: string }>;
 	readonly onAccent: string;
 	readonly onSignature?: string;
 	readonly insetInteractive?: string;
@@ -166,6 +166,7 @@ function webOf(theme: ShippedTheme, appearance: string): Palette | undefined {
 			success: token("success-soft"),
 			danger: token("danger-soft"),
 			search: token("search-soft"),
+			warn: token("warn-soft"),
 		},
 		onAccent: token("on-accent"),
 		onSignature: token("on-signature"),
@@ -229,6 +230,11 @@ function contrastProblems(palette: Palette): string[] {
 	say("canvas on success", palette.planes.canvas, palette.ink.success, AA_LARGE);
 	if (palette.soft.success !== undefined) say("success on success-soft", palette.ink.success, palette.soft.success, AA);
 	if (palette.soft.danger !== undefined) say("danger on danger-soft", palette.ink.danger, palette.soft.danger, AA);
+	if (palette.soft.warn !== undefined) {
+		say("warn on warn-soft", palette.ink.warn, palette.soft.warn, AA);
+		say("text on warn-soft", palette.ink.text, palette.soft.warn, AA);
+		say("muted on warn-soft", palette.ink.muted, palette.soft.warn, AA);
+	}
 	if (palette.soft.search !== undefined) {
 		say("warn on search paper", palette.ink.warn, palette.soft.search, AA);
 		say("text on search paper", palette.ink.text, palette.soft.search, AA);
