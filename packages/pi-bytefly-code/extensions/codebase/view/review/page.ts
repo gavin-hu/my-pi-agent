@@ -264,7 +264,7 @@ function fileSection(input: FileSectionInput): string {
 		} else if (file.truncated) {
 			notes.push(`<p class="rv-file__note">Showing the first ${rows.length} diff lines for this file.</p>`);
 		}
-		body = rows.length === 0 ? "" : diffPre(file.rel, rows);
+		body = rows.length === 0 ? "" : diffPre(file.rel, rows, index);
 	} else {
 		const panel = wholePanel(file.rel, whole);
 		notes.push(
@@ -295,8 +295,8 @@ ${body}${tail}
  * drifts from the rules that draw it. A whole file is not a diff and has its own body —
  * `page/file.ts` — so the two gutters this page draws are the comparison's only.
  */
-function diffPre(rel: string, lines: DiffLine[]): string {
-	const inner = renderDiffLines(lines, detectLanguage(rel));
+function diffPre(rel: string, lines: DiffLine[], index: number): string {
+	const inner = renderDiffLines(lines, detectLanguage(rel), { idPrefix: `rv-file-${index}-` });
 	return `<pre class="bf-code bf-diff rv-diff" data-path="${escapeHtml(rel)}"><code>${inner}</code></pre>`;
 }
 

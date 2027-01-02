@@ -43,6 +43,18 @@ describe("diff rendering", () => {
 		expect(html).toEndWith("</span></span>");
 	});
 
+	test("prefixes hunk ids so two files on one page cannot collide", () => {
+		const html = renderDiffLines(
+			[
+				{ kind: "hunk", text: "@@ -1 +1 @@" },
+				{ kind: "add", text: "new", newNo: 1 },
+			],
+			"ts",
+			{ idPrefix: "rv-file-1-" },
+		);
+		expect(html).toContain('id="rv-file-1-hunk-1" data-hunk="1"');
+	});
+
 	test("escapes diff content and highlights a hunk's context lines", () => {
 		const escaped = renderDiffLines([{ kind: "add", text: "<img src=x onerror=alert(1)>", newNo: 1 }]);
 		expect(escaped).not.toContain("<img");
