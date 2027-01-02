@@ -12,6 +12,7 @@
  * Loaded by ./index.ts, which owns the one enable switch.
  */
 
+import { randomUUID } from "node:crypto";
 import { stat } from "node:fs/promises";
 import { join, relative } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -19,7 +20,6 @@ import { encodePath, isInside, posixPath } from "@gavin-hu/pi-bytefly/lib/base/p
 import { effectiveRealCwd } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import { sessionIdOf } from "@gavin-hu/pi-bytefly/lib/host/session-context.ts";
 import type { RepoHint } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
-import { mintToken } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import type { Launch } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 import type { ServeConfig } from "../config/browse.ts";
 import { BROWSE, switchHref, viewHref } from "../shell/views.ts";
@@ -66,7 +66,7 @@ function baseOf(ctx: ExtensionContext): string {
  */
 export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 	/** A fresh epoch per extension module instance. */
-	const epoch = mintToken();
+	const epoch = randomUUID();
 	let current: SessionPage | undefined;
 	/** Bumped by every follow; an older async follow that lands late sees it lost. */
 	let followGeneration = 0;
@@ -367,7 +367,10 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 		const opened = await openRoot(resolved.root, base, ctx);
 		if (opened === undefined) return;
 		const url = pageUrlOf(opened.runtime.page, resolved.file);
-		ctx.ui.notify(opened.already ? `browse: ${url} (already running)` : `browse: ${opened.runtime.root} at ${url}`, "info");
+		ctx.ui.notify(
+			opened.already ? `browse: ${url} (already running)` : `browse: ${opened.runtime.root} at ${url}`,
+			"info",
+		);
 		await openPage(url, resolved.autoOpen, ctx);
 	};
 

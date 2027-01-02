@@ -160,7 +160,10 @@ export function createWorkspacePages<D, R extends WorkspacePageRuntime>(slotKey:
 		return done;
 	};
 
-	const finish = async (entry: WorkspacePageEntry<D, R>, reason: WorkspacePageCloseReason = "stop"): Promise<boolean> => {
+	const finish = async (
+		entry: WorkspacePageEntry<D, R>,
+		reason: WorkspacePageCloseReason = "stop",
+	): Promise<boolean> => {
 		const record = current(entry);
 		if (record === undefined) {
 			await waitClosing(entry.key);

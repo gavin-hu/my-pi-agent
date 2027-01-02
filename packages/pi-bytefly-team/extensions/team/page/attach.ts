@@ -25,7 +25,11 @@ export interface PageAttachment {
 	/** The pointer for a page that answers, or undefined when it does not. */
 	existing(store: BoardStore): Promise<PagePointer | undefined>;
 	/** Watch a page this session attached to, telling the opener its address. */
-	attach(pointer: PagePointer, store: BoardStore, openPage: (url: string) => void): PageStart;
+	attach(
+		pointer: PagePointer,
+		store: BoardStore,
+		openPage: (url: string) => void,
+	): Extract<PageStart, { kind: "attached" }>;
 	/** What the page status answers for a watched or directory-served page. */
 	status(store?: BoardStore): Promise<BoardPageStatus>;
 	/** Drop the watched or directory note if it no longer answers. */

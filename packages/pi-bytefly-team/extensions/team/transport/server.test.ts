@@ -62,7 +62,7 @@ describe("the board server's per-tab viewer", () => {
 			body: "",
 		});
 		if (snapshot.result.stream === true) throw new Error("snapshot must not stream");
-		expect(JSON.parse(snapshot.result.body ?? "{}").seat.self).toBe("s1");
+		expect(JSON.parse(String(snapshot.result.body ?? "{}")).seat.self).toBe("s1");
 
 		const generic = await handler({
 			method: "GET",
@@ -71,7 +71,7 @@ describe("the board server's per-tab viewer", () => {
 			body: "",
 		});
 		if (generic.result.stream === true) throw new Error("snapshot must not stream");
-		expect(JSON.parse(generic.result.body ?? "{}").seat.self).toBeUndefined();
+		expect(JSON.parse(String(generic.result.body ?? "{}")).seat.self).toBeUndefined();
 
 		const open = async (viewer: string) => {
 			const reply = await handler({

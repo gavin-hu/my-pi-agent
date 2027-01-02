@@ -1,8 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-	createWorkspacePages,
-	type WorkspacePageRuntime,
-} from "./workspace-pages.ts";
+import { createWorkspacePages, type WorkspacePageRuntime } from "./workspace-pages.ts";
 
 interface Descriptor {
 	label: string;

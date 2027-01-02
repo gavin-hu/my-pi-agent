@@ -58,7 +58,7 @@ function href(view: View, rest = ""): string {
 }
 
 /**
- * Open the page, or say why the session's server has no place for it.
+ * Open the page, or say why the server has no place for it.
  *
  * Refusals are honest: a prefix the socket already serves refuses the page, and the one mount a
  * page makes is the one thing it can be refused for.

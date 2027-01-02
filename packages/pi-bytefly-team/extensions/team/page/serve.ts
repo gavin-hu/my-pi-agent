@@ -23,7 +23,7 @@ import { renderBoardPage } from "../view/page.ts";
 import { BOARD_CSS } from "../view/styles.ts";
 import { type BoardPageDeps, IDLE_FIRST_MS, IDLE_STOP_MS } from "./types.ts";
 
-/** The server this session serves, as the lifecycle keeps it. */
+/** The server one runtime serves, as the lifecycle keeps it. */
 export interface ServedPage {
 	server: BoardServer;
 	store: BoardStore;
@@ -87,7 +87,14 @@ async function snapshotParts(input: {
 
 export async function serveBoardPage(input: ServeBoardPageInput): Promise<ServeOutcome> {
 	const { runtime, deps, store, token, cwd, busDir, planDir, host, onError, onIdle } = input;
-	const snapshot = await snapshotParts({ runtime, deps, store, busDir, planDir, ...(host === undefined ? {} : { host }) });
+	const snapshot = await snapshotParts({
+		runtime,
+		deps,
+		store,
+		busDir,
+		planDir,
+		...(host === undefined ? {} : { host }),
+	});
 	const options: BoardServerOptions = {
 		mount: input.mount,
 		session: deps.session(),
@@ -139,4 +146,3 @@ export async function serveBoardPage(input: ServeBoardPageInput): Promise<ServeO
 		return { kind: "failed", reason: error instanceof Error ? error.message : String(error) };
 	}
 }
-

@@ -1,9 +1,9 @@
 # codebase — the code pack's repository page
 
 This extension is the pack's one entry, with two `/code` pages and lifetimes: `/browse` owns a
-workspace-scoped tree page on the repository's shared server (refreshed in place on session
-replacement), and `/review` owns a session-scoped review page with its own mount, review seam and
-lifetime. The two never share a holder, a prefix socket or a close path. The user contract lives in
+root-keyed workspace tree page whose runtime is control-restarted on session replacement, and
+`/review` owns a session-scoped review page with its own mount, review seam and lifetime. The two
+never share a holder, a prefix socket or a close path. The user contract lives in
 the pack's [`README.md`](../../README.md); this file is the contributor contract for the area.
 
 Base knows nothing of this pack. The pack reaches base only through `@gavin-hu/pi-bytefly/lib/…`

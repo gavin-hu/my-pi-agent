@@ -169,4 +169,3 @@ describe("the browse door's workspace lifetime", () => {
 		expect(codeWorkspacePages().get(workspaceRoot(dir))).toBeUndefined();
 	});
 });
-

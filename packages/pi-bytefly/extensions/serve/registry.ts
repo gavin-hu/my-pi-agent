@@ -24,11 +24,7 @@
  */
 
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
-import type {
-	HttpMount,
-	MountOutcome,
-	MountRequest,
-} from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
+import type { HttpMount, MountOutcome, MountRequest } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import type { Mount, ServedMount, ServedServer } from "./serve.ts";
 
 type Scope = "session" | "workspace";

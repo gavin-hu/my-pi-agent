@@ -1,6 +1,6 @@
 /**
  * The page's snapshot: the one shape the browser is allowed to know, assembled from
- * what this session can read.
+ * the workspace's files and bus, with a viewer's identity resolved only for that frame.
  *
  * `extensions/team/card/view.ts` builds the shape; this module is the wiring that feeds it — the
  * cards, the bus's records when they are there, the store's size, and the clock. The

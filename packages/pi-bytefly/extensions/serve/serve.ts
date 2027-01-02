@@ -25,11 +25,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { ArmTimer, RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { jsonHeaders } from "@gavin-hu/pi-bytefly/lib/surface/http/headers.ts";
-import type {
-	IdleGrace,
-	LoopbackHandler,
-	LoopbackReply,
-} from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
+import type { IdleGrace, LoopbackHandler, LoopbackReply } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { type ServeResponse, redirectResponse, textResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/response.ts";
 import { parseRequestUrl } from "@gavin-hu/pi-bytefly/lib/surface/http/router.ts";
 import { bindHost, createCloser, respond } from "./server.ts";

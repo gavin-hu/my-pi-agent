@@ -32,9 +32,11 @@ once. Nothing is forked and no installed Pi file is written to.
   edit.
 - **Reach the web and your files.** Search, fetch, browse, open, and read documents and
   spreadsheets from inside the session.
-- **The repository is a page.** The tree, the diff, and a comment that stays on its line.
+- **The repository is a page.** The tree, the diff, and a comment that stays on its line;
+  repository pages keep their port across `/new` and `/reload`, while each session's review stays
+  its own.
 - **Several sessions, one repository.** Who is here, what is on the board, and the mail
-  between sessions.
+  between sessions; each browser tab titles the board for its own viewer.
 - **Your phone can join.** One WeChat chat bridged to the live session.
 
 ## Install

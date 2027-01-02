@@ -24,8 +24,9 @@ reload, and a stream that never comes back stops reading as `reconnecting` forev
 
 The transition table is [`next`](./client.ts), pure: the suite drives every transition with no
 socket and no DOM. The shell around it owns the two things a page would otherwise decide for itself
-— the stream's URL carries the page's `token`, appended here so no page splices a query of its own,
-and the stream closes on `pagehide`, the one teardown a browser leaves to the page — and it takes
+— the stream's URL carries the page's `token` plus any `query` facts such as a board viewer id,
+so no page splices a query of its own, and the stream closes on `pagehide`, the one teardown a
+browser leaves to the page — and it takes
 the page's `words`, `frame` and `attempts` as seams, because what a state says and what a frame
 means belong to the page.
 
@@ -35,10 +36,12 @@ each attempt through the table; `bundle()` refuses a page whose runtime lost the
 ## The registry is the server's half
 
 A frame carries only a kind, so the registry is the only thing that knows who is connected. It is
-keyed by sink — a page may hold more than one stream — and records a `key` and an optional `token`
-for the caller it belongs to, so a frame for one kind of reader, or one revoked link, can be
-addressed without the caller reaching into the map. Liveness is the sink's own (a write after the
-end is a no-op), so the registry never asks the socket whether it is still writable.
+keyed by sink — a page may hold more than one stream — and records a `key`, an optional `token`
+and optional per-connection `data` for the caller it belongs to, so a frame for one kind of reader,
+or one revoked link, can be addressed without the caller reaching into the map. `broadcast` writes
+one payload to every match; `broadcastEach` lets each record personalize its frame (the board
+resolves its `viewer` there). Liveness is the sink's own (a write after the end is a no-op), so
+the registry never asks the socket whether it is still writable.
 
 **The closed-tab rule is optional, because it is one consumer's meaning rather than a stream's.** A
 page that must outlive its tabs — plan's owner page, a view's only reader — passes `lifetime`, and

@@ -56,9 +56,10 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 
 	/** A session's notice sink, safe to call after its context was replaced. */
 	const notifierOf = (ctx: ExtensionContext) => {
-		return (line: string, tone: "info" | "warning" | "error" = "info"): void => {
+		return (line: string, tone?: string): void => {
+			const painted = tone === "warning" || tone === "error" ? tone : "info";
 			try {
-				ctx.ui.notify(line, tone);
+				ctx.ui.notify(line, painted);
 			} catch {
 				// A replaced session cannot paint; the page's close must still finish.
 			}
@@ -102,7 +103,11 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 	const buildRuntime = async (
 		descriptor: BoardPageDescriptor,
 		options: { resuming: boolean },
-	): Promise<{ kind: "served"; runtime: BoardRuntime } | { kind: "attached"; pointer: PagePointer } | { kind: "failed"; reason: string }> => {
+	): Promise<
+		| { kind: "served"; runtime: BoardRuntime }
+		| { kind: "attached"; pointer: PagePointer }
+		| { kind: "failed"; reason: string }
+	> => {
 		const store = await runtime.store(descriptor.cwd);
 		if (store.dir !== descriptor.dir) {
 			return { kind: "failed", reason: `the board moved from ${descriptor.dir} to ${store.dir}` };
@@ -120,7 +125,11 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 			blind = true;
 			const entry = shared.get(descriptor.dir);
 			if (entry !== undefined && entry.runtime?.value === built) {
-				shared.notify(entry, `board: the page cannot read the board (${messageOf(error)}) — it will keep trying`, "warning");
+				shared.notify(
+					entry,
+					`board: the page cannot read the board (${messageOf(error)}) — it will keep trying`,
+					"warning",
+				);
 			}
 		};
 		const outcome = await serveBoardPage({
@@ -174,10 +183,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		return { kind: "served", runtime: pageRuntime };
 	};
 
-	const stopIdle = async (
-		entry: NonNullable<ReturnType<typeof shared.get>>,
-		reason: IdleReason,
-	): Promise<void> => {
+	const stopIdle = async (entry: NonNullable<ReturnType<typeof shared.get>>, reason: IdleReason): Promise<void> => {
 		shared.notify(
 			entry,
 			reason === "first"
@@ -251,9 +257,10 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		}
 		await shared.settled(entry);
 		if (entry.runtime === undefined) {
-			const built = await buildRuntime(entry.descriptor, { resuming: existed }).catch((error: unknown) =>
-				({ kind: "failed" as const, reason: messageOf(error) }),
-			);
+			const built = await buildRuntime(entry.descriptor, { resuming: existed }).catch((error: unknown) => ({
+				kind: "failed" as const,
+				reason: messageOf(error),
+			}));
 			if (built.kind === "attached") {
 				shared.remove(entry);
 				const target = await openPage(ctx, urlOf(built.pointer), view);
@@ -298,6 +305,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 
 	/** Resume every workspace descriptor whose runtime belongs to another module epoch. */
 	const resume = async (ctx: ExtensionContext): Promise<void> => {
+		if (sessionOf(ctx) === "") return;
 		for (const entry of shared.list()) {
 			if (entry.runtime?.epoch === epoch) continue;
 			if (entry.runtime !== undefined) {
@@ -306,9 +314,10 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 			await shared.settled(entry);
 			const live = shared.get(entry.key);
 			if (live === undefined || live.runtime !== undefined) continue;
-			const built = await buildRuntime(live.descriptor, { resuming: true }).catch((error: unknown) =>
-				({ kind: "failed" as const, reason: messageOf(error) }),
-			);
+			const built = await buildRuntime(live.descriptor, { resuming: true }).catch((error: unknown) => ({
+				kind: "failed" as const,
+				reason: messageOf(error),
+			}));
 			if (built.kind === "attached") {
 				shared.remove(live);
 				continue;
@@ -348,4 +357,3 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		},
 	};
 }
-

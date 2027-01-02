@@ -99,7 +99,7 @@ describe("the browse door following a worktree", () => {
 		const opened: string[] = [];
 		const factory = pageFactory();
 		browseDoor(host.pi, {
-			readers: async (root) => ({}) as PageReaders,
+			readers: async () => ({}) as PageReaders,
 			open: (url) => opened.push(url),
 			createServer: factory.createServer,
 		});
