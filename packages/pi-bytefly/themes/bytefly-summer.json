@@ -80,7 +80,7 @@
     "web-light-shadow-2": "0 8px 24px rgba(16,24,40,.12),0 1px 3px rgba(16,24,40,.08)",
     "web-light-gradient-brand": "linear-gradient(135deg,var(--accent),var(--signature) 60%,var(--sand))",
     "web-light-code-plane": "rgba(69,89,94,0.1)",
-    "web-light-md-code": "#b23b76",
+    "web-light-md-code": "#a4366d",
     "web-light-tok-comment": "#45595e",
     "web-light-tok-keyword": "#7a4aa8",
     "web-light-tok-string": "#1c7444",

@@ -219,6 +219,7 @@ function contrastProblems(palette: Palette): string[] {
 		for (const role of ["text", "muted", "dim", "accent", "success", "warn"] as const) {
 			say(`${role} on ${plane}`, palette.ink[role], colour, AA);
 		}
+		if (palette.mdCode !== undefined) say(`mdCode on ${plane}`, palette.mdCode, colour, AA);
 		if (palette.appearance === "dark") say(`signature on ${plane}`, palette.ink.signature, colour, AA);
 		say(`danger on ${plane}`, palette.ink.danger, colour, AA_LARGE);
 	}
