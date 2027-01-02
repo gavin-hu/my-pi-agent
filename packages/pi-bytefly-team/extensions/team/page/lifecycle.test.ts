@@ -67,6 +67,7 @@ function harness(dir: string, sessionId: string): Harness {
 					base: spec.prefix,
 					origin: `http://127.0.0.1:${port}`,
 					port,
+					attach: () => () => {},
 					release: async () => {
 						releases += 1;
 					},
@@ -198,6 +199,7 @@ describe("the board page's workspace lifetime", () => {
 					base: spec.prefix,
 					origin: "http://127.0.0.1:4802",
 					port: 4802,
+					attach: () => () => {},
 					release: async () => undefined,
 				},
 			};

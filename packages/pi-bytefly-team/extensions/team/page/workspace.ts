@@ -37,6 +37,8 @@ export interface BoardRuntime extends WorkspacePageRuntime {
 	readonly repo: string;
 	readonly where: string;
 	readonly token: string;
+	/** Attach a session to this page's port chip; returns the detach. */
+	attach(session: string): () => void;
 	status(): Promise<BoardPageStatus>;
 	close(reason: string): Promise<void>;
 }

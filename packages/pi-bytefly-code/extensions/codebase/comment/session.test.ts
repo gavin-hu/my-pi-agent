@@ -18,6 +18,7 @@ async function harness() {
 		base: "/code",
 		port: 1,
 		origin: "http://127.0.0.1:1",
+		attach: () => () => {},
 		get root() {
 			return "/tmp";
 		},

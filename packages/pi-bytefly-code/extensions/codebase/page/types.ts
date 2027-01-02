@@ -94,6 +94,8 @@ export interface Page extends PageReaders {
 	/** `http://127.0.0.1:<port>`, the session's one origin. */
 	origin: string;
 	readonly root: string;
+	/** Attach a session to this page's port chip; returns the detach. */
+	attach(session: string): () => void;
 	/** The diff, when this page serves one. */
 	review?: PageReview;
 	/** Release every prefix this page holds; idempotent. */

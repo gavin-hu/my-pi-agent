@@ -51,6 +51,7 @@ function fakePage(root: string, onClose: () => void): Page {
 		base: "/code",
 		port: 4781,
 		origin: "http://127.0.0.1:4781",
+		attach: () => () => {},
 		get root() {
 			return root;
 		},

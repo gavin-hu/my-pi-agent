@@ -139,6 +139,8 @@ export interface BoardServer {
 	port: number;
 	/** The URL for this page: one address, because there is one thing a page may do. */
 	url: string;
+	/** Attach a session to this page's port chip; returns the detach. */
+	attach(session: string): () => void;
 	/** How many streams are open — one per attached tab — which is what the page's own status reports. */
 	watchers: () => number;
 	/** The signature of the last frame pushed, so a caller can tell it is live. */
@@ -324,6 +326,7 @@ export async function createBoardServer(options: BoardServerOptions): Promise<Bo
 		server: {
 			port: mount.port,
 			url: `${mount.origin}${mount.base}/?token=${token}`,
+			attach: (session) => mount.attach(session),
 			watchers: () => streams.size(),
 			pushed: () => pushed,
 			close,

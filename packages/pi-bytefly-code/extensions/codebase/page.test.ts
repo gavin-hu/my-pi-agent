@@ -35,6 +35,7 @@ function fakeMount(): { source: (spec: MountSpec) => Promise<MountOutcome>; hand
 					base: spec.prefix,
 					origin: "http://127.0.0.1:9",
 					port: 9,
+					attach: () => () => {},
 					release: async () => undefined,
 				},
 			};

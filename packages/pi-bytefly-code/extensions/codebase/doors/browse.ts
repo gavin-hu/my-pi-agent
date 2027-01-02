@@ -51,6 +51,7 @@ interface SessionPage {
 	pageRoot: string;
 	off: () => void;
 	clientOff: () => void;
+	chipOff: () => void;
 }
 
 /** The session's root as the page serves it, canonicalized. */
@@ -91,6 +92,7 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 		if (held === undefined) return;
 		held.off();
 		held.clientOff();
+		held.chipOff();
 	};
 
 	type ResolvedPage = { root: string; file?: string; config: ServeConfig; autoOpen: boolean };
@@ -184,6 +186,7 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 			cwd: descriptor.cwd,
 			url: doorAddress(page),
 			page,
+			attach: (session) => page.attach(session),
 			close: async () => {
 				await page.close();
 			},
@@ -275,6 +278,7 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 			return undefined;
 		}
 		detachCurrent();
+		const chipOff = runtime.attach(session);
 		const { WORKTREE_CHANGED } = await import("@gavin-hu/pi-bytefly/lib/host/events.ts");
 		const adopted: SessionPage = {
 			key: entry.key,
@@ -282,6 +286,7 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 			pageRoot: runtime.root,
 			off: WORKTREE_CHANGED.on(pi, () => follow()),
 			clientOff: () => undefined,
+			chipOff,
 		};
 		current = adopted;
 		adopted.clientOff = attachSession(entry, ctx);

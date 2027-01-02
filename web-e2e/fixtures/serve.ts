@@ -37,6 +37,7 @@ export function createMountSource(): MountHost {
 			base: mounted.base,
 			origin: mounted.origin,
 			port: mounted.port,
+			attach: () => () => {},
 			release: async () => {
 				if (released) return;
 				released = true;

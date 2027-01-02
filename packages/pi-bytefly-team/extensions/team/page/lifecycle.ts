@@ -69,6 +69,8 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 	const subscribe = (ctx: ExtensionContext, entry: ReturnType<typeof shared.get>) => {
 		if (entry === undefined) return;
 		const session = sessionOf(ctx);
+		// A session adopting a live workspace runtime is a viewer on its port chip too.
+		entry.runtime?.value.attach(session);
 		shared.subscribe(entry, { session, notify: notifierOf(ctx) });
 	};
 
@@ -161,6 +163,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 			repo: store.name(),
 			where: store.where(),
 			token,
+			attach: (session) => server.attach(session),
 			status: async () => ({
 				running: true,
 				port: server.port,

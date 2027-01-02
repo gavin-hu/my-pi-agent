@@ -132,6 +132,12 @@ export interface HttpMount {
 	/** The port the session's server bound. */
 	port: number;
 	/**
+	 * Attach `session` to this mount's port chip, for a workspace page another session adopted.
+	 * The claim is per mount generation and idempotent; the returned detach is idempotent, and a
+	 * stale handle or an empty session changes nothing.
+	 */
+	attach(session: string): () => void;
+	/**
 	 * Free the prefix. Idempotent; the socket closes with its last mount, so a page
 	 * that is done does not hold the session's port.
 	 */

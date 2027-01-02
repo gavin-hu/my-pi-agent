@@ -34,6 +34,7 @@ describe("the board server's per-tab viewer", () => {
 						base: spec.prefix,
 						origin: "http://127.0.0.1:4801",
 						port: 4801,
+						attach: () => () => {},
 						release: async () => undefined,
 					},
 				};

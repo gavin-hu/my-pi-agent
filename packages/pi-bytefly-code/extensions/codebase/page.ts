@@ -244,6 +244,7 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 			base: CODEBASE.prefix,
 			port: mounted.mount.port,
 			origin,
+			attach: (session) => mounted.mount.attach(session),
 			get root() {
 				return current.root;
 			},
