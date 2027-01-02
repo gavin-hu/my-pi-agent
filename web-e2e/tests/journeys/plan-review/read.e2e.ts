@@ -130,6 +130,9 @@ describe("the served review", () => {
 		await review.clickApproveConfirm();
 		// The review ends without returning to the terminal, because the stub answers the post.
 		await expect(review.addControls()).toHaveCount(0, { timeout: REVIEW_PAINT_MS });
+		// The stored note stays as the record, with no verb left on its card either.
+		await expect(review.comments()).toHaveCount(1);
+		await expect(review.commentActions()).toHaveCount(0);
 		await expect(review.liveChip()).toContainText("approved");
 		await expect(review.status()).toContainText("Approved");
 

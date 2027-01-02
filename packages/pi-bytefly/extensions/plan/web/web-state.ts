@@ -45,6 +45,9 @@ export const WEB_STATE_JS = String.raw`  var dataNode = document.getElementById(
       var one = { at: note.at, section: note.section, text: note.text };
       if (typeof note.quote === "string") one.quote = note.quote;
       if (note.resolved === true) one.resolved = true;
+      // A draft is marked until the round promotes it: the card shows the mark, and a save posts
+      // the list without it, which is what turns the record into a sent note.
+      if (note.draft === true) one.draft = true;
       // What the note means and what became of it travel with it: the page posts the whole list on
       // every save, so a field dropped here would erase an outcome at the next keystroke's save.
       if (typeof note.intent === "string") one.intent = note.intent;
@@ -64,7 +67,8 @@ export const WEB_STATE_JS = String.raw`  var dataNode = document.getElementById(
   var approved = false;
   var closed = false;
   var parked = false;
-  var dirty = false;
+  // A page that opens on stored drafts holds notes the file has not sent yet.
+  var dirty = notes.some(function (note) { return note.draft === true; });
   /** Whether the single keys answer; the ? sheet's toggle sets it, and a reload reads it. */
   var shortcutsOn = true;
   /** The card a write asked the next frame to focus; the renderer consumes it once. */

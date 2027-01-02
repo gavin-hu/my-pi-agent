@@ -14,7 +14,7 @@
 import { basename } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import { isRemoteTurn } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
+import { dialogLanguage, isRemoteTurn } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 import type { PlanViewAction } from "./render/tui.ts";
 import type { StoredPlan } from "./plans.ts";
 import type { SweepScope } from "./prune.ts";
@@ -52,6 +52,7 @@ export async function viewPlan(door: StoreDoor, plan: StoredPlan): Promise<void>
 	try {
 		started = await web.start(ctx.cwd, plan, {
 			mode: "view",
+			language: dialogLanguage(ctx),
 			// A view is still a page in a browser: the reason a tab did not come is the one fact
 			// the opened notice cannot carry, so it is said where the person is waiting.
 			onOpenFailure: (reason, url) =>

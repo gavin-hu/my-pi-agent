@@ -28,7 +28,7 @@ export const WEB_BOOT_JS = String.raw`  // Approving runs the plan and cannot be
   var approveDialog = document.getElementById("approve-dialog");
 
   function askApprove() {
-    if (saved || approved || closed) return;
+    if (saved || approved || closed || parked || asking) return;
     if (confirmNoDraft()) return;
     if (!approveDialog || !window.bfApprove) { approve(); return; }
     window.bfApprove.open();
@@ -61,7 +61,7 @@ ${WEB_CONFIRM_JS}
   document.addEventListener("mouseup", function (event) {
     rememberSelection(event.target, {
       planEl: planEl,
-      settled: function () { return saved || approved || closed; },
+      settled: function () { return saved || approved || closed || parked || asking; },
       selectionIn: selectionIn,
       setPending: function (quote) { pendingQuote = quote; },
     });
@@ -125,7 +125,7 @@ ${WEB_CONFIRM_JS}
    * round's refinement, and the comments the reader typed on the way are settled first.
    */
   function askRefine() {
-    if (saved || approved || closed) return;
+    if (saved || approved || closed || parked || asking) return;
     if (confirmNoDraft()) return;
     var dialog = document.getElementById("refine-dialog");
     var field = document.getElementById("refine-text");

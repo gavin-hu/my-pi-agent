@@ -211,6 +211,8 @@ export interface BrowserReviewOptions {
 	signal?: AbortSignal;
 	/** Whether this turn is answered from outside the terminal: no tab is opened for one. */
 	remote?: boolean;
+	/** The chat's language, so the page's own words are the session's. */
+	language?: InteractionLanguage;
 	/** Called once the server is listening and the browser was opened. */
 	onOpened?: (session: PlanReviewSession, published?: PublishedRevision) => void;
 	/** Called once when the page is up but no tab opened, with the launcher's reason and the URL. */
@@ -243,6 +245,7 @@ export async function runBrowserReview(
 			...(options.baselineText === undefined ? {} : { baselineText: options.baselineText }),
 			signal: options.signal,
 			...(options.remote === undefined ? {} : { remote: options.remote }),
+			...(options.language === undefined ? {} : { language: options.language }),
 			...(options.onOpenFailure === undefined ? {} : { onOpenFailure: options.onOpenFailure }),
 		});
 	} catch (error) {
@@ -350,6 +353,7 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 			...(baselineText === undefined ? {} : { baselineText }),
 			signal,
 			remote: isRemoteTurn(ctx),
+			language: dialogLanguage(ctx),
 			onOpened: (session, published) =>
 				ctx.ui.notify(
 					published === undefined
