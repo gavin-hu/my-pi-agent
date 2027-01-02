@@ -15,6 +15,7 @@ import {
 	currentBranch,
 	hasCommits,
 	insideRepository,
+	probeLocalRepository,
 	repoRoot,
 	revParse,
 	type RepoHint,
@@ -42,12 +43,9 @@ export interface GitReaderOptions {
 export type GitStatusOptions = GitReaderOptions;
 export type GitDiffOptions = GitReaderOptions;
 
-/** Whether `root` is inside a repository this reader may query. */
-function repoGuard(run: RunGit, root: string, options: GitReaderOptions): () => Promise<boolean> {
-	return async () => {
-		if (options.repo?.fromGit === false || !insideRepository(root)) return false;
-		return (await repoRoot(run, root)) !== undefined;
-	};
+/** Whether the caller opts out or `root` has no repository marker at all. */
+function excluded(root: string, options: GitReaderOptions): boolean {
+	return options.repo?.fromGit === false || !insideRepository(root);
 }
 
 /** The one runner factory both read-only providers and both backends use. */
@@ -75,10 +73,16 @@ export function createGitStatus(
 
 /** The status provider over a runner that does not depend on the Pi host. */
 export function createGitStatusFrom(runGit: RunGit, root: string, options: GitStatusOptions = {}): GitStatusProvider {
-	const present = repoGuard(runGit, root, options);
-
 	async function read(): Promise<GitStatus | undefined> {
-		if (!(await present())) return undefined;
+		if (excluded(root, options)) return undefined;
+		// A plain checkout's branch and head are in its files; only an unusual layout asks git.
+		const local = probeLocalRepository(root);
+		if (local.kind === "none") return undefined;
+		if (local.kind === "repo") {
+			if (local.branch !== undefined) return { branch: local.branch, head: undefined };
+			if (local.head !== undefined) return { branch: undefined, head: local.head.slice(0, 7) };
+		}
+		if ((await repoRoot(runGit, root)) === undefined) return undefined;
 		const branch = await currentBranch(runGit, root);
 		const head = branch ? undefined : (await revParse(runGit, root, "HEAD"))?.slice(0, 7);
 		if (!branch && !head) return undefined;
@@ -119,20 +123,24 @@ export function createGitDiff(
 
 /** The diff provider over a runner that does not depend on the Pi host. */
 export function createGitDiffFrom(run: RunGit, root: string, options: GitDiffOptions = {}): GitDiffProvider {
-	const present = repoGuard(run, root, options);
-
 	async function read(): Promise<RepoState | undefined> {
-		if (!(await present())) return undefined;
+		if (excluded(root, options)) return undefined;
+		const local = probeLocalRepository(root);
+		if (local.kind === "none") return undefined;
+		if (local.kind === "unknown" && (await repoRoot(run, root)) === undefined) return undefined;
 		// A browse read must not refresh the user's index or leave a lock behind.
 		const status = await run(["--no-optional-locks", "status", "--porcelain=v1", "-z", "--untracked-files=all"], {
 			cwd: root,
 		});
 		if (status.code !== 0) return undefined;
-		return { files: parseStatusZ(status.stdout), hasCommits: await hasCommits(run, root) };
+		const committed = local.kind === "repo" ? true : local.kind === "unborn" ? false : await hasCommits(run, root);
+		return { files: parseStatusZ(status.stdout), hasCommits: committed };
 	}
 
 	/** The cached repository state, or `undefined` outside a repository. */
 	const state = createTtlMemo(() => read().catch(() => undefined), memoOptions(options));
+	/** One cached change list per requested mode, over the same window as the state it reads. */
+	const lists = new Map<DiffMode, () => Promise<Awaited<ReturnType<GitDiffProvider["list"]>>>>();
 
 	/**
 	 * The comparison a request is really taken in, one ladder and no second idea about a fresh
@@ -145,26 +153,35 @@ export function createGitDiffFrom(run: RunGit, root: string, options: GitDiffOpt
 		return current.files.some((file) => inMode(file, "staged")) ? "staged" : "worktree";
 	};
 
+	async function readList(mode: DiffMode) {
+		const current = await state();
+		if (!current) return undefined;
+		const taken = effectiveMode(mode, current);
+		const args = diffArgs(taken);
+		const stat = await run(["diff", "--no-color", "--stat", ...args, "--"], { cwd: root });
+		const output = stat.code === 0 ? stat.stdout : "";
+		const trimmed = output.trimEnd();
+		const summary = trimmed.slice(trimmed.lastIndexOf("\n") + 1);
+		return {
+			mode: taken,
+			// The paths are the ones the mode *asked for* names, not the comparison's: `head` is
+			// every changed path, and a marker must not vanish from an untracked file the reader
+			// can still change before the first commit.
+			files: current.files.filter((file) => inMode(file, mode)),
+			stat: output.trim(),
+			insertions: summaryCount(summary, INSERTIONS),
+			deletions: summaryCount(summary, DELETIONS),
+		};
+	}
+
 	return {
-		async list(mode) {
-			const current = await state();
-			if (!current) return undefined;
-			const taken = effectiveMode(mode, current);
-			const args = diffArgs(taken);
-			const stat = await run(["diff", "--no-color", "--stat", ...args, "--"], { cwd: root });
-			const output = stat.code === 0 ? stat.stdout : "";
-			const trimmed = output.trimEnd();
-			const summary = trimmed.slice(trimmed.lastIndexOf("\n") + 1);
-			return {
-				mode: taken,
-				// The paths are the ones the mode *asked for* names, not the comparison's: `head` is
-				// every changed path, and a marker must not vanish from an untracked file the reader
-				// can still change before the first commit.
-				files: current.files.filter((file) => inMode(file, mode)),
-				stat: output.trim(),
-				insertions: summaryCount(summary, INSERTIONS),
-				deletions: summaryCount(summary, DELETIONS),
-			};
+		list(mode) {
+			let memo = lists.get(mode);
+			if (memo === undefined) {
+				memo = createTtlMemo(() => readList(mode), memoOptions(options));
+				lists.set(mode, memo);
+			}
+			return memo();
 		},
 	};
 }

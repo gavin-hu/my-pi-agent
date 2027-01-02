@@ -4,7 +4,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -13,6 +13,7 @@ import { createReviewReaderFrom, NOT_A_REPOSITORY } from "./read.ts";
 import { createGitDiff, createGitStatus } from "./repo.ts";
 
 type Pi = Pick<ExtensionAPI, "exec">;
+const SHA = "1".repeat(40);
 
 function fakePi(root: string): { pi: Pi; calls: string[][] } {
 	const calls: string[][] = [];
@@ -128,5 +129,34 @@ describe("codebase git readers and the repository seam", () => {
 		});
 		expect(await reader.baseRef()).toEqual({ kind: "failed", message: NOT_A_REPOSITORY });
 		expect(calls).toBe(0);
+	});
+
+	test("a plain checkout answers its branch from its files with no git call", async () => {
+		writeFileSync(join(repo, ".git", "HEAD"), "ref: refs/heads/main\n");
+		mkdirSync(join(repo, ".git", "refs", "heads"), { recursive: true });
+		writeFileSync(join(repo, ".git", "refs", "heads", "main"), `${SHA}\n`);
+		const { pi, calls } = fakePi(repo);
+		expect(await createGitStatus(pi, repo)()).toEqual({ branch: "main", head: undefined });
+		expect(calls).toHaveLength(0);
+	});
+
+	test("a plain checkout's diff list skips the repository and commit probes and reuses its window", async () => {
+		writeFileSync(join(repo, ".git", "HEAD"), "ref: refs/heads/main\n");
+		mkdirSync(join(repo, ".git", "refs", "heads"), { recursive: true });
+		writeFileSync(join(repo, ".git", "refs", "heads", "main"), `${SHA}\n`);
+		const { pi, calls } = fakePi(repo);
+		let now = 0;
+		const diff = createGitDiff(pi, repo, { ttlMs: 2000, now: () => now });
+		expect(await diff.list("head")).toEqual({ mode: "head", files: [], stat: "", insertions: 0, deletions: 0 });
+		expect(calls.some((args) => args.includes("rev-parse"))).toBe(false);
+		expect(calls.some((args) => args.includes("--no-optional-locks"))).toBe(true);
+		expect(calls.some((args) => args.includes("diff") && args.includes("--stat"))).toBe(true);
+		const afterFirst = calls.length;
+		now = 1000;
+		expect(await diff.list("head")).toEqual({ mode: "head", files: [], stat: "", insertions: 0, deletions: 0 });
+		expect(calls).toHaveLength(afterFirst);
+		now = 2001;
+		await diff.list("head");
+		expect(calls.length).toBeGreaterThan(afterFirst);
 	});
 });

@@ -114,7 +114,7 @@ export interface ReviewReaderOptions {
 	maxFileBytes?: number;
 	/** Per-call git timeout in ms; default 4 000. */
 	timeoutMs?: number;
-	/** Per-call read width; default 6. */
+	/** Per-call read width; default 12. */
 	width?: number;
 }
 

@@ -17,7 +17,7 @@
 import { createHash } from "node:crypto";
 import { lstat, open } from "node:fs/promises";
 import { join } from "node:path";
-import type { RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
+import { probeLocalRepository, revParseMany, type RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import type { ReviewScope } from "./scope.ts";
 import { parseStatusZ } from "./status.ts";
 
@@ -87,10 +87,42 @@ async function statTuple(path: string): Promise<string | undefined> {
 
 /** Build the state probe a reader holds for one checkout. */
 export function createReviewState(run: RunGit, root: string): ReviewStateProbe {
+	/** Resolve named refs, reading HEAD from the checkout's files and batching the common case. */
+	async function resolveRevs(repo: string, refs: readonly string[]): Promise<Map<string, string | undefined>> {
+		const resolved = new Map<string, string | undefined>();
+		const local = probeLocalRepository(repo);
+		const pending: string[] = [];
+		for (const ref of refs) {
+			if (ref === "HEAD" && (local.kind === "repo" || local.kind === "unborn")) {
+				resolved.set(ref, local.kind === "repo" ? local.head : undefined);
+				continue;
+			}
+			pending.push(ref);
+		}
+		const safe = pending.every((ref) => !ref.startsWith("-"));
+		if (safe && pending.length > 1) {
+			const answers = await revParseMany(run, repo, pending);
+			if (answers.length === pending.length) {
+				pending.forEach((ref, index) => resolved.set(ref, answers[index]));
+				return resolved;
+			}
+		}
+		for (const ref of pending) {
+			const answer = await run(["rev-parse", "--verify", "--quiet", ref], { cwd: repo });
+			resolved.set(ref, answer.code === 0 ? answer.stdout.trim() : undefined);
+		}
+		return resolved;
+	}
+
 	return {
 		async refs() {
 			const listed = await run(["for-each-ref", "--format=%(refname) %(objectname)"], { cwd: root });
 			if (listed.code !== 0) return undefined;
+			const local = probeLocalRepository(root);
+			if (local.kind === "repo" || local.kind === "unborn") {
+				// The ref list covers refs/; the checkout's files cover HEAD and the origin/HEAD target.
+				return digest([listed.stdout, local.defaultBranch ?? "", local.branch ?? "", local.head ?? ""]);
+			}
 			// `symbolic-ref` exits non-zero for a missing or detached ref, which is an answer
 			// (absent) rather than a failure to fingerprint.
 			const originHead = await run(["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"], { cwd: root });
@@ -110,16 +142,24 @@ export function createReviewState(run: RunGit, root: string): ReviewStateProbe {
 			const revs = new Set<string>(["HEAD"]);
 			if (comparison.from.kind === "rev") revs.add(comparison.from.ref);
 			if (comparison.to.kind === "rev") revs.add(comparison.to.ref);
+			const resolved = await resolveRevs(repo, [...revs]);
 			for (const ref of revs) {
-				const answer = await run(["rev-parse", "--verify", "--quiet", ref], { cwd: repo });
-				parts.push(`rev:${ref}=${answer.code === 0 ? answer.stdout.trim() : "missing"}`);
+				parts.push(`rev:${ref}=${resolved.get(ref) ?? "missing"}`);
 			}
 			// A comparison that is not commit-to-commit reads through the index.
 			const commitToCommit = comparison.from.kind === "rev" && comparison.to.kind === "rev";
 			if (!commitToCommit) {
-				const path = await run(["rev-parse", "--path-format=absolute", "--git-path", "index"], { cwd: repo });
-				if (path.code !== 0) return undefined;
-				const index = await indexDigest(path.stdout.trim());
+				const local = probeLocalRepository(repo);
+				let path =
+					process.env.GIT_INDEX_FILE !== undefined || (local.kind !== "repo" && local.kind !== "unborn")
+						? undefined
+						: join(local.gitDir, "index");
+				if (path === undefined) {
+					const answer = await run(["rev-parse", "--path-format=absolute", "--git-path", "index"], { cwd: repo });
+					if (answer.code !== 0) return undefined;
+					path = answer.stdout.trim();
+				}
+				const index = await indexDigest(path);
 				if (index === undefined) return undefined;
 				parts.push(`index:${index}`);
 			}
