@@ -34,7 +34,6 @@ async function harness() {
 				retired.push(token);
 			},
 		},
-		reroot: () => undefined,
 		close: async () => undefined,
 	});
 	const holder: PageHolder = {

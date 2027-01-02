@@ -16,7 +16,7 @@
  */
 
 import { realpathSync } from "node:fs";
-import type { PageOptions, PageOutcome, PageReaders, ReviewPart } from "./page/types.ts";
+import type { PageOptions, PageOutcome, ReviewPart } from "./page/types.ts";
 import {
 	eventHeaders,
 	jsonError,
@@ -66,7 +66,7 @@ function href(view: View, rest = ""): string {
 export async function openPage(options: PageOptions): Promise<PageOutcome> {
 	if (options.config === undefined) throw new Error("a page needs its config, or the holder must fill it");
 	const { config } = options;
-	let current: { root: string } & PageReaders = {
+	const current: { root: string; git: PageOptions["git"]; diff: PageOptions["diff"] } = {
 		root: realpathSync.native(options.root),
 		git: options.git,
 		diff: options.diff,
@@ -144,8 +144,6 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 	const tree: BrowseRoute =
 		options.handler ??
 		((method: string, url: string, headers: Record<string, string | string[] | undefined>) =>
-			// One request reads one root: a reroot landing mid-request must not mix the old path with
-			// the new index or the other way around, so the context is snapshotted when the request starts.
 			handleRequest({ ...context }, method, url, headers));
 	const events = (request: LoopbackRequest): LoopbackReply => {
 		// A HEAD asks for the head alone — the same allowance the pages' other routes make — and a
@@ -214,27 +212,18 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 					firstMs: options.firstGraceMs ?? PAGE_FIRST_MS,
 					onIdle: () => options.onAbandoned?.(),
 				};
-	let mounted: MountOutcome;
-	if (options.mountHandle !== undefined) {
-		const replaced = options.mountHandle.replaceHandler(counted, idle === undefined ? undefined : { idle });
-		mounted = replaced
-			? { kind: "mounted", mount: options.mountHandle }
-			: { kind: "refused", reason: "the code page is no longer mounted" };
-	} else if (options.mount === undefined) {
-		return { kind: "refused", reason: "the code page has nowhere to mount" };
-	} else {
-		mounted = await options.mount({
-			session: options.session,
-			scope,
-			...(scope === "workspace" ? { workspace: current.root } : {}),
-			cwd: options.cwd ?? current.root,
-			prefix: CODEBASE.prefix,
-			handler: counted,
-			maxBodyBytes: MAX_BODY_BYTES,
-			...(idle === undefined ? {} : { idle }),
-			...(options.schedule === undefined ? {} : { timer: options.schedule }),
-		});
-	}
+	if (options.mount === undefined) return { kind: "refused", reason: "the code page has nowhere to mount" };
+	const mounted: MountOutcome = await options.mount({
+		session: options.session,
+		scope,
+		...(scope === "workspace" ? { workspace: current.root } : {}),
+		cwd: options.cwd ?? current.root,
+		prefix: CODEBASE.prefix,
+		handler: counted,
+		maxBodyBytes: MAX_BODY_BYTES,
+		...(idle === undefined ? {} : { idle }),
+		...(options.schedule === undefined ? {} : { timer: options.schedule }),
+	});
 	if (mounted.kind === "refused") return { kind: "refused", reason: mounted.reason };
 	const origin = mounted.mount.origin;
 	/** End the prefix this page holds, once: the one close both views and the session share. */
@@ -254,7 +243,6 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 			base: CODEBASE.prefix,
 			port: mounted.mount.port,
 			origin,
-			mount: mounted.mount,
 			get root() {
 				return current.root;
 			},
@@ -293,13 +281,6 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 			},
 			get diff() {
 				return current.diff;
-			},
-			reroot(next, readers = {}) {
-				const resolved = realpathSync.native(next);
-				current = { root: resolved, git: readers.git, diff: readers.diff };
-				context.root = resolved;
-				context.index = createFileIndex(resolved, config.maxIndexEntries);
-				streams.broadcast(JSON.stringify({ root: resolved }), { event: "moved" });
 			},
 			close: closeAll,
 		},

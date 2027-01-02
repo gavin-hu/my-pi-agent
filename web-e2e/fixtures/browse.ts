@@ -1,6 +1,6 @@
 /**
  * The shipped browse page over one worker-persistent `/code` mount: a reusable worker tree root,
- * a mutable review seam, and per-test config/diff moved through `reroot`.
+ * a worker review page, and a per-test browse page opened over the case's root.
  *
  * The e2e package owns its fixture surface: files are written under the worker's tree root by the
  * case, `openPage` serves the shipped browse and review routes over the worker's socket, and every
@@ -26,6 +26,7 @@ import {
 import { changeRevision } from "@gavin-hu/pi-bytefly-code/extensions/codebase/transport/browse/rev.ts";
 import type { ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { VIEWPORT } from "../playwright.config.ts";
+import { createMountSource } from "./serve.ts";
 import { pushFrame } from "./stream.ts";
 import { expect, harness } from "./test.ts";
 
@@ -144,17 +145,27 @@ export interface BrowseOptions {
 	diff?: GitDiffProvider;
 }
 
-/** Serve the browse page over `root`, moving the worker mount's tree and readers per test. */
+/** Serve a browse page rooted at `root` on its own loopback mount for this test. */
 export async function mountBrowse(root: string, options: BrowseOptions = {}): Promise<BrowseServer> {
 	const slot = await codeSlot();
 	slot.active?.cancelGrace?.();
 	slot.active = undefined;
-	Object.assign(slot.config, options.config ?? { ...DEFAULT_CONFIG, live: false });
-	slot.page.reroot(root, {
+	const config: ServeConfig = { ...(options.config ?? { ...DEFAULT_CONFIG, live: false }) };
+	const host = createMountSource();
+	const outcome = await openPage({
+		root,
+		config,
+		mount: host.mount,
+		session: "web-e2e-browse",
 		...(options.diff === undefined ? {} : { diff: options.diff }),
 	});
+	if (outcome.kind !== "served") {
+		await host.close();
+		throw new Error(outcome.reason);
+	}
+	const page = outcome.page;
 	slot.live = undefined;
-	if (slot.config.live && options.diff !== undefined) {
+	if (config.live && options.diff !== undefined) {
 		const list = await options.diff.list("head").catch(() => undefined);
 		if (list !== undefined) {
 			const index = changeIndexOf(list);
@@ -173,16 +184,16 @@ export async function mountBrowse(root: string, options: BrowseOptions = {}): Pr
 			};
 		}
 	}
-	const origin = slot.page.origin;
-	const base = slot.page.base;
-	const url = slot.page.url;
+	const origin = page.origin;
+	const base = page.base;
+	const url = page.url;
 	let closed = false;
 	const close = async () => {
 		if (closed) return;
 		closed = true;
 		slot.live = undefined;
-		slot.page.reroot(slot.root, {});
-		Object.assign(slot.config, { ...DEFAULT_CONFIG, live: false });
+		await page.close();
+		await host.close();
 	};
 	return { url, origin, base, close };
 }

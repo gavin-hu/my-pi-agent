@@ -191,7 +191,7 @@ export async function mountReviewPage(
 	meta?: { repo?: string; root?: string },
 ): Promise<ReviewPageFixture> {
 	const slot = await codeSlot();
-	const tree = resetCodeRoot();
+	resetCodeRoot();
 	Object.assign(slot.config, { ...DEFAULT_CONFIG, live: false });
 	let fingerprint = "rev-1";
 	let shape = options;
@@ -261,7 +261,6 @@ export async function mountReviewPage(
 		},
 	};
 	slot.active = active;
-	slot.page.reroot(tree);
 	const url = `${slot.page.origin}${presetHref("branch")}`;
 	let closed = false;
 	const close = async () => {

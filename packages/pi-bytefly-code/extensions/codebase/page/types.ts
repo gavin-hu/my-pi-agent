@@ -9,7 +9,7 @@
 
 import type { ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import type { ServeResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
-import type { HttpMount, MountSource } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
+import type { MountSource } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import type { ReviewComment, ReviewPageState, ReviewStore } from "../comment/types.ts";
 import type { ServeConfig } from "../config/browse.ts";
 import type { ReviewReader, SnapshotOutcome } from "../diff/model.ts";
@@ -96,13 +96,6 @@ export interface Page extends PageReaders {
 	readonly root: string;
 	/** The diff, when this page serves one. */
 	review?: PageReview;
-	/** The live mount handle, when the page has one; lets a workspace entry rebuild over it. */
-	mount?: HttpMount;
-	/**
-	 * Serve `root` from the same address instead, and tell every open page: the tree reloads onto
-	 * it, and the diff's next read follows. Throws when `root` cannot be resolved.
-	 */
-	reroot(root: string, readers?: PageReaders): void;
 	/** Release every prefix this page holds; idempotent. */
 	close(): Promise<void>;
 }
@@ -117,8 +110,6 @@ export interface PageOptions {
 	cwd?: string;
 	/** Where a fresh page asks for its prefix. */
 	mount?: MountSource;
-	/** An existing mount to replace the handler on instead of asking for a new prefix. */
-	mountHandle?: HttpMount;
 	/** The Pi session asking, so the prefixes land on this session's socket. */
 	session: string;
 	/** Whether the page survives session replacement (`workspace`) or ends with it (`session`). */

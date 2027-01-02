@@ -5,29 +5,75 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
 import type { Page, PageOutcome, PageReaders } from "../page/types.ts";
+import { codeWorkspacePages, workspaceRoot } from "../page/workspace.ts";
 import { browseDoor } from "./browse.ts";
 
 type SessionStart = (event: unknown, ctx: ExtensionContext) => unknown;
 
-/** The pending readers a case resolves by hand, one queue per root. */
-function deferredReaders() {
-	const waiting = new Map<string, Array<() => void>>();
-	const readers = (root: string): Promise<PageReaders> => {
-		if (!waiting.has(root)) return Promise.resolve({});
-		return new Promise<PageReaders>((resolve) => {
-			const list = waiting.get(root) ?? [];
-			list.push(() => resolve({}));
-			waiting.set(root, list);
-		});
-	};
-	const hold = (root: string): void => {
-		waiting.set(root, []);
-	};
-	const entries = (root: string): Array<() => void> => waiting.get(root) ?? [];
-	return { readers, hold, entries };
+const flush = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+
+function hostFor() {
+	let command: ((args: string, ctx: ExtensionContext) => unknown) | undefined;
+	let sessionStart: SessionStart | undefined;
+	const worktree: Array<(event: unknown) => void> = [];
+	const pi = {
+		registerCommand: (_name: string, spec: { handler: (args: string, ctx: ExtensionContext) => unknown }) => {
+			command = spec.handler;
+		},
+		on: (event: string, handler: unknown) => {
+			if (event === "session_start") sessionStart = handler as SessionStart;
+		},
+		events: {
+			on: (_channel: string, handler: (event: unknown) => void) => {
+				worktree.push(handler);
+				return () => undefined;
+			},
+			emit: () => undefined,
+		},
+		exec: async () => ({ stdout: "", stderr: "", code: 1, killed: false, truncated: false }),
+	} as unknown as ExtensionAPI;
+	return { pi, worktree, run: () => command, start: () => sessionStart };
 }
 
-const flush = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+function ctxOf(cwd: string, id: string, notify: string[] = []) {
+	const ctx = {
+		cwd,
+		sessionManager: { getSessionId: () => id },
+		ui: { notify: (line: string) => notify.push(line) },
+	} as unknown as ExtensionContext;
+	return { ctx, notices: notify };
+}
+
+function pageFactory() {
+	const roots = new Map<string, string>();
+	let port = 1;
+	const closes: string[] = [];
+	return {
+		roots,
+		closes,
+		createServer: async (options: { root: string }): Promise<PageOutcome> => {
+			const id = (port += 1);
+			const page: Page = {
+				base: "/code",
+				port: id,
+				origin: `http://127.0.0.1:${id}`,
+				get root() {
+					return options.root;
+				},
+				url: `http://127.0.0.1:${id}/code/browse`,
+				close: async () => {
+					closes.push(options.root);
+				},
+			};
+			roots.set(options.root, page.root);
+			return { kind: "served", page };
+		},
+	};
+}
+
+async function waitFor(until: () => boolean): Promise<void> {
+	for (let turn = 0; turn < 100 && !until(); turn += 1) await flush();
+}
 
 describe("the browse door following a worktree", () => {
 	let dirs: string[] = [];
@@ -36,165 +82,113 @@ describe("the browse door following a worktree", () => {
 	beforeEach(() => {
 		savedRoot = process.env[ENV_ROOT];
 		delete process.env[ENV_ROOT];
-		dirs = [0, 1, 2].map(() => realpathSync.native(mkdtempSync(join(tmpdir(), "pi-browse-follow-"))));
+		dirs = [0, 1, 2, 3].map(() => realpathSync.native(mkdtempSync(join(tmpdir(), "pi-browse-follow-"))));
+		codeWorkspacePages().clear();
 	});
 
 	afterEach(() => {
 		if (savedRoot === undefined) delete process.env[ENV_ROOT];
 		else process.env[ENV_ROOT] = savedRoot;
+		codeWorkspacePages().clear();
 		for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
 	});
 
-	test("a stale re-root cannot overwrite a newer root", async () => {
-		let command: ((args: string, ctx: ExtensionContext) => unknown) | undefined;
-		let sessionStart: SessionStart | undefined;
-		const worktree: Array<(event: unknown) => void> = [];
-		const pi = {
-			registerCommand: (_name: string, spec: { handler: (args: string, ctx: ExtensionContext) => unknown }) => {
-				command = spec.handler;
-			},
-			on: (event: string, handler: unknown) => {
-				if (event === "session_start") sessionStart = handler as SessionStart;
-			},
-			events: {
-				on: (_channel: string, handler: (event: unknown) => void) => {
-					worktree.push(handler);
-					return () => undefined;
-				},
-			},
-			exec: async () => ({ stdout: "", stderr: "", code: 1, killed: false, truncated: false }),
-		} as unknown as ExtensionAPI;
-		const { readers, hold, entries } = deferredReaders();
-		hold(dirs[1] ?? "");
-		hold(dirs[2] ?? "");
-		const readRoots: string[] = [];
-		const reroots: string[] = [];
+	test("a worktree follow opens the next root without touching the old root page", async () => {
+		const host = hostFor();
+		const { ctx, notices } = ctxOf(dirs[0] ?? "", "s1");
 		const opened: string[] = [];
-		const notify: string[] = [];
-		const ctx = {
-			cwd: dirs[0] ?? "",
-			sessionManager: { getSessionId: () => "s1" },
-			ui: { notify: (line: string) => notify.push(line) },
-		};
-		browseDoor(pi, {
-			readers: (root) => {
-				readRoots.push(root);
-				return readers(root);
-			},
+		const factory = pageFactory();
+		browseDoor(host.pi, {
+			readers: async (root) => ({}) as PageReaders,
 			open: (url) => opened.push(url),
-			createServer: async (options): Promise<PageOutcome> => {
-				let root = options.root;
-				const page: Page = {
-					base: "/code",
-					port: 1,
-					origin: "http://127.0.0.1:1",
-					get root() {
-						return root;
-					},
-					url: "http://127.0.0.1:1/code/browse",
-					reroot(next) {
-						root = next;
-						reroots.push(next);
-					},
-					close: async () => undefined,
-				};
-				return { kind: "served", page };
-			},
+			createServer: factory.createServer,
 		});
-
-		await sessionStart?.(undefined, ctx as unknown as ExtensionContext);
+		await host.start()?.(undefined, ctx);
+		const command = host.run();
 		if (command === undefined) throw new Error("browse registered no command");
-		await command("", ctx as unknown as ExtensionContext);
+		await command("", ctx);
 		expect(opened).toHaveLength(1);
-		expect(worktree).toHaveLength(1);
+		const oldKey = workspaceRoot(dirs[0] ?? "");
+		expect(codeWorkspacePages().get(oldKey)?.runtime?.value.root).toBe(oldKey);
 
 		ctx.cwd = dirs[1] ?? "";
-		for (const listener of worktree) listener({ active: true, path: dirs[1] });
+		host.worktree[0]?.({ active: true, path: dirs[1] });
 		ctx.cwd = dirs[2] ?? "";
-		for (const listener of worktree) listener({ active: true, path: dirs[2] });
-		for (let turn = 0; turn < 100; turn += 1) {
-			if (entries(dirs[1] ?? "").length > 0 && entries(dirs[2] ?? "").length > 0) break;
-			await flush();
-		}
-		expect(readRoots).toEqual(dirs);
-		expect(entries(dirs[1] ?? "")).toHaveLength(1);
-		expect(entries(dirs[2] ?? "")).toHaveLength(1);
-
-		// The newer follow lands first; the older one must then lose its turn.
-		entries(dirs[2] ?? "")[0]?.();
-		for (let turn = 0; turn < 100 && !reroots.includes(dirs[2] ?? ""); turn += 1) await flush();
-		expect(reroots).toEqual([dirs[2]]);
-		entries(dirs[1] ?? "")[0]?.();
-		for (let turn = 0; turn < 10; turn += 1) await flush();
-		expect(reroots).toEqual([dirs[2]]);
-		expect(notify.some((line) => line.includes(`followed to ${dirs[2]}`))).toBe(true);
-		expect(notify.some((line) => line.includes(`followed to ${dirs[1]}`))).toBe(false);
+		host.worktree[0]?.({ active: true, path: dirs[2] });
+		const nextKey = workspaceRoot(dirs[2] ?? "");
+		await waitFor(() => codeWorkspacePages().get(nextKey)?.runtime !== undefined);
+		const staleKey = workspaceRoot(dirs[1] ?? "");
+		expect(codeWorkspacePages().get(staleKey)).toBeUndefined();
+		expect(codeWorkspacePages().get(oldKey)?.runtime?.value.root).toBe(oldKey);
+		expect(codeWorkspacePages().get(nextKey)?.runtime?.value.root).toBe(nextKey);
+		expect(notices.some((line) => line.includes(`followed to ${nextKey}`))).toBe(true);
+		expect(notices.some((line) => line.includes(`followed to ${staleKey}`))).toBe(false);
+		expect(opened).toHaveLength(1);
 	});
 
 	test("a later session context drives follow and notifications", async () => {
-		let command: ((args: string, ctx: ExtensionContext) => unknown) | undefined;
-		let sessionStart: SessionStart | undefined;
-		let worktree: ((event: unknown) => void) | undefined;
-		const pi = {
-			registerCommand: (_name: string, spec: { handler: (args: string, ctx: ExtensionContext) => unknown }) => {
-				command = spec.handler;
-			},
-			on: (event: string, handler: unknown) => {
-				if (event === "session_start") sessionStart = handler as SessionStart;
-			},
-			events: {
-				on: (_channel: string, handler: (event: unknown) => void) => {
-					worktree = handler;
-					return () => undefined;
-				},
-			},
-			exec: async () => ({ stdout: "", stderr: "", code: 1, killed: false, truncated: false }),
-		} as unknown as ExtensionAPI;
+		const host = hostFor();
 		const oldNotify: string[] = [];
 		const newNotify: string[] = [];
-		const ctx = (cwd: string, notify: string[]) =>
-			({
-				cwd,
-				sessionManager: { getSessionId: () => "s1" },
-				ui: { notify: (line: string) => notify.push(line) },
-			}) as unknown as ExtensionContext;
-		const first = ctx(dirs[0] ?? "", oldNotify);
-		const second = ctx(dirs[1] ?? "", newNotify);
-		let root = dirs[0] ?? "";
-		const reroots: string[] = [];
+		const first = ctxOf(dirs[0] ?? "", "s1", oldNotify);
+		const second = ctxOf(dirs[1] ?? "", "s2", newNotify);
 		const opened: string[] = [];
-		browseDoor(pi, {
+		const factory = pageFactory();
+		browseDoor(host.pi, {
 			readers: async () => ({}),
 			open: (url) => opened.push(url),
-			createServer: async (): Promise<PageOutcome> => ({
-				kind: "served",
-				page: {
-					base: "/code",
-					port: 1,
-					origin: "http://127.0.0.1:1",
-					get root() {
-						return root;
-					},
-					url: "http://127.0.0.1:1/code/browse",
-					reroot(next) {
-						root = next;
-						reroots.push(next);
-					},
-					close: async () => undefined,
-				},
-			}),
+			createServer: factory.createServer,
 		});
-
-		await sessionStart?.(undefined, first);
+		await host.start()?.(undefined, first.ctx);
+		const command = host.run();
 		if (command === undefined) throw new Error("browse registered no command");
-		await command("", first);
+		await command("", first.ctx);
 		expect(opened).toHaveLength(1);
-		await sessionStart?.(undefined, second);
-		worktree?.({ active: true, path: dirs[1] });
-		for (let turn = 0; turn < 100 && !reroots.includes(dirs[1] ?? ""); turn += 1) await flush();
-
-		expect(reroots).toEqual([dirs[1]]);
-		expect(newNotify.some((line) => line.includes(`followed to ${dirs[1]}`))).toBe(true);
+		await host.start()?.(undefined, second.ctx);
+		second.ctx.cwd = dirs[2] ?? "";
+		host.worktree.at(-1)?.({ active: true, path: dirs[2] });
+		const nextKey = workspaceRoot(dirs[2] ?? "");
+		await waitFor(() => codeWorkspacePages().get(nextKey)?.runtime !== undefined);
+		expect(newNotify.some((line) => line.includes(`followed to ${nextKey}`))).toBe(true);
 		expect(oldNotify.some((line) => line.includes("followed to"))).toBe(false);
+	});
+
+	test("session A following its worktree leaves session B's root page untouched", async () => {
+		const hostA = hostFor();
+		const hostB = hostFor();
+		const a = ctxOf(dirs[0] ?? "", "sA");
+		const b = ctxOf(dirs[1] ?? "", "sB");
+		const factory = pageFactory();
+		browseDoor(hostA.pi, {
+			readers: async () => ({}),
+			open: () => undefined,
+			createServer: factory.createServer,
+		});
+		browseDoor(hostB.pi, {
+			readers: async () => ({}),
+			open: () => undefined,
+			createServer: factory.createServer,
+		});
+		await hostA.start()?.(undefined, a.ctx);
+		const commandA = hostA.run();
+		if (commandA === undefined) throw new Error("browse registered no command");
+		await commandA("", a.ctx);
+
+		await hostB.start()?.(undefined, b.ctx);
+		const commandB = hostB.run();
+		if (commandB === undefined) throw new Error("browse registered no command");
+		await commandB("", b.ctx);
+		const keyB = workspaceRoot(dirs[1] ?? "");
+		const pageB = codeWorkspacePages().get(keyB)?.runtime?.value.page;
+
+		a.ctx.cwd = dirs[2] ?? "";
+		hostA.worktree[0]?.({ active: true, path: dirs[2] });
+		const keyA = workspaceRoot(dirs[2] ?? "");
+		await waitFor(() => codeWorkspacePages().get(keyA)?.runtime !== undefined);
+		expect(codeWorkspacePages().get(keyA)?.runtime?.value.root).toBe(keyA);
+		expect(codeWorkspacePages().get(keyB)?.runtime?.value.page).toBe(pageB);
+		expect(codeWorkspacePages().get(workspaceRoot(dirs[0] ?? ""))?.runtime?.value.root).toBe(
+			workspaceRoot(dirs[0] ?? ""),
+		);
 	});
 });
