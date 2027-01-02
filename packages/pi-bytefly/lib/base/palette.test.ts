@@ -427,6 +427,58 @@ describe("the palettes this pack ships", () => {
 		}
 	});
 
+	test("keeps bytefly-cool's syntax inks readable on every plane and apart from keyword and string", () => {
+		const problems: string[] = [];
+		for (const theme of shipped.filter((entry) => entry.stem === "bytefly-cool")) {
+			const terminalRoles = ["syntaxKeyword", "syntaxFunction", "syntaxType", "syntaxString", "syntaxNumber", "syntaxComment"];
+			const terminalInks = terminalRoles.map((token) => {
+				const resolved = resolve(theme.document, theme.document.colors[token] ?? "");
+				return [token, typeof resolved === "string" ? resolved : undefined] as const;
+			});
+			for (const [token, colour] of terminalInks) {
+				if (colour === undefined || !isHex(colour)) {
+					problems.push(`${theme.stem} terminal ${token}: resolves to no measurable hex ink`);
+					continue;
+				}
+				for (const plane of ["canvas", "canvasSubtle", "canvasRaised"]) {
+					const got = ratio(colour, theme.vars[plane] as string);
+					if (got < AA) problems.push(`${theme.stem} terminal ${token} on ${plane} is ${got.toFixed(2)}:1, under ${AA}:1`);
+				}
+			}
+			const terminalByRole = Object.fromEntries(terminalInks);
+			const fnInk = terminalByRole["syntaxFunction"];
+			const keywordInk = terminalByRole["syntaxKeyword"];
+			if (typeof fnInk === "string" && typeof keywordInk === "string" && distance(fnInk, keywordInk) < 8) {
+				problems.push(`${theme.stem} terminal: syntaxFunction reads as syntaxKeyword`);
+			}
+			for (const appearance of ["dark", "light"]) {
+				const prefix = `web-${appearance}-`;
+				const names = ["comment", "keyword", "string", "number", "tag", "attr", "prop"];
+				const inks = names.map((name) => [name, theme.vars[`${prefix}tok-${name}`] as string] as const);
+				for (const [name, colour] of inks) {
+					for (const plane of ["canvas", "surface", "raised"]) {
+						const got = ratio(colour, theme.vars[`${prefix}${plane}`] as string);
+						if (got < AA)
+							problems.push(
+								`${theme.stem} web ${appearance} tok-${name} on ${plane} is ${got.toFixed(2)}:1, under ${AA}:1`,
+							);
+					}
+				}
+				const byName = Object.fromEntries(inks);
+				for (const [left, right] of [
+					["tag", "string"],
+					["attr", "keyword"],
+					["prop", "keyword"],
+				] as const) {
+					if (distance(byName[left] ?? "", byName[right] ?? "") < 8) {
+						problems.push(`${theme.stem} web ${appearance}: tok-${left} reads as tok-${right}`);
+					}
+				}
+			}
+		}
+		expect(problems, "a syntax ink is too faint or collapses into its neighbour").toEqual([]);
+	});
+
 	test("keeps the reasoning scale five real steps on every canvas", () => {
 		const problems = palettes.flatMap(thinkingProblems);
 		expect(problems, "a shipped palette's reasoning scale collapses or leaves its floor").toEqual([]);
