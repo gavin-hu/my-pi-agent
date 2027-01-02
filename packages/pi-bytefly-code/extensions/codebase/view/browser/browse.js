@@ -213,7 +213,9 @@ __PALETTE__
 
 	// The crossing to the diff opens the line the reader is on: the link is the server's and the
 	// selection is the browser's, so the two are joined here rather than left for a page that cannot
-	// see a cursor. A line the diff does not draw falls back to the file's first row there (#1640).
+	// see a cursor. The stored reference outlives the selection because opening the file menu
+	// collapses it, and the copy and the crossing read the same reference. A line the diff does not
+	// draw falls back to the file's first row there (#1640).
 	function syncDiffLink() {
 		var link = document.getElementById("view-diff");
 		if (!link) return;
@@ -222,9 +224,7 @@ __PALETTE__
 			base = link.getAttribute("href") || "";
 			link.setAttribute("data-href", base);
 		}
-		var selection = window.getSelection && window.getSelection();
-		var live = selection && !selection.isCollapsed && selection.rangeCount > 0;
-		var at = live && reference ? reference.start : 0;
+		var at = reference ? reference.start : 0;
 		try {
 			var url = new URL(base, location.href);
 			if (at > 0) url.searchParams.set("line", String(at));

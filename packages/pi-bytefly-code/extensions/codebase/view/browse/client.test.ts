@@ -105,6 +105,13 @@ describe("browser script", () => {
 		expect(CLIENT_JS).toContain("menuTrigger.focus()");
 	});
 
+	test("keeps the last code reference on the diff crossing after the menu collapses the selection", () => {
+		// Opening the file menu collapses the browser selection, so a crossing gated on the live
+		// selection dropped the line; it reads the reference the copy action already stores.
+		expect(CLIENT_JS).toContain("var at = reference ? reference.start : 0;");
+		expect(CLIENT_JS).not.toContain("live && reference");
+	});
+
 	test("leaves the shortcut sheet's Esc to the shared dialog runtime", () => {
 		// The kit's capture listener closes the sheet; a second copy in the page
 		// keymap is the drift this shared runtime exists to prevent.
