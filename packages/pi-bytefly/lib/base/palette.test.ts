@@ -479,6 +479,23 @@ describe("the palettes this pack ships", () => {
 		expect(problems, "a syntax ink is too faint or collapses into its neighbour").toEqual([]);
 	});
 
+	test("keeps bytefly-cool's status inks clear of AA on raised and warn-soft", () => {
+		const problems: string[] = [];
+		for (const palette of palettes.filter((entry) => entry.page.startsWith("bytefly-cool"))) {
+			for (const role of ["success", "danger"] as const) {
+				const onRaised = ratio(palette.ink[role], palette.planes.raised);
+				if (onRaised < AA)
+					problems.push(`${palette.page}: ${role} on raised is ${onRaised.toFixed(2)}:1, under ${AA}:1`);
+				if (palette.soft.warn !== undefined) {
+					const onWarn = ratio(palette.ink[role], palette.soft.warn);
+					if (onWarn < AA)
+						problems.push(`${palette.page}: ${role} on warn-soft is ${onWarn.toFixed(2)}:1, under ${AA}:1`);
+				}
+			}
+		}
+		expect(problems, "a cool status ink has no headroom on a raised or warning paper").toEqual([]);
+	});
+
 	test("keeps the reasoning scale five real steps on every canvas", () => {
 		const problems = palettes.flatMap(thinkingProblems);
 		expect(problems, "a shipped palette's reasoning scale collapses or leaves its floor").toEqual([]);
