@@ -17,14 +17,19 @@ import {
 	type WorkspacePageValue,
 	type WorkspacePages,
 } from "@gavin-hu/pi-bytefly/lib/host/workspace-pages.ts";
+import type { HttpMount } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import type { Page, PageEnd } from "./types.ts";
 
 /** One running tree page, as a replacement session reaches it. */
 export interface SharedCodePage extends WorkspacePageValue {
 	/** Canonical workspace root; the key this entry is filed under. */
 	root: string;
+	/** The directory the page's config was read from, kept for a handler rebuild. */
+	cwd: string;
 	url: string;
 	page: Page;
+	/** The live mount handle, when the page has one; lets a reload replace its handler. */
+	mount?: HttpMount;
 	/** Close the page through the holder that created it. */
 	close: () => Promise<void>;
 }

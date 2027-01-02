@@ -46,15 +46,14 @@ export interface FileBrowserDeps {
 }
 
 interface RunningServer {
-	server: Page;
 	/** The config the page was opened with; a re-root keeps it. */
 	config: ServeConfig;
 	/** The checkout the session worked in when the page started, realpathed. */
 	base: string;
 	/** Drops the worktree listener; the subscription lives as long as the page. */
 	off: () => void;
-	/** The shared entry this session watches. */
-	entry: CodeWorkspacePage;
+	/** The workspace key this session watches; the current implementation is read through it. */
+	key: string;
 	/** Drops this session's cleanup from the shared entry. */
 	sessionOff?: () => void;
 }
@@ -80,6 +79,11 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 	let liveCtx: ExtensionContext | undefined;
 
 	const shared = codeWorkspacePages();
+	const pageOf = (current: RunningServer): Page | undefined => shared.get(current.key)?.value.page;
+	const createPage = (options: PageOptions): Promise<PageOutcome> =>
+		deps.createServer !== undefined
+			? deps.createServer(options)
+			: import("../page.ts").then((module) => module.openPage(options));
 
 	const stop = async (): Promise<boolean> => {
 		const current = running;
@@ -87,13 +91,8 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 		running = undefined;
 		current.off();
 		current.sessionOff?.();
-		const entry =
-			shared.get(current.entry.key) === current.entry ? current.entry : shared.get(workspaceRoot(current.server.root));
-		if (entry === undefined) {
-			await current.server.close();
-			return true;
-		}
-		await shared.finish(entry, "stop");
+		const entry = shared.get(current.key);
+		if (entry !== undefined) await shared.finish(entry, "stop");
 		return true;
 	};
 
@@ -196,29 +195,31 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 
 	/** The asynchronous half of a follow: resolve the root the page should serve now. */
 	const reRoot = async (current: RunningServer, nextBase: string): Promise<void> => {
+		const page = pageOf(current);
+		if (page === undefined) return;
 		const generation = ++followGeneration;
-		const inside = isInside(current.base, current.server.root);
-		const rel = inside ? posixPath(relative(current.base, current.server.root)) : "";
+		const inside = isInside(current.base, page.root);
+		const rel = inside ? posixPath(relative(current.base, page.root)) : "";
 		let nextRoot = nextBase;
 		if (rel !== "") {
 			const candidate = join(nextBase, ...rel.split("/"));
 			const info = await stat(candidate).catch(() => undefined);
 			if (info?.isDirectory()) nextRoot = candidate;
 		}
-		const latest = (): boolean => generation === followGeneration && running === current;
+		const latest = (): boolean => generation === followGeneration && running === current && pageOf(current) === page;
 		if (!latest()) return;
 		try {
 			const readers = await readersFor(nextRoot);
 			if (!latest()) return;
-			current.server.reroot(nextRoot, readers);
+			page.reroot(nextRoot, readers);
 		} catch (error) {
 			if (latest()) liveCtx?.ui.notify(`browse: ${error instanceof Error ? error.message : String(error)}`, "error");
 			return;
 		}
 		current.base = nextBase;
-		const address = doorAddress(current.server);
+		const address = doorAddress(page);
 		if (!latest()) return;
-		liveCtx?.ui.notify(`browse: followed to ${current.server.root} at ${address}`, "info");
+		liveCtx?.ui.notify(`browse: followed to ${page.root} at ${address}`, "info");
 	};
 
 	/** Watch a shared entry from this session, clearing only this session's local handle. */
@@ -242,17 +243,11 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 	/** Open the page's server; the server, git, HTTP, and browser modules live here. */
 	const openServer = async (base: string, resolved: ResolvedPage, ctx: ExtensionContext): Promise<void> => {
 		const { root, file, config, autoOpen } = resolved;
-		const create =
-			deps.createServer ??
-			(async (options: PageOptions): Promise<PageOutcome> => {
-				const { openPage } = await import("../page.ts");
-				return openPage(options);
-			});
 		const { requestMount } = await import("@gavin-hu/pi-bytefly/lib/surface/http/mount.ts");
 		const { WORKTREE_CHANGED } = await import("@gavin-hu/pi-bytefly/lib/host/events.ts");
 		let registered: CodeWorkspacePage | undefined;
 		try {
-			const outcome = await create({
+			const outcome = await createPage({
 				root,
 				cwd: ctx.cwd,
 				config,
@@ -273,8 +268,10 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 			const rootKey = workspaceRoot(server.root);
 			const value: SharedCodePage = {
 				root: rootKey,
+				cwd: base,
 				url: doorAddress(server),
 				page: server,
+				...(server.mount === undefined ? {} : { mount: server.mount }),
 				close: async () => {
 					await server.close();
 				},
@@ -288,11 +285,10 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 			}
 			registered = entry;
 			const adopted: RunningServer = {
-				server,
 				config,
 				base,
 				off: WORKTREE_CHANGED.on(pi, () => follow()),
-				entry,
+				key: entry.key,
 			};
 			running = adopted;
 			adopted.sessionOff = watchEntry(entry, adopted, ctx);
@@ -312,8 +308,8 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 		ctx: ExtensionContext,
 	): Promise<void> => {
 		const page = entry.value.page;
-		if (running?.server === page) {
-			const url = pageUrlOf(page, resolved.file);
+		if (running?.key === entry.key) {
+			const url = pageUrlOf(pageOf(running) ?? page, resolved.file);
 			ctx.ui.notify(`browse: ${url} (already running)`, "info");
 			await openPage(url, resolved.autoOpen, ctx);
 			return;
@@ -321,11 +317,10 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 		if (running !== undefined) await stop();
 		const { WORKTREE_CHANGED } = await import("@gavin-hu/pi-bytefly/lib/host/events.ts");
 		const adopted: RunningServer = {
-			server: page,
 			config: resolved.config,
 			base,
 			off: WORKTREE_CHANGED.on(pi, () => follow()),
-			entry,
+			key: entry.key,
 		};
 		running = adopted;
 		adopted.sessionOff = watchEntry(entry, adopted, ctx);
@@ -334,11 +329,56 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 		await openPage(url, resolved.autoOpen, ctx);
 	};
 
+	/** Rebuild every shared tree page with this module's code over its existing mount. */
+	const refreshShared = async (): Promise<void> => {
+		const entries = shared.list();
+		if (entries.length === 0) return;
+		const { loadConfig } = await import("../config/browse.ts");
+		for (const entry of entries) {
+			const previous = entry.value;
+			if (previous.mount === undefined) continue;
+			let nextEntry: CodeWorkspacePage | undefined;
+			const currentRoot = previous.page.root;
+			try {
+				const outcome = await createPage({
+					root: currentRoot,
+					cwd: previous.cwd,
+					config: loadConfig(previous.cwd),
+					scope: "workspace",
+					mountHandle: previous.mount,
+					session: sessionId,
+					...(await readersFor(currentRoot)),
+					onAbandoned: () => {
+						const live = nextEntry;
+						if (live !== undefined) void shared.finish(live, "abandoned");
+					},
+				});
+				if (outcome.kind === "refused") continue;
+				const page = outcome.page;
+				const value: SharedCodePage = {
+					root: previous.root,
+					cwd: previous.cwd,
+					url: doorAddress(page),
+					page,
+					mount: previous.mount,
+					close: async () => {
+						await page.close();
+					},
+				};
+				nextEntry = shared.replace(entry, value);
+				if (nextEntry === undefined) await page.close();
+			} catch {
+				// A page the new module cannot rebuild keeps serving its old handler; the next
+				// session can try again rather than taking an unrelated page down.
+			}
+		}
+	};
+
 	const start = async (args: string, ctx: ExtensionContext): Promise<void> => {
 		liveCtx = ctx;
 		const target = args.trim();
 		if (target === "status") {
-			const serving = running?.server ?? sharedFor(baseOf(ctx))?.value.page;
+			const serving = (running === undefined ? undefined : pageOf(running)) ?? sharedFor(baseOf(ctx))?.value.page;
 			ctx.ui.notify(
 				serving !== undefined ? `browse: ${serving.root} at ${doorAddress(serving)}` : "browse: not running",
 				"info",
@@ -366,7 +406,7 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 
 		// Both sides are canonical already — `baseOf` realpaths the session's root and
 		// `browseTarget` the target — so a served page is the same folder as this one.
-		const served = running?.server;
+		const served = running === undefined ? undefined : pageOf(running);
 		if (served !== undefined && served.root === root) {
 			const url = pageUrlOf(served, file);
 			ctx.ui.notify(`browse: ${url} (already running)`, "info");
@@ -395,6 +435,7 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 	pi.on("session_start", async (_event, ctx) => {
 		liveCtx = ctx;
 		sessionId = ctx.sessionManager.getSessionId();
+		await refreshShared();
 	});
 
 	pi.on("session_shutdown", (event) => {

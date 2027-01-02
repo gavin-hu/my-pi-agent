@@ -43,6 +43,9 @@ import { createPageHandler, type BrowseRoute } from "./transport/router.ts";
 /** How long the page may be gone before it ends: long enough to parse a view switch and its module. */
 export const PAGE_GRACE_MS = 10_000;
 
+/** How long a page may stand with no tab ever attached before its grace ends it. */
+export const PAGE_FIRST_MS = 120_000;
+
 /** Largest request body the page accepts: the diff's writes are the only ones. */
 const MAX_BODY_BYTES = 256 * 1024;
 
@@ -199,26 +202,38 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 	});
 
 	const scope = options.scope ?? "session";
-	const mounted: MountOutcome = await options.mount({
-		session: options.session,
-		scope,
-		...(scope === "workspace" ? { workspace: current.root } : {}),
-		cwd: options.cwd ?? current.root,
-		prefix: CODEBASE.prefix,
-		handler: counted,
-		maxBodyBytes: MAX_BODY_BYTES,
-		// The mount owns the page's lifetime: streams and in-flight requests both count as a
-		// reader, and a view switch has the navigation grace to parse and attach its own.
-		...(options.onAbandoned === undefined
-			? {}
+	// The mount owns the page's lifetime: streams and in-flight requests both count as a
+	// reader, and a view switch has the navigation grace to parse and attach its own. A page
+	// opened with no browser ever attaching gets the first grace too, so it cannot sit bound.
+	const idle =
+		options.onAbandoned === undefined
+			? undefined
 			: {
-					idle: {
-						ms: options.dropGraceMs ?? PAGE_GRACE_MS,
-						onIdle: () => options.onAbandoned?.(),
-					},
-				}),
-		...(options.schedule === undefined ? {} : { timer: options.schedule }),
-	});
+					ms: options.dropGraceMs ?? PAGE_GRACE_MS,
+					firstMs: options.firstGraceMs ?? PAGE_FIRST_MS,
+					onIdle: () => options.onAbandoned?.(),
+				};
+	let mounted: MountOutcome;
+	if (options.mountHandle !== undefined) {
+		const replaced = options.mountHandle.replaceHandler(counted, idle === undefined ? undefined : { idle });
+		mounted = replaced
+			? { kind: "mounted", mount: options.mountHandle }
+			: { kind: "refused", reason: "the code page is no longer mounted" };
+	} else if (options.mount === undefined) {
+		return { kind: "refused", reason: "the code page has nowhere to mount" };
+	} else {
+		mounted = await options.mount({
+			session: options.session,
+			scope,
+			...(scope === "workspace" ? { workspace: current.root } : {}),
+			cwd: options.cwd ?? current.root,
+			prefix: CODEBASE.prefix,
+			handler: counted,
+			maxBodyBytes: MAX_BODY_BYTES,
+			...(idle === undefined ? {} : { idle }),
+			...(options.schedule === undefined ? {} : { timer: options.schedule }),
+		});
+	}
 	if (mounted.kind === "refused") return { kind: "refused", reason: mounted.reason };
 	const origin = mounted.mount.origin;
 	/** End the prefix this page holds, once: the one close both views and the session share. */
@@ -238,6 +253,7 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 			base: CODEBASE.prefix,
 			port: mounted.mount.port,
 			origin,
+			mount: mounted.mount,
 			get root() {
 				return current.root;
 			},

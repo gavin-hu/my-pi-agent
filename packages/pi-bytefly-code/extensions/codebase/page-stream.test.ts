@@ -292,13 +292,13 @@ describe("the page's stream", () => {
 
 		// The navigation that switches views: the diff's stream detaches and the tree's holds.
 		diff.detach();
-		expect(clock.armed).toEqual([]);
+		expect(clock.armed).toEqual([120_000]);
 		clock.fire();
 		expect(abandoned).toEqual([]);
 
 		// The tree leaving is the page leaving, and only then does the grace arm.
 		tree.detach();
-		expect(clock.armed).toEqual([10_000]);
+		expect(clock.armed).toEqual([120_000, 10_000]);
 	});
 
 	test("answers a stream the tab can attach to, and a detached tab stops being written to", async () => {
@@ -383,6 +383,15 @@ describe("the page's stream", () => {
 		expect(tree.tab.frames).toEqual([]);
 	});
 
+	test("a page nobody opens is abandoned when its first grace fires", async () => {
+		const clock = timer();
+		const abandoned: number[] = [];
+		await harness({ schedule: clock.arm, onAbandoned: () => abandoned.push(1) });
+		expect(clock.armed).toEqual([120_000]);
+		clock.fire();
+		expect(abandoned).toEqual([1]);
+	});
+
 	test("the last tab leaving arms the grace, and firing it ends the review", async () => {
 		const clock = timer();
 		const abandoned: number[] = [];
@@ -390,7 +399,7 @@ describe("the page's stream", () => {
 		const opened = await page.attach();
 		opened.detach();
 
-		expect(clock.armed).toEqual([10_000]);
+		expect(clock.armed).toEqual([120_000, 10_000]);
 		expect(abandoned).toEqual([]);
 		clock.fire();
 		expect(abandoned).toEqual([1]);
@@ -405,7 +414,7 @@ describe("the page's stream", () => {
 		// A reload: the page attaches again before the grace runs out, and the drop stands down.
 		await page.attach();
 
-		expect(clock.cancel).toBe(1);
+		expect(clock.cancel).toBe(2);
 		clock.fire();
 		expect(abandoned).toEqual([]);
 	});
@@ -421,7 +430,7 @@ describe("the page's stream", () => {
 		expect(opened.tab.closed).toEqual(["data: closed\n\n"]);
 		// One close gives back the one prefix the page holds.
 		expect(page.mount.releases()).toBe(1);
-		// A page already closing settles, so clearing its streams arms no grace and ends no review.
-		expect(clock.armed).toEqual([]);
+		// The mount's first grace was stood down by the attach; closing arms no new grace.
+		expect(clock.armed).toEqual([120_000]);
 	});
 });
