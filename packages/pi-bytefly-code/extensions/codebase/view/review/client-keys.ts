@@ -213,6 +213,28 @@ export function followMode(deps: Pick<KeysDeps, "doc" | "win" | "cursor" | "curr
 	}
 }
 
+/** The comparison disclosure, when it is standing open. */
+function openCompareMenu(deps: Pick<KeysDeps, "doc" | "byId">): ReviewNode | null {
+	const menu = deps.byId(deps.doc, "rv-compare");
+	return menu !== null && menu.getAttribute("open") !== null ? menu : null;
+}
+
+/**
+ * Dismiss the comparison disclosure, and hand focus back to its trigger when a key or a choice
+ * closed it. The disclosure opens natively, so its three ways out are the page's to wire — the
+ * browse file menu beside it already has the same three.
+ */
+export function closeCompareMenu(deps: Pick<KeysDeps, "doc" | "byId">, refocus: boolean): boolean {
+	const menu = openCompareMenu(deps);
+	if (!menu) return false;
+	menu.removeAttribute("open");
+	if (refocus) {
+		const trigger = menu.querySelector("summary");
+		if (trigger) trigger.focus();
+	}
+	return true;
+}
+
 export function keydown(deps: KeysDeps, event: ReviewEvent): void {
 	const route = deps.keyRoute(event, {
 		typing: (target) => !!(target && deps.typing(target as { tagName?: string; isContentEditable?: boolean })),
@@ -230,6 +252,7 @@ export function keydown(deps: KeysDeps, event: ReviewEvent): void {
 		// closes, restores the opener and stops propagation, so this handler never sees that layer.
 		deps.peelEscape(
 			[
+				() => closeCompareMenu(deps, true),
 				() => {
 					// The composer Escape closes is the one the focus is in: with one per line, closing them all
 					// would take text the reviewer was not done writing. The textarea itself stops the event, so
@@ -428,6 +451,16 @@ export function wireKeys(deps: KeysDeps): void {
 	});
 	deps.doc.addEventListener("click", function (event) {
 		const target = event.target;
+		const menu = openCompareMenu(deps);
+		if (menu) {
+			const inside = target !== undefined && target !== null && menu.contains(target);
+			const summary = target && target.closest ? target.closest("summary") : null;
+			const list = target && target.closest ? target.closest(".bf-menu__list") : null;
+			// A click on the summary is the disclosure's own toggle; one inside the list closes it
+			// after the choice, and one anywhere else closes it without moving focus.
+			if (!inside) closeCompareMenu(deps, false);
+			else if (list && !summary) closeCompareMenu(deps, true);
+		}
 		const gutter = target && target.closest ? target.closest(".browse-diff-no") : null;
 		if (gutter) {
 			gutterClick(deps, event);
@@ -455,6 +488,8 @@ export const REVIEW_KEYS_JS = [
 	reviewedClick,
 	railClick,
 	followMode,
+	openCompareMenu,
+	closeCompareMenu,
 	keydown,
 	wireKeys,
 ]
