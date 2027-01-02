@@ -165,6 +165,7 @@ export function browseDoor(pi: ExtensionAPI, deps: FileBrowserDeps = {}): void {
 			root: descriptor.root,
 			cwd: descriptor.cwd,
 			config: loadConfig(descriptor.cwd),
+			theme: () => pi.getSettings().theme,
 			scope: "workspace",
 			mount: (spec) => requestMount(pi, spec),
 			session,

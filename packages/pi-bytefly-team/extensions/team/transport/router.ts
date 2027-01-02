@@ -26,7 +26,7 @@ import {
 import type { BoardWire } from "../card/view.ts";
 import { PING_PATH, SNAPSHOT_PATH } from "../card/page-pointer.ts";
 import { PAGE_CSS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/paths.ts";
-import { themeScript } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
+import { themeScriptFor } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/paths.ts";
 import { kitModuleSource } from "@gavin-hu/pi-bytefly/lib/surface/page/kit.ts";
 import { PAGE_VIEWS, type PageView } from "../view/page.ts";
@@ -49,6 +49,8 @@ const GONE = "that message is gone";
 
 /** Everything the router needs from the running page. */
 export interface BoardRouterContext {
+	/** The session's live Pi theme setting, read for each `/theme.js` request. */
+	theme?: () => string | undefined;
 	/** Whether a token is this page's. */
 	read: (given: string | null) => boolean;
 	/** The names this server answers to. */
@@ -81,7 +83,7 @@ export async function handleBoardRequest(
 	if (!parsed) return jsonError(400, "Malformed request URL.");
 	const { pathname, search } = parsed;
 
-	if (pathname === THEME_JS_PATH) return scriptResponse(themeScript());
+	if (pathname === THEME_JS_PATH) return scriptResponse(themeScriptFor(ctx.theme));
 	if (pathname === "/app.js") return scriptResponse(ctx.script);
 	const kit = kitModuleSource(BOARD_KIT_ROUTES, pathname);
 	if (kit !== undefined) return scriptResponse(kit);

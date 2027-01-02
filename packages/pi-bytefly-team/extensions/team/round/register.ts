@@ -136,6 +136,7 @@ export function registerRound(
 			// contract, and every module kept out of the registration graph is one a start does not pay for.
 			mount: (spec) =>
 				import("@gavin-hu/pi-bytefly/lib/surface/http/mount.ts").then((module) => module.requestMount(pi, spec)),
+			theme: () => pi.getSettings().theme,
 			session: () => sessionId,
 		});
 	const outside = (ctx: ExtensionContext): Promise<string | undefined> => outsideGit(pi, ctx);

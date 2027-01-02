@@ -77,6 +77,8 @@ export interface BoardPageDeps {
 	launch?: Launch;
 	/** Where the prefix comes from: the workspace server, or a suite's own. */
 	mount: MountSource;
+	/** The session's live Pi theme setting, read for each `/theme.js` request. */
+	theme?: () => string | undefined;
 	/** The Pi session that opens the page; its workspace page outlives it. */
 	session: () => string;
 	interval?: RepeatTimer;

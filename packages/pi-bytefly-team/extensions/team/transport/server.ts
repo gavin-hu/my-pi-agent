@@ -62,6 +62,8 @@ const MAX_BODY_BYTES = 64 * 1_024;
 export interface BoardServerOptions {
 	/** Where the prefix comes from: the workspace server, or a suite's own. */
 	mount?: MountSource;
+	/** The session's live Pi theme setting, read for each `/theme.js` request. */
+	theme?: () => string | undefined;
 	/** The Pi session asking, so the opening session owns the workspace mount. */
 	session: string;
 	/** The repository board directory this page serves, as its workspace lifetime. */
@@ -186,6 +188,7 @@ export async function createBoardServer(options: BoardServerOptions): Promise<Bo
 	};
 
 	const ctx: BoardRouterContext = {
+		...(options.theme === undefined ? {} : { theme: options.theme }),
 		read: (given) => tokenMatches(token, given ?? ""),
 		hosts: () => LOOPBACK_HOSTS,
 		page: options.page,

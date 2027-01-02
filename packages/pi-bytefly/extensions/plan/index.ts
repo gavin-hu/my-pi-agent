@@ -153,6 +153,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 			deps.mount ??
 			((spec) =>
 				import("@gavin-hu/pi-bytefly/lib/surface/http/mount.ts").then(({ requestMount }) => requestMount(pi, spec))),
+		theme: () => pi.getSettings().theme,
 		session: () => sessionId,
 	});
 

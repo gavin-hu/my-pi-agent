@@ -32,7 +32,7 @@ import {
 	type ServeResponse,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import { PAGE_CSS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/paths.ts";
-import { themeScript } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
+import { themeScriptFor } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/paths.ts";
 import { coerceNotes } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import { readNote } from "../doc/notes.ts";
@@ -161,7 +161,7 @@ export async function handleReviewRequest(
 	if (!parsed) return jsonError(400, "Malformed request URL.");
 	const { pathname, search } = parsed;
 
-	if (pathname === THEME_JS_PATH) return scriptResponse(themeScript());
+	if (pathname === THEME_JS_PATH) return scriptResponse(themeScriptFor(ctx.theme));
 	if (pathname === CLIENT_JS_PATH) return scriptResponse(REVIEW_CLIENT_JS);
 	if (pathname === PAGE_CSS_PATH) return cssResponse(REVIEW_CSS);
 	// The page's kit, answered beside its script and before the token guard for the same reason:

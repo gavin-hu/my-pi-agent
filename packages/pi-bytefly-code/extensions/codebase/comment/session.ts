@@ -86,6 +86,8 @@ export interface ReviewSessionDeps {
 	now?: () => number;
 	/** The branch-persisted handoff the door owns; absent keeps this session's ledger in memory. */
 	ledger?: ReviewLedger;
+	/** The session's live Pi theme setting, read for each `/theme.js` request. */
+	theme?: () => string | undefined;
 }
 
 /** The page lifecycle for one session. */
@@ -225,6 +227,7 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 				root: current.place().root,
 				cwd: ctx.cwd,
 				session: sessionId,
+				...(deps.theme === undefined ? {} : { theme: deps.theme }),
 				scope: "session",
 				mount: deps.mount ?? ((spec) => requestMount(deps.pi, spec)),
 			});

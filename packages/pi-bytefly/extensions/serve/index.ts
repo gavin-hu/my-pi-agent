@@ -21,7 +21,6 @@ import { processSlot } from "@gavin-hu/pi-bytefly/lib/host/process-state.ts";
 import { GLYPHS, setChip, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { createServeRegistry, createServeState, type ServeState } from "./registry.ts";
-import { withThemeScript } from "./theme.ts";
 
 export default function serve(pi: ExtensionAPI): void {
 	if (!isExtensionEnabled("serve")) return;
@@ -71,12 +70,7 @@ export default function serve(pi: ExtensionAPI): void {
 		onPort: publishChip,
 	});
 
-	HTTP_MOUNT.on(pi, (mount) => {
-		registry.handle({
-			...mount,
-			spec: { ...mount.spec, handler: withThemeScript(mount.spec.handler, () => pi.getSettings().theme) },
-		});
-	});
+	HTTP_MOUNT.on(pi, (mount) => registry.handle(mount));
 
 	pi.on("session_start", async (_event, ctx) => {
 		const id = ctx.sessionManager.getSessionId();

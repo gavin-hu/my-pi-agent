@@ -162,6 +162,8 @@ export interface PlanWebReviewDeps {
 	token?: () => string;
 	/** Where the review's prefix comes from: the session's server, or a suite's own. */
 	mount: MountSource;
+	/** The session's live Pi theme setting, read for each `/theme.js` request. */
+	theme?: () => string | undefined;
 	/** The Pi session asking, so the prefix lands on this session's socket. */
 	session: () => string;
 	/** Override the mount's idle grace; the default leaves a reload time to reconnect. */
@@ -411,6 +413,7 @@ export function createPlanWebReview(store: PlanReviewStore, deps: PlanWebReviewD
 		const port = mount.port;
 
 		const context: ReviewContext = {
+			...(deps.theme === undefined ? {} : { theme: deps.theme }),
 			caller: (value) => tokens.get(value),
 			// Live, not captured: the island reads the same `let`, so a revived round cannot offer what its route refuses.
 			canApprove: () => canApprove,
