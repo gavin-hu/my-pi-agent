@@ -430,7 +430,14 @@ describe("the palettes this pack ships", () => {
 	test("keeps bytefly-cool's syntax inks readable on every plane and apart from keyword and string", () => {
 		const problems: string[] = [];
 		for (const theme of shipped.filter((entry) => entry.stem === "bytefly-cool")) {
-			const terminalRoles = ["syntaxKeyword", "syntaxFunction", "syntaxType", "syntaxString", "syntaxNumber", "syntaxComment"];
+			const terminalRoles = [
+				"syntaxKeyword",
+				"syntaxFunction",
+				"syntaxType",
+				"syntaxString",
+				"syntaxNumber",
+				"syntaxComment",
+			];
 			const terminalInks = terminalRoles.map((token) => {
 				const resolved = resolve(theme.document, theme.document.colors[token] ?? "");
 				return [token, typeof resolved === "string" ? resolved : undefined] as const;
@@ -442,7 +449,8 @@ describe("the palettes this pack ships", () => {
 				}
 				for (const plane of ["canvas", "canvasSubtle", "canvasRaised"]) {
 					const got = ratio(colour, theme.vars[plane] as string);
-					if (got < AA) problems.push(`${theme.stem} terminal ${token} on ${plane} is ${got.toFixed(2)}:1, under ${AA}:1`);
+					if (got < AA)
+						problems.push(`${theme.stem} terminal ${token} on ${plane} is ${got.toFixed(2)}:1, under ${AA}:1`);
 				}
 			}
 			const terminalByRole = Object.fromEntries(terminalInks);

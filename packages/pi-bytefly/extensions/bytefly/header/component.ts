@@ -159,8 +159,7 @@ export class ByteflyHeader implements Component {
 		const signature = Math.floor(lead / 2);
 		const accent = lead - signature;
 		const parts = [paint(theme, HEADER_CONFIG.ruleAccentRole, RULE_GLYPH.repeat(accent))];
-		if (signature > 0)
-			parts.push(paint(theme, HEADER_CONFIG.ruleSignatureRole, RULE_GLYPH.repeat(signature)));
+		if (signature > 0) parts.push(paint(theme, HEADER_CONFIG.ruleSignatureRole, RULE_GLYPH.repeat(signature)));
 		if (fill > 0) parts.push(paint(theme, HEADER_CONFIG.ruleRole, RULE_GLYPH.repeat(fill)));
 		return pad + parts.join("");
 	}
