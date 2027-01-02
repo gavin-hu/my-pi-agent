@@ -119,60 +119,120 @@ function textOf(chunk: string | Buffer | undefined): string {
  * that session's `pi.exec`; this is the same seam over `node:child_process`, with the per-call
  * environment, timeout, abort signal and output cap the read-only providers already pass.
  */
-export function createProcessRunner(runner: ExecRunnerOptions = {}): RunGit {
-	return (args, options) =>
-		new Promise<GitResult>((resolve) => {
-			const timeoutMs = options.timeoutMs ?? runner.timeoutMs;
+/** One normalized call shared by both git backends. */
+interface GitCall {
+	args: string[];
+	cwd: string;
+	timeout?: number;
+	signal?: AbortSignal;
+	maxBuffer?: number;
+	env?: GitEnv;
+}
+
+/** The raw answer a backend produces before the shared result normalization. */
+interface RawGitResult {
+	stdout: string | Buffer | undefined;
+	stderr: string | Buffer | undefined;
+	code: number | string | null | undefined;
+	killed?: boolean;
+	truncated?: boolean;
+}
+
+type GitBackend = (call: GitCall) => Promise<RawGitResult>;
+
+function normalizeCall(args: string[], options: RunGitOptions, runner: ExecRunnerOptions): GitCall {
+	const timeout = options.timeoutMs ?? runner.timeoutMs;
+	return {
+		args,
+		cwd: options.cwd,
+		...(timeout === undefined ? {} : { timeout }),
+		...(options.signal === undefined ? {} : { signal: options.signal }),
+		...(options.maxBuffer === undefined ? {} : { maxBuffer: options.maxBuffer }),
+		...(options.env === undefined ? {} : { env: options.env }),
+	};
+}
+
+function normalizeResult(raw: RawGitResult): GitResult {
+	const truncated = raw.truncated === true || raw.code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER";
+	return {
+		stdout: textOf(raw.stdout),
+		stderr: textOf(raw.stderr),
+		code: typeof raw.code === "number" ? raw.code : 1,
+		killed: raw.killed === true,
+		...(truncated ? { truncated: true } : {}),
+	};
+}
+
+function runGitWith(backend: GitBackend, runner: ExecRunnerOptions): RunGit {
+	return async (args, options) => {
+		const call = normalizeCall(args, options, runner);
+		return normalizeResult(await backend(call));
+	};
+}
+
+/** Run `pi.exec` with the per-call environment overlay; the overlay lives only across the spawn. */
+function execBackend(pi: Pick<ExtensionAPI, "exec">): GitBackend {
+	return async (call) => {
+		const options = {
+			cwd: call.cwd,
+			...(call.timeout === undefined ? {} : { timeout: call.timeout }),
+			...(call.signal === undefined ? {} : { signal: call.signal }),
+			...(call.maxBuffer === undefined ? {} : { maxBuffer: call.maxBuffer }),
+		};
+		const result = await execGit(pi, call.args, options, call.env);
+		return {
+			stdout: result.stdout,
+			stderr: result.stderr,
+			code: result.code,
+			killed: result.killed,
+			...(result.truncated === true ? { truncated: true } : {}),
+		};
+	};
+}
+
+/** Run `node:child_process.execFile`, with the same normalized call and result contract. */
+function processBackend(): GitBackend {
+	return (call) =>
+		new Promise<RawGitResult>((resolve) => {
 			execFile(
 				"git",
-				args,
+				call.args,
 				{
-					cwd: options.cwd,
-					env: options.env === undefined ? process.env : { ...process.env, ...options.env },
+					cwd: call.cwd,
+					env: call.env === undefined ? process.env : { ...process.env, ...call.env },
 					windowsHide: true,
-					...(timeoutMs === undefined ? {} : { timeout: timeoutMs }),
-					...(options.signal === undefined ? {} : { signal: options.signal }),
-					...(options.maxBuffer === undefined ? {} : { maxBuffer: options.maxBuffer }),
+					...(call.timeout === undefined ? {} : { timeout: call.timeout }),
+					...(call.signal === undefined ? {} : { signal: call.signal }),
+					...(call.maxBuffer === undefined ? {} : { maxBuffer: call.maxBuffer }),
 				},
 				(error, stdout, stderr) => {
 					const failure = error as (NodeJS.ErrnoException & { killed?: boolean }) | null;
-					const truncated = failure?.code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER";
-					const code = failure === null ? 0 : typeof failure.code === "number" ? failure.code : 1;
 					resolve({
-						stdout: textOf(stdout),
-						stderr: textOf(stderr),
-						code,
-						...(failure?.killed === true ? { killed: true } : {}),
-						...(truncated ? { truncated: true } : {}),
+						stdout,
+						stderr,
+						code: failure === null ? 0 : failure.code,
+						killed: failure?.killed === true,
+						truncated: failure?.code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER",
 					});
 				},
 			);
 		});
 }
 
+/**
+ * Run git in a child process of its own, with no Pi host involved.
+ *
+ * A workspace page can outlive the Pi session that opened it, so its git reads cannot go through
+ * that session's `pi.exec`; this and {@link createExecRunner} share the call normalization and
+ * result contract, so timeout, abort, environment and truncation cannot drift between backends.
+ */
+export function createProcessRunner(runner: ExecRunnerOptions = {}): RunGit {
+	return runGitWith(processBackend(), runner);
+}
+
 /** Run git through `pi.exec`, mapping `timeoutMs` to Pi's `timeout` option. */
 export function createExecRunner(pi: Pick<ExtensionAPI, "exec">, runner: ExecRunnerOptions = {}): RunGit {
-	return async (args, options) => {
-		const timeoutMs = options.timeoutMs ?? runner.timeoutMs;
-		const result = await execGit(
-			pi,
-			args,
-			{
-				cwd: options.cwd,
-				...(timeoutMs !== undefined ? { timeout: timeoutMs } : {}),
-				...(options.signal === undefined ? {} : { signal: options.signal }),
-				...(options.maxBuffer === undefined ? {} : { maxBuffer: options.maxBuffer }),
-			},
-			options.env,
-		);
-		return {
-			stdout: result.stdout,
-			stderr: result.stderr,
-			code: result.code,
-			killed: result.killed,
-			...(result.truncated ? { truncated: true } : {}),
-		};
-	};
+	return runGitWith(execBackend(pi), runner);
 }
 
 /**
