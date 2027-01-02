@@ -221,15 +221,14 @@ function contrastProblems(palette: Palette): string[] {
 		}
 		if (palette.mdCode !== undefined) say(`mdCode on ${plane}`, palette.mdCode, colour, AA);
 		if (palette.appearance === "dark") say(`signature on ${plane}`, palette.ink.signature, colour, AA);
-		say(`danger on ${plane}`, palette.ink.danger, colour, AA_LARGE);
+		say(`danger on ${plane}`, palette.ink.danger, colour, AA);
 	}
 	say("on-accent on accent", palette.onAccent, palette.ink.accent, AA);
 	if (palette.onSignature !== undefined)
 		say("on-signature on signature", palette.onSignature, palette.ink.signature, AA);
 	say("canvas on success", palette.planes.canvas, palette.ink.success, AA_LARGE);
 	if (palette.soft.success !== undefined) say("success on success-soft", palette.ink.success, palette.soft.success, AA);
-	if (palette.soft.danger !== undefined)
-		say("danger on danger-soft", palette.ink.danger, palette.soft.danger, AA_LARGE);
+	if (palette.soft.danger !== undefined) say("danger on danger-soft", palette.ink.danger, palette.soft.danger, AA);
 	if (palette.soft.search !== undefined) {
 		say("warn on search paper", palette.ink.warn, palette.soft.search, AA);
 		say("text on search paper", palette.ink.text, palette.soft.search, AA);
