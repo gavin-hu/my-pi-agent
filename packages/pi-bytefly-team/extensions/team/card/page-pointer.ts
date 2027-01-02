@@ -217,6 +217,7 @@ export async function settlePointer(
 	note: PagePointer,
 	probe?: ProbeFetch,
 	sleep: PollSleep = abortableSleep,
+	resuming = false,
 ): Promise<PointerOutcome> {
 	let took: PagePointer | undefined;
 	let attempts = 0;
@@ -227,6 +228,12 @@ export async function settlePointer(
 		if (await createPointer(dir, candidate))
 			return took === undefined ? { kind: "written" } : { kind: "written", took };
 		const winner = await readPointer(dir);
+		// A controlled handoff leaves this page's own note behind while its old server closes. The
+		// resumed runtime rewrites that note with the same token and the new port; it is not a
+		// takeover of somebody else's page and must not wait out a probe or announce a dead page.
+		if (resuming && winner !== undefined && winner.token === note.token) {
+			if (await clearPointer(dir, winner.token)) continue;
+		}
 		if (winner === undefined) {
 			// No note at all means a page is between clearing its note and writing the next one.
 			// That is a few microseconds of somebody else's work, not a takeover attempt of this

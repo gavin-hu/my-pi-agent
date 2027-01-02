@@ -9,9 +9,8 @@
  * receives it, and what stops the signal.
  */
 
-import { LOOPBACK_HOSTS, mintToken, tokenMatches } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { LOOPBACK_HOSTS, mintToken, parseRequestUrl, tokenMatches } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import type {
-	HttpMount,
 	LoopbackHandler,
 	MountSource,
 	MountSpec,
@@ -20,7 +19,7 @@ import type { IdleReason } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts"
 import { type ArmTimer, defaultInterval, type RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { createStreams, eventFrame } from "@gavin-hu/pi-bytefly/lib/surface/stream/server.ts";
 import { BOARD_BASE } from "../card/page-pointer.ts";
-import type { BoardWire } from "../card/view.ts";
+import { type BoardWire, withViewerSelf } from "../card/view.ts";
 import type { PageView } from "../view/page.ts";
 import { type BoardRouterContext, handleBoardRequest } from "./router.ts";
 import { defaultWatchDirs, type WatchDirs } from "./watch.ts";
@@ -62,8 +61,6 @@ const MAX_BODY_BYTES = 64 * 1_024;
 export interface BoardServerOptions {
 	/** Where the prefix comes from: the workspace server, or a suite's own. */
 	mount?: MountSource;
-	/** An existing mount to rebuild over instead of binding a new prefix. */
-	mountHandle?: HttpMount;
 	/** The Pi session asking, so the opening session owns the workspace mount. */
 	session: string;
 	/** The repository board directory this page serves, as its workspace lifetime. */
@@ -76,7 +73,7 @@ export interface BoardServerOptions {
 	script: string;
 	css: string;
 	deskScript: string;
-	view: () => Promise<BoardWire>;
+	view: (viewer?: string) => Promise<BoardWire>;
 	/** Called when the page went idle: no tab ever opened, or the last one left. */
 	onIdle?: (reason: IdleReason) => void;
 	/** Grace after the last stream leaves; 0 or absent waits for `close()`. */
@@ -136,8 +133,6 @@ export interface BoardServerOptions {
 
 /** A running page. */
 export interface BoardServer {
-	/** The mount handle this runtime answers on, so a rebuild can replace its handler. */
-	mount: HttpMount;
 	port: number;
 	/** The URL for this page: one address, because there is one thing a page may do. */
 	url: string;
@@ -145,8 +140,6 @@ export interface BoardServer {
 	watchers: () => number;
 	/** The signature of the last frame pushed, so a caller can tell it is live. */
 	pushed: () => string;
-	/** Stop this runtime's timers and streams without releasing the shared mount. */
-	retire: () => void;
 	close: () => Promise<void>;
 }
 
@@ -184,9 +177,9 @@ export async function createBoardServer(options: BoardServerOptions): Promise<Bo
 	 * after the view keeps the other half — a build that threw leaves the old stamp behind, so the
 	 * next tick asks again instead of waiting for the sweep.
 	 */
-	const drawn = async (): Promise<BoardWire> => {
+	const drawn = async (viewer?: string): Promise<BoardWire> => {
 		const mark = stamp === undefined ? undefined : await stamp();
-		const view = await options.view();
+		const view = await options.view(viewer);
 		if (mark !== undefined) lastStamp = mark;
 		return view;
 	};
@@ -198,7 +191,7 @@ export async function createBoardServer(options: BoardServerOptions): Promise<Bo
 		script: options.script,
 		css: options.css,
 		deskScript: options.deskScript,
-		view: options.view,
+		view: (viewer) => options.view(viewer),
 	};
 
 	/**
@@ -222,10 +215,11 @@ export async function createBoardServer(options: BoardServerOptions): Promise<Bo
 				again = false;
 				const view = await drawn();
 				// A frame is a snapshot, so sending one that says nothing new costs the page a
-				// parse and every reader a flicker. The signature is what changes.
+				// parse and every reader a flicker. The base signature decides that; each stream
+				// then receives its own viewer identity without another read.
 				if (view.sig === pushed) continue;
 				pushed = view.sig;
-				streams.broadcast(payload(view));
+				streams.broadcastEach((record) => payload(withViewerSelf(view, record.data?.viewer)));
 			} while (again && streams.size() > 0);
 		} finally {
 			pushing = false;
@@ -255,15 +249,18 @@ export async function createBoardServer(options: BoardServerOptions): Promise<Bo
 	const handler: LoopbackHandler = async (request) => {
 		const result = await handleBoardRequest(ctx, request.method, request.url, request.headers);
 		if (!result.stream) return { result };
+		const viewer = parseRequestUrl(request.url)?.search.get("viewer") ?? undefined;
 		return {
 			result,
 			openSink(sink) {
-				streams.add(sink, { key: BOARD_STREAM });
+				streams.add(sink, {
+					key: BOARD_STREAM,
+					...(viewer === undefined ? {} : { data: { viewer } }),
+				});
 				// A tab that just attached gets the current frame without waiting for a
 				// card to change — otherwise a quiet board looks like a dead page.
-				void drawn()
+				void drawn(viewer)
 					.then((view) => {
-						pushed = view.sig;
 						sink.write(eventFrame(payload(view)));
 					})
 					.catch(report);
@@ -273,18 +270,10 @@ export async function createBoardServer(options: BoardServerOptions): Promise<Bo
 			},
 		};
 	};
-	let mount: HttpMount;
-	if (options.mountHandle !== undefined) {
-		mount = options.mountHandle;
-		if (!mount.replaceHandler(handler, spec.idle === undefined ? undefined : { idle: spec.idle })) {
-			return { kind: "refused", reason: "the board page is no longer mounted" };
-		}
-	} else {
-		if (options.mount === undefined) return { kind: "refused", reason: "the board page has no mount" };
-		const outcome = await options.mount({ ...spec, handler });
-		if (outcome.kind === "refused") return { kind: "refused", reason: outcome.reason };
-		mount = outcome.mount;
-	}
+	if (options.mount === undefined) return { kind: "refused", reason: "the board page has no mount" };
+	const outcome = await options.mount({ ...spec, handler });
+	if (outcome.kind === "refused") return { kind: "refused", reason: outcome.reason };
+	const mount = outcome.mount;
 
 	// The watch is the page's signal and the sweep is its safety net: a pile that could not be
 	// watched keeps today's one-second scan, so the page is never staler than it was.
@@ -315,34 +304,24 @@ export async function createBoardServer(options: BoardServerOptions): Promise<Bo
 		}
 		void moved().catch(report);
 	});
-	let retired = false;
 	let released = false;
-	const retire = (): void => {
-		if (retired) return;
-		retired = true;
-		handle?.stop();
-		stopTicker();
-		// The registry ends and clears in one place, so the teardown has no loop of its own to
-		// get wrong; a replaced runtime does not release the shared mount.
-		streams.end();
-		streams.clear();
-	};
 	const close = async (): Promise<void> => {
 		if (released) return;
 		released = true;
-		retire();
+		handle?.stop();
+		stopTicker();
+		streams.end();
+		streams.clear();
 		await mount.release();
 	};
 
 	return {
 		kind: "served",
 		server: {
-			mount,
 			port: mount.port,
 			url: `${mount.origin}${mount.base}/?token=${token}`,
 			watchers: () => streams.size(),
 			pushed: () => pushed,
-			retire,
 			close,
 		},
 	};

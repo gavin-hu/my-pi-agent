@@ -174,6 +174,11 @@ describe("the live-stream client", () => {
 		expect(booted.stream.url).toBe("/files/events?token=a%20b%26c%3Dd");
 	});
 
+	test("carries extra connection query beside the token", () => {
+		const booted = boot({ token: "t", query: { viewer: "a b&c" } });
+		expect(booted.stream.url).toBe("/files/events?token=t&viewer=a%20b%26c");
+	});
+
 	test("closes its stream when the page goes away", () => {
 		// The server watches for the last reader, so a page that leaves without closing holds a
 		// mount open for the whole of its idle grace — the one teardown the browser cannot do.

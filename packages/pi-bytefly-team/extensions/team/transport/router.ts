@@ -61,8 +61,8 @@ export interface BoardRouterContext {
 	css: string;
 	/** The lazy Mails desk script. */
 	deskScript: string;
-	/** The snapshot the page renders, and the body of the snapshot route. */
-	view: () => Promise<BoardWire>;
+	/** The snapshot the page renders, and the body of the snapshot route, for one viewer. */
+	view: (viewer?: string) => Promise<BoardWire>;
 }
 
 /**
@@ -93,14 +93,15 @@ export async function handleBoardRequest(
 	// The liveness answer, and nothing else: a session deciding whether this page is alive
 	// must not pay for the snapshot, which is a store read and a roster read on the same
 	// event loop the probe is racing.
+	const viewer = search.get("viewer") || undefined;
 	if (pathname === PING_PATH) return jsonResponse(200, { ok: true });
-	if (pathname === SNAPSHOT_PATH) return jsonResponse(200, await ctx.view());
+	if (pathname === SNAPSHOT_PATH) return jsonResponse(200, await ctx.view(viewer));
 	if (pathname === MAIL_PATH) {
 		// The reader: one message the desk lists, with its body whole. A read, so it is a GET, and it can only
 		// answer for the mail this page draws — a message past the list's cap is the count the list prints, not a
 		// row a reader could have pressed.
 		const id = search.get("id");
-		const listed = (await ctx.view()).mail?.items ?? [];
+		const listed = (await ctx.view(viewer)).mail?.items ?? [];
 		const found = id === null ? undefined : listed.find((message) => message.id === id);
 		if (found === undefined) return jsonError(404, GONE);
 		return jsonResponse(200, found);
@@ -108,7 +109,7 @@ export async function handleBoardRequest(
 	if (pathname === "/" || pathname === "/index.html") {
 		let snapshot: BoardWire | undefined;
 		try {
-			snapshot = await ctx.view();
+			snapshot = await ctx.view(viewer);
 		} catch {
 			// The shell still renders and the stream can recover once the board is readable again.
 			snapshot = undefined;

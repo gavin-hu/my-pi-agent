@@ -2,6 +2,7 @@
 	"use strict";
 	var board = window.bfBoard || (window.bfBoard = {});
 	var token = new URLSearchParams(window.location.search).get("token") || "";
+	var viewer = new URLSearchParams(window.location.search).get("viewer") || "";
 	/**
 	 * The width below which the board shows one lane at a time, with the picker.
 	 *
@@ -325,6 +326,7 @@
 		board.liveStream({
 			url: pageBase() + "/events",
 			token: token,
+			query: viewer === "" ? undefined : { viewer: viewer },
 			words: function (state) {
 				badgeView.paint(state);
 			},

@@ -51,7 +51,7 @@ function harness(dir: string, sessionId: string): Harness {
 	const runtime = {
 		store: async () => store,
 		who: async () => ({ id: "member-1", name: "member" }),
-		now: () => Date.now(),
+		now: () => 10,
 		busDir: async () => dir,
 		host: async () => undefined,
 		planDir: async () => join(dir, "plans"),
@@ -60,14 +60,13 @@ function harness(dir: string, sessionId: string): Harness {
 		defer: deferred,
 		mount: async (spec) => {
 			mounts.push(spec);
-			const port = 4800 + mounts.length;
+			const port = 4801;
 			return {
 				kind: "mounted",
 				mount: {
 					base: spec.prefix,
 					origin: `http://127.0.0.1:${port}`,
 					port,
-					replaceHandler: () => true,
 					release: async () => {
 						releases += 1;
 					},
@@ -94,7 +93,7 @@ describe("the board page's workspace lifetime", () => {
 		rmSync(dir, { recursive: true, force: true });
 	});
 
-	test("survives /new and is opened and stopped by the replacement session", async () => {
+	test("a replacement session resumes the descriptor on the same port and token", async () => {
 		const first = harness(dir, "s1");
 		const pageFirst = createBoardPage(first.runtime, first.deps);
 		const started = await pageFirst.start(first.ctx);
@@ -103,25 +102,37 @@ describe("the board page's workspace lifetime", () => {
 		expect(first.mounts[0]?.scope).toBe("workspace");
 		expect(first.mounts[0]?.workspace).toBe(dir);
 		expect(existsSync(join(dir, "page.json"))).toBe(true);
+		const pointer = await readPointer(dir);
 		const url = started.kind === "failed" ? "" : started.url;
+		expect(url).toContain("viewer=member-1");
 
 		await pageFirst.closeAll(first.ctx, "new");
-		expect(first.released()).toBe(0);
+		expect(first.released()).toBe(1);
 		expect(existsSync(join(dir, "page.json"))).toBe(true);
-		expect(boardWorkspacePages().get(dir)).toBeDefined();
+		const suspended = boardWorkspacePages().get(dir);
+		expect(suspended?.runtime).toBeUndefined();
+		expect(suspended?.descriptor.token).toBe(pointer?.token);
 
 		const second = harness(dir, "s2");
 		const pageSecond = createBoardPage(second.runtime, second.deps);
+		await pageSecond.resume(second.ctx);
+		expect(second.mounts).toHaveLength(1);
+		const entry = boardWorkspacePages().get(dir);
+		expect(entry?.runtime?.value.port).toBe(4801);
+		expect(entry?.runtime?.value.token).toBe(pointer?.token);
 		const attached = await pageSecond.start(second.ctx);
 		expect(attached.kind).toBe("attached");
-		if (attached.kind === "attached") expect(attached.url).toBe(url);
-		expect(second.mounts).toHaveLength(0);
+		expect(second.mounts).toHaveLength(1);
 		const status = await pageSecond.status(second.ctx);
-		expect(status.running).toBe(true);
-		expect(status.url).toBe(url);
+		expect(status).toMatchObject({ running: true, port: 4801 });
+		expect(await readPointer(dir)).toMatchObject({ port: 4801, token: pointer?.token });
+
+		if (entry !== undefined) boardWorkspacePages().notify(entry, "after resume", "info");
+		expect(second.notices.some((notice) => notice.line === "after resume")).toBe(true);
+		expect(first.notices.some((notice) => notice.line === "after resume")).toBe(false);
 
 		await expect(pageSecond.stop(second.ctx)).resolves.toBe(true);
-		expect(first.released()).toBe(1);
+		expect(second.released()).toBe(1);
 		expect(existsSync(join(dir, "page.json"))).toBe(false);
 		expect(boardWorkspacePages().get(dir)).toBeUndefined();
 	});
@@ -134,6 +145,7 @@ describe("the board page's workspace lifetime", () => {
 		await page.closeAll(host.ctx, "quit");
 		expect(host.released()).toBe(1);
 		expect(existsSync(join(dir, "page.json"))).toBe(false);
+		expect(boardWorkspacePages().get(dir)).toBeUndefined();
 	});
 
 	test("a replacement session reports a pointer page another process wrote", async () => {
@@ -170,31 +182,33 @@ describe("the board page's workspace lifetime", () => {
 		expect(boardWorkspacePages().get(dir)).toBeUndefined();
 	});
 
-	test("a replacement session refreshes the shared runtime without rebinding", async () => {
+	test("a new module epoch hands off the old runtime and serves with its own", async () => {
 		const first = harness(dir, "s1");
 		const pageFirst = createBoardPage(first.runtime, first.deps);
-		const started = await pageFirst.start(first.ctx);
-		expect(started.kind).toBe("served");
-		const url = started.kind === "failed" ? "" : started.url;
-		await pageFirst.closeAll(first.ctx, "new");
+		await pageFirst.start(first.ctx);
+		const oldRuntime = boardWorkspacePages().get(dir)?.runtime;
+		expect(oldRuntime).toBeDefined();
 
 		const second = harness(dir, "s2");
+		second.deps.mount = async (spec) => {
+			second.mounts.push(spec);
+			return {
+				kind: "mounted",
+				mount: {
+					base: spec.prefix,
+					origin: "http://127.0.0.1:4802",
+					port: 4802,
+					release: async () => undefined,
+				},
+			};
+		};
 		const pageSecond = createBoardPage(second.runtime, second.deps);
-		await pageSecond.refresh(second.ctx);
-		expect(second.mounts).toHaveLength(0);
-		expect(first.released()).toBe(0);
-		const entry = boardWorkspacePages().get(dir);
-		expect(entry).toBeDefined();
-		expect(entry?.value.url).toBe(url);
-		entry?.value.notify?.("after refresh", "info");
-		expect(second.notices.some((notice) => notice.line === "after refresh")).toBe(true);
-		expect(first.notices.some((notice) => notice.line === "after refresh")).toBe(false);
-		const status = await pageSecond.status(second.ctx);
-		expect(status.running).toBe(true);
-		expect(status.url).toBe(url);
-
-		await expect(pageSecond.stop(second.ctx)).resolves.toBe(true);
+		await pageSecond.resume(second.ctx);
 		expect(first.released()).toBe(1);
-		expect(boardWorkspacePages().get(dir)).toBeUndefined();
+		expect(second.mounts).toHaveLength(1);
+		const entry = boardWorkspacePages().get(dir);
+		expect(entry?.runtime?.epoch).not.toBe(oldRuntime?.epoch);
+		expect(entry?.runtime?.value.port).toBe(4802);
+		expect((await pageSecond.status(second.ctx)).running).toBe(true);
 	});
 });
