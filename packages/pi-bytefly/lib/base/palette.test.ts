@@ -1,9 +1,10 @@
 /**
  * The palettes this pack ships, held to the floors a reader leans on: contrast on every plane a
- * palette paints, role separation and colour-vision survival, grounds and syntax that stay apart.
+ * palette paints, role separation and colour-vision survival, grounds and syntax that stay apart,
+ * a light canvas's hairline visible, and a reasoning scale of five real steps.
  *
  * The arithmetic is `./theme.ts`'s own, so the palette and the suite cannot measure in two
- * arithmetics. The three shipped files state both their terminal palette and the web token set per
+ * arithmetics. The shipped files state both their terminal palette and the web token set per
  * canvas; this suite reads every one of them, for every shipped theme.
  */
 
@@ -19,7 +20,7 @@ const SEPARATION = 10;
 const LUMEN_STEP = 1.5;
 const CVD_STEP = 8;
 const PLANE_STEP = 3;
-const GROUND_STEP = 6;
+const GROUND_STEP = 8;
 const SEARCH_STEP = 4;
 const KEYWORD_STEP = 10;
 const NUMBER_STEP = 4;
@@ -28,6 +29,7 @@ type InkRole = "text" | "muted" | "dim" | "accent" | "signature" | "success" | "
 
 interface Palette {
 	readonly page: string;
+	readonly appearance?: "dark" | "light";
 	readonly ink: Readonly<Record<InkRole, string>>;
 	readonly planes: Readonly<{ canvas: string; surface: string; raised: string }>;
 	readonly soft: Readonly<{ success?: string; danger?: string; search?: string }>;
@@ -38,6 +40,10 @@ interface Palette {
 	readonly searchSoft?: string;
 	readonly keyword?: string;
 	readonly number?: string;
+	readonly mdCode?: string;
+	readonly listBullet?: string;
+	readonly thinking?: readonly string[];
+	readonly frame?: Readonly<{ border: string; strong: string }>;
 	readonly hues?: ReadonlyArray<readonly [string, string]>;
 }
 
@@ -111,6 +117,7 @@ function terminalOf(theme: ShippedTheme): Palette {
 	}
 	return {
 		page: `${theme.stem} terminal`,
+		appearance: theme.appearance === "light" ? "light" : "dark",
 		ink,
 		planes: {
 			canvas: need(vars, "canvas"),
@@ -126,6 +133,11 @@ function terminalOf(theme: ShippedTheme): Palette {
 		grounds: { selection: need(vars, "selectionBg"), search: need(vars, "searchBg") },
 		keyword: need(vars, "syntaxKeyword"),
 		number: need(vars, "syntaxNumber"),
+		mdCode: hue("mdCode"),
+		listBullet: hue("mdListBullet"),
+		thinking: ["thinkingLow", "thinkingMedium", "thinkingHigh", "thinkingXhigh", "thinkingMax"]
+			.map((token) => hue(token))
+			.filter((colour): colour is string => colour !== undefined),
 		hues,
 	};
 }
@@ -138,6 +150,7 @@ function webOf(theme: ShippedTheme, appearance: string): Palette | undefined {
 	const token = (name: string): string => need(vars, `${prefix}${name}`);
 	return {
 		page: `${theme.stem} web ${appearance}`,
+		appearance: appearance === "light" ? "light" : "dark",
 		ink: {
 			text: token("text"),
 			muted: token("muted"),
@@ -160,6 +173,9 @@ function webOf(theme: ShippedTheme, appearance: string): Palette | undefined {
 		searchSoft: token("search-soft"),
 		keyword: token("tok-keyword"),
 		number: token("tok-number"),
+		mdCode: token("md-code"),
+		thinking: ["low", "medium", "high", "xhigh", "max"].map((level) => token(`thinking-${level}`)),
+		frame: { border: token("border"), strong: token("border-strong") },
 	};
 }
 
@@ -203,6 +219,7 @@ function contrastProblems(palette: Palette): string[] {
 		for (const role of ["text", "muted", "dim", "accent", "success", "warn"] as const) {
 			say(`${role} on ${plane}`, palette.ink[role], colour, AA);
 		}
+		if (palette.appearance === "dark") say(`signature on ${plane}`, palette.ink.signature, colour, AA);
 		say(`danger on ${plane}`, palette.ink.danger, colour, AA_LARGE);
 	}
 	say("on-accent on accent", palette.onAccent, palette.ink.accent, AA);
@@ -262,6 +279,51 @@ function distinctnessProblems(palette: Palette): string[] {
 			}
 		}
 	}
+	const syntaxPairs: ReadonlyArray<readonly [string, string, string | undefined, string]> = [
+		["mdCode", "accent", palette.mdCode, palette.ink.accent],
+		["listBullet", "accent", palette.listBullet, palette.ink.accent],
+		["number", "warn", palette.number, palette.ink.warn],
+	];
+	for (const [one, other, a, b] of syntaxPairs) {
+		if (a === undefined) continue;
+		if (hueGap(a, b) < SEPARATION && ratio(a, b) < LUMEN_STEP) {
+			problems.push(
+				`${palette.page}: ${one} → ${other} is ${hueGap(a, b).toFixed(1)}° and ${ratio(a, b).toFixed(2)}:1 apart`,
+			);
+		}
+	}
+	return problems;
+}
+
+function frameProblems(palette: Palette): string[] {
+	if (palette.appearance !== "light" || palette.frame === undefined) return [];
+	const problems: string[] = [];
+	const hairline = ratio(palette.frame.border, palette.planes.canvas);
+	if (hairline < 1.6)
+		problems.push(`${palette.page}: light hairline is ${hairline.toFixed(2)}:1 on canvas, under 1.6:1`);
+	const strong = ratio(palette.frame.strong, palette.planes.canvas);
+	if (strong < 2) problems.push(`${palette.page}: light strong rule is ${strong.toFixed(2)}:1 on canvas, under 2:1`);
+	return problems;
+}
+
+function thinkingProblems(palette: Palette): string[] {
+	const problems: string[] = [];
+	const steps = palette.thinking;
+	if (steps === undefined) return [`${palette.page}: states no reasoning scale`];
+	const distinct = new Set(steps);
+	if (distinct.size < steps.length) {
+		problems.push(`${palette.page}: reasoning scale has ${distinct.size} distinct values, not ${steps.length}`);
+	}
+	for (const [index, colour] of steps.entries()) {
+		const got = ratio(colour, palette.planes.canvas);
+		if (got < AA)
+			problems.push(`${palette.page}: thinking step ${index} is ${got.toFixed(2)}:1 on canvas, under ${AA}:1`);
+	}
+	for (let index = 1; index < steps.length; index++) {
+		const apart = distance(steps[index - 1] as string, steps[index] as string);
+		if (apart < 2)
+			problems.push(`${palette.page}: thinking steps ${index - 1} → ${index} are ${apart.toFixed(1)} apart, under 2`);
+	}
 	return problems;
 }
 
@@ -308,6 +370,16 @@ describe("the palettes this pack ships", () => {
 	test("keeps planes, grounds and syntax a visible step apart", () => {
 		const problems = palettes.flatMap(geometryProblems);
 		expect(problems, "a plane, ground or syntax step is too close to its neighbour").toEqual([]);
+	});
+
+	test("keeps a light canvas's hairline and strong rule visible", () => {
+		const problems = palettes.flatMap(frameProblems);
+		expect(problems, "a light canvas's frame disappears into its paper").toEqual([]);
+	});
+
+	test("keeps the reasoning scale five real steps on every canvas", () => {
+		const problems = palettes.flatMap(thinkingProblems);
+		expect(problems, "a shipped palette's reasoning scale collapses or leaves its floor").toEqual([]);
 	});
 
 	test("keeps each file's own canvas and its web palette on one palette", () => {
