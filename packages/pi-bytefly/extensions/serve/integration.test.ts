@@ -108,28 +108,36 @@ describe("serve registry over real loopback sockets", () => {
 		await session.mount.release();
 	});
 
-	test("replacing a handler keeps the port and prefix and refuses a released handle", async () => {
+	test("a controlled restart releases the old workspace mount and rebinds the same port", async () => {
 		const shared = createServeState();
 		const registry = createServeRegistry({
 			state: shared,
 			portFor: () => 0,
 			pickPort: () => 0,
 		});
-		const mounted = await request(
+		const first = await request(
 			registry,
 			{ session: "s1", scope: "workspace", workspace: "/w", prefix: "/team" },
 			text("one"),
 		);
-		expect(mounted.kind).toBe("mounted");
-		if (mounted.kind !== "mounted") return;
-		const url = `${mounted.mount.origin}/team/`;
+		expect(first.kind).toBe("mounted");
+		if (first.kind !== "mounted") return;
+		const url = `${first.mount.origin}/team/`;
+		const port = first.mount.port;
 		expect(await bodyOf(url)).toBe("one");
-		expect(mounted.mount.replaceHandler(text("two"))).toBe(true);
-		expect(await bodyOf(url)).toBe("two");
-		expect(mounted.mount.port).toBe(Number(new URL(url).port));
 
-		await mounted.mount.release();
-		expect(mounted.mount.replaceHandler(text("three"))).toBe(false);
+		await first.mount.release();
+		await expect(fetch(url)).rejects.toThrow();
+		const second = await request(
+			registry,
+			{ session: "s2", scope: "workspace", workspace: "/w", prefix: "/team" },
+			text("two"),
+		);
+		expect(second.kind).toBe("mounted");
+		if (second.kind !== "mounted") return;
+		expect(second.mount.port).toBe(port);
+		expect(await bodyOf(url)).toBe("two");
+		await second.mount.release();
 	});
 
 	test("concurrent session pages stay separate from each other and the shared workspace page", async () => {

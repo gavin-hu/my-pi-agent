@@ -25,12 +25,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { ArmTimer, RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { jsonHeaders } from "@gavin-hu/pi-bytefly/lib/surface/http/headers.ts";
-import type {
-	IdleGrace,
-	LoopbackHandler,
-	LoopbackReply,
-	MountReplaceOptions,
-} from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
+import type { IdleGrace, LoopbackHandler, LoopbackReply } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { type ServeResponse, redirectResponse, textResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/response.ts";
 import { parseRequestUrl } from "@gavin-hu/pi-bytefly/lib/surface/http/router.ts";
 import { bindHost, createCloser, respond } from "./server.ts";
@@ -61,11 +56,6 @@ export interface Mount {
 	port: number;
 	/** `http://127.0.0.1:<port>`, the address this mount is reached on. */
 	origin: string;
-	/**
-	 * Swap the handler this mount serves. Open streams end so clients reconnect to the replacement;
-	 * `false` means this handle no longer owns the prefix and nothing changed.
-	 */
-	replace(handler: LoopbackHandler, options?: MountReplaceOptions): boolean;
 	/**
 	 * End this mount's streams and free its prefix. Idempotent, and the server closes
 	 * with its last mount.
@@ -347,16 +337,6 @@ export async function serveHttp(options: ServeOptions): Promise<ServedServer> {
 					base,
 					port,
 					origin,
-					replace(handler, options) {
-						if (routes.get(base) !== route) return false;
-						route.spec.handler = handler;
-						if (options !== undefined && "idle" in options) {
-							route.spec.idle = options.idle;
-							route.sinks.setIdle(options.idle);
-						}
-						route.sinks.disconnect();
-						return true;
-					},
 					release: async () => {
 						if (!routes.delete(base)) return;
 						sinks.endAll();

@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/worktree.ts";
-import type { HttpMount } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import type { Page, PageOptions, PageOutcome } from "../page/types.ts";
 import { codeWorkspacePages, workspaceRoot } from "../page/workspace.ts";
 import { browseDoor } from "./browse.ts";
@@ -47,27 +46,15 @@ function ctxOf(cwd: string, id: string) {
 	return { ctx, notices };
 }
 
-function fakeMount(): HttpMount {
-	return {
-		base: "/code",
-		origin: "http://127.0.0.1:4781",
-		port: 4781,
-		replaceHandler: () => true,
-		release: async () => undefined,
-	};
-}
-
-function fakePage(root: string, onClose: () => void, mount?: HttpMount): Page {
+function fakePage(root: string, onClose: () => void): Page {
 	return {
 		base: "/code",
 		port: 4781,
 		origin: "http://127.0.0.1:4781",
-		...(mount === undefined ? {} : { mount }),
 		get root() {
 			return root;
 		},
 		url: "http://127.0.0.1:4781/code",
-		reroot() {},
 		async close() {
 			onClose();
 		},
@@ -75,11 +62,9 @@ function fakePage(root: string, onClose: () => void, mount?: HttpMount): Page {
 }
 
 async function openedDoor(dir: string, id: string) {
-	const dirs = { root: dir };
 	const state = host();
 	const opened: string[] = [];
 	const asks: PageOptions[] = [];
-	const mount = fakeMount();
 	let created = 0;
 	let closes = 0;
 	browseDoor(state.pi, {
@@ -88,12 +73,12 @@ async function openedDoor(dir: string, id: string) {
 		createServer: async (options): Promise<PageOutcome> => {
 			created += 1;
 			asks.push(options);
-			return { kind: "served", page: fakePage(dirs.root, () => (closes += 1), options.mountHandle ?? mount) };
+			return { kind: "served", page: fakePage(options.root, () => (closes += 1)) };
 		},
 	});
 	const { ctx } = ctxOf(dir, id);
 	await state.fire("session_start", undefined, ctx);
-	return { state, ctx, opened, asks, mount, created: () => created, closes: () => closes };
+	return { state, ctx, opened, asks, created: () => created, closes: () => closes };
 }
 
 describe("the browse door's workspace lifetime", () => {
@@ -114,26 +99,26 @@ describe("the browse door's workspace lifetime", () => {
 		rmSync(dir, { recursive: true, force: true });
 	});
 
-	test("a tree page survives /new and a replacement session opens and stops it", async () => {
+	test("a replacement session resumes the descriptor on the same root and stops it", async () => {
 		const first = await openedDoor(dir, "s1");
 		await first.state.run("", first.ctx);
 		expect(first.created()).toBe(1);
 		expect(first.opened).toHaveLength(1);
-		expect(codeWorkspacePages().get(workspaceRoot(dir))).toBeDefined();
+		expect(codeWorkspacePages().get(workspaceRoot(dir))?.runtime).toBeDefined();
 
 		await first.state.fire("session_shutdown", { reason: "new" }, first.ctx);
-		expect(first.closes()).toBe(0);
-		expect(codeWorkspacePages().get(workspaceRoot(dir))).toBeDefined();
+		expect(first.closes()).toBe(1);
+		expect(codeWorkspacePages().get(workspaceRoot(dir))?.runtime).toBeUndefined();
 
 		const second = await openedDoor(dir, "s2");
-		await second.state.run("", second.ctx);
-		// The replacement rebuilt the handler over the existing mount, then adopted it.
 		expect(second.created()).toBe(1);
-		expect(second.asks[0]?.mountHandle).toBe(first.mount);
+		expect(second.asks[0]).toMatchObject({ scope: "workspace", root: workspaceRoot(dir) });
+		await second.state.run("", second.ctx);
+		expect(second.created()).toBe(1);
 		expect(second.opened).toEqual(first.opened);
 		await second.state.run("status", second.ctx);
 		await second.state.run("stop", second.ctx);
-		expect(first.closes()).toBe(0);
+		expect(first.closes()).toBe(1);
 		expect(second.closes()).toBe(1);
 		expect(codeWorkspacePages().get(workspaceRoot(dir))).toBeUndefined();
 	});
@@ -142,33 +127,36 @@ describe("the browse door's workspace lifetime", () => {
 		const first = await openedDoor(dir, "s1");
 		await first.state.run("", first.ctx);
 		await first.state.fire("session_shutdown", { reason: "new" }, first.ctx);
-		expect(first.closes()).toBe(0);
+		expect(first.closes()).toBe(1);
 		expect(codeWorkspacePages().get(workspaceRoot(dir))).toBeDefined();
 
 		const second = await openedDoor(dir, "s2");
 		await second.state.run("stop", second.ctx);
-		expect(first.closes()).toBe(0);
+		expect(first.closes()).toBe(1);
 		expect(second.closes()).toBe(1);
 		expect(codeWorkspacePages().get(workspaceRoot(dir))).toBeUndefined();
 	});
 
-	test("a replacement session rebuilds the shared tree over its existing mount", async () => {
+	test("a replacement module epoch keeps the descriptor generation and installs its own runtime", async () => {
 		const first = await openedDoor(dir, "s1");
 		await first.state.run("", first.ctx);
-		const oldGeneration = codeWorkspacePages().get(workspaceRoot(dir))?.generation;
+		const old = codeWorkspacePages().get(workspaceRoot(dir));
+		const oldEpoch = old?.runtime?.epoch;
+		expect(old?.runtime).toBeDefined();
 		await first.state.fire("session_shutdown", { reason: "reload" }, first.ctx);
 
 		const second = await openedDoor(dir, "s2");
 		expect(second.asks).toHaveLength(1);
 		const refresh = second.asks[0];
 		expect(refresh?.scope).toBe("workspace");
-		expect(refresh?.mountHandle).toBe(first.mount);
-		expect(refresh?.mount).toBeUndefined();
+		expect(refresh?.root).toBe(workspaceRoot(dir));
+		expect(refresh?.mount).toBeDefined();
 		const entry = codeWorkspacePages().get(workspaceRoot(dir));
 		expect(entry).toBeDefined();
-		expect(entry?.generation).not.toBe(oldGeneration);
+		expect(entry?.generation).toBe(old?.generation);
+		expect(entry?.runtime?.epoch).not.toBe(oldEpoch);
 		await second.state.run("stop", second.ctx);
-		expect(first.closes()).toBe(0);
+		expect(first.closes()).toBe(1);
 		expect(second.closes()).toBe(1);
 		expect(codeWorkspacePages().get(workspaceRoot(dir))).toBeUndefined();
 	});

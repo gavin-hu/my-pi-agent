@@ -90,7 +90,7 @@ function fakeSession(): BoardSession {
 function fakePage(): BoardPage {
 	return {
 		start: async () => ({ kind: "failed" as const, reason: "not used" }),
-		refresh: async () => {},
+		resume: async () => {},
 		stop: async () => false,
 		status: async () => ({ running: false }),
 		dropStale: async () => "gone" as const,

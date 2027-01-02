@@ -44,11 +44,6 @@ function fakeRuntime(state: FakeState): typeof import("./serve.ts") {
 						base: spec.prefix,
 						port,
 						origin: `http://127.0.0.1:${port}`,
-						replace(handler: MountSpec["handler"]) {
-							if (!live || !prefixes.has(spec.prefix)) return false;
-							state.handlers.set(handlerKey, handler);
-							return true;
-						},
 						async release() {
 							if (!prefixes.delete(spec.prefix)) return;
 							state.mounts.set(`${port}`, [...prefixes]);
@@ -177,18 +172,28 @@ describe("serve registry workspace scope", () => {
 		if (mounted.kind === "refused") expect(mounted.reason).toContain("workspace");
 	});
 
-	test("replaceHandler swaps a live mount's handler and refuses a stale handle", async () => {
+	test("a released workspace mount rebinds its remembered port for the replacement runtime", async () => {
 		const { state, shared } = mountedState();
 		const registry = registryFor(state, shared);
 		const mounted = await request(registry, { session: "s1", prefix: "/team", scope: "workspace", workspace: "/w" });
 		expect(mounted.kind).toBe("mounted");
 		if (mounted.kind !== "mounted") return;
-		const replacement = async () => ({ result: { status: 204, headers: {}, body: "replaced" } });
-		expect(mounted.mount.replaceHandler(replacement)).toBe(true);
-		const key = `${mounted.mount.port}/team`;
-		expect(state.handlers.get(key)).toBe(replacement);
+		const port = mounted.mount.port;
 		await mounted.mount.release();
-		expect(mounted.mount.replaceHandler(replacement)).toBe(false);
+		expect(state.closed).toBe(1);
+
+		const replacement = registryFor(state, shared);
+		const remounted = await request(replacement, {
+			session: "s2",
+			prefix: "/team",
+			scope: "workspace",
+			workspace: "/w",
+			cwd: "/repo",
+		});
+		expect(remounted.kind).toBe("mounted");
+		if (remounted.kind !== "mounted") return;
+		expect(remounted.mount.port).toBe(port);
+		expect(state.opened).toBe(2);
 	});
 
 	test("a workspace server claims the pinned port so a later session falls back", async () => {

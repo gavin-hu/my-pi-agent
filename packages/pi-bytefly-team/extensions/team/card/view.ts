@@ -497,6 +497,18 @@ export function buildView(input: ViewInput): BoardView {
 	};
 }
 
+/** Attach a live viewer's identity to a repo-level wire without rereading the board. */
+export function withViewerSelf(view: BoardWire, viewer: string | undefined): BoardWire {
+	if (viewer === undefined) return view;
+	const live = view.teammates?.some((row) => row.id === viewer && row.state !== "gone") ?? false;
+	if (!live) return view;
+	return {
+		...view,
+		seat: { ...view.seat, self: viewer },
+		sig: `${view.sig}|self:${viewer}`,
+	};
+}
+
 /**
  * The view as the page receives it: the rollup's groups named by card id rather than repeated.
  *

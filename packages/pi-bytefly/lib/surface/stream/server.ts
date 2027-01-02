@@ -36,10 +36,12 @@ export interface EventSink {
 	end(frame?: string): void;
 }
 
-/** One stream's caller: what kind of page it is, and the token that names it when it has one. */
-interface StreamRecord {
+/** One stream's caller: what kind of page it is, the token when it has one, and request metadata. */
+export interface StreamRecord {
 	readonly key: string;
 	readonly token?: string;
+	/** Per-connection facts a page's fan-out may use, e.g. a board viewer id. */
+	readonly data?: Readonly<Record<string, string | undefined>>;
 }
 
 /**
@@ -98,6 +100,8 @@ export interface StreamRegistry {
 	remove(sink: EventSink): void;
 	/** Tell the open pages something changed; a filter's `event` names the frame. */
 	broadcast(payload: string, only?: StreamFilter): void;
+	/** Write a frame per matching stream, letting each record personalize it; `undefined` skips it. */
+	broadcastEach(payloadFor: (record: StreamRecord) => string | undefined, only?: StreamFilter): void;
 	/**
 	 * End every matching stream: with one last frame when a kind is given, and silently when it is
 	 * absent. A page being told why it is over reads the frame; a server shutting down has nobody
@@ -167,6 +171,13 @@ export function createStreams(deps: StreamRegistryDeps): StreamRegistry {
 			for (const [client, record] of clients) {
 				if (!matches(record, only)) continue;
 				client.write(eventFrame(payload, only?.event));
+			}
+		},
+		broadcastEach(payloadFor, only) {
+			for (const [client, record] of clients) {
+				if (!matches(record, only)) continue;
+				const payload = payloadFor(record);
+				if (payload !== undefined) client.write(eventFrame(payload, only?.event));
 			}
 		},
 		end(kind, only) {

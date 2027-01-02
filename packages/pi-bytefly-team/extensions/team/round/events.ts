@@ -41,9 +41,9 @@ export function registerRoundEvents(input: RoundEventsDeps): void {
 		read = false;
 		staleTold = false;
 		gate.resetCaches();
-		// A page left alive by a replaced session takes this module's implementation and the
-		// current session's viewer/notifier; no shared entry means no page module load here.
-		if (boardWorkspacePages().list().length > 0) await page.refresh(ctx).catch(() => undefined);
+		// Workspace descriptors left by a replaced session are resumed with this module epoch; no
+		// shared entry means no page module load here.
+		if (boardWorkspacePages().list().length > 0) await page.resume(ctx).catch(() => undefined);
 		if ((await outsideGit(ctx)) !== undefined) return;
 		if (!(await gate.memberForGate(ctx))) return;
 		// The rules' baseline is taken here rather than at the first write, which is where the guard used to

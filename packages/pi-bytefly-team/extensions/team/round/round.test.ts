@@ -50,7 +50,7 @@ describe("registerRound before_agent_start", () => {
 		} as unknown as BoardSession;
 		const page = {
 			start: async () => ({ kind: "failed" as const, reason: "not used" }),
-			refresh: async () => {},
+			resume: async () => {},
 			stop: async () => false,
 			status: async () => ({ running: false }),
 			dropStale: async () => "gone" as const,

@@ -1,6 +1,6 @@
 /**
- * The page's root across a reroot: one request reads one root, even when a reroot lands while the
- * request is in flight.
+ * The page's fixed root and review seam: a tree page reads one root for its whole life, and a
+ * surface with no review seam answers no review rather than growing one.
  */
 
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -35,10 +35,6 @@ function fakeMount(): { source: (spec: MountSpec) => Promise<MountOutcome>; hand
 					base: spec.prefix,
 					origin: "http://127.0.0.1:9",
 					port: 9,
-					replaceHandler: (next) => {
-						mounted = next;
-						return true;
-					},
 					release: async () => undefined,
 				},
 			};
@@ -54,39 +50,30 @@ async function asked(handler: LoopbackHandler, req: LoopbackRequest): Promise<Se
 	return ((await handler(req)) as LoopbackReply).result;
 }
 
-describe("the page's root across a reroot", () => {
-	test("a request in flight keeps the root it started on, and the next request reads the new root", async () => {
-		const oldRoot = realpathSync.native(mkdtempSync(join(tmpdir(), "pi-page-old-")));
-		const newRoot = realpathSync.native(mkdtempSync(join(tmpdir(), "pi-page-new-")));
+describe("the tree page", () => {
+	test("reads its one root and serves no review without a review seam", async () => {
+		const root = realpathSync.native(mkdtempSync(join(tmpdir(), "pi-page-root-")));
 		try {
-			writeFileSync(join(oldRoot, "old.txt"), "from old root\n");
-			writeFileSync(join(newRoot, "new.txt"), "from new root\n");
+			writeFileSync(join(root, "note.txt"), "from the one root\n");
 			const mount = fakeMount();
 			const started = await openPage({
-				root: oldRoot,
+				root,
 				config: { ...DEFAULT_CONFIG, live: false },
 				session: "s1",
+				scope: "workspace",
 				mount: mount.source,
 			});
 			if (started.kind !== "served") throw new Error(started.reason);
 			const page = started.page;
-
-			const inFlight = mount.handler()(request("GET", "/view/old.txt"));
-			page.reroot(newRoot);
-			const during = (await inFlight) as LoopbackReply;
-			expect(during.result.status).toBe(200);
-			expect(during.result.body).toContain("from old root");
-			expect(during.result.body).not.toContain("from new root");
-
-			const after = await asked(mount.handler(), request("GET", "/view/new.txt"));
-			expect(after.status).toBe(200);
-			expect(after.body).toContain("from new root");
-			expect(after.body).not.toContain("from old root");
-
+			const view = await asked(mount.handler(), request("GET", "/view/note.txt"));
+			expect(view.status).toBe(200);
+			expect(view.body).toContain("from the one root");
+			const review = await asked(mount.handler(), request("GET", "/review"));
+			expect(review.status).toBe(404);
+			expect(review.body).toContain("This page serves no review yet — run /review.");
 			await page.close();
 		} finally {
-			rmSync(oldRoot, { recursive: true, force: true });
-			rmSync(newRoot, { recursive: true, force: true });
+			rmSync(root, { recursive: true, force: true });
 		}
 	});
 });

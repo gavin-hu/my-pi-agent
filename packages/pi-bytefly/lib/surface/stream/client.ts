@@ -55,6 +55,8 @@ export interface LiveStreamOptions {
 	 * drop the token without a checker or a reader noticing the hole.
 	 */
 	token: string | undefined;
+	/** Extra query parameters carried beside the token, e.g. a board viewer id. */
+	query?: Readonly<Record<string, string | undefined>>;
 	/** Named frames the page wants beside the default `message`. */
 	events?: readonly string[];
 	/**
@@ -129,7 +131,14 @@ export function liveStream(options: LiveStreamOptions): LiveStream {
 	/** Whether this page has ever been connected, by an open event or by a frame. */
 	let opened = false;
 	let source: EventStream | null = null;
-	const url = options.token ? options.url + "?token=" + encodeURIComponent(options.token) : options.url;
+	const parts: string[] = [];
+	if (options.token !== undefined) parts.push("token=" + encodeURIComponent(options.token));
+	const query = options.query ?? {};
+	for (const key of Object.keys(query)) {
+		const value = query[key];
+		if (value !== undefined) parts.push(encodeURIComponent(key) + "=" + encodeURIComponent(value));
+	}
+	const url = parts.length === 0 ? options.url : options.url + "?" + parts.join("&");
 
 	function setState(next: LiveState): void {
 		if (ended || next === state) return;

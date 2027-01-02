@@ -88,13 +88,6 @@ export interface SinkRegistry {
 	start(): void;
 	/** End every open stream, because the server is closing. */
 	endAll(): void;
-	/**
-	 * End every open stream while leaving the mount live, so a replaced handler serves the reconnect.
-	 * Unlike `endAll`, this does not retire the grace: the last stream leaving arms it normally.
-	 */
-	disconnect(): void;
-	/** Replace the idle policy, cancelling any grace armed for the old handler. */
-	setIdle(idle: IdleGrace | undefined): void;
 }
 
 /**
@@ -197,14 +190,6 @@ export function createSinks(deps: SinkDeps = {}): SinkRegistry {
 			const open = [...streams];
 			streams.clear();
 			for (const sink of open) sink.end();
-		},
-		disconnect() {
-			for (const sink of [...streams]) sink.end();
-		},
-		setIdle(next) {
-			idle = next;
-			standDown();
-			armQuiet();
 		},
 	};
 }

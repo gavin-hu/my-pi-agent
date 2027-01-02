@@ -1,6 +1,6 @@
 /**
  * The page's snapshot: the one shape the browser is allowed to know, assembled from
- * what this session can read.
+ * the workspace's files and bus, with a viewer's identity resolved only for that frame.
  *
  * `extensions/team/card/view.ts` builds the shape; this module is the wiring that feeds it — the
  * cards, the bus's records when they are there, the store's size, and the clock. The
@@ -20,17 +20,12 @@ import { type BoardStore, plansGone } from "../card/door.ts";
 import type { SeatHolder, SeatPlace, SeatRead } from "../card/seat-text.ts";
 import { type BoardWire, boardWire, buildView, type TeammateRow } from "../card/view.ts";
 import { dispatchFacts, readDispatchLedger } from "../dispatch/dispatch.ts";
+import { presenceOf } from "../roster/who.ts";
 import { wordFor } from "../roster/name.ts";
 
 /** What a snapshot needs, all of it supplied by the page's lifecycle. */
 export interface SnapshotContext {
 	store: BoardStore;
-	/**
-	 * The session this page is served as, from the mount, so a frame can title the band for its reader.
-	 *
-	 * Absent in a suite that builds a frame without a mount, which reads the shared title.
-	 */
-	self?: string;
 	now: () => number;
 	/**
 	 * The bus as one pass read it: the teammates, and the queue that same read drew.
@@ -77,7 +72,8 @@ export interface SnapshotContext {
 export type Pile = { cards: Card[]; skipped: Skip[]; bytes: number };
 
 /** The snapshot the page renders, and the body of `/api/board`. */
-export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<BoardWire> {
+export async function viewOf(context: SnapshotContext, pile?: Pile, viewer?: string): Promise<BoardWire> {
+	const now = context.now();
 	// Read, never consumed: an inbox is its owner's, and a frame is drawn once a second. A bus that
 	// cannot be read is a page with no teammates and an empty queue, said the same way as one that
 	// has never recorded anything — the page cannot act on the difference.
@@ -144,12 +140,22 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 				...(message.about === undefined ? {} : { about: message.about }),
 			};
 		});
+	// The viewer is a browser tab's own identity, resolved against the live roster on every frame:
+	// an ended session falls back to the shared title instead of keeping a stale `Needs you`.
+	const liveSelf =
+		viewer === undefined || roster === undefined
+			? undefined
+			: (() => {
+					const row = roster.find((entry) => entry.id === viewer);
+					if (row === undefined) return undefined;
+					return presenceOf(roster, { id: viewer, label: row.label }, now) === "gone" ? undefined : viewer;
+				})();
 	// The rollup names its cards instead of repeating them: the lanes inside the view are the
 	// one copy a frame carries, and the browser expands the names against them.
 	return boardWire(
 		buildView({
 			cards,
-			now: context.now(),
+			now,
 			bytes,
 			skipped,
 			// A stat per card in a lane a plan gate is asked from, and none for the rest: the face can
@@ -162,7 +168,7 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 			where: context.store.where(),
 			limits: config.wip,
 			...(seat === undefined ? {} : { seat }),
-			...(context.self === undefined ? {} : { self: context.self }),
+			...(liveSelf === undefined ? {} : { self: liveSelf }),
 			...(seatLapsedAt === undefined ? {} : { seatLapsedAt }),
 			authority: config.authority,
 			queue,
@@ -181,7 +187,7 @@ export interface Snapshot {
 	 * The page's frame. The pile is read again when `cards/` itself moved, and after a run of frames
 	 * in which it did not — the bound {@link PILE_RESYNC_FRAMES} says why.
 	 */
-	view(): Promise<BoardWire>;
+	view(viewer?: string): Promise<BoardWire>;
 }
 
 /**
@@ -223,7 +229,7 @@ export function createSnapshot(context: SnapshotContext): Snapshot {
 			.then((info) => info.mtimeMs)
 			.catch(() => undefined);
 	return {
-		async view() {
+		async view(viewer) {
 			const stamp = await stampOf(join(context.store.dir, CARDS_DIR_NAME));
 			const reused =
 				kept !== undefined && stamp !== undefined && kept.stamp === stamp && kept.frames < PILE_RESYNC_FRAMES;
@@ -231,7 +237,7 @@ export function createSnapshot(context: SnapshotContext): Snapshot {
 			else kept = { stamp, frames: 0, ...(await context.store.scan()) };
 			// The read pile is handed over rather than reached for through `kept`, so the frame cannot
 			// see a stamp without its cards.
-			return viewOf(context, kept);
+			return viewOf(context, kept, viewer);
 		},
 	};
 }
