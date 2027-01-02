@@ -15,6 +15,7 @@ import {
 	createExecRunner,
 	hasGitPointerFile,
 	headSha,
+	probeLocalRepository,
 	repoStateFor,
 	type RunGit,
 } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
@@ -45,19 +46,32 @@ export async function linkedWorktreeAt(
 	run: RunGit = createExecRunner(pi),
 ): Promise<LinkedWorktree | undefined> {
 	if (!hasGitPointerFile(cwd)) return undefined;
-	const state = await repoStateFor(pi, cwd);
-	if (state.kind !== "repo" || state.inWorktree !== true || state.root === undefined) return undefined;
-	const path = realPathOfNearest(state.root);
+	const local = probeLocalRepository(cwd);
+	let root: string;
+	let branch: string | undefined;
+	if (local.kind === "repo" || local.kind === "unborn") {
+		if (local.kind !== "repo" || !local.inWorktree) return undefined;
+		root = local.root;
+		branch = local.branch;
+	} else {
+		const state = await repoStateFor(pi, cwd);
+		if (state.kind !== "repo" || state.inWorktree !== true || state.root === undefined) return undefined;
+		root = state.root;
+		branch = state.branch;
+	}
+	const path = realPathOfNearest(root);
 	const main = linkedWorktreeCheckout(path);
 	if (main === undefined) return undefined;
 	const repoRoot = realPathOfNearest(main);
 	if (repoRoot === path) return undefined;
-	const mainHead = await headSha(run, repoRoot);
+	const mainLocal = probeLocalRepository(repoRoot);
+	const mainHead =
+		mainLocal.kind === "repo" && mainLocal.head !== undefined ? mainLocal.head : await headSha(run, repoRoot);
 	const baseCommit = mainHead === undefined ? undefined : await mergeBase(run, path, mainHead);
 	return {
 		path,
 		repoRoot,
-		...(state.branch === undefined ? {} : { branch: state.branch }),
+		...(branch === undefined ? {} : { branch }),
 		...(baseCommit === undefined ? {} : { baseCommit }),
 	};
 }

@@ -74,6 +74,22 @@ describe("repository key memo", () => {
 		expect(other.calls).toHaveLength(2);
 	});
 
+	test("repoKeyFor answers a plain checkout from its files with no git spawn", async () => {
+		const plainRepo = join(base, "plain-repo");
+		mkdirSync(join(plainRepo, ".git", "refs", "heads"), { recursive: true });
+		writeFileSync(join(plainRepo, ".git", "HEAD"), "ref: refs/heads/main\n");
+		writeFileSync(join(plainRepo, ".git", "refs", "heads", "main"), "0123456789abcdef0123456789abcdef01234567\n");
+		const plain = fakePi(plainRepo);
+		const answer = await repoKeyFor(plain.pi, plainRepo);
+		expect(answer).toEqual({
+			root: realpathSync.native(plainRepo),
+			key: repoKeyOf(join(realpathSync.native(plainRepo), ".git")),
+			settingsRoot: realpathSync.native(plainRepo),
+			fromGit: true,
+		});
+		expect(plain.calls).toHaveLength(0);
+	});
+
 	test("repoKeyFor spawns no git outside a repository, and none for a fromGit: false hint", async () => {
 		const plain = fakePi(outside);
 		const answer = await repoKeyFor(plain.pi, outside);

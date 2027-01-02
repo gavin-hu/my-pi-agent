@@ -7,7 +7,16 @@
  * a new query is added once.
  */
 
-export { gitOnPath, hasGitPointerFile, insideRepository } from "./probe.ts";
+export {
+	gitOnPath,
+	hasGitPointerFile,
+	insideRepository,
+	probeLocalRepository,
+	repositoryMarkerAt,
+	type LocalRepositoryFacts,
+	type LocalRepositoryProbe,
+	type RepositoryMarker,
+} from "./probe.ts";
 export type { RepoHint } from "./read.ts";
 export {
 	currentBranch,

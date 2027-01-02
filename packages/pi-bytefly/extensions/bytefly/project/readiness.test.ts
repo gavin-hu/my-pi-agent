@@ -39,6 +39,7 @@ type Handler = (event: Record<string, unknown>, ctx: ExtensionContext) => unknow
 interface Harness {
 	sent: unknown[];
 	ctx: ExtensionContext;
+	execCalls(): number;
 	emit(event: string, ctx?: unknown, payload?: unknown): Promise<unknown>;
 }
 
@@ -48,6 +49,7 @@ function harness(
 	const handlers = new Map<string, Handler[]>();
 	const sent: unknown[] = [];
 	const tools = [{ name: "read" }, { name: "card" }, { name: "team" }];
+	let execCalls = 0;
 	const pi = {
 		on: (name: string, handler: Handler) => {
 			const list = handlers.get(name) ?? [];
@@ -60,7 +62,10 @@ function harness(
 		getSettings: () => options.settings ?? {},
 		getActiveTools: () => ["read", "card", "team"],
 		getAllTools: () => tools,
-		exec: async () => ({ stdout: "", stderr: "", code: 1, killed: false, truncated: false }),
+		exec: async () => {
+			execCalls += 1;
+			return { stdout: "", stderr: "", code: 1, killed: false, truncated: false };
+		},
 	} as unknown as ExtensionAPI;
 	registerProjectReadiness(pi, {
 		agentDir,
@@ -77,6 +82,7 @@ function harness(
 	return {
 		sent,
 		ctx,
+		execCalls: () => execCalls,
 		async emit(event, override, payload) {
 			const target = (override ?? ctx) as ExtensionContext;
 			let answer: unknown;
@@ -172,6 +178,22 @@ describe("registerProjectReadiness", () => {
 		expect(second.message.content).not.toContain("no AGENTS.md here");
 		expect(second.message.content).not.toBe(first.message.content);
 		expect(await fake.emit("before_agent_start")).toBeUndefined();
+	});
+
+	test("reads a plain repository without spawning git on each turn", async () => {
+		mkdirSync(join(dir, ".git", "refs", "heads"), { recursive: true });
+		writeFileSync(join(dir, ".git", "HEAD"), "ref: refs/heads/main\n");
+		writeFileSync(join(dir, ".git", "refs", "heads", "main"), "0123456789abcdef0123456789abcdef01234567\n");
+		const fake = harness({ gitAvailable: () => true });
+		const first = (await fake.emit("before_agent_start")) as { message: { content: string } };
+		expect(first.message.content).toContain("no AGENTS.md here");
+		expect(first.message.content).not.toContain("not a git repository yet");
+		expect(await fake.emit("before_agent_start")).toBeUndefined();
+		expect(fake.execCalls()).toBe(0);
+		writeFileSync(join(dir, "AGENTS.md"), "# instructions\n");
+		const next = (await fake.emit("before_agent_start")) as { message: { content: string } };
+		expect(next.message.content).not.toContain("no AGENTS.md here");
+		expect(fake.execCalls()).toBe(0);
 	});
 
 	test("posts nothing in headless modes", async () => {
