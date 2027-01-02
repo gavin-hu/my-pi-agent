@@ -40,7 +40,7 @@ export const PICKER_MQ = 1180;
  */
 export const LANE_PAPER: Record<LaneRole, string> = {
 	muted: "--raised",
-	warn: "--search-soft",
+	warn: "--warn-soft",
 	accent: "--accent-soft",
 	danger: "--danger-soft",
 	success: "--success-soft",

@@ -24,6 +24,8 @@ import type { EditorTheme } from "@earendil-works/pi-tui";
 export type TuiRole =
 	/** The brand highlight: selection, focus, a model name. */
 	| "accent"
+	/** The brand's second tone: the mark's lower block, never a category, verdict or body ink. */
+	| "signature"
 	/** A screen, section, or panel title. */
 	| "title"
 	/** Primary body text. */
@@ -80,6 +82,7 @@ export type TuiRole =
 /** Role -> theme color. The single place the kit names a Pi token. */
 const TUI_TOKENS: Readonly<Record<TuiRole, ThemeColor>> = {
 	accent: "accent",
+	signature: "borderAccent",
 	title: "accent",
 	label: "text",
 	meta: "muted",
